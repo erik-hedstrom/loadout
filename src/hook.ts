@@ -137,7 +137,7 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
     embeddings: deps.embeddings,
   });
   // Only warn on actual fallback. d.warning can carry names from the prompt.
-  if (deps.client && deps.config.router === 'jev' && d.router === 'lexical') console.error(JEV_FALLBACK_NOTE);
+  if (deps.client && d.router === 'lexical') console.error(JEV_FALLBACK_NOTE);
   // Keyword-only routing (no key, Jev down) is too noisy to push into every prompt.
   if (d.router !== 'jev' && !d.selected.some((s) => s.inject === 'mentioned')) return undefined;
 
