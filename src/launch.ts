@@ -135,7 +135,7 @@ export function injectionBlock(
   name = c.name,
   maxChars = INJECT_MAX_CHARS,
 ): string | undefined {
-  const body = skillBody(c);
+  const body = skillBody(c, reason !== 'clear');
   if (!body) return undefined;
   const why = { mentioned: 'the user named it', clear: 'it closely matches this request', requested: 'you loaded it' }[reason];
   const safe = escapeSkillTags(body);

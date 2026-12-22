@@ -28,7 +28,7 @@ import type { EmbeddingStore } from './embed.js';
 import type { SystemOneClient } from './jev.js';
 import { diagnostic } from './diagnostic.js';
 import { systemError } from './system-error.js';
-import { capabilityKey, hasTagText, KEY_CHARS, readConfined, skillExcerpt } from './library.js';
+import { canAutoInvoke, capabilityKey, hasTagText, KEY_CHARS, readConfined, skillExcerpt } from './library.js';
 import { asJson, attr, escapeSkillTags, injectionBlock, oneLine } from './launch.js';
 import { route } from './route.js';
 import { rememberTools, withTools } from './toolindex.js';
@@ -110,10 +110,12 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
   return `${note}Matches (fit 0-1; ${how}):\n${lines.join('\n')}`;
 }
 
-/** Find a skill by key, falling back to its declared name. */
+/** Exact keys permit direct reads. An agent-supplied alias cannot opt into a manual skill. */
 function resolveSkill(library: Capability[], skill: string): Capability | undefined {
   const skills = library.filter((c) => c.kind === 'skill');
-  return skills.find((c) => capabilityKey(c) === skill) ?? skills.find((c) => c.name === skill) ?? skills.find((c) => `loadout:${c.name}` === skill);
+  return skills.find((c) => capabilityKey(c) === skill)
+    ?? skills.find((c) => c.name === skill && canAutoInvoke(c))
+    ?? skills.find((c) => `loadout:${c.name}` === skill && canAutoInvoke(c));
 }
 
 /** Relative paths of the regular files in a skill folder (no symlinks, no SKILL.md), up to a cap. */

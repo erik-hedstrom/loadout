@@ -1030,6 +1030,12 @@ Left: the Claude arm (blocked on E12).
 
 ## D. Integrations and robustness
 
+**D22 · 2026-12-22 · Local, no PR.** Keep manual-only skills out of
+automatic ranking, excerpts, suggestions and search. A unique leading
+command selects one locally. Direct MCP reads require the exact folder
+key. See [the boundary](../library.md#manual-only-skills). The scan cache
+already retained the flag. The router and mention matcher had ignored it.
+
 **D23 · 2026-12-22 · Local, no PR.** Keep the hook and `find_tools` local
 when no candidates survive retrieval. A non-gateway server is eligible
 only in the launcher, which still needs a tier even with no candidates.

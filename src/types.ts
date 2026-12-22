@@ -10,6 +10,8 @@ export interface Capability {
   description: string;
   /** Skill directory (skills) or the library's mcp.json (MCP servers). */
   source: string;
+  /** Skill manifest opts out of automatic selection. */
+  disableModelInvocation?: boolean;
   /** Where an installed skill came from, e.g. `github.com/obra/superpowers`. */
   origin?: string;
   /** MCP server config as it should be passed to the agent (MCP only). */

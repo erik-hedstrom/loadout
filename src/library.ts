@@ -27,7 +27,7 @@ import { paths, withoutKey } from './config.js';
 import { isPlainFolder, writeCacheFile } from './safefs.js';
 import type { Capability, McpServerConfig } from './types.js';
 
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
+const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
 /** Provenance written next to each installed skill: where it came from, so re-adding updates in place. */
 const SOURCE_FILE = '.loadout-source.json';
 /** Budgets against hostile or accidental giant repositories. */
@@ -138,24 +138,33 @@ export function parseFrontmatter(text: string): Record<string, unknown> {
     const meta: unknown = parseYaml(match[1], { logLevel: 'error' });
     return meta !== null && typeof meta === 'object' && !Array.isArray(meta) ? meta as Record<string, unknown> : {};
   } catch {
-    return {};
+    // A malformed description or duplicate key must not erase a visible opt-out.
+    return /^\s*["']?disable-model-invocation["']?\s*:/m.test(match[1]) ? { 'disable-model-invocation': true } : {};
   }
 }
 
-export function parseSkill(dir: string): (Capability & { disableModelInvocation?: boolean }) | undefined {
+// Claude Code accepts these boolean spellings even when the YAML parser returns a string.
+function manualOnly(meta: Record<string, unknown>): boolean {
+  const flag = meta['disable-model-invocation'];
+  return flag === true || flag === 1 || (typeof flag === 'string' && /^(?:true|yes|on|1)$/i.test(flag.trim()));
+}
+
+export function parseSkill(dir: string): Capability | undefined {
   // Never follow a symlinked manifest, and never read an outsized one whole.
   const text = readManifest(dir);
   if (text === undefined) return undefined;
   const meta = parseFrontmatter(text);
   const name = typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : basename(dir);
   const description = typeof meta.description === 'string' ? meta.description.trim() : '';
-  return skillCapability(dir, { name, description, ...(meta['disable-model-invocation'] === true ? { disableModelInvocation: true } : {}) });
+  return skillCapability(dir, { name, description, ...(manualOnly(meta) ? { disableModelInvocation: true } : {}) });
 }
 
-function skillCapability(dir: string, metadata: Pick<Capability, 'name' | 'description'> & { disableModelInvocation?: boolean }): Capability & { disableModelInvocation?: boolean } {
+function skillCapability(dir: string, metadata: Pick<Capability, 'name' | 'description' | 'disableModelInvocation'>): Capability {
   const origin = readSource(dir)?.origin;
   // The id is the library folder, which is unique; the name is what the skill calls itself.
-  return { id: `skill:${basename(dir)}`, kind: 'skill', ...metadata, source: dir, ...(origin ? { origin } : {}) };
+  const skill: Capability = { id: `skill:${basename(dir)}`, kind: 'skill', ...metadata, source: dir, ...(origin ? { origin } : {}) };
+  scannedStamps.set(skill, undefined);
+  return skill;
 }
 
 function subdirs(dir: string): string[] {
@@ -187,7 +196,7 @@ const SCAN_CACHE_FILE = 'library-scan.json';
 const SCAN_CACHE_BYTES = 32 * 1024 * 1024;
 const RACY_WINDOW_MS = 2_000;
 // Bump when parsing or cacheability changes: file fingerprints cannot detect changes to the code.
-const SCAN_CACHE_VERSION = 2;
+const SCAN_CACHE_VERSION = 3;
 type CachedSkill = [folder: string, stamp: string, name: string, description: string, disableModelInvocation: boolean];
 interface ScanCache {
   version: typeof SCAN_CACHE_VERSION;
@@ -223,6 +232,19 @@ function readScanCache(dir: string, root: string): ScanCache | undefined {
   }
 }
 
+// File-backed skills can change between Jev requests or during a long-lived MCP session.
+// In-memory benchmark candidates have no manifest to check.
+const scannedStamps = new WeakMap<Capability, string | undefined>();
+
+export function canAutoInvoke(skill: Capability): boolean {
+  if (skill.disableModelInvocation) return false;
+  if (!scannedStamps.has(skill)) return true;
+  const stamp = scannedStamps.get(skill);
+  if (stamp && stamp === manifestStamp(skill.source, BigInt(Date.now() - RACY_WINDOW_MS) * 1_000_000n)) return true;
+  const text = readManifest(skill.source);
+  return text !== undefined && !manualOnly(parseFrontmatter(text));
+}
+
 export function scanLibrary(libraryDir: string, options: { cache?: boolean; skipped?: string[] } = {}): Capability[] {
   const dirs = subdirs(join(libraryDir, 'skills'));
   // Routing opts in; audit, doctor and other read-only callers must neither create nor refresh the cache.
@@ -247,6 +269,7 @@ export function scanLibrary(libraryDir: string, options: { cache?: boolean; skip
     if (skill) capabilities.push(skill);
     const cacheable = cacheDir && skill && stamp !== undefined && (hit || manifestStamp(dir, cutoffNs) === stamp);
     if (cacheable) {
+      scannedStamps.set(skill, stamp);
       skills.push([basename(dir), stamp, skill.name, skill.description, skill.disableModelInvocation === true]);
     }
     if (!hit && (cached || cacheable)) changed = true;
@@ -512,12 +535,15 @@ export function addFromGitHub(spec: string, libraryDir: string): AddResult {
 
 /** The opening of a skill's instructions (SKILL.md body after the frontmatter), for the close reread. */
 export function skillExcerpt(c: Capability, chars = 700): string | undefined {
-  const body = skillBody(c);
+  // The manifest may have changed while the wide question was in flight.
+  const body = skillBody(c, false);
   return body ? body.replace(/\s+/g, ' ').trim().slice(0, chars) : undefined;
 }
 
 /** The full SKILL.md body after the frontmatter. */
-export function skillBody(c: Capability): string | undefined {
+export function skillBody(c: Capability, allowManual: boolean): string | undefined {
   if (c.kind !== 'skill') return undefined;
-  return readManifest(c.source)?.replace(FRONTMATTER, '').trim() || undefined;
+  const text = readManifest(c.source);
+  if (!text || (!allowManual && manualOnly(parseFrontmatter(text)))) return undefined;
+  return text.replace(FRONTMATTER, '').trim() || undefined;
 }

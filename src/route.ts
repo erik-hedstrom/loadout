@@ -5,6 +5,7 @@ import { repoQueryText } from './repo.js';
 import { bm25 } from './prefilter.js';
 import { hybridRank } from './retrieve.js';
 import { escapeSkillTags } from './launch.js';
+import { canAutoInvoke, capabilityKey } from './library.js';
 import { redactText } from './redact.js';
 import {
   TIERS,
@@ -347,7 +348,8 @@ export async function askJev(
     .map((key, i) => ({ key, p: pick[key] ?? 0, i }))
     .sort((a, b) => b.p - a.p || a.i - b.i)
     .slice(0, shortlistSize)
-    .map((s) => s.key);
+    .map((s) => s.key)
+    .filter((key) => canAutoInvoke(keys.get(key)!));
 
   started = Date.now();
   const close = await client.ask(state, closeQuestions(shortlist.map((k) => [aliases.get(k) ?? k, keys.get(k)!]), excerpt), signal);
@@ -413,6 +415,12 @@ const NEGATED = /\b(?:do not|don't|dont|never|without|avoid|not|no)\s+(?:use\s+|
  */
 export function mentionedSkills(task: string, library: Capability[]): Capability[] {
   const text = task.toLowerCase();
+  // Only a standalone leading command can opt in. A folder key that is also
+  // another skill's declared name is ambiguous, even if one copy ranks higher.
+  const command = /^\s*[/@$](?:loadout:)?([\w-]+(?:\.[\w-]+)*)(?=\s|$)/.exec(text)?.[1];
+  const matches = command ? library.filter(c => c.kind === 'skill' &&
+    (c.name.toLowerCase() === command || capabilityKey(c).toLowerCase() === command)) : [];
+  const manual = matches.length === 1 && matches[0]?.disableModelInvocation ? matches[0] : undefined;
   // Fenced blocks (``` or ~~~, any length, closed by the same fence) and inline spans (`x`, ``x``).
   const code = [...text.matchAll(/(^|\n)[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n[ \t]*\2[ \t]*(?=\n|$)|$)|(`+)(?!`)[\s\S]*?[^`]\3(?!`)/g)].map(
     (m) => [m.index, m.index + m[0].length] as const,
@@ -420,9 +428,11 @@ export function mentionedSkills(task: string, library: Capability[]): Capability
   const inCode = (i: number) => code.some(([a, b]) => i >= a && i < b);
   const end = '(?![\\w-]|[/.]\\w)'; // not more name, not a path or file extension
   const hits: { c: Capability; at: number }[] = [];
+  if (manual) hits.push({ c: manual, at: 0 });
   for (const c of library) {
-    if (c.kind !== 'skill') continue;
+    if (c.kind !== 'skill' || c.disableModelInvocation) continue;
     const name = c.name.toLowerCase();
+    if (manual && name === manual.name.toLowerCase()) continue;
     const parts = name.split(/[-_\s]+/).filter(Boolean);
     if (!parts.length) continue;
     const exact = escapeRegExp(name);
@@ -442,7 +452,7 @@ export function mentionedSkills(task: string, library: Capability[]): Capability
         if (at < 0 || m.index < at) at = m.index;
       }
     }
-    if (at >= 0) hits.push({ c, at });
+    if (at >= 0 && canAutoInvoke(c)) hits.push({ c, at });
   }
   return hits.sort((a, b) => a.at - b.at).map((h) => h.c);
 }
@@ -504,28 +514,36 @@ function withMentions(decision: RouteDecision, task: string, library: Capability
 }
 
 export async function route(input: RouteInput): Promise<RouteDecision> {
+  // Mentions are resolved locally. Keep the opt-out ahead of both rankings and the small-library fill.
+  const library = input.library.filter(c => input.surface === 'search' ? canAutoInvoke(c) : !c.disableModelInvocation);
+  const decision = await rank({ ...input, library });
+  return withMentions(decision, input.task, input.surface === 'search' ? library : input.library, input.config.maxSkills);
+}
+
+async function rank(input: RouteInput): Promise<RouteDecision> {
   const started = Date.now();
   const { task, repo, library, config } = input;
   const query = retrievalQuery(task, repo);
-  if (config.router === 'lexical' || !input.client) return withMentions(lexicalDecision(query, input, started), task, library, config.maxSkills);
+  if (config.router === 'lexical' || !input.client) return lexicalDecision(query, input, started);
 
   // Embeddings only add recall; if the query cannot be embedded, keyword retrieval alone still works.
-  const queryVector = input.embeddings && input.embeddings.size > 0 ? await input.embeddings.query(task).catch(() => undefined) : undefined;
+  const queryVector = library.length && input.embeddings && input.embeddings.size > 0 ? await input.embeddings.query(task).catch(() => undefined) : undefined;
   const embeddings = queryVector ? { store: input.embeddings!, query: queryVector } : undefined;
   const ranked = hybridRank(query, library, embeddings);
 
   // Small libraries skip retrieval ranking cuts: the wide Choice sees everything that fits.
   const candidates = (library.length <= config.maxCandidates ? [...ranked.map((r) => r.capability), ...library] : ranked.map((r) => r.capability))
     .filter((c, i, all) => all.indexOf(c) === i)
-    .slice(0, Math.min(config.maxCandidates, CHOICE_LIMIT - 1));
+    .slice(0, Math.min(config.maxCandidates, CHOICE_LIMIT - 1))
+    .filter(canAutoInvoke);
 
   // A caller that left while the query was embedded gets no Jev call.
   input.signal?.throwIfAborted();
   if (input.surface && !candidates.length) {
-    return withMentions({
+    return {
       router: 'none', tier: config.defaultTier, selected: [], suggested: [], scored: [],
       stats: { librarySize: library.length, candidates: 0, ms: Date.now() - started },
-    }, task, library, config.maxSkills);
+    };
   }
 
   const state = {
@@ -540,9 +558,10 @@ export async function route(input: RouteInput): Promise<RouteDecision> {
     if (input.signal?.aborted) throw err;
     // Routing must never block a session: fall back to keyword ranking and say so.
     const why = err instanceof Error ? err.message : String(err);
-    return withMentions(lexicalDecision(query, input, started, `Jev unavailable (${why}); used keyword ranking`), task, library, config.maxSkills);
+    return lexicalDecision(query, { ...input, library: library.filter(canAutoInvoke) }, started, `Jev unavailable (${why}); used keyword ranking`);
   }
   const { raw, keys } = asked;
+  for (const key of raw.shortlist) if (!canAutoInvoke(keys.get(key)!)) keys.delete(key);
   const { selected, suggested, scored, need, quiet } = decide(raw, keys, policyFrom(config));
 
   let tier = config.defaultTier;
@@ -551,7 +570,7 @@ export async function route(input: RouteInput): Promise<RouteDecision> {
   if (best && (TIERS as readonly string[]).includes(best[0])) tier = best[0] as Tier;
 
   const inputTokens = raw.wide.inputTokens + raw.close.inputTokens;
-  return withMentions({
+  return {
     tier,
     tierProbabilities: tierP as RouteDecision['tierProbabilities'],
     selected,
@@ -569,5 +588,5 @@ export async function route(input: RouteInput): Promise<RouteDecision> {
       costUsd: (inputTokens / 1e6) * config.jev.inputPricePerMTok,
       ms: Date.now() - started,
     },
-  }, task, library, config.maxSkills);
+  };
 }

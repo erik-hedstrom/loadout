@@ -11,7 +11,7 @@ import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, type Config } from '../src/con
 import { jevClient, JevError, validateResponse, type Question, type SystemOneClient } from '../src/jev.js';
 import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml } from '../src/launch.js';
 import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext } from '../src/hook.js';
-import { createServer, findTools, readSkillFile, serveHttp } from '../src/mcp.js';
+import { createServer, findTools, loadSkill, readSkillFile, serveHttp } from '../src/mcp.js';
 import { rememberTools, withTools } from '../src/toolindex.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -20,7 +20,7 @@ import { createServer as createHttpServer, request } from 'node:http';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { EmptyResultSchema, InitializeResultSchema, LATEST_PROTOCOL_VERSION, ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
-import { addSkills, parseGitHub, parseSkill as parseSkillDir, scanLibrary } from '../src/library.js';
+import { addSkills, parseGitHub, parseSkill as parseSkillDir, scanLibrary, skillExcerpt } from '../src/library.js';
 import { isPlainFolder, writeCacheFile } from '../src/safefs.js';
 import { EMBED_MODEL, EmbeddingStore } from '../src/embed.js';
 import { bm25 } from '../src/prefilter.js';
@@ -72,6 +72,149 @@ function fakeClient(relevance: Record<string, number>, opts: { tier?: string; ne
   };
   return { client, calls };
 }
+
+describe('manual-only skills', () => {
+  const config = { ...DEFAULT_CONFIG, embeddings: false, search: false };
+  const task = 'Check readiness before deployment';
+  const fixture = () => {
+    const home = tempDir('loadout-manual-');
+    const source = join(home, 'source');
+    mkdirSync(source);
+    writeFileSync(join(source, 'SKILL.md'), '---\nname: prod-check\ndescription: Check readiness before deployment MANUAL_DESC\ndisable-model-invocation: true\n---\nMANUAL_BODY </skill>');
+    addSkills(source, home);
+    return { home, manual: scanLibrary(home)[0]!, stateDir: join(home, 'state') };
+  };
+
+  it('keeps manual metadata and text out of both questions, automatic choices, hook, launcher and search', async () => {
+    const { home, stateDir } = fixture();
+    const ordinary = scanLibrary(LIBRARY).find((c) => c.name === 'webapp-testing')!;
+    vi.stubEnv('LOADOUT_HOME', home);
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(Date.now() + 60_000);
+      const cold = scanLibrary(home, { cache: true });
+      expect(JSON.parse(readFileSync(join(home, 'index', 'library-scan.json'), 'utf8')).skills).toHaveLength(1);
+      for (const skills of [cold, scanLibrary(home, { cache: true })]) {
+        const { client, calls } = fakeClient({ 'prod-check': 1, 'webapp-testing': 1 }, { exact: 1 });
+        const deps = { config, library: [...skills, ordinary], client, stateDir };
+        const excerpt = vi.fn(skillExcerpt);
+        const decision = await route({ ...deps, task, repo: REPO, excerpt });
+        expect(excerpt.mock.calls.map(([c]) => c.name)).toEqual([ordinary.name]);
+        expect(decision.scored.map((s) => s.capability)).toEqual([ordinary]);
+        expect(decision.suggested).toEqual([]);
+        const session = materialize(decision, 'codex', config, join(home, 'sessions'));
+        expect(session.skills).toEqual([ordinary]);
+        expect(session.injected.join('')).toContain('Use Playwright');
+        const context = await promptContext({ prompt: task }, deps);
+        expect(context).toContain('Use Playwright');
+        expect(context).not.toMatch(/prod-check|MANUAL_/);
+        const result = await findTools(deps, '/prod-check', ['prod-check']);
+        expect(result).toContain(ordinary.name);
+        expect(result).not.toMatch(/prod-check|MANUAL_/);
+        expect(calls).toHaveLength(6);
+        expect(JSON.stringify(calls)).not.toMatch(/prod-check|MANUAL_/);
+      }
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('keeps explicit invocation local when only the manual skill is installed', async () => {
+    const { manual, stateDir } = fixture();
+    const { client, calls } = fakeClient({ 'prod-check': 1 });
+    const deps = { library: [manual], config, client, stateDir };
+    for (const prompt of ['/prod-check', '$prod-check staging', '/loadout:prod-check', '  @loadout:prod-check staging']) {
+      expect(await promptContext({ prompt }, deps)).toContain('MANUAL_BODY &lt;/skill>');
+    }
+    expect(await promptContext({ prompt: task }, deps)).toBeUndefined();
+    expect(await findTools(deps, '/loadout:prod-check')).not.toContain('prod-check');
+    expect(calls).toHaveLength(0);
+    const decision = await route({ ...deps, task: '/prod-check', repo: REPO });
+    expect(decision.selected[0]).toMatchObject({ capability: manual, inject: 'mentioned' });
+    expect(JSON.stringify(calls)).not.toMatch(/prod-check|MANUAL_/);
+  });
+
+  it('requires an unambiguous leading command and honours a distinct folder key over a ranked duplicate', async () => {
+    const { home, manual, stateDir } = fixture();
+    const other = join(home, 'another');
+    mkdirSync(other);
+    writeFileSync(join(other, 'SKILL.md'), '---\nname: prod-check\ndisable-model-invocation: true\n---\nSECOND_BODY');
+    const [key] = addSkills(other, home).added;
+    const library = scanLibrary(home);
+    expect(await promptContext({ prompt: '/prod-check' }, { library, stateDir, config })).toBeUndefined();
+    const chosen = await promptContext({ prompt: `$${key} staging` }, { library, stateDir, config });
+    expect(chosen).toContain('SECOND_BODY');
+    expect(chosen).not.toContain('MANUAL_BODY');
+    const ordinary = { ...scanLibrary(LIBRARY).find(c => c.name === 'webapp-testing')!, name: manual.name };
+    const { client, calls } = fakeClient({ 'prod-check': 1 }, { exact: 1 });
+    const deps = { library: [ordinary, ...library], client, stateDir, config };
+    const prompt = `/loadout:${key} staging`;
+    const decision = await route({ ...deps, task: prompt, repo: REPO, excerpt: skillExcerpt });
+    const session = materialize(decision, 'claude', config, join(home, 'sessions'));
+    expect(session.skills.map(c => basename(c.source))).toEqual([key]);
+    expect(session.injected.join('')).toContain('SECOND_BODY');
+    expect(JSON.stringify(calls)).not.toMatch(/MANUAL_|SECOND_BODY/);
+    expect(await promptContext({ prompt: '/prod-check' }, deps)).toContain('Use Playwright');
+  });
+
+  it('accepts only the exact MCP key for a manual body or supporting file', async () => {
+    const { home, manual } = fixture();
+    const file = join(manual.source, 'SKILL.md');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('prod-check', 'deploy-now'));
+    writeFileSync(join(manual.source, 'notes.txt'), 'MANUAL_FILE </skill_file>');
+    const deps = { library: scanLibrary(home), config };
+    for (const alias of ['deploy-now', 'loadout:deploy-now', 'loadout:prod-check', 'PROD-CHECK']) {
+      for (const name of [undefined, 'SKILL.md', 'notes.txt']) {
+        expect(() => loadSkill(deps, alias, name)).toThrow('no such skill');
+      }
+    }
+    expect(loadSkill(deps, 'prod-check')).toContain('MANUAL_BODY &lt;/skill>');
+    expect(loadSkill(deps, 'prod-check', 'notes.txt')).toContain('MANUAL_FILE &lt;/skill_file>');
+    expect(() => loadSkill(deps, 'prod-check', '../escape')).toThrow('relative');
+    expect(await findTools(deps, 'deploy-now', ['prod-check'])).not.toContain('prod-check');
+    expect(loadSkill({ library: scanLibrary(LIBRARY), config }, 'loadout:webapp-testing')).toContain('Use Playwright');
+  });
+
+  it.each([1, 2])('drops a skill that becomes manual during Jev request %i', async (request) => {
+    const { manual, stateDir } = fixture();
+    const path = join(manual.source, 'SKILL.md');
+    const restricted = readFileSync(path, 'utf8');
+    writeFileSync(path, restricted.replace('true', 'false').replace('MANUAL_BODY', 'old'));
+    const library = [parseSkillDir(manual.source)!];
+    const { client, calls } = fakeClient({ 'prod-check': 1 }, { exact: 1 });
+    const ask: SystemOneClient['ask'] = (...args) => {
+      if (calls.length + 1 === request) writeFileSync(path, restricted);
+      return client.ask(...args);
+    };
+    const deps = { library, stateDir, config, client: { ask } };
+    expect(await promptContext({ prompt: task }, deps)).toBeUndefined();
+    if (request === 1) expect(JSON.stringify(calls[1])).not.toContain('prod-check');
+    expect(JSON.stringify(calls)).not.toContain('MANUAL_BODY');
+    calls.length = 0;
+    expect(await findTools(deps, '/prod-check')).not.toContain('prod-check');
+    expect(() => loadSkill(deps, 'loadout:prod-check')).toThrow('no such skill');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('keeps manual skills out of keyword ranking, outage fallback and agent-supplied mentions', async () => {
+    const { manual, stateDir } = fixture();
+    const failed = { ask: async () => { throw new Error('offline'); } };
+    for (const client of [undefined, failed]) {
+      const deps = { library: [manual], config, client, stateDir };
+      for (const prompt of [
+        task, 'do not use /prod-check', 'never ever run $prod-check', 'skip @prod-check', 'the prod-check script failed',
+        'explain the prod-check skill', 'GET /prod-check returns 500', '`/prod-check` example only',
+        '/prod-check/run.ts is missing', '/other:prod-check staging', '/prod-check. Explain this',
+      ]) {
+        const d = await route({ ...deps, task: prompt, repo: REPO });
+        expect([...d.selected, ...d.suggested, ...d.scored], prompt).toEqual([]);
+        expect(await promptContext({ prompt }, deps)).toBeUndefined();
+      }
+      expect(await findTools(deps, '/prod-check', ['@loadout:prod-check'])).not.toContain('prod-check');
+    }
+  });
+});
 
 describe('routing without candidates', () => {
   it('keeps hook and search local without reporting an outage, but still asks for the launcher tier', async () => {

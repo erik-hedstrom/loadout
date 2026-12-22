@@ -33,6 +33,25 @@ bge-small-en-v1.5).
 - Symlinks are never followed; repos are cloned with `core.symlinks=false`.
 - Oversized skills are skipped with a reason.
 
+### Manual-only skills
+
+A skill with `disable-model-invocation: true` in its `SKILL.md` stays out of
+automatic ranking and `find_tools`. The hook and launcher recognize a command
+at the start of the submitted text, such as `/deploy staging`, `$deploy` or
+`@loadout:deploy`. Use a standalone token followed by whitespace or the end
+of the message. An incidental name, a later command or a negated request
+doesn't opt in. If names collide, use a distinct skill folder key from
+`loadout list --json` (the `id` without `skill:`). A token matching multiple
+skills by name or key cannot select a manual copy.
+
+This is a routing rule. [Hook events](hook.md#privacy) can come from sources
+other than a person typing. The command gates selection by syntax. The
+prompt itself can still go to Jev to rank other candidates or pick a tier.
+An agent that knows the exact key can [read the skill over MCP](mcp.md),
+including supporting files. Keep secrets outside the library.
+
+### Adoption
+
 `audit --adopt` copies the skills it finds into the library, then prints the
 exact changes to hide the adopted skills that are still listed natively.
 Copying alone leaves the native listing in place. Hidden skills stop costing

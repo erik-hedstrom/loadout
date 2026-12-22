@@ -203,8 +203,16 @@ describe('library metadata cache', () => {
     expect(errors.mock.calls).toEqual([['loadout: library metadata cache could not be saved']]);
   });
 
-  it('preserves parsed defaults, folded descriptions and invocation flags on a hit', () => {
-    writeFileSync(join(library, 'skills', 'browser', 'SKILL.md'), '---\nname: 42\ndescription: >-\n  Folded description\n  continues here.\ndisable-model-invocation: true\n---\nInstructions.');
+  it('keeps an opt-out when another field makes the YAML invalid and refreshes it after a repair', () => {
+    const manifest = join(library, 'skills', 'browser', 'SKILL.md');
+    writeFileSync(manifest, '---\ndescription: Check: staging\ndisable-model-invocation: true\n---\nInstructions.');
+    expect(scanLibrary(library, { cache: true })[0]?.disableModelInvocation).toBe(true);
+    writeFileSync(manifest, '---\ndescription: Staging\ndisable-model-invocation: false\n---\nInstructions.');
+    expect(scanLibrary(library, { cache: true })[0]?.disableModelInvocation).toBeUndefined();
+  });
+
+  it.each(['true', 'YES', 'On', '1', '"true"'])('preserves defaults, folded descriptions and manual flag %s on a hit', (flag) => {
+    writeFileSync(join(library, 'skills', 'browser', 'SKILL.md'), `\uFEFF---\nname: 42\ndescription: >-\n  Folded description\n  continues here.\ndisable-model-invocation: ${flag}\n---\nInstructions.`);
     const fresh = scanLibrary(library, { cache: true });
     expect(fresh[0]).toMatchObject({ name: 'browser', description: 'Folded description continues here.', disableModelInvocation: true });
     expect(scanLibrary(library, { cache: true })).toEqual(fresh);
