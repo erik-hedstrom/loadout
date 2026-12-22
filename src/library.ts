@@ -143,7 +143,10 @@ export function parseFrontmatter(text: string): Record<string, unknown> {
     return meta !== null && typeof meta === 'object' && !Array.isArray(meta) ? meta as Record<string, unknown> : {};
   } catch {
     // A malformed description or duplicate key must not erase a visible opt-out.
-    return /^\s*["']?disable-model-invocation["']?\s*:/m.test(match[1]) ? { 'disable-model-invocation': true } : {};
+    for (const [, value] of match[1].matchAll(/^[ \t]*["']?disable-model-invocation["']?[ \t]*:(.*)$/gm)) {
+      if (!/^\s*(["']?)(?:false|no|off|0)\1\s*(?:#.*)?$/i.test(value!)) return { 'disable-model-invocation': true };
+    }
+    return {};
   }
 }
 

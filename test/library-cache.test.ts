@@ -203,6 +203,15 @@ describe('library metadata cache', () => {
     expect(errors.mock.calls).toEqual([['loadout: library metadata cache could not be saved']]);
   });
 
+  it('respects explicit false in malformed YAML, but never lets it erase another opt-out', () => {
+    const file = join(library, 'skills', 'browser', 'SKILL.md');
+    const malformed = '---\ndescription: Check: staging\ndisable-model-invocation: false # ordinary\n';
+    writeFileSync(file, malformed + '---\nInstructions.');
+    expect(scanLibrary(library, { cache: true })[0]?.disableModelInvocation).toBeUndefined();
+    writeFileSync(file, malformed + 'disable-model-invocation: yes\n---\nInstructions.');
+    expect(scanLibrary(library, { cache: true })[0]?.disableModelInvocation).toBe(true);
+  });
+
   it('keeps an opt-out when another field makes the YAML invalid and refreshes it after a repair', () => {
     const manifest = join(library, 'skills', 'browser', 'SKILL.md');
     writeFileSync(manifest, '---\ndescription: Check: staging\ndisable-model-invocation: true\n---\nInstructions.');
