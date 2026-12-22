@@ -197,7 +197,7 @@ describe('manual-only skills', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('does not turn a prose mention into permission for a replacement manual body', async () => {
+  it.each(['SKILL.md', 'skill.md'])('does not turn a prose mention into permission for a replacement manual body in %s', async (name) => {
     const { home, manual } = fixture();
     const file = join(manual.source, 'SKILL.md');
     const restricted = readFileSync(file, 'utf8');
@@ -205,7 +205,18 @@ describe('manual-only skills', () => {
     const input = { task: 'Use prod-check for deployment', repo: REPO, config, library: scanLibrary(home) };
     const decision = await route(input);
     expect(decision.selected[0]?.inject).toBe('mentioned');
-    writeFileSync(file, restricted);
+    const replacement = join(manual.source, name);
+    if (!existsSync(replacement)) {
+      // On a case-sensitive filesystem this is a separate supporting file.
+      writeFileSync(replacement, restricted);
+      const session = materialize(decision, 'claude', config, join(home, 'sessions'));
+      expect(session.injected.join('')).toContain('old');
+      expect(session.injected.join('')).not.toContain('MANUAL_BODY');
+      return;
+    }
+    if (replacement !== file) fs.renameSync(file, replacement);
+    writeFileSync(replacement, restricted);
+    expect(readdirSync(manual.source)).toContain(name);
     expect((await route(input)).selected).toEqual([]);
     expect(injectionBlock(input.library[0]!, 'mentioned', undefined)).toBeUndefined();
     expect(() => materialize(decision, 'claude', config, join(home, 'sessions'))).toThrow(/manual-only/);

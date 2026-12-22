@@ -83,6 +83,7 @@ export function copySkillConfined(source: string, destination: string, allowManu
   const root = realpathSync(source);
   let files = 0;
   let bytes = 0;
+  let manifest = 'SKILL.md';
   const walk = (rel: string, depth: number): void => {
     const path = join(root, rel);
     const st = lstatSync(path);
@@ -90,13 +91,16 @@ export function copySkillConfined(source: string, destination: string, allowManu
     if (st.isDirectory()) {
       if (depth > LIMITS.skillDepth) throw new Error(`skill nested deeper than ${LIMITS.skillDepth} folders`);
       mkdirSync(join(destination, rel), { recursive: true });
-      for (const entry of readdirSync(path)) walk(join(rel, entry), depth + 1);
+      const entries = readdirSync(path);
+      // On a case-sensitive volume a separate skill.md can be an ordinary supporting file.
+      if (!rel && !entries.includes(manifest)) manifest = entries.find(e => e.toLowerCase() === 'skill.md') ?? manifest;
+      for (const entry of entries) walk(join(rel, entry), depth + 1);
     } else if (st.isFile()) {
       if (++files > LIMITS.skillFiles) throw new Error(`skill has more than ${LIMITS.skillFiles} files`);
-      const maxBytes = Math.min(LIMITS.skillBytes - bytes, rel === 'SKILL.md' ? LIMITS.manifestBytes : LIMITS.skillBytes);
+      const maxBytes = Math.min(LIMITS.skillBytes - bytes, rel === manifest ? LIMITS.manifestBytes : LIMITS.skillBytes);
       const body = readConfined(root, rel, maxBytes, root);
       // Check the bytes about to enter the session, even if the decision predates an update.
-      if (rel === 'SKILL.md' && !allowManual && manualOnly(parseFrontmatter(body.toString('utf8')))) {
+      if (rel === manifest && !allowManual && manualOnly(parseFrontmatter(body.toString('utf8')))) {
         throw new Error('skill became manual-only during launch, retry with the updated library');
       }
       bytes += body.length;
