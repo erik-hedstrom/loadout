@@ -4,6 +4,9 @@
 
 ### Changed
 
+- [Manual-only skills](docs/library.md#manual-only-skills) require a unique leading command in the hook or launcher. Search omits them. Direct MCP reads require their exact library key.
+- The hook and `find_tools` skip Jev when there are no eligible candidates. The launcher still requests a tier.
+- [Adoption](docs/library.md#adoption) skips new restricted copies across overlapping host inventories and refreshes existing copies after native hiding.
 - The Claude Code plugin also declares the `loadout mcp` server so the hook can point to `load_skill`. [D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03) checked ten headless sessions on Claude Code 2.1.316. Interactive use and the plugin's token cost remain unmeasured. If you already added the server with `claude mcp add`, `loadout doctor` flags the duplicate.
 
 ## 0.1.0
