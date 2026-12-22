@@ -78,7 +78,7 @@ export function readConfined(root: string, rel: string, maxBytes: number, realRo
   }
 }
 
-export function copySkillConfined(source: string, destination: string): void {
+export function copySkillConfined(source: string, destination: string, allowManual = false): void {
   if (lstatSync(source).isSymbolicLink()) throw new Error('skill contains a link');
   const root = realpathSync(source);
   let files = 0;
@@ -95,6 +95,10 @@ export function copySkillConfined(source: string, destination: string): void {
       if (++files > LIMITS.skillFiles) throw new Error(`skill has more than ${LIMITS.skillFiles} files`);
       const maxBytes = Math.min(LIMITS.skillBytes - bytes, rel === 'SKILL.md' ? LIMITS.manifestBytes : LIMITS.skillBytes);
       const body = readConfined(root, rel, maxBytes, root);
+      // Check the bytes about to enter the session, even if the decision predates an update.
+      if (rel === 'SKILL.md' && !allowManual && manualOnly(parseFrontmatter(body.toString('utf8')))) {
+        throw new Error('skill became manual-only during launch, retry with the updated library');
+      }
       bytes += body.length;
       writeFileSync(join(destination, rel), body, { mode: st.mode });
     } else throw new Error('not a regular skill file');

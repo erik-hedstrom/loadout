@@ -461,7 +461,8 @@ export function mentionedSkills(task: string, library: Capability[]): Capability
 const MAX_MENTIONS = 3;
 
 function lexicalDecision(query: string, input: RouteInput, started: number, warning?: string): RouteDecision {
-  const { library, config } = input;
+  const { config } = input;
+  const library = input.library.filter(canAutoInvoke);
   // Raw BM25 magnitude, normalised to the best match, so 0.5 means "half as relevant as the top hit".
   const ranked = bm25(query, library);
   const top = ranked[0]?.score ?? 1;
@@ -515,17 +516,19 @@ function withMentions(decision: RouteDecision, task: string, library: Capability
 
 export async function route(input: RouteInput): Promise<RouteDecision> {
   // Mentions are resolved locally. Keep the opt-out ahead of both rankings and the small-library fill.
-  const library = input.library.filter(c => input.surface === 'search' ? canAutoInvoke(c) : !c.disableModelInvocation);
+  const library = input.library.filter(c => !c.disableModelInvocation);
   const decision = await rank({ ...input, library });
   return withMentions(decision, input.task, input.surface === 'search' ? library : input.library, input.config.maxSkills);
 }
 
 async function rank(input: RouteInput): Promise<RouteDecision> {
   const started = Date.now();
-  const { task, repo, library, config } = input;
+  const { task, repo, config } = input;
   const query = retrievalQuery(task, repo);
   if (config.router === 'lexical' || !input.client) return lexicalDecision(query, input, started);
 
+  // MCP search reuses a startup snapshot. A newly manual entry must not displace another candidate.
+  const library = input.surface === 'search' ? input.library.filter(canAutoInvoke) : input.library;
   // Embeddings only add recall; if the query cannot be embedded, keyword retrieval alone still works.
   const queryVector = library.length && input.embeddings && input.embeddings.size > 0 ? await input.embeddings.query(task).catch(() => undefined) : undefined;
   const embeddings = queryVector ? { store: input.embeddings!, query: queryVector } : undefined;
@@ -558,7 +561,7 @@ async function rank(input: RouteInput): Promise<RouteDecision> {
     if (input.signal?.aborted) throw err;
     // Routing must never block a session: fall back to keyword ranking and say so.
     const why = err instanceof Error ? err.message : String(err);
-    return lexicalDecision(query, { ...input, library: library.filter(canAutoInvoke) }, started, `Jev unavailable (${why}); used keyword ranking`);
+    return lexicalDecision(query, input, started, `Jev unavailable (${why}); used keyword ranking`);
   }
   const { raw, keys } = asked;
   for (const key of raw.shortlist) if (!canAutoInvoke(keys.get(key)!)) keys.delete(key);

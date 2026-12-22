@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parse as parseToml } from 'smol-toml';
 import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, type Config } from '../src/config.js';
 import { jevClient, JevError, validateResponse, type Question, type SystemOneClient } from '../src/jev.js';
-import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml } from '../src/launch.js';
+import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, injectionBlock, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml } from '../src/launch.js';
 import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext } from '../src/hook.js';
 import { createServer, findTools, loadSkill, readSkillFile, serveHttp } from '../src/mcp.js';
 import { rememberTools, withTools } from '../src/toolindex.js';
@@ -195,6 +195,20 @@ describe('manual-only skills', () => {
     expect(await findTools(deps, '/prod-check')).not.toContain('prod-check');
     expect(() => loadSkill(deps, 'loadout:prod-check')).toThrow('no such skill');
     expect(calls).toHaveLength(0);
+  });
+
+  it('does not turn a prose mention into permission for a replacement manual body', async () => {
+    const { home, manual } = fixture();
+    const file = join(manual.source, 'SKILL.md');
+    const restricted = readFileSync(file, 'utf8');
+    writeFileSync(file, restricted.replace('true', 'false').replace('MANUAL_BODY', 'old'));
+    const input = { task: 'Use prod-check for deployment', repo: REPO, config, library: scanLibrary(home) };
+    const decision = await route(input);
+    expect(decision.selected[0]?.inject).toBe('mentioned');
+    writeFileSync(file, restricted);
+    expect((await route(input)).selected).toEqual([]);
+    expect(injectionBlock(input.library[0]!, 'mentioned', undefined)).toBeUndefined();
+    expect(() => materialize(decision, 'claude', config, join(home, 'sessions'))).toThrow(/manual-only/);
   });
 
   it('keeps manual skills out of keyword ranking, outage fallback and agent-supplied mentions', async () => {

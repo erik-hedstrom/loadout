@@ -135,7 +135,7 @@ export function injectionBlock(
   name = c.name,
   maxChars = INJECT_MAX_CHARS,
 ): string | undefined {
-  const body = skillBody(c, reason !== 'clear');
+  const body = skillBody(c, reason === 'requested' || (reason === 'mentioned' && c.disableModelInvocation === true));
   if (!body) return undefined;
   const why = { mentioned: 'the user named it', clear: 'it closely matches this request', requested: 'you loaded it' }[reason];
   const safe = escapeSkillTags(body);
@@ -217,7 +217,8 @@ export function materialize(
     }
     session.skillsDir = join(session.pluginDir ?? dir, 'skills');
     for (const skill of skills) {
-      copySkillConfined(skill.source, join(session.skillsDir, basename(skill.source)));
+      const manual = skill.disableModelInvocation && decision.selected.some(s => s.capability === skill && s.inject === 'mentioned');
+      copySkillConfined(skill.source, join(session.skillsDir, basename(skill.source)), manual);
     }
   }
 
