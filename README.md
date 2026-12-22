@@ -2,10 +2,14 @@
 
 [![CI](https://github.com/erik-hedstrom/loadout/actions/workflows/ci.yml/badge.svg)](https://github.com/erik-hedstrom/loadout/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Claude Code and Codex list your installed skills in every request, needed or
-not. With 50 skills installed (real names and descriptions), Claude Code
-2.1.308 (Haiku) added
-**8,049 input tokens** to each request and Codex 0.163 (gpt-6-luna) 4,484.
+Claude Code and Codex can show the model a list of installed skills before
+it picks one. The list depends on the host, version and settings.
+[Codex CLI 0.176.0 and later](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
+defaults to names and locations, omitting descriptions.
+
+In an October 2026 benchmark with 50 skills (real names and descriptions),
+Claude Code 2.1.308 (Haiku) added **8,049 input tokens** to the first
+request and Codex 0.163.0 (gpt-6-luna) added 4,484.
 At 1,235 skills Claude Code added 15,030, and Codex removed every
 description and left 888 skills out of its list. loadout's own search tools
 added 158 tokens per request in Claude Code with its default tool search.
@@ -30,9 +34,11 @@ paths: [hosts](docs/hosts.md).
 
 ## Quickstart
 
-Needs Node 22.12+, a TypeSafe API key, and the `claude` or `codex` CLI. Until
-the npm package `@erik-hedstrom/loadout` is released, install from the
-repository:
+Needs Node 22.12+ and the `claude` or `codex` CLI. Jev routing needs a
+TypeSafe API key. Without one, `find_tools` still searches locally by keyword
+and the hook stays silent on ordinary unnamed tasks apart from a setup warning.
+Until the npm package `@erik-hedstrom/loadout` is released, install from
+the repository with these commands.
 
 ```bash
 # 1. Install
@@ -52,10 +58,10 @@ codex plugin marketplace add erik-hedstrom/loadout && codex plugin add loadout-c
 - **After the release,** step 1 is `npm install -g @erik-hedstrom/loadout`.
   The command is still `loadout`, and the plugins in step 3 find it on `PATH`
   as before. `npx` does not put it on `PATH`, so a hook cannot use it.
-- **Before step 2,** `loadout audit` estimates, per host, the tokens your
-  installed skills' descriptions add (characters divided by 4, a fixed rule
-  of thumb that is not measured, before host caps) and lists your MCP servers
-  without counting their schemas. It only reads.
+- **Before step 2,** `loadout audit` estimates the size of each host's skill
+  inventory before listing limits, at four characters per token. Actual
+  prompts may omit descriptions or whole entries. It also lists configured
+  MCP servers without counting their schemas. It only reads.
 - **After step 3,** `loadout doctor` checks the key (one Jev call when Jev
   routing is on and a key is found), library, index and hosts, and prints a
   fix for each gap.
@@ -115,16 +121,16 @@ All numbers, caveats and negative results: [bench/RESULTS.md](bench/RESULTS.md).
   Codex (gpt-6.1-sol, 6-minute cap), where the loadout arm got the judge's
   top skill, it won 4, lost 3 and split 1 (Wilson 95%: 22–78%, 14–69%, 2–47%)
   ([pilot](bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)).
-- **Same library, natively and through loadout (C15, Codex `gpt-6-luna`):**
+- **Same library, natively and through loadout (C15, Codex 0.163.0, `gpt-6-luna`):**
   with a 250-skill library, loadout used less effective input in 16 of 20
   paired runs, a median of 6,225 tokens per run (cached input weighted 0.1;
-  range −55,897.8 to +33,997), which matches the measured cost of listing the
-  250 skills natively
-  ([B12](bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts)).
-  One spreadsheet prompt went the other way in both repeats. The preregistered quality screen passed
-  (loadout won 7 pairs, lost 4, tied 4, split 5). That is ten prompts on one
-  model and host, so retained quality, Claude and subscription cost are not
-  shown ([C15](bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex)).
+  range −55,897.8 to +33,997). The median matched the warm-up difference.
+  Loadout used 11,030 more output tokens in total. Jev cost was unrecorded.
+  The quality screen passed, but the earlier C1 judge rated nine of the ten
+  original requests as needing no skill. C15 used direct hook and MCP settings
+  with plugins disabled. Retained quality, net savings and results on today's
+  defaults are not shown
+  ([C15 and exploratory cross-check](bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex)).
 - **Search tools:** their token cost (measured only in the first request of
   fresh Claude Code sessions) and how often agents used them:
   [library search](docs/mcp.md#cost-and-privacy).

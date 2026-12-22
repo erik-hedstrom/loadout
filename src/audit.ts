@@ -390,8 +390,8 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     loadout: { toolTokens: toolBudget, pickedSkills: picks.length, skillTokens: skillBudget, estimatedTokens: toolBudget + skillBudget },
     summary: '',
     caveats: [
-      'Claude Code keeps descriptions within 1% of the context window; Codex within 2% or 8,000 characters; OpenCode and Cursor do not document one; B1 measures what is actually sent.',
-      'Claude Code always lists names; on overflow it drops descriptions from least-invoked skills first. Descriptions plus when_to_use are cut at 1,536 characters; skillListingBudgetFraction and SLASH_COMMAND_TOOL_CHAR_BUDGET configure the budget.',
+      'Codex CLI 0.176.0 and later lists names and locations by default. This inventory counts descriptions and omits locations, so it cannot predict prompt size.',
+      'Claude Code can shorten or omit descriptions to fit its listing budget. Codex can omit entire entries.',
       'MCP schemas, bundled skills and claude.ai connectors are not counted; no servers were started or contacted. Servers awaiting authentication add no tools. Codex/Cursor plugin caches are not inspected.',
       'OpenCode permission rules are not applied.',
       'loadout comparison covers real tool definitions plus up to 3 largest descriptions; bodies, suggestions and instructions are excluded.',
@@ -444,7 +444,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
       ],
     };
   }
-  report.summary = hosts.map((h) => `${h.host}: ${h.skills.length} skills installed, ~${h.estimatedTokens.toLocaleString('en-US')} description tokens ${h.host === 'Claude Code' ? 'before its listing cap (1% of context)' : h.host === 'Codex' ? 'before its listing cap (2% or 8,000 characters)' : '(listing budget not documented)'}; ${h.servers.length} MCP servers configured; MCP schemas not counted.`).join('\n');
+  report.summary = hosts.map((h) => `${h.host}: ${h.skills.length} skills found, ~${h.estimatedTokens.toLocaleString('en-US')} inventory tokens before listing caps. ${h.servers.length} MCP servers configured. MCP schemas not counted.`).join('\n');
   return report;
 }
 

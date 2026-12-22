@@ -50,7 +50,8 @@ These items' rows and detail sections arrive with their PRs, so they are
 not repeated in the tables below. Delete a line here when its PR merges.
 Each PR body's **Review state** section has the round-by-round record.
 
-None open on 2026-11-02.
+2026-12-22 · [A5 draft #81](https://github.com/erik-hedstrom/loadout/pull/81)
+remains parked. The relaunch is paused.
 
 ## A. Adoption and ease of use
 
@@ -196,6 +197,12 @@ Acceptance:
   adds a skill the agent then uses.
 
 ## B. Positioning and launch (honest hype)
+
+**B14 · 2026-12-22 · Local, no PR.** Scope B12 and C15 to the measured
+hosts and label audit estimates as pre-cap inventory. The
+[C1 cross-check](../../bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex)
+is exploratory. The historical screen stands. Verify hook failure detection
+and host input shapes before a future study.
 
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|

@@ -656,13 +656,13 @@ await new Promise(setImmediate);`;
     expect(result.summary).toMatch(/cap|truncate/);
     expect(result.summary).not.toMatch(/per request|loadout/i);
     expect(result.summary.split('\n')).toHaveLength(4);
-    expect(result.summary).toContain('Codex: 2 skills installed, ~2,030 description tokens');
+    expect(result.summary).toContain('Codex: 2 skills found, ~2,030 inventory tokens before listing caps');
     expect(result.summary).toContain('MCP schemas not counted');
     expect(result.summary).toContain('0 MCP servers configured');
     expect(formatAudit(result)).toContain('0 MCP servers configured');
     expect(result.caveats.join(' ')).toContain('Servers awaiting authentication add no tools');
     expect(formatAudit(result)).not.toMatch(/tokens\/request|tokens per request|at most.*fit|16,000/);
-    expect(result.caveats).toContain('Claude Code keeps descriptions within 1% of the context window; Codex within 2% or 8,000 characters; OpenCode and Cursor do not document one; B1 measures what is actually sent.');
+    expect(formatAudit(result)).toContain('Codex CLI 0.176.0 and later lists names and locations by default');
     expect(result.caveats.join(' ')).toMatch(/bundled skills.*claude\.ai connectors.*not counted/i);
   });
 
