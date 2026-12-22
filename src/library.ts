@@ -347,14 +347,9 @@ const isInside = (parent: string, child: string) => {
 };
 
 /** Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills. */
-export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, linkTargets?: Set<string>): string[] {
+export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): string[] {
   const found: string[] = [];
-  if (!existsSync(root)) return found;
-  // Resolve Claude aliases for comparisons only. Never scan or copy through them.
-  if (!followLinks && lstatSync(root).isSymbolicLink()) {
-    linkTargets?.add(realpathSync(root));
-    return found;
-  }
+  if (!existsSync(root) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
   const visited = new Set<string>();
   let entries = 0;
   const walk = (dir: string, depth: number) => {
@@ -371,9 +366,7 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, l
     if (depth >= maxDepth) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
-      if (SKIP_DIRS.has(entry.name)) continue;
-      if (entry.isDirectory() || (followLinks && entry.isSymbolicLink())) walk(join(dir, entry.name), depth + 1);
-      else if (linkTargets && entry.isSymbolicLink() && existsSync(join(dir, entry.name))) linkTargets.add(realpathSync(join(dir, entry.name)));
+      if ((entry.isDirectory() || (followLinks && entry.isSymbolicLink())) && !SKIP_DIRS.has(entry.name)) walk(join(dir, entry.name), depth + 1);
     }
   };
   walk(root, 0);

@@ -57,8 +57,14 @@ manual-only skills, Claude skills set to `off` or `user-invocable-only`, and
 paths disabled in Codex, even when another host lists the same source.
 `name-only` remains eligible. Use `loadout add` for a deliberate import.
 
+To match hidden names to sources discovered by other hosts, the audit
+checks folder paths through Claude links up to the discovery depth limit.
+This check adds no listings or copies. If the check fails, the audit warns
+and skips new copies matching the hidden names.
+
 Running adoption again refreshes a discovered folder already in the library,
-including one added via its parent. Hiding a native listing does not turn off
+including one added via a local parent folder. On Windows this parent lookup
+does not probe UNC shares. Hiding a native listing does not turn off
 its library copy. A manual flag added to the source takes effect in Loadout
 when the copy is refreshed. A matching name alone never authorizes an update.
 

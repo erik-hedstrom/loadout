@@ -121,15 +121,18 @@ export function claudeSettingsScopes({ cwd, gitRoot, home, claudeHome, platform 
   return files.filter((file, index) => files.findIndex((other) => path.relative(other, file) === '') === index);
 }
 
-function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSkill>, prefix = '', settingsFile?: string, linkTargets?: Set<string>) {
+// Windows realpath can preserve the casing recorded in a junction target.
+const skillPathKey = (resolved: string) => process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+
+function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSkill>, prefix = '', settingsFile?: string) {
   try {
-    for (const dir of findSkillDirs(root, MAX_DESCRIPTION_DEPTH, host.host === 'Codex', linkTargets)) {
+    for (const dir of findSkillDirs(root, MAX_DESCRIPTION_DEPTH, host.host === 'Codex')) {
       const skill = parseSkill(dir);
       if (!skill) {
         host.warnings.push('A skill manifest was skipped (linked, unreadable or oversized).');
         continue;
       }
-      const key = realpathSync(dir);
+      const key = skillPathKey(realpathSync(dir));
       const discovered = found.get(key) ?? { capability: skill, listings: new Map<string, Listing>(), settingsFiles: new Set<string>() };
       found.set(key, discovered);
       if (host.host === 'Claude Code' && skill.disableModelInvocation) continue;
@@ -249,8 +252,7 @@ function claudePlugins(home: string, dirs: string[], host: HostAudit, found: Map
 
 function canonicalSkillPath(path: string): string {
   const folder = basename(path).toUpperCase() === 'SKILL.MD' ? dirname(path) : path;
-  const resolved = existsSync(folder) ? realpathSync(folder) : resolve(folder);
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  return skillPathKey(existsSync(folder) ? realpathSync(folder) : resolve(folder));
 }
 
 function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown>, disabled: Map<string, boolean>) {
@@ -323,8 +325,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     return { file, overrides: object(config.skillOverrides) };
   });
   const skillOverrides = Object.fromEntries(overrideScopes.flatMap(({ overrides }) => Object.entries(overrides)));
-  const claudeLinks = Object.values(skillOverrides).some(v => v === 'off' || v === 'user-invocable-only') ? new Set<string>() : undefined;
-  addSkillRoot(join(claudeHome, 'skills'), claude, found, '', userSettingsFile, claudeLinks);
+  addSkillRoot(join(claudeHome, 'skills'), claude, found, '', userSettingsFile);
   addMarkdown(join(claudeHome, 'commands'), claude, seenDescriptions, 'commands', '', skillOverrides);
   addMarkdown(join(claudeHome, 'agents'), claude, seenDescriptions, 'agents');
   addSkillRoot(join(codexHome, 'skills'), codex, found);
@@ -339,7 +340,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   addServers(readJson(join(home, '.cursor', 'mcp.json'), cursor, 'user MCP config').mcpServers, cursorServers);
   const openConfigs = [join(openHome, 'opencode.json'), join(openHome, 'opencode.jsonc')];
   for (const dir of dirs) {
-    addSkillRoot(join(dir, '.claude', 'skills'), claude, found, '', relative(resolve(claudeHome), resolve(dir, '.claude')) === '' ? undefined : localSettingsFile, claudeLinks);
+    addSkillRoot(join(dir, '.claude', 'skills'), claude, found, '', relative(resolve(claudeHome), resolve(dir, '.claude')) === '' ? undefined : localSettingsFile);
     addMarkdown(join(dir, '.claude', 'commands'), claude, seenDescriptions, 'commands', '', skillOverrides);
     addMarkdown(join(dir, '.claude', 'agents'), claude, seenDescriptions, 'agents');
     addSkillRoot(join(dir, '.agents', 'skills'), codex, found);
@@ -355,27 +356,32 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     const config = readJson(configFile, open, 'MCP config');
     addServers(config.mcp, openServers);
   }
-  const normalize = (path: string) => process.platform === 'win32' ? path.toLowerCase() : path;
-  const aliases = new Set(Array.from(claudeLinks ?? [], normalize));
+  const hiddenByClaude = (name: string) => skillOverrides[name] === 'off' || skillOverrides[name] === 'user-invocable-only';
+  const claudeSources = new Set<string>();
+  let aliasesIncomplete = false;
+  if ([...found.values()].some(s => !s.listings.has('Claude Code:') && hiddenByClaude(s.capability.name))) {
+    // A linked group can contain links to skills outside it. Compare the final folders
+    // with independent discoveries, without adding listings or copying through Claude links.
+    try {
+      for (const root of [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]) {
+        for (const dir of findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true)) claudeSources.add(skillPathKey(dir));
+      }
+    } catch {
+      aliasesIncomplete = true;
+      claude.warnings.push('Could not check all Claude aliases. New copies matching hidden names are skipped.');
+    }
+  }
   for (const [source, skill] of found) {
     const { capability, listings } = skill;
     const entry = listings.get('Claude Code:');
     const name = capability.name;
-    const override = skillOverrides[name];
-    const hidden = override === 'off' || override === 'user-invocable-only';
-    const disabled = disabledSkills.get(canonicalSkillPath(capability.source));
+    const hidden = hiddenByClaude(name);
+    const disabled = disabledSkills.get(source);
     if (entry && hidden) claude.skills = claude.skills.filter((s) => s !== entry);
-    else if (entry && override === 'name-only') Object.assign(entry, listing(name));
+    else if (entry && skillOverrides[name] === 'name-only') Object.assign(entry, listing(name));
     if (disabled) codex.skills = codex.skills.filter((s) => s !== listings.get('Codex:'));
     // A compatibility listing is inventory, not permission to import a restricted source.
-    skill.restricted = !!(capability.disableModelInvocation || disabled || (hidden && entry));
-    if (hidden && !entry && aliases.size) {
-      // The alias can point at a whole skills tree or at a single skill.
-      for (let dir = normalize(source);; dir = dirname(dir)) {
-        if (aliases.has(dir)) skill.restricted = true;
-        if (skill.restricted || dir === dirname(dir)) break;
-      }
-    }
+    skill.restricted = !!(capability.disableModelInvocation || disabled || (hidden && (entry || aliasesIncomplete || claudeSources.has(source))));
   }
   const openNames = new Map<Listing, string>();
   for (const skill of found.values()) {
@@ -393,7 +399,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   let library: Capability[];
   try { library = scanLibrary(paths.library()); } catch { throw new Error('Could not read the loadout library; the comparison is unavailable.'); }
   const descriptions = new Map([...found].filter(([, skill]) => !skill.restricted && [...skill.listings.values()].some((s) => active.has(s))).map(([path, skill]) => [path, skill.capability]));
-  for (const c of library) if (c.kind === 'skill' && !c.disableModelInvocation) descriptions.set(realpathSync(c.source), c);
+  for (const c of library) if (c.kind === 'skill' && !c.disableModelInvocation) descriptions.set(skillPathKey(realpathSync(c.source)), c);
   const picks = [...descriptions.values()].map((s) => listing(s.name, s.description).tokens).sort((a, b) => b - a).slice(0, Math.min(3, DEFAULT_CONFIG.maxSkills));
   const toolBudget = await toolTokens(library);
   const skillBudget = picks.reduce((a, b) => a + b, 0);

@@ -6,7 +6,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse as parseToml } from 'smol-toml';
 import { audit, claudeSettingsScopes, formatAudit } from '../src/audit.js';
-import { addSkills, findSkillDirs, parseFrontmatter, parseSkill } from '../src/library.js';
+import { addSkills, findSkillDirs, LIMITS, parseFrontmatter, parseSkill } from '../src/library.js';
 
 let home: string;
 let project: string;
@@ -767,6 +767,51 @@ await new Promise(setImmediate);`;
     expect(result.hosts[0]!.skills).toHaveLength(0);
     expect(result.adopted).toEqual({ added: 1, updated: 0, skipped: 1 });
     expect(parseSkill(join(home, '.loadout', 'library', 'skills', 'hidden'))?.description).toBe('unrelated');
+  });
+
+  it.each(['off', 'user-invocable-only'])('respects Claude %s across a linked group containing linked skills', async (visibility) => {
+    const shared = join(home, '.agents', 'skills');
+    const group = join(home, 'dotfiles', 'group');
+    const root = join(project, '.claude', 'skills');
+    const link = process.platform === 'win32' ? 'junction' : 'dir';
+    skill(shared, 'hidden');
+    skill(shared, 'visible');
+    skill(group, 'only-in-group');
+    mkdirSync(root, { recursive: true });
+    const target = join(shared, 'hidden');
+    symlinkSync(process.platform === 'win32' ? target.toUpperCase() : target, join(group, 'alias'), link);
+    symlinkSync(group, join(root, 'shared'), link);
+    symlinkSync(root, join(group, 'cycle'), link);
+    json(join(project, '.claude', 'settings.json'), { skillOverrides: { hidden: visibility } });
+    const result = await audit(project, true);
+    expect(result.hosts[0]!.skills).toEqual([]);
+    expect(result.hosts[1]!.skills.map(s => s.name).sort()).toEqual(['hidden', 'visible']);
+    expect(result.adopted).toEqual({ added: 1, updated: 0, skipped: 1 });
+    expect(readdirSync(join(home, '.loadout', 'library', 'skills'))).toEqual(['visible']);
+  });
+
+  it('warns and withholds new copies matching hidden names on an incomplete alias scan', async () => {
+    const shared = join(home, '.agents', 'skills');
+    const root = join(home, 'claude-custom', 'skills');
+    const group = join(home, 'dotfiles', 'group');
+    skill(shared, 'hidden');
+    skill(shared, 'visible');
+    skill(group, 'first');
+    skill(group, 'second');
+    mkdirSync(root, { recursive: true });
+    const link = process.platform === 'win32' ? 'junction' : 'dir';
+    symlinkSync(join(shared, 'hidden'), join(group, 'alias'), link);
+    symlinkSync(group, join(root, 'shared'), link);
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
+    const limit = LIMITS.discoveryEntries;
+    try {
+      LIMITS.discoveryEntries = 2;
+      const result = await audit(project, true);
+      expect(result.hosts[0]!.warnings.join(' ')).toMatch(/aliases.*hidden names/);
+      expect(readdirSync(join(home, '.loadout', 'library', 'skills'))).toEqual(['visible']);
+    } finally {
+      LIMITS.discoveryEntries = limit;
+    }
   });
 
   it('merges Claude skill overrides through user, project and local settings before counting and adoption', async () => {
