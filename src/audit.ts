@@ -323,7 +323,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     return { file, overrides: object(config.skillOverrides) };
   });
   const skillOverrides = Object.fromEntries(overrideScopes.flatMap(({ overrides }) => Object.entries(overrides)));
-  const claudeLinks = new Set<string>();
+  const claudeLinks = Object.values(skillOverrides).some(v => v === 'off' || v === 'user-invocable-only') ? new Set<string>() : undefined;
   addSkillRoot(join(claudeHome, 'skills'), claude, found, '', userSettingsFile, claudeLinks);
   addMarkdown(join(claudeHome, 'commands'), claude, seenDescriptions, 'commands', '', skillOverrides);
   addMarkdown(join(claudeHome, 'agents'), claude, seenDescriptions, 'agents');
@@ -356,7 +356,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     addServers(config.mcp, openServers);
   }
   const normalize = (path: string) => process.platform === 'win32' ? path.toLowerCase() : path;
-  const aliases = new Set([...claudeLinks].map(normalize));
+  const aliases = new Set(Array.from(claudeLinks ?? [], normalize));
   for (const [source, skill] of found) {
     const { capability, listings } = skill;
     const entry = listings.get('Claude Code:');

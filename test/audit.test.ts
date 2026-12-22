@@ -725,6 +725,18 @@ await new Promise(setImmediate);`;
     expect(addSkills(shared, library).updated).toEqual(['disabled']);
   });
 
+  it('updates a parent add through a linked .agents home when the source becomes manual', async () => {
+    const agents = join(home, 'dotfiles', 'agents');
+    skill(join(agents, 'skills'), 'changed');
+    symlinkSync(agents, join(home, '.agents'), process.platform === 'win32' ? 'junction' : 'dir');
+    const root = join(home, '.agents', 'skills');
+    const library = join(home, '.loadout', 'library');
+    expect(addSkills(root, library).added).toEqual(['changed']);
+    file(join(root, 'changed', 'SKILL.md'), '---\nname: changed\ndisable-model-invocation: true\n---\nnow manual');
+    expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 1, skipped: 0 });
+    expect(parseSkill(join(library, 'skills', 'changed'))).toMatchObject({ origin: root, disableModelInvocation: true });
+  });
+
   it('refreshes both copies when the skill and its parent were added before it became manual', async () => {
     const root = join(home, 'claude-custom', 'skills');
     const library = join(home, '.loadout', 'library');
@@ -737,8 +749,13 @@ await new Promise(setImmediate);`;
     for (const dir of readdirSync(dest)) expect(parseSkill(join(dest, dir))?.disableModelInvocation).toBe(true);
   });
 
-  it.each(['skill', 'root'])('recognizes a restricted Claude %s alias without importing through a link or suppressing unrelated names', async (kind) => {
+  it.each(['skill', 'root', 'linked parent'])('recognizes a restricted Claude %s alias without importing through a link or suppressing unrelated names', async (kind) => {
     const root = join(home, 'claude-custom', 'skills');
+    if (kind === 'linked parent') {
+      const agents = join(home, 'dotfiles', 'agents');
+      mkdirSync(agents, { recursive: true });
+      symlinkSync(agents, join(home, '.agents'), process.platform === 'win32' ? 'junction' : 'dir');
+    }
     const shared = join(home, '.agents', 'skills');
     skill(shared, 'hidden');
     skill(join(project, '.agents', 'skills'), 'hidden', 'unrelated');

@@ -343,9 +343,9 @@ const isInside = (parent: string, child: string) => {
 export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, linkTargets?: Set<string>): string[] {
   const found: string[] = [];
   if (!existsSync(root)) return found;
-  // Match a Claude alias against independently discovered sources without traversing it.
+  // Resolve Claude aliases for comparisons only. Never scan or copy through them.
   if (!followLinks && lstatSync(root).isSymbolicLink()) {
-    linkTargets?.add(resolve(root, '..', readlinkSync(root)));
+    linkTargets?.add(realpathSync(root));
     return found;
   }
   const visited = new Set<string>();
@@ -366,7 +366,7 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, l
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
       if (SKIP_DIRS.has(entry.name)) continue;
       if (entry.isDirectory() || (followLinks && entry.isSymbolicLink())) walk(join(dir, entry.name), depth + 1);
-      else if (entry.isSymbolicLink()) linkTargets?.add(resolve(dir, readlinkSync(join(dir, entry.name))));
+      else if (linkTargets && entry.isSymbolicLink() && existsSync(join(dir, entry.name))) linkTargets.add(realpathSync(join(dir, entry.name)));
     }
   };
   walk(root, 0);
@@ -444,13 +444,19 @@ export function addSkills(
 
   return withLock(target, () => {
     const installed = new Map<string, string>();
+    const adopting = opts.adopt && realpathSync(root);
     const prior: SkillSource[] = [];
     for (const dir of subdirs(target)) {
       const s = readSource(dir);
       if (!s || typeof s.origin !== 'string' || typeof s.path !== 'string') continue;
       installed.set(JSON.stringify([s.origin, s.path]), basename(dir));
       // An explicit add of the parent records the same folder as origin + relative path.
-      if (opts.adopt && isAbsolute(s.origin) && relative(resolve(s.origin, s.path), root) === '') prior.push(s);
+      if (!adopting || !isAbsolute(s.origin) || isAbsolute(s.path)) continue;
+      const recorded = resolve(s.origin, s.path);
+      // Only a parent can be linked on a local add. Avoid probing unrelated paths or UNC shares.
+      if (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(recorded)) continue;
+      if (basename(recorded).toLowerCase() !== basename(adopting).toLowerCase()) continue;
+      if (existsSync(recorded) && !lstatSync(recorded).isSymbolicLink() && relative(realpathSync(recorded), adopting) === '') prior.push(s);
     }
 
     const base = resolve(opts.base ?? root);
