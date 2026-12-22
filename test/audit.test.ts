@@ -501,7 +501,7 @@ await new Promise(setImmediate);`;
     const result = await audit(project);
     expect(result.hosts[0]!.warnings.length).toBeGreaterThan(0);
     expect(JSON.stringify(result) + formatAudit(result)).not.toContain('TOP-SECRET');
-    expect(result.caveats.join(' ')).toMatch(/within.*context|drops descriptions/);
+    expect(result.caveats.join(' ')).toContain('Claude Code can shorten or omit descriptions');
   });
 
   it('counts custom plugin command/agent files and direct Claude descriptions', async () => {
