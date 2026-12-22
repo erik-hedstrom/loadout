@@ -87,8 +87,9 @@ requests (`src/route.ts`). Both carry:
   `src/mcp.ts`, `src/cli.ts`).
 
 The second request adds the opening of shortlisted `SKILL.md` files. The hook
-routes every prompt of 3 words or more, and shorter ones with a word starting
-with `/`, `@` or `$` (`isFollowUp` in `src/hook.ts`), in every project
+and search skip Jev without candidates. The hook also skips prompts under
+three words unless a word starts with `/`, `@` or `$` followed by a word
+character or hyphen (`isFollowUp` in `src/hook.ts`)
 ([hook privacy](hook.md#privacy)).
 `"router": "lexical"` in loadout's config keeps all of it local.
 

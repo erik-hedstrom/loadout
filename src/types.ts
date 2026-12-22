@@ -118,7 +118,7 @@ export interface RouteDecision {
   suggested: ScoredCapability[];
   /** Everything the router scored, for explanation and debugging. */
   scored: ScoredCapability[];
-  router: 'jev' | 'lexical';
+  router: 'jev' | 'lexical' | 'none';
   /** 0..1: how strongly the request calls for a specialised skill at all. */
   need?: number;
   /** The router judged that the request needs no skill. */

@@ -11,7 +11,7 @@ import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, type Config } from '../src/con
 import { jevClient, JevError, validateResponse, type Question, type SystemOneClient } from '../src/jev.js';
 import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml } from '../src/launch.js';
 import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext } from '../src/hook.js';
-import { createServer, readSkillFile, serveHttp } from '../src/mcp.js';
+import { createServer, findTools, readSkillFile, serveHttp } from '../src/mcp.js';
 import { rememberTools, withTools } from '../src/toolindex.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -72,6 +72,32 @@ function fakeClient(relevance: Record<string, number>, opts: { tier?: string; ne
   };
   return { client, calls };
 }
+
+describe('routing without candidates', () => {
+  it('keeps hook and search local without reporting an outage, but still asks for the launcher tier', async () => {
+    const config = { ...DEFAULT_CONFIG, embeddings: false, maxCandidates: 1 };
+    const stateDir = tempDir('loadout-empty-');
+    const server: Capability = { id: 'mcp:local', kind: 'mcp', name: 'local', source: '', description: '' };
+    const skills = scanLibrary(LIBRARY).filter((c) => c.kind === 'skill');
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      for (const library of [[], [server], skills]) {
+        const { client, calls } = fakeClient({}, { tier: 'large' });
+        const deps = { library, config, client, stateDir };
+        const task = 'quokka zzyzx qwerty';
+        expect(await promptContext({ prompt: task }, deps)).toBeUndefined();
+        expect(await findTools(deps, task)).toMatch(/^No skill/);
+        expect(calls).toHaveLength(0);
+        expect(errors).not.toHaveBeenCalled();
+        const decision = await route({ ...deps, task, repo: { name: 'project', files: [], dependencies: [], languages: {} } });
+        expect(decision.tier).toBe('large');
+        expect(calls[0]).toHaveProperty('model_tier');
+      }
+    } finally {
+      errors.mockRestore();
+    }
+  });
+});
 
 describe('E9 security', () => {
   const config = { ...DEFAULT_CONFIG, search: false, embeddings: false };

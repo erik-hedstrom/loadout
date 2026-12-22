@@ -117,6 +117,8 @@ export const policyFrom = (c: Config): Policy => ({
 });
 
 export interface RouteInput {
+  /** Only the launcher (also previewed by loadout route) needs a tier without candidates. */
+  surface?: 'hook' | 'search';
   task: string;
   repo: RepoSignals;
   library: Capability[];
@@ -517,12 +519,19 @@ export async function route(input: RouteInput): Promise<RouteDecision> {
     .filter((c, i, all) => all.indexOf(c) === i)
     .slice(0, Math.min(config.maxCandidates, CHOICE_LIMIT - 1));
 
+  // A caller that left while the query was embedded gets no Jev call.
+  input.signal?.throwIfAborted();
+  if (input.surface && !candidates.length) {
+    return withMentions({
+      router: 'none', tier: config.defaultTier, selected: [], suggested: [], scored: [],
+      stats: { librarySize: library.length, candidates: 0, ms: Date.now() - started },
+    }, task, library, config.maxSkills);
+  }
+
   const state = {
     request: task,
     repository: { name: repo.name, top_level_files: repo.files, dependencies: repo.dependencies, languages: Object.keys(repo.languages) },
   };
-  // A caller that left while the query was embedded gets no Jev call.
-  input.signal?.throwIfAborted();
   let asked: Awaited<ReturnType<typeof askJev>>;
   try {
     asked = await askJev(input.client, state, candidates, config.shortlist, input.excerpt, input.signal);

@@ -79,9 +79,9 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
   const hasServers = library.some((c) => c.kind === 'mcp');
   // A search never waits long for the index (e.g. a first-run model download); keywords alone still work.
   const embeddings = deps.embeddings ? await Promise.race([deps.embeddings, delay(EMBEDDINGS_WAIT_MS)]) : undefined;
-  const d = await route({ task, repo, library, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
+  const d = await route({ surface: 'search', task, repo, library, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
   const best = new Set(d.selected.map((s) => s.capability));
-  const lexical = d.router === 'lexical';
+  const lexical = d.router !== 'jev';
   // The agent asked, so the need gate does not hide good matches. But when Jev judges the goal to be
   // general work, only near-certain exact fits are worth the agent's context.
   const general = !lexical && d.quiet === true;

@@ -1030,6 +1030,10 @@ Left: the Claude arm (blocked on E12).
 
 ## D. Integrations and robustness
 
+**D23 · 2026-12-22 · Local, no PR.** Keep the hook and `find_tools` local
+when no candidates survive retrieval. A non-gateway server is eligible
+only in the launcher, which still needs a tier even with no candidates.
+
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
 | D10 | P0 | In-host first: loadout as a Claude Code plugin (hook), CLI then desktop app | Codex | cloud + local + erik | blocked: desktop app check (Erik). Plugin merged in [#9](https://github.com/erik-hedstrom/loadout/pull/9) |

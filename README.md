@@ -82,9 +82,10 @@ In Claude Code, use `claude --debug-file /tmp/loadout-debug.log` and look for
 fits add nothing, so no marker appears
 ([debug log](https://code.claude.com/docs/en/hooks#debug-hooks)).
 
-**Privacy:** with a key set, the hook sends the text of each prompt event
-except short follow-ups such as "yes" or "go on", in every project, to
-TypeSafe's Jev API with repository and skill details. `"router": "lexical"` in
+**Privacy:** with Jev enabled and a key set, the hook sends prompts in
+every project to TypeSafe's Jev API with repository and skill details.
+It skips short follow-ups such as "yes" and prompts with no routing candidates.
+`"router": "lexical"` in
 `~/.loadout/config.json` (under `$LOADOUT_HOME` when set) keeps prompts local.
 What is sent, and from where:
 [privacy](docs/hook.md#privacy).
