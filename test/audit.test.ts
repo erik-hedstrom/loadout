@@ -666,6 +666,92 @@ await new Promise(setImmediate);`;
     expect(result.caveats.join(' ')).toMatch(/bundled skills.*claude\.ai connectors.*not counted/i);
   });
 
+  it('keeps overlapping host inventories without copying restricted sources through another host', async () => {
+    vi.stubEnv('CLAUDE_CONFIG_DIR', '');
+    vi.stubEnv('CODEX_HOME', '');
+    const root = join(home, '.claude', 'skills');
+    skill(root, 'short');
+    skill(root, 'hidden');
+    skill(join(project, '.claude', 'skills'), 'private');
+    file(join(root, 'manual', 'SKILL.md'), '---\nname: manual\ndisable-model-invocation: true\n---\nmanual body');
+    json(join(home, '.claude', 'settings.json'), { skillOverrides: { short: 'name-only', hidden: 'off' } });
+    json(join(project, '.claude', 'settings.local.json'), { skillOverrides: { private: 'user-invocable-only' } });
+    skill(join(home, '.codex', 'skills'), 'disabled');
+    file(join(home, '.codex', 'config.toml'), '[[skills.config]]\npath = "skills/disabled/SKILL.md"\nenabled = false\n');
+    const shared = join(project, '.agents', 'skills');
+    skill(shared, 'active');
+    skill(shared, 'blocked');
+    const alias = join(home, '.codex', 'skills', 'alias');
+    symlinkSync(join(shared, 'blocked'), alias, process.platform === 'win32' ? 'junction' : 'dir');
+    file(join(project, '.codex', 'config.toml'), `[[skills.config]]\npath = ${JSON.stringify(alias)}\nenabled = false\n`);
+    const result = await audit(project, true);
+    const names = result.hosts.map(h => h.skills.map(s => s.name).sort());
+    expect(names[0]).toEqual(['short']);
+    expect(names[1]).toEqual(['active']);
+    expect(names[2]).toContain('private');
+    expect(names[3]).toEqual(['active', 'blocked', 'disabled', 'hidden', 'manual', 'private', 'short']);
+    expect(result.adopted).toEqual({ added: 2, updated: 0, skipped: 5 });
+    expect(result.loadout.pickedSkills).toBe(2);
+    expect(formatAudit(result)).toMatch(/skipped 5.*restricted/i);
+    expect(result.disable?.claude.settings).toEqual([]);
+    expect(result.disable?.codex.skills).toEqual([{ path: join(shared, 'active', 'SKILL.md'), enabled: false }]);
+    const library = join(home, '.loadout', 'library');
+    expect(readdirSync(join(library, 'skills')).sort()).toEqual(['active', 'short']);
+    expect(addSkills(join(root, 'manual'), library).added).toEqual(['manual']);
+  });
+
+  it('refreshes only the original local copies after hiding, including a parent add and a new manual flag', async () => {
+    const root = join(home, 'claude-custom', 'skills');
+    skill(root, 'hidden');
+    skill(root, 'changed');
+    const library = join(home, '.loadout', 'library');
+    expect((await audit(project, true)).adopted?.added).toBe(2);
+    const shared = join(project, '.agents', 'skills');
+    skill(shared, 'disabled');
+    expect(addSkills(shared, library).added).toEqual(['disabled']);
+    file(join(project, '.codex', 'config.toml'), '[[skills.config]]\npath = "../.agents/skills/disabled"\nenabled = false\n');
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'user-invocable-only' } });
+    skill(join(project, '.claude', 'skills'), 'hidden', 'different source');
+    skill(root, 'hidden', 'updated');
+    skill(shared, 'disabled', 'updated');
+    file(join(root, 'changed', 'SKILL.md'), '---\nname: changed\ndisable-model-invocation: true\n---\nnow manual');
+    const result = await audit(project, true);
+    expect(result.adopted).toEqual({ added: 0, updated: 3, skipped: 1 });
+    const dest = join(library, 'skills');
+    expect(readdirSync(dest).sort()).toEqual(['changed', 'disabled', 'hidden']);
+    expect(parseSkill(join(dest, 'hidden'))?.description).toBe('updated');
+    expect(parseSkill(join(dest, 'disabled'))).toMatchObject({ description: 'updated', origin: shared });
+    expect(parseSkill(join(dest, 'changed'))?.disableModelInvocation).toBe(true);
+    expect(addSkills(shared, library).updated).toEqual(['disabled']);
+  });
+
+  it('refreshes both copies when the skill and its parent were added before it became manual', async () => {
+    const root = join(home, 'claude-custom', 'skills');
+    const library = join(home, '.loadout', 'library');
+    skill(root, 'changed');
+    addSkills(root, library);
+    addSkills(join(root, 'changed'), library);
+    file(join(root, 'changed', 'SKILL.md'), '---\nname: changed\ndisable-model-invocation: true\n---\nnow manual');
+    expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 2, skipped: 0 });
+    const dest = join(library, 'skills');
+    for (const dir of readdirSync(dest)) expect(parseSkill(join(dest, dir))?.disableModelInvocation).toBe(true);
+  });
+
+  it.each(['skill', 'root'])('recognizes a restricted Claude %s alias without importing through a link or suppressing unrelated names', async (kind) => {
+    const root = join(home, 'claude-custom', 'skills');
+    const shared = join(home, '.agents', 'skills');
+    skill(shared, 'hidden');
+    skill(join(project, '.agents', 'skills'), 'hidden', 'unrelated');
+    const alias = kind === 'root' ? root : join(root, 'alias');
+    mkdirSync(dirname(alias), { recursive: true });
+    symlinkSync(kind === 'root' ? shared : join(shared, 'hidden'), alias, process.platform === 'win32' ? 'junction' : 'dir');
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
+    const result = await audit(project, true);
+    expect(result.hosts[0]!.skills).toHaveLength(0);
+    expect(result.adopted).toEqual({ added: 1, updated: 0, skipped: 1 });
+    expect(parseSkill(join(home, '.loadout', 'library', 'skills', 'hidden'))?.description).toBe('unrelated');
+  });
+
   it('merges Claude skill overrides through user, project and local settings before counting and adoption', async () => {
     const root = join(home, 'claude-custom', 'skills');
     for (const name of ['off', 'manual', 'short', 'project-on', 'local-on', 'local-off']) skill(root, name);

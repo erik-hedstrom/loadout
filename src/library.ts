@@ -336,9 +336,14 @@ const isInside = (parent: string, child: string) => {
 };
 
 /** Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills. */
-export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): string[] {
+export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, linkTargets?: Set<string>): string[] {
   const found: string[] = [];
-  if (!existsSync(root) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
+  if (!existsSync(root)) return found;
+  // Match a Claude alias against independently discovered sources without traversing it.
+  if (!followLinks && lstatSync(root).isSymbolicLink()) {
+    linkTargets?.add(resolve(root, '..', readlinkSync(root)));
+    return found;
+  }
   const visited = new Set<string>();
   let entries = 0;
   const walk = (dir: string, depth: number) => {
@@ -355,7 +360,9 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): 
     if (depth >= maxDepth) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
-      if ((entry.isDirectory() || (followLinks && entry.isSymbolicLink())) && !SKIP_DIRS.has(entry.name)) walk(join(dir, entry.name), depth + 1);
+      if (SKIP_DIRS.has(entry.name)) continue;
+      if (entry.isDirectory() || (followLinks && entry.isSymbolicLink())) walk(join(dir, entry.name), depth + 1);
+      else if (entry.isSymbolicLink()) linkTargets?.add(resolve(dir, readlinkSync(join(dir, entry.name))));
     }
   };
   walk(root, 0);
@@ -424,31 +431,43 @@ function withLock<T>(target: string, fn: () => T): T {
 export function addSkills(
   from: string,
   libraryDir: string,
-  opts: { origin?: string; base?: string; revision?: string } = {},
+  opts: { origin?: string; base?: string; revision?: string; adopt?: 'visible' | 'restricted' } = {},
 ): AddResult {
   const root = resolve(from);
-  const base = resolve(opts.base ?? root);
-  const origin = opts.origin ?? base;
   mkdirSync(resolve(libraryDir, 'skills'), { recursive: true });
   // Containment is checked against the real location, so a symlinked library folder cannot redirect writes.
   const target = realpathSync(resolve(libraryDir, 'skills'));
 
   return withLock(target, () => {
     const installed = new Map<string, string>();
+    const prior: SkillSource[] = [];
     for (const dir of subdirs(target)) {
       const s = readSource(dir);
-      if (s) installed.set(`${s.origin}#${s.path}`, basename(dir));
+      if (!s || typeof s.origin !== 'string' || typeof s.path !== 'string') continue;
+      installed.set(JSON.stringify([s.origin, s.path]), basename(dir));
+      // An explicit add of the parent records the same folder as origin + relative path.
+      if (opts.adopt && isAbsolute(s.origin) && relative(resolve(s.origin, s.path), root) === '') prior.push(s);
     }
 
+    const base = resolve(opts.base ?? root);
+    const origin = opts.origin ?? base;
     const result: AddResult = { added: [], updated: [], renamed: [], skipped: [] };
     const owner = slug(origin.replace(/^github\.com\//, '').split('/')[0] ?? 'local');
-    const dirs = findSkillDirs(root);
+    const dirs = findSkillDirs(root, opts.adopt ? 0 : undefined);
     if (dirs.length > LIMITS.skillsPerAdd) throw new Error(`${dirs.length} skills found (limit ${LIMITS.skillsPerAdd}); point at a subfolder`);
-    for (const dir of dirs) {
-      const path = relative(base, dir).split('\\').join('/') || '.';
+    const sources = prior.length && dirs.length
+      ? prior.map(({ origin, path }) => ({ dir: root, origin, path }))
+      : dirs.map(dir => ({ dir, origin, path: relative(base, dir).split('\\').join('/') || '.' }));
+    for (const { dir, origin, path } of sources) {
       const skill = parseSkill(dir);
       if (!skill) {
         result.skipped.push({ path, reason: `SKILL.md is a symlink or larger than ${LIMITS.manifestBytes / 1024} KB` });
+        continue;
+      }
+      const identity = JSON.stringify([origin, path]);
+      let folder = installed.get(identity);
+      if (!folder && opts.adopt && (opts.adopt === 'restricted' || skill.disableModelInvocation)) {
+        result.skipped.push({ path, reason: 'restricted' });
         continue;
       }
       const tooBig = overBudget(dir);
@@ -456,7 +475,6 @@ export function addSkills(
         result.skipped.push({ path, reason: tooBig });
         continue;
       }
-      let folder = installed.get(`${origin}#${path}`);
       const update = folder !== undefined;
       if (!folder) {
         folder = slug(skill.name);
@@ -466,7 +484,7 @@ export function addSkills(
           for (let i = 2; existsSync(join(target, folder)); i++) folder = `${stem}-${i}`;
           result.renamed.push({ name: skill.name, folder });
         }
-        installed.set(`${origin}#${path}`, folder);
+        installed.set(identity, folder);
       }
       const dest = join(target, folder);
       if (!isInside(target, dest)) {

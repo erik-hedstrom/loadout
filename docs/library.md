@@ -52,8 +52,17 @@ including supporting files. Keep secrets outside the library.
 
 ### Adoption
 
-`audit --adopt` copies the skills it finds into the library, then prints the
-exact changes to hide the adopted skills that are still listed natively.
+`audit --adopt` inventories each host separately. It skips new copies of
+manual-only skills, Claude skills set to `off` or `user-invocable-only`, and
+paths disabled in Codex, even when another host lists the same source.
+`name-only` remains eligible. Use `loadout add` for a deliberate import.
+
+Running adoption again refreshes a discovered folder already in the library,
+including one added via its parent. Hiding a native listing does not turn off
+its library copy. A manual flag added to the source takes effect in Loadout
+when the copy is refreshed. A matching name alone never authorizes an update.
+
+The audit prints changes to hide adopted skills still listed natively.
 Copying alone leaves the native listing in place. Hidden skills stop costing
 listing tokens; loadout's hook and `load_skill` serve them when needed. It
 never edits host configs. It refuses a `LOADOUT_HOME` outside `~/.loadout`.
