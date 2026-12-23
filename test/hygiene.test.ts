@@ -83,6 +83,14 @@ describe('E16 hygiene', () => {
     expect(inherited!.E16_GIT_CANARY).toBe('retained');
   });
 
+  it('drops the project file signals, not the whole hook, when the folder cannot be resolved', () => {
+    writeFileSync(join(root, 'go.mod'), '');
+    expect(repoSignals(root).dependencies).toEqual(['go.mod']);
+    vi.spyOn(fs, 'realpathSync').mockImplementation(() => { throw new Error('denied'); });
+    syncBuiltinESMExports();
+    expect(repoSignals(root)).toMatchObject({ files: ['go.mod'], dependencies: [] });
+  });
+
   it.each([false, true])('writes config through a user-relocated linked home (existing: %s)', (existing) => {
     const target = join(root, 'target');
     mkdirSync(target);

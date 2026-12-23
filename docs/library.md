@@ -30,7 +30,8 @@ bge-small-en-v1.5).
   re-running it adds the whole repo at its default branch.
 - Same-named skills from different sources are kept side by side.
 - Nothing from the repo is executed.
-- Symlinks are never followed; repos are cloned with `core.symlinks=false`.
+- Symlinks inside the searched folder are never followed; a skill whose `SKILL.md`
+  is a symlink is skipped. Repos are cloned with `core.symlinks=false`.
 - Oversized skills are skipped with a reason.
 
 ### Manual-only skills
@@ -39,10 +40,14 @@ A skill with `disable-model-invocation: true` in its `SKILL.md` stays out of
 automatic ranking and `find_tools`. The hook and launcher recognize a command
 at the start of the submitted text, such as `/deploy staging`, `$deploy` or
 `@loadout:deploy`. Use a standalone token followed by whitespace or the end
-of the message. An incidental name, a later command or a negated request
-doesn't opt in. If names collide, use a distinct skill folder key from
+of the message. It can hold ASCII letters, digits, `_`, `-` and inner dots; an
+agent can still read a skill named otherwise by its exact key. An incidental
+name, a later command or a negated request doesn't opt in. If names collide, use a distinct skill folder key from
 `loadout list --json` (the `id` without `skill:`). A token matching multiple
 skills by name or key cannot select a manual copy.
+
+Only this `SKILL.md` flag counts. Codex's own setting,
+`policy.allow_implicit_invocation: false` in `agents/openai.yaml`, is not read.
 
 This is a routing rule. [Hook events](hook.md#privacy) can come from sources
 other than a person typing. The command gates selection by syntax. The
@@ -57,10 +62,38 @@ manual-only skills, Claude skills set to `off` or `user-invocable-only`, and
 paths disabled in Codex, even when another host lists the same source.
 `name-only` remains eligible. Use `loadout add` for a deliberate import.
 
+If a Claude settings file or Codex `config.toml` is there but cannot be parsed
+or read, which includes one that is itself a symlink, the audit cannot tell what
+it hides. It then skips every new copy of the
+skills that host lists and refreshes only existing ones. Local Claude settings
+are the exception in a linked worktree on Linux or macOS: they are not read or
+applied there, so adopt from the main checkout.
+
 To match hidden names to sources discovered by other hosts, the audit
-checks folder paths through Claude links up to the discovery depth limit.
-This check adds no listings or copies. If the check fails, the audit warns
-and skips new copies matching the hidden names.
+follows Claude links up to the discovery depth limit. A source matches when
+its `SKILL.md` is the file the Claude entry resolves to, whether the folder or
+only the `SKILL.md` is a link. This check adds no listings or copies. If the
+search stops early, the audit warns and skips new copies matching the hidden
+names. A skill folder disabled in a Codex config also blocks new
+copies of the source its `SKILL.md` links to, unless that source has its own
+Codex entry. If any one Claude or Codex link cannot be checked, the audit warns
+and that link's source may be copied. A link whose target does not exist matches
+nothing and is ignored, usually without a warning.
+
+This is a cautious rule for new copies. It does not mean the host loads linked
+manifests. Hard links and separate copies are not matched, and names are
+compared as declared in the source's `SKILL.md`. On Windows, skill folders whose
+paths differ only by case are treated as one.
+
+On Windows, opening a network path can sign in to its server, so the audit does
+not follow links, or paths in project config files, that lead to one
+(`\\server\share`). It warns when it skips skill folders, plugins or config files
+for this reason, and does not count what is in them. This includes links you
+made yourself: map the share to a drive letter to have its skills counted. A
+project opened by its `\\server\share` path works as usual. The prompt hook
+applies the same rule when it looks for `package.json` and similar project
+files. Its `git ls-files` call is not covered: git follows a project's `.git` by
+its own rules.
 
 Running adoption again refreshes a discovered folder already in the library,
 including one added via a local parent folder. On Windows this parent lookup
