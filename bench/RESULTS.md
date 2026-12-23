@@ -1641,8 +1641,9 @@ Whole process, ms, p50 / p95:
 | 1,262 skills, no scan cache | 1,136 / 1,206 | 1,131 / 1,225 | 1,117 / 1,190 | 1,113 / 1,168 | 22/40 |
 | 1,262 skills, embeddings off | 408 / 455 | 415 / 457 | 403 / 443 | 396 / 436 | 18/40 |
 
-Noise: the same candidate build in both arms, 10 trials, gave median paired
-differences of −8 to +2 ms. In the first three rows the median gain was
+Differences are after minus before within a trial, with nearest-rank medians.
+Noise: the same candidate build in both arms, 10 trials, gave medians of −8 to
++2 ms. In the first three rows the median gain was
 133 to 145 ms, and the smallest of the 120 paired gains was 112 ms.
 
 Where the time goes in the candidate, second session, median ms of separate
@@ -1656,13 +1657,14 @@ instrumented runs:
 | cachedEmbeddings | – | – | 100 | 99 | 100 |
 | – of which the transformers import | – | – | 98 | 95 | 96 |
 | repoSignals | – | – | 36 | 36 | 38 |
-| promptContext | – | 2 | 56 | 175 | 173 |
+| promptContext | – | 1 | 56 | 175 | 173 |
 | – of which the wide request | – | – | 17 | 20 | 20 |
 | – of which the close request | – | – | 3 | 2 | 2 |
 | Process creation and exit | 23 | 24 | 28 | 30 | 30 |
 
-- Every child printed the same bytes and kept the same session state as this
-  source run in process, with nothing on stderr.
+- Every child printed the same text (compared without surrounding whitespace)
+  and kept the same session state as this source run in process, with nothing
+  on stderr.
 - The two request rows are local work: redacting, serializing and
   validating. Real Jev latency: not shown.
 - Prompt vectors were cached in advance, because no model was available

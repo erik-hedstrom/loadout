@@ -1315,11 +1315,12 @@ Learnings (2026-12-23, local, no PR,
   library with no automatic skill skips the embedding package and git.
 - `process.cwd()` stays unconditional: it throws when the folder is gone, and
   skipping it would have changed the hook's answer. Two reviewers caught it.
-- Left, follow-ups: about 60 ms of imports, half of it `yaml`. Avoiding it means
-  loading `yaml` on first use in `src/library.ts`, or splitting `src/cli.ts`.
-- Left, 1,262 skills: `mentionedSkills` in `src/route.ts` took about 107 ms in a
-  throwaway probe (raw not kept), the largest part of promptContext. It
+- Left, follow-ups: about 60 ms of imports. Avoiding them means loading `yaml` on
+  first use in `src/library.ts`, or splitting `src/cli.ts`.
+- Left, 1,262 skills: name matching, `mentionedSkills` in `src/route.ts`, which
   compiles up to four patterns per skill.
+- Throwaway probes behind those two (raw not kept, so not evidence): importing
+  `yaml` took about 30 ms, `mentionedSkills` about 107 ms.
 
 **D1. Native Linux validation.**
 
