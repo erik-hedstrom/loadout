@@ -11,6 +11,12 @@ Contributions intentionally submitted for inclusion are made under
 [Apache-2.0](LICENSE), the same license as the project (inbound = outbound),
 unless explicitly stated otherwise, as provided by section 5.
 
+After changing `package.json`, the build or the plugins, run
+`npm run build && npm run smoke:package`. It installs the packed tarball offline
+into a temporary folder and runs the installed hooks and MCP server. It needs
+the npm cache that `npm ci` fills, and it does not replace a real
+`npm install -g`.
+
 ## Releasing
 
 Only the maintainer releases. [release.yml](.github/workflows/release.yml)
