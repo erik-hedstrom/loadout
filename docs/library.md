@@ -64,8 +64,9 @@ only the `SKILL.md` is a link. This check adds no listings or copies. If the
 search stops early, the audit warns and skips new copies matching the hidden
 names. A disabled skill folder found in a Codex skill directory also blocks new
 copies of the source its `SKILL.md` links to, unless that source has its own
-Codex entry. If a single Claude or Codex link cannot be checked, the audit warns
-and its source may be copied.
+Codex entry. If the comparison cannot check a single Claude or Codex link, the
+audit warns and its source may be copied. A link whose target does not exist
+matches nothing and is ignored, usually without a warning.
 
 This is a cautious rule for new copies. It does not mean the host loads linked
 manifests. Hard links and separate copies are not matched, and names are
