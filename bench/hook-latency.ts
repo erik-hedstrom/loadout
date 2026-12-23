@@ -26,6 +26,7 @@ import { jevClient, type Answer, type SystemOneClient, type SystemOneResponse } 
 import { scanLibrary } from '../src/library.js';
 import { repoSignals } from '../src/repo.js';
 import { NONE } from '../src/route.js';
+import { systemError } from '../src/system-error.js';
 import type { Capability } from '../src/types.js';
 import { DATA, isEntry, readJsonl, RESULTS, rng, splitOf } from './lib.js';
 
@@ -169,7 +170,7 @@ export async function syntheticEmbeddings(dir: string, library: Capability[], pr
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'embeddings.bin'), Buffer.concat([length, header, Buffer.from(vectors.buffer)]));
   const store = new EmbeddingStore(dir);
-  if (!library.every((c) => store.vector(c))) throw new Error('synthetic vectors no longer match embed.ts');
+  if (!library.every((c) => store.vector(c))) throw new OfflineError('synthetic vectors no longer match embed.ts');
   // A prompt that misses the cache would load the model; the caller blocks fetch, so that fails here.
   for (const prompt of prompts) await store.query(prompt);
 }
@@ -183,12 +184,15 @@ interface Scenario {
   cold?: boolean;
 }
 
+/** Fixed text, safe to print. Any other error offline may quote an argument, a path or a pasted key. */
+class OfflineError extends Error {}
+
 /** The library size of the earlier D11 runs. */
 const LARGE = 1262;
 
 /** Interleaved fresh-process runs of one or two builds; see the header. */
 async function offline(args: string[]): Promise<void> {
-  // Before anything can fail: benchmarkFailure reads the config and key of LOADOUT_HOME to redact them.
+  // Before anything can fail: no path below may reach the user's config or key.
   const temp = mkdtempSync(join(tmpdir(), 'loadout-hook-latency-'));
   process.env.LOADOUT_HOME = temp;
   for (const name of ['TYPESAFE_API_KEY', 'TYPESAFE_BASE_URL', 'LOADOUT_BENCH_JEV_USAGE']) delete process.env[name];
@@ -198,15 +202,20 @@ async function offline(args: string[]): Promise<void> {
     try {
       ({ values } = parseArgs({ args, options: { offline: { type: 'boolean' }, baseline: { type: 'string' }, trials: { type: 'string', default: '20' } } }));
     } catch {
-      // Fixed text: parse errors quote their input, and without the key benchmarkFailure cannot redact it.
-      throw new Error('usage: hook-latency.ts --offline [--baseline <dist folder>] [--trials <n>]');
+      throw new OfflineError('usage: hook-latency.ts --offline [--baseline <dist folder>] [--trials <n>]');
     }
     const trials = Number(values.trials);
-    if (!Number.isInteger(trials) || trials < 1) throw new Error('--trials must be a positive integer');
-    if (!('registerHooks' in module)) throw new Error('--offline needs Node 22.15 or later');
+    if (!Number.isInteger(trials) || trials < 1) throw new OfflineError('--trials must be a positive integer');
+    if (!('registerHooks' in module)) throw new OfflineError('--offline needs Node 22.15 or later');
     const root = join(import.meta.dirname, '..');
     const arms = [...(values.baseline ? [{ arm: 'baseline', dist: resolve(values.baseline) }] : []), { arm: 'dist', dist: join(root, 'dist') }];
-    if (arms.some(({ dist }) => !existsSync(join(dist, 'cli.js')))) throw new Error('build missing: each folder needs cli.js');
+    const builds = arms.map(({ arm, dist }) => {
+      try {
+        return { arm, cliSha256: createHash('sha256').update(readFileSync(join(dist, 'cli.js'))).digest('hex') };
+      } catch {
+        throw new OfflineError('build missing: each folder needs cli.js');
+      }
+    });
     const request = 'Write an integration test for the checkout page and fix the payment errors it finds.';
     const home = (name: string, count: number, manual = false) => ({ home: join(temp, name), names: syntheticLibrary(join(temp, name), count, manual) });
     const large = home('large', LARGE), small = home('small', 100), manual = home('manual', 100, true), empty = home('empty', 0);
@@ -270,7 +279,7 @@ async function offline(args: string[]): Promise<void> {
         env: { ...withoutKey(), TYPESAFE_API_KEY: 'hook-latency-fake' },
       });
       const wall = performance.now() - start;
-      if (child.error || child.status !== 0 || child.stderr || child.stdout !== want.stdout || state() !== want.state) throw new Error(`${arm}: hook output, diagnostics or session state differ from this source (${s.name})`);
+      if (child.error || child.status !== 0 || child.stderr || child.stdout !== want.stdout || state() !== want.state) throw new OfflineError(`${arm}: hook output, diagnostics or session state differ from this source (${s.name})`);
       if (trial === 0) return; // Warm-up: the first runs also fill the file cache.
       if (!timed) return void rows.push({ scenario: s.name, arm, trial, ms: wall });
       const { lifetime, ms } = JSON.parse(readFileSync(out, 'utf8')) as { lifetime: number; ms: Partial<Record<ChildStep, number>> };
@@ -295,12 +304,12 @@ async function offline(args: string[]): Promise<void> {
     }
     const dir = join(RESULTS, `${new Date().toISOString().replace(/[:.]/g, '-')}-hook-latency-offline`);
     mkdirSync(dir, { recursive: true });
-    const builds = arms.map(({ arm, dist }) => ({ arm, cliSha256: createHash('sha256').update(readFileSync(join(dist, 'cli.js'))).digest('hex') }));
     writeFileSync(join(dir, 'latency.json'), persistJson({ mode: 'offline fake Jev', node: process.version, platform: process.platform, trials, skills: LARGE, builds, rows }, heldSecrets(undefined)) + '\n');
     assertNoSecrets(dir, heldSecrets(undefined));
     console.log(`\nRaw samples: ${join(dir, 'latency.json')}`);
   } catch (error) {
-    benchmarkFailure(error);
+    console.error(error instanceof OfflineError ? error.message : `offline benchmark failed: ${systemError(error)}`);
+    process.exitCode = 1;
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

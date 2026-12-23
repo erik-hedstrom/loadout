@@ -63,6 +63,8 @@ describe('hook latency benchmark', () => {
     ['--offline', '--trials', '0'], ['--offline', '--trials', ENV_KEY], ['--offline', '--baseline', ENV_KEY],
     ['--offline', '--no-such-option'], ['--offline', ENV_KEY], ['--offline', `--${ENV_KEY}`], [`--${ENV_KEY}`, '--offline'],
     ['--offline=true'], [`--offline=${ENV_KEY}`],
+    // Valid: the preload supplies a build, then fails the first fixture write with the key in the message.
+    ['--offline'],
   ])('fails without reading the user\'s config or key, or quoting its arguments: %s %s %s', (...args) => {
     const home = tempHome();
     const key = join(home, 'key'), log = join(home, 'log'), preload = join(home, 'preload.mjs');
@@ -72,18 +74,21 @@ describe('hook latency benchmark', () => {
     writeFileSync(preload, `
       import fs from 'node:fs';
       import { syncBuiltinESMExports } from 'node:module';
-      const { appendFileSync, readFileSync } = fs;
-      fs.readFileSync = (file, ...rest) => { if (String(file).startsWith(${JSON.stringify(home)})) appendFileSync(${JSON.stringify(log)}, file + '\\n'); return readFileSync(file, ...rest); };
+      const { appendFileSync, readFileSync, writeFileSync } = fs;
+      fs.writeFileSync = (file, ...rest) => { if (String(file).endsWith('SKILL.md')) throw new Error(process.env.TYPESAFE_API_KEY ?? 'canary'); return writeFileSync(file, ...rest); };
+      fs.readFileSync = (file, ...rest) => { if (String(file).startsWith(${JSON.stringify(home)})) appendFileSync(${JSON.stringify(log)}, file + '\\n'); return String(file).endsWith('cli.js') && !String(file).includes('canary') ? Buffer.from('') : readFileSync(file, ...rest); };
       syncBuiltinESMExports();
     `);
+    const temp = tempHome();
     const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', pathToFileURL(preload).href, 'bench/hook-latency.ts', ...args], {
       cwd: join(import.meta.dirname, '..'), encoding: 'utf8', timeout: 20_000,
-      env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: ENV_KEY },
+      env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: ENV_KEY, TEMP: temp, TMP: temp, TMPDIR: temp },
     });
     expect(result.status, result.stderr).toBe(1);
-    expect(result.stderr).toMatch(/^(usage: |--trials must|build missing)/);
+    expect(result.stderr).toMatch(/^(usage: |--trials must|build missing|--offline needs Node|offline benchmark failed: operation failed)/);
     expect(result.stdout + result.stderr).not.toContain('canary');
     expect(readFileSync(log, 'utf8')).toBe('');
+    expect(readdirSync(temp).filter((f) => f.startsWith('loadout-hook-latency-'))).toEqual([]);
   });
 });
 
