@@ -1665,6 +1665,8 @@ instrumented runs:
 - Every child printed the same text (compared without surrounding whitespace)
   and kept the same session state as this source run in process, with nothing
   on stderr.
+- After these runs the hook's working-folder check moved back behind the
+  embedding load, its place in the baseline. That build was not timed again.
 - The two request rows are local work: redacting, serializing and
   validating. Real Jev latency: not shown.
 - Prompt vectors were cached in advance, because no model was available

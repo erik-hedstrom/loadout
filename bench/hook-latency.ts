@@ -14,9 +14,8 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import module from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
@@ -70,7 +69,7 @@ export function replayPreload(replies: SystemOneResponse[], endpoint: string): s
 
 /** Steps the child reports. The indented ones are inside the step above them. */
 const CHILD_STEPS = ['node start', 'imports', 'loadConfig', 'scanLibrary', 'cachedEmbeddings', '  transformers import', 'repoSignals',
-  'promptContext', '  query embedding', '  Jev wide', '  Jev close', 'output', 'other', 'process start and exit'] as const;
+  'promptContext', '  Jev wide', '  Jev close', 'output', 'other', 'process start and exit'] as const;
 type ChildStep = typeof CHILD_STEPS[number];
 
 /**
@@ -98,7 +97,7 @@ function timingPreload(out: string, dist: string): string {
     const TRANSFORMERS = '@huggingface/transformers';
     const wrappers = {
       'config.js': wrap('loadConfig'), 'library.js': wrap('scanLibrary'), 'repo.js': wrap('repoSignals'), 'hook.js': wrap('promptContext'),
-      'embed.js': wrap('cachedEmbeddings') + "const store = real.EmbeddingStore.prototype; store.query = hookLatency.timed('  query embedding', store.query);",
+      'embed.js': wrap('cachedEmbeddings'),
       'jev.js': "export const jevClient = (o) => { const client = real.jevClient(o); let n = 0; return { ask: (...a) => hookLatency.timed(n++ ? '  Jev close' : '  Jev wide', client.ask)(...a) }; };",
     };
     registerHooks({
@@ -307,19 +306,9 @@ async function offline(args: string[]): Promise<void> {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'latency.json'), persistJson({ mode: 'offline fake Jev', node: process.version, platform: process.platform, trials, skills: LARGE, builds, rows }, heldSecrets(undefined)) + '\n');
     assertNoSecrets(dir, heldSecrets(undefined));
-    console.log(`\nRaw samples: ${join(dir, 'latency.json')}`);
+    console.log(`\nRaw samples: ${relative(root, join(dir, 'latency.json'))}`);
   } finally {
-    // Windows can hold a child's files open for a moment after it exits. Not rm's own maxRetries: it
-    // applies again at every folder level, which takes hours for a locked skill file.
-    for (let attempt = 1; ; attempt++) {
-      try {
-        await rm(temp, { recursive: true, force: true });
-        break;
-      } catch (error) {
-        if (attempt === 6) throw error;
-        await new Promise((done) => setTimeout(done, 500));
-      }
-    }
+    rmSync(temp, { recursive: true, force: true });
   }
 }
 

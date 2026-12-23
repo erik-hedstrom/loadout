@@ -1319,8 +1319,6 @@ Learnings (2026-12-23, [#89](https://github.com/erik-hedstrom/loadout/pull/89),
   first use in `src/library.ts`, or splitting `src/cli.ts`.
 - Left, 1,262 skills: name matching, `mentionedSkills` in `src/route.ts`, which
   compiles up to four patterns per skill.
-- Throwaway probes behind those two (raw not kept, so not evidence): importing
-  `yaml` took about 30 ms, `mentionedSkills` about 107 ms.
 
 **D1. Native Linux validation.**
 

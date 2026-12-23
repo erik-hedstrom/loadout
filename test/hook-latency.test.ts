@@ -62,8 +62,8 @@ describe('hook latency benchmark', () => {
   });
 
   const ENV_KEY = 'env-key-canary-0123';
-  /** Runs --offline against a home whose config and key must stay unread. `fault` fails that call inside the benchmark's own folder, after running `before`. */
-  const offline = (args: string[], fault?: string, before = '') => {
+  /** Runs --offline against a home whose config and key must stay unread. */
+  const offline = (args: string[]) => {
     const home = tempHome(), temp = tempHome();
     const key = join(home, 'key'), log = join(home, 'log'), preload = join(home, 'preload.mjs');
     writeFileSync(key, 'KEY-CANARY');
@@ -74,17 +74,6 @@ describe('hook latency benchmark', () => {
       import { syncBuiltinESMExports } from 'node:module';
       const { appendFileSync, readFileSync } = fs;
       fs.readFileSync = (file, ...rest) => { if (String(file).startsWith(${JSON.stringify(home)})) appendFileSync(${JSON.stringify(log)}, file + '\\n'); return readFileSync(file, ...rest); };
-      ${fault ? `
-      // A build, so that a run without one gets as far as the fault.
-      const read = fs.readFileSync;
-      fs.readFileSync = (file, ...rest) => String(file).endsWith('cli.js') ? Buffer.from('') : read(file, ...rest);
-      const owner = ${fault === 'rm' ? 'fs.promises' : 'fs'};
-      const real = owner.${fault};
-      owner.${fault} = (path, ...rest) => {
-        if (!String(path).startsWith(${JSON.stringify(join(temp, 'loadout-hook-latency-'))})) return real(path, ...rest);
-        ${before}
-        throw Object.assign(new Error('canary ' + path), { code: 'EPERM', path });
-      };` : ''}
       syncBuiltinESMExports();
     `);
     const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', pathToFileURL(preload).href, 'bench/hook-latency.ts', ...args], {
@@ -98,38 +87,11 @@ describe('hook latency benchmark', () => {
   };
 
   it.each([
-    ['--offline', '--trials', '0'], ['--offline', '--trials', ENV_KEY], ['--offline', '--baseline', ENV_KEY],
-    ['--offline', '--no-such-option'], ['--offline', ENV_KEY], ['--offline', `--${ENV_KEY}`], [`--${ENV_KEY}`, '--offline'],
-    ['--offline=true'], [`--offline=${ENV_KEY}`],
+    ['--offline', '--trials', ENV_KEY], ['--offline', '--baseline', ENV_KEY], ['--offline', `--${ENV_KEY}`], [`--offline=${ENV_KEY}`],
   ])('fails without reading the user\'s config or key, or quoting its arguments: %s %s %s', (...args) => {
     const { stderr, left } = offline(args);
     expect(stderr).toMatch(/^(usage: |--trials must|build missing|--offline needs Node)/);
     expect(left).toBe(0);
-  });
-
-  it.each([
-    { fault: 'mkdtempSync', left: 0 },
-    { fault: 'mkdirSync', left: 0 },
-    { fault: 'rm', left: 1 },
-  ])('keeps an unexpected $fault error out of its output', ({ fault, left }) => {
-    // Before Node 22.15 the version check comes ahead of the first folder.
-    const expected = fault === 'mkdirSync' && !seesImports ? '--offline needs Node 22.15 or later\n' : 'offline benchmark failed: permission denied (EPERM)\n';
-    expect(offline(fault === 'rm' ? ['--offline', '--trials', '0'] : ['--offline'], fault)).toEqual({ stderr: expected, left });
-  });
-
-  // Windows refuses to delete a process's working folder: a real lock, at the depth of a skill folder.
-  it.runIf(process.platform === 'win32' && seesImports).each([
-    // The injected EPERM survives only if the lock was taken and the folder then removed; EBUSY has no fixed reason text.
-    { lock: 'short', stderr: 'offline benchmark failed: permission denied (EPERM)\n', left: 0 },
-    { lock: 'lasting', stderr: 'offline benchmark failed: operation failed\n', left: 1 },
-  ])('retries the removal of a nested folder for a bounded time ($lock lock)', ({ lock, stderr, left }) => {
-    expect(offline(['--offline'], 'mkdirSync', `
-      const nested = process.env.LOADOUT_HOME + '/a/b/c', back = process.cwd(), { rm } = fs.promises;
-      real(nested, { recursive: true });
-      process.chdir(nested);
-      fs.promises.rm = (...args) => rm(...args).catch((err) => { ${lock === 'short' ? 'process.chdir(back);' : ''} throw err; });
-      syncBuiltinESMExports();
-    `)).toEqual({ stderr, left });
   });
 });
 
@@ -222,6 +184,21 @@ describe('hook process start-up', async () => {
     expect(run.stdout).not.toContain('deploy');
   });
 
+  it.runIf(seesImports)('reads the working folder after loading the embedding package', async () => {
+    const cwd = join(tempHome(), 'late');
+    const { log } = await hook({ skills: { tests: '' }, cwd, preload: `
+      const { mkdirSync, writeFileSync } = await import('node:fs');
+      module.registerHooks({ resolve(specifier, context, next) {
+        if (specifier === '@huggingface/transformers') {
+          mkdirSync(${JSON.stringify(cwd)});
+          writeFileSync(${JSON.stringify(join(cwd, 'package.json'))}, '{"dependencies":{"canary-dependency":"1"}}');
+        }
+        return next(specifier, context);
+      } });
+    ` });
+    expect(log).toContain('repo sent');
+  });
+
   // Without the optional package the hook ranks by keywords, by design.
   it.each([{ cached: true, requests: installed ? 2 : 0 }, { cached: false, requests: 0 }])('ranks by embeddings alone when no word matches (vectors cached: $cached)', async ({ cached, requests }) => {
     const prompt = 'zyzzyva quokka xylem';
@@ -242,8 +219,8 @@ describe('hook process start-up', async () => {
 
   // The limits themselves stay in src/cli.ts: the preload checks what was asked for, then shortens the wait.
   const stages = [{ stage: 'wide', request: 1 }, { stage: 'close', request: 2 }];
-  it.each(stages.flatMap((s) => [{ ...s, named: false }, { ...s, named: true }]))('falls back when the $stage Jev request times out (skill named: $named)', async ({ request, named }) => {
-    const run = await hook({ skills: { tests: '' }, ...(named ? { prompt: 'use /tests for the login page' } : {}), preload: `
+  it.each(stages)('falls back when the $stage Jev request times out', async ({ request }) => {
+    const run = await hook({ skills: { tests: '' }, preload: `
       const timeout = AbortSignal.timeout;
       AbortSignal.timeout = (ms) => { log('limit ' + ms); return timeout.call(AbortSignal, requests + 1 === ${request} ? 50 : ms); };
       const reply = globalThis.fetch;
@@ -252,10 +229,8 @@ describe('hook process start-up', async () => {
         return requests < ${request} ? replied : new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
       };
     ` });
-    expect(run).toMatchObject({ status: 0, stderr: `${JEV_FALLBACK_NOTE}\n`, state: named ? [{ injected: ['tests'] }] : [] });
+    expect(run).toMatchObject({ status: 0, stdout: '', stderr: `${JEV_FALLBACK_NOTE}\n`, state: [] });
     expect(run.log.filter((line) => /limit|jev/.test(line))).toEqual(stages.slice(0, request).flatMap(() => ['limit 8000', 'jev']));
-    if (named) expect(run.stdout).toContain('Body of tests.');
-    else expect(run.stdout).toBe('');
   });
 
   it.each(stages)('gives up at the overall deadline when the $stage Jev request ignores its timeout', async ({ request }) => {

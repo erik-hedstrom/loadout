@@ -196,12 +196,14 @@ async function runHook(rest: string[]): Promise<number> {
       // Embeddings and repository signals only rank skills route() may pick by itself. Without one, skip
       // loading the embedding package and running git; a manual skill can still be named.
       const ranked = library.some((c) => c.kind === 'skill' && !c.disableModelInvocation);
+      const embeddings = ranked && client && config.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined;
+      // After that wait, in case the folder comes or goes meanwhile. Not skipped: process.cwd() throws if it is gone.
       const cwd = input.cwd && existsSync(input.cwd) ? input.cwd : process.cwd();
       context = await promptContext(input, {
         library,
         config,
         client,
-        embeddings: ranked && client && config.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined,
+        embeddings,
         repo: ranked ? repoSignals(cwd) : undefined,
         stateDir,
         ...(values['windows-paths'] ? { toPath: windowsPath } : {}),
