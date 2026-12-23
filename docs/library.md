@@ -78,7 +78,9 @@ names. A skill folder disabled in a Codex config also blocks new
 copies of the source its `SKILL.md` links to, unless that source has its own
 Codex entry. If any one Claude or Codex link cannot be checked, the audit warns
 and that link's source may be copied. A link whose target does not exist matches
-nothing and is ignored, usually without a warning.
+nothing and is ignored, usually without a warning. A link from one
+`node_modules` folder to another counts as dependency tooling: skills nested in
+it are not searched for through that link.
 
 This is a cautious rule for new copies. It does not mean the host loads linked
 manifests. Hard links and separate copies are not matched, and names are
