@@ -158,11 +158,24 @@ function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSki
  * Withholds new copies of the sources whose own SKILL.md is what a restricted folder's SKILL.md resolves to,
  * whether the folder or only the manifest is a link. Nothing is read through the link. The native call returns
  * the spelling on disk on Windows, so names differing only by case need no guess about the volume.
+ * Returns false if a manifest could not be resolved; matches between the others still count.
  */
-function restrictSources(sources: Iterable<FoundSkill>, restrictedDirs: string[]) {
-  const manifest = (dir: string) => realpathSync.native(join(dir, 'SKILL.md'));
+function restrictSources(sources: Iterable<FoundSkill>, restrictedDirs: string[]): boolean {
+  let complete = true;
+  const manifest = (dir: string): string | undefined => {
+    try {
+      return realpathSync.native(join(dir, 'SKILL.md'));
+    } catch {
+      complete = false;
+      return undefined;
+    }
+  };
   const restricted = new Set(restrictedDirs.map(manifest));
-  for (const skill of sources) if (restricted.has(manifest(skill.capability.source))) skill.restricted = true;
+  for (const skill of sources) {
+    const own = manifest(skill.capability.source);
+    if (own !== undefined && restricted.has(own)) skill.restricted = true;
+  }
+  return complete;
 }
 
 function addMarkdown(root: string, host: HostAudit, seen: Set<string>, kind: 'commands' | 'agents', prefix = '', overrides: Record<string, unknown> = {}) {
@@ -377,10 +390,14 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   if (hiddenElsewhere.length) {
     // A linked group can contain links to skills outside it. Compare the final manifests
     // with independent discoveries, without adding listings or copying through Claude links.
+    let complete = false;
     try {
-      restrictSources(hiddenElsewhere, [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]
+      complete = restrictSources(hiddenElsewhere, [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]
         .flatMap(root => findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true)));
     } catch {
+      // A scan that stops at its budget is reported like an unresolved manifest.
+    }
+    if (!complete) {
       for (const skill of hiddenElsewhere) skill.restricted = true;
       claude.warnings.push('Could not check all Claude aliases. New copies matching hidden names are skipped.');
     }
@@ -388,11 +405,8 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   const disabledLinks = codexRefused.filter(dir => disabledSkills.get(skillPathKey(dir)));
   if (disabledLinks.length) {
     // An entry for the source itself outranks one for a link to it.
-    try {
-      restrictSources([...found].filter(([source]) => !disabledSkills.has(source)).map(([, skill]) => skill), disabledLinks);
-    } catch {
-      codex.warnings.push('Could not check all disabled Codex manifest links. Their sources may be copied.');
-    }
+    const complete = restrictSources([...found].filter(([source]) => !disabledSkills.has(source)).map(([, skill]) => skill), disabledLinks);
+    if (!complete) codex.warnings.push('Could not check all disabled Codex manifest links. Their sources may be copied.');
   }
   for (const [source, skill] of found) {
     const { capability, listings } = skill;

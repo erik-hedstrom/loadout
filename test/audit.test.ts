@@ -876,6 +876,34 @@ await new Promise(setImmediate);`;
     expect(readdirSync(join(home, '.loadout', 'library', 'skills')).sort()).toEqual(['link-enabled', 'reenabled']);
   });
 
+  it('keeps proven Codex restrictions when another manifest cannot be resolved', async () => {
+    const claude = join(home, 'claude-custom', 'skills');
+    const links = join(home, 'codex-custom', 'skills');
+    const config: string[] = [];
+    for (const name of ['gone', 'kept']) {
+      skill(claude, name);
+      mkdirSync(join(links, name), { recursive: true });
+      symlinkSync(join(claude, name, 'SKILL.md'), join(links, name, 'SKILL.md'));
+      config.push(`[[skills.config]]\npath = "skills/${name}"\nenabled = false\n`);
+    }
+    skill(claude, 'broken');
+    file(join(home, 'codex-custom', 'config.toml'), config.join(''));
+    const native = fs.realpathSync.native;
+    const failing = [join(links, 'gone', 'SKILL.md'), join(claude, 'broken', 'SKILL.md')];
+    const spy = vi.spyOn(fs.realpathSync, 'native').mockImplementation(((path: string) => {
+      if (failing.includes(path)) throw new Error('ENOENT');
+      return native(path);
+    }) as typeof native);
+    try {
+      const result = await audit(project, true);
+      expect(result.hosts[1]!.warnings.join(' ')).toMatch(/disabled Codex manifest links/);
+      expect(result.adopted).toEqual({ added: 2, updated: 0, skipped: 1 });
+      expect(readdirSync(join(home, '.loadout', 'library', 'skills')).sort()).toEqual(['broken', 'gone']);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('refuses a manifest linked inside its own folder and withholds the skill a disabled one points to', async () => {
     const root = join(home, 'codex-custom', 'skills');
     skill(join(root, 'group'), 'nested');
