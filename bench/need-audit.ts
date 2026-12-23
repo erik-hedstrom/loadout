@@ -17,23 +17,26 @@ import type { Capability } from '../src/types.js';
 import { auc, exactSignTest, isEntry, readJsonl, splitOf, wilson } from './lib.js';
 import type { SweepRow } from './sweep.js';
 
-interface Label { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
+export interface Label { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
 
 const THRESHOLDS = [0, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6];
 
-const pct = (k: number, n: number) => (n ? `${((100 * k) / n).toFixed(0)}% (${k}/${n}, ${wilson(k, n)})` : '—');
+export const pct = (k: number, n: number) => (n ? `${((100 * k) / n).toFixed(0)}% (${k}/${n}, ${wilson(k, n)})` : '—');
 /** `decide()` only reads the kind and the key, so a stored source id is enough to rebuild a candidate. */
-const candidate = (id: string | undefined): Capability => {
+export const candidate = (id: string | undefined): Capability => {
   if (!id?.startsWith('skill:')) throw new Error(`cannot replay ${id}: only skills appear in the C1 sweeps`);
   return { id, kind: 'skill', name: id.slice('skill:'.length), description: '', source: id.slice('skill:'.length) };
 };
 
-const median = (sorted: number[]) => (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.ceil((sorted.length - 1) / 2)]!) / 2;
-
-export function needAudit(labelsFile: string, dirs: string[], split: 'dev' | 'test' = 'dev'): string {
-  const policy = policyFrom(DEFAULT_CONFIG);
-  const labels = new Map(readJsonl<Label>(labelsFile).map((l) => [l.id, l]));
-  const runs = dirs.map((dir) => new Map(readJsonl<SweepRow>(join(dir, 'decisions.jsonl')).map((r) => [r.id, r])));
+/** The rows of one split, for sweeps that routed the same labelled requests. Throws on duplicate, missing or unlabelled ids and on differing text. */
+export function readSweeps(labelsFile: string, dirs: string[], split: 'dev' | 'test') {
+  const byId = <T extends { id: string }>(file: string) => {
+    const rows = readJsonl<T>(file), map = new Map(rows.map((r) => [r.id, r]));
+    if (map.size !== rows.length) throw new Error(`duplicate request ID in ${file}`);
+    return map;
+  };
+  const labels = byId<Label>(labelsFile);
+  const runs = dirs.map((dir) => byId<SweepRow>(join(dir, 'decisions.jsonl')));
   const ids = [...runs[0]!.keys()].filter((id) => splitOf(id) === split);
   for (const id of ids) {
     if (!labels.has(id)) throw new Error(`no judge label for ${id}`);
@@ -42,6 +45,14 @@ export function needAudit(labelsFile: string, dirs: string[], split: 'dev' | 'te
       if (run.get(id)!.request !== runs[0]!.get(id)!.request) throw new Error(`requests differ for ${id} in ${dirs[i]}`);
     });
   }
+  return { labels, runs, ids };
+}
+
+const median = (sorted: number[]) => (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.ceil((sorted.length - 1) / 2)]!) / 2;
+
+export function needAudit(labelsFile: string, dirs: string[], split: 'dev' | 'test' = 'dev'): string {
+  const policy = policyFrom(DEFAULT_CONFIG);
+  const { labels, runs, ids } = readSweeps(labelsFile, dirs, split);
 
   interface Obs { id: string; label: Label; need: number; replay: (need: number) => { quiet: boolean; loaded: string[] }; matches: boolean }
   const observe = (run: Map<string, SweepRow>): Obs[] =>
