@@ -76,12 +76,13 @@ paths differ only by case are treated as one.
 
 On Windows, opening a network path can sign in to its server, so the audit does
 not follow links, or paths in project config files, that lead to one
-(`\\server\share`). It warns instead, and does not count what is behind a
-skipped link. This includes links you made yourself: map the share to a drive
-letter to have its skills counted. A project opened by its `\\server\share` path
-works as usual. The prompt hook applies the same rule when it looks for
-`package.json` and similar project files. Its `git ls-files` call is not covered:
-git follows a project's `.git` by its own rules.
+(`\\server\share`). It warns about each skill folder, plugin or config file it
+skips for this reason, and does not count what is in it. This includes links you
+made yourself: map the share to a drive letter to have its skills counted. A
+project opened by its `\\server\share` path works as usual. The prompt hook
+applies the same rule when it looks for `package.json` and similar project
+files. Its `git ls-files` call is not covered: git follows a project's `.git` by
+its own rules.
 
 Running adoption again refreshes a discovered folder already in the library,
 including one added via a local parent folder. On Windows this parent lookup

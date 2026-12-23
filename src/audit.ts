@@ -310,7 +310,7 @@ function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown
       const { path, enabled } = object(entry);
       if (typeof path !== 'string' || typeof enabled !== 'boolean') continue;
       const target = resolve(dirname(file), path);
-      if (leadsToNetwork(target, file)) host.warnings.push('A skill path in config.toml leads to a network path, which loadout does not open.');
+      if (leadsToNetwork(target, file)) host.warnings.push('A skill path in config.toml leads to a network path or could not be resolved, so loadout did not open it.');
       disabled.set(canonicalSkillPath(target, file), !enabled);
     }
   } catch {

@@ -993,10 +993,12 @@ await new Promise(setImmediate);`;
       expect(contacts).toEqual([]);
     });
 
-    it('warns about a network path in config.toml', async () => {
-      file(join(project, '.codex', 'config.toml'), `[[skills.config]]\npath = ${JSON.stringify(join(share, 'x'))}\nenabled = false\n`);
+    it.each(['network path', 'link loop'])('warns about a %s in config.toml', async (kind) => {
+      const loop = join(project, 'loop');
+      symlinkSync(loop, loop, 'file');
+      file(join(project, '.codex', 'config.toml'), `[[skills.config]]\npath = ${JSON.stringify(kind === 'link loop' ? loop : join(share, 'x'))}\nenabled = false\n`);
       watch();
-      expect((await audit(project)).hosts[1]!.warnings.join(' ')).toMatch(/config\.toml.*network path/);
+      expect((await audit(project)).hosts[1]!.warnings.join(' ')).toMatch(/config\.toml.*network path or could not be resolved/);
       expect(contacts).toEqual([]);
     });
 
