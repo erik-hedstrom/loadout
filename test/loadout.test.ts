@@ -47,9 +47,11 @@ const TASK = 'The Playwright e2e test for the login page is flaky on CI, find ou
 function fakeClient(relevance: Record<string, number>, opts: { tier?: string; need?: number; exact?: number } = {}) {
   const { tier = 'medium', need = 0.8, exact = 0.9 } = opts;
   const calls: Record<string, Question>[] = [];
+  const states: unknown[] = [];
   const r = (name: string) => relevance[name] ?? 0.01;
   const client: SystemOneClient = {
-    async ask(_state, questions) {
+    async ask(state, questions) {
+      states.push(state);
       calls.push(questions);
       const answers: Record<string, unknown> = {};
       for (const [key, q] of Object.entries(questions)) {
@@ -70,7 +72,7 @@ function fakeClient(relevance: Record<string, number>, opts: { tier?: string; ne
       return { model: 'jev-test', answers: answers as never, usage: { input_tokens: 1000, output_tokens: 0 } };
     },
   };
-  return { client, calls };
+  return { client, calls, states };
 }
 
 describe('manual-only skills', () => {
@@ -95,7 +97,7 @@ describe('manual-only skills', () => {
       const cold = scanLibrary(home, { cache: true });
       expect(JSON.parse(readFileSync(join(home, 'index', 'library-scan.json'), 'utf8')).skills).toHaveLength(1);
       for (const skills of [cold, scanLibrary(home, { cache: true })]) {
-        const { client, calls } = fakeClient({ 'prod-check': 1, 'webapp-testing': 1 }, { exact: 1 });
+        const { client, calls, states } = fakeClient({ 'prod-check': 1, 'webapp-testing': 1 }, { exact: 1 });
         const deps = { config, library: [...skills, ordinary], client, stateDir };
         const excerpt = vi.fn(skillExcerpt);
         const decision = await route({ ...deps, task, repo: REPO, excerpt });
@@ -113,6 +115,8 @@ describe('manual-only skills', () => {
         expect(result).not.toMatch(/prod-check|MANUAL_/);
         expect(calls).toHaveLength(6);
         expect(JSON.stringify(calls)).not.toMatch(/prod-check|MANUAL_/);
+        // The state repeats what was asked, so a name typed there does reach Jev; the skill's own text never does.
+        expect(JSON.stringify(states)).not.toContain('MANUAL_');
       }
     } finally {
       vi.useRealTimers();
@@ -189,12 +193,28 @@ describe('manual-only skills', () => {
     };
     const deps = { library, stateDir, config, client: { ask } };
     expect(await promptContext({ prompt: task }, deps)).toBeUndefined();
-    if (request === 1) expect(JSON.stringify(calls[1])).not.toContain('prod-check');
+    // Once nothing is left to compare there is no second request.
+    expect(calls).toHaveLength(request);
     expect(JSON.stringify(calls)).not.toContain('MANUAL_BODY');
     calls.length = 0;
     expect(await findTools(deps, '/prod-check')).not.toContain('prod-check');
     expect(() => loadSkill(deps, 'loadout:prod-check')).toThrow('no such skill');
     expect(calls).toHaveLength(0);
+  });
+
+  it.each([undefined, 'notes.txt'])('refuses an alias whose skill turns manual between its lookup and the read (file: %s)', (name) => {
+    const { manual } = fixture();
+    const path = join(manual.source, 'SKILL.md');
+    const restricted = readFileSync(path, 'utf8');
+    writeFileSync(join(manual.source, 'notes.txt'), 'MANUAL_FILE');
+    const load = (skill: string) => {
+      writeFileSync(path, restricted.replace('true', 'false'));
+      const library = [parseSkillDir(manual.source)!];
+      // loadSkill reads the config after resolving the name and before opening a file.
+      return loadSkill({ library, get config() { writeFileSync(path, restricted); return config; } }, skill, name);
+    };
+    expect(() => load('loadout:prod-check')).toThrow('no such skill');
+    expect(load('prod-check')).toContain('MANUAL_');
   });
 
   it.each(['SKILL.md', 'skill.md'])('does not turn a prose mention into permission for a replacement manual body in %s', async (name) => {
@@ -259,6 +279,8 @@ describe('routing without candidates', () => {
         expect(errors).not.toHaveBeenCalled();
         const decision = await route({ ...deps, task, repo: { name: 'project', files: [], dependencies: [], languages: {} } });
         expect(decision.tier).toBe('large');
+        // Only the launcher may pick a server, so only then is there something to reread.
+        expect(calls).toHaveLength(library.includes(server) ? 2 : 1);
         expect(calls[0]).toHaveProperty('model_tier');
       }
     } finally {

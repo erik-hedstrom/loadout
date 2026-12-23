@@ -5,7 +5,7 @@ import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { DEFAULT_CONFIG, paths } from './config.js';
-import { addSkills, findSkillDirs, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
+import { addSkills, findSkillDirs, manualOnly, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
 import { createServer } from './mcp.js';
 import { leadsToNetwork } from './safefs.js';
 import type { Capability } from './types.js';
@@ -59,25 +59,30 @@ export interface AuditReport {
   };
 }
 
-function readText(file: string, host: HostAudit, label: string): string | undefined {
+/** Hosts with a settings file that is there but could not be read or parsed go into `unread`. */
+function readText(file: string, host: HostAudit, label: string, unread?: Set<HostAudit>): string | undefined {
   const network = leadsToNetwork(file);
   try {
     if (!network) return readConfined(dirname(file), basename(file), MAX_CONFIG_BYTES).toString('utf8');
   } catch {
     // Reported below if the file is there.
   }
-  if (network || existsSync(file)) host.warnings.push(`Could not read ${label} (inaccessible, linked or oversized).`);
+  if (network || existsSync(file)) {
+    unread?.add(host);
+    host.warnings.push(`Could not read ${label} (inaccessible, linked or oversized).`);
+  }
   return undefined;
 }
 
-function readJson(file: string, host: HostAudit, label: string): Record<string, unknown> {
-  const text = readText(file, host, label);
+function readJson(file: string, host: HostAudit, label: string, unread?: Set<HostAudit>): Record<string, unknown> {
+  const text = readText(file, host, label, unread);
   if (text === undefined) return {};
   try {
     // JSONC comments and trailing commas occur in OpenCode configs; quoted strings stay intact.
     const uncommented = text.replace(/"(?:\\.|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g, (s) => s.startsWith('"') ? s : ' ');
     return object(JSON.parse(uncommented.replace(/"(?:\\.|[^"\\])*"|,\s*(?=[}\]])/g, (s) => s.startsWith('"') ? s : '')));
   } catch {
+    unread?.add(host);
     // Parser errors can include credential-bearing source text.
     host.warnings.push(`Could not parse ${label}; its entries are not counted.`);
     return {};
@@ -205,7 +210,7 @@ function addMarkdown(root: string, host: HostAudit, seen: Set<string>, kind: 'co
         const identity = JSON.stringify([host.host, kind, prefix, realpathSync(path)]);
         if (seen.has(identity)) return;
         seen.add(identity);
-        if (kind === 'commands' && meta['disable-model-invocation'] === true) return;
+        if (kind === 'commands' && manualOnly(meta)) return;
         const name = prefix + (typeof meta.name === 'string' ? meta.name : basename(path, '.md'));
         const description = typeof meta.description === 'string' ? meta.description : '';
         const override = kind === 'commands' && !prefix ? overrides[name] : undefined;
@@ -296,8 +301,8 @@ function canonicalSkillPath(path: string, base = path): string {
   return skillPathKey(!leadsToNetwork(folder, base) && existsSync(folder) ? realpathSync(folder) : resolve(folder));
 }
 
-function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown>, disabled: Map<string, boolean>) {
-  const text = readText(file, host, 'config.toml');
+function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown>, disabled: Map<string, boolean>, unread: Set<HostAudit>) {
+  const text = readText(file, host, 'config.toml', unread);
   if (text === undefined) return;
   try {
     const config = parseToml(text);
@@ -314,6 +319,7 @@ function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown
       disabled.set(canonicalSkillPath(target, file), !enabled);
     }
   } catch {
+    unread.add(host);
     host.warnings.push('config.toml: not parsed');
   }
 }
@@ -363,8 +369,10 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   const userSettingsFile = resolve(claudeHome, 'settings.json');
   const localSettingsFile = unmodeledCheckout ? undefined : scopes.at(-1)!;
   const claudeSettings: Record<string, unknown> = {};
+  // Hosts whose restrictions are not fully known, so new copies of what they list are withheld.
+  const unread = new Set<HostAudit>();
   const overrideScopes = scopes.map((file) => {
-    const config = readJson(file, claude, 'Claude settings');
+    const config = readJson(file, claude, 'Claude settings', unread);
     Object.assign(claudeSettings, object(config.enabledPlugins));
     return { file, overrides: object(config.skillOverrides) };
   });
@@ -379,7 +387,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   const claudeConfig = readJson(join(process.env.CLAUDE_CONFIG_DIR || home, '.claude.json'), claude, 'user MCP config');
   addServers(claudeConfig.mcpServers, claudeServers);
   for (const dir of dirs) addServers(object(object(claudeConfig.projects)[dir]).mcpServers, claudeServers);
-  codexConfig(join(codexHome, 'config.toml'), codex, codexServers, disabledSkills);
+  codexConfig(join(codexHome, 'config.toml'), codex, codexServers, disabledSkills, unread);
   addServers(readJson(join(home, '.cursor', 'mcp.json'), cursor, 'user MCP config').mcpServers, cursorServers);
   const openConfigs = [join(openHome, 'opencode.json'), join(openHome, 'opencode.jsonc')];
   for (const dir of dirs) {
@@ -387,7 +395,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     addMarkdown(join(dir, '.claude', 'commands'), claude, seenDescriptions, 'commands', '', skillOverrides);
     addMarkdown(join(dir, '.claude', 'agents'), claude, seenDescriptions, 'agents');
     codexRefused.push(...addSkillRoot(join(dir, '.agents', 'skills'), codex, found));
-    codexConfig(join(dir, '.codex', 'config.toml'), codex, codexServers, disabledSkills);
+    codexConfig(join(dir, '.codex', 'config.toml'), codex, codexServers, disabledSkills, unread);
     for (const root of [join(dir, '.claude', 'skills'), join(dir, '.agents', 'skills'), join(dir, '.opencode', 'skills'), join(dir, '.opencode', 'skill')]) addSkillRoot(root, open, found);
     for (const root of [join(dir, '.cursor', 'skills'), join(dir, '.claude', 'skills'), join(dir, '.codex', 'skills'), join(dir, '.agents', 'skills')]) addSkillRoot(root, cursor, found);
     addServers(readJson(join(dir, '.mcp.json'), claude, 'project MCP config').mcpServers, claudeServers);
@@ -400,7 +408,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     addServers(config.mcp, openServers);
   }
   const hiddenByClaude = (name: string) => skillOverrides[name] === 'off' || skillOverrides[name] === 'user-invocable-only';
-  const hiddenElsewhere = [...found.values()].filter(s => !s.listings.has('Claude Code:') && hiddenByClaude(s.capability.name));
+  const hiddenElsewhere = [...found.values()].filter(s => !s.listings.has('Claude Code:') && (unread.has(claude) || hiddenByClaude(s.capability.name)));
   if (hiddenElsewhere.length) {
     // A linked group can contain links to skills outside it. Compare the final manifests
     // with independent discoveries, without adding listings or copying through Claude links.
@@ -415,7 +423,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
       claude.warnings.push('Could not check all Claude aliases. New copies matching hidden names are skipped.');
     }
   }
-  const disabledLinks = codexRefused.filter(dir => disabledSkills.get(skillPathKey(dir)));
+  const disabledLinks = codexRefused.filter(dir => unread.has(codex) || disabledSkills.get(skillPathKey(dir)));
   if (disabledLinks.length) {
     // An entry for the source itself outranks one for a link to it.
     const complete = restrictSources([...found].filter(([source]) => !disabledSkills.has(source)).map(([, skill]) => skill), disabledLinks);
@@ -431,7 +439,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     else if (entry && skillOverrides[name] === 'name-only') Object.assign(entry, listing(name));
     if (disabled) codex.skills = codex.skills.filter((s) => s !== listings.get('Codex:'));
     // A compatibility listing is inventory, not permission to import a restricted source.
-    if (capability.disableModelInvocation || disabled || (hidden && entry)) skill.restricted = true;
+    if (capability.disableModelInvocation || disabled || (entry && (hidden || unread.has(claude))) || (listings.has('Codex:') && unread.has(codex))) skill.restricted = true;
   }
   const openNames = new Map<Listing, string>();
   for (const skill of found.values()) {
@@ -505,7 +513,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
         else if (identity === 'Codex:') codexSkills.push({ path: resolve(skill.source, 'SKILL.md'), enabled: false });
       }
     }
-    if (restrictedSkips) report.caveats.push(`Skipped ${restrictedSkips} restricted sources (manual manifest, Claude visibility override or disabled Codex path). Only existing copies are refreshed.`);
+    if (restrictedSkips) report.caveats.push(`Skipped ${restrictedSkips} restricted sources (manual manifest, Claude visibility override, disabled Codex path, or host settings that could not be read). Only existing copies are refreshed.`);
     report.disable = {
       notice: 'Printed only; no host configs were changed.',
       claude: { sessionDirectory: resolve(cwd), settings: [...claudeOverrides].map(([file, overrides]) => ({ file, skillOverrides: Object.fromEntries(overrides) })), plugins: [...plugins] },

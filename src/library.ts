@@ -162,7 +162,7 @@ export function parseFrontmatter(text: string): Record<string, unknown> {
 }
 
 // Claude Code accepts these boolean spellings even when the YAML parser returns a string.
-function manualOnly(meta: Record<string, unknown>): boolean {
+export function manualOnly(meta: Record<string, unknown>): boolean {
   const flag = meta['disable-model-invocation'];
   return flag === true || flag === 1 || (typeof flag === 'string' && /^(?:true|yes|on|1)$/i.test(flag.trim()));
 }
@@ -388,7 +388,8 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
     if (depth >= maxDepth) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
-      if (SKIP_DIRS.has(entry.name)) continue;
+      // A followed link is an alias somebody made, not build output, whatever its name.
+      if (SKIP_DIRS.has(entry.name) && !(followLinks && entry.isSymbolicLink())) continue;
       if (skipped && followLinks && entry.isSymbolicLink() && leadsToNetwork(join(dir, entry.name))) skipped.push(join(dir, entry.name));
       else if (followLinks && (entry.isDirectory() || entry.isSymbolicLink())) queue.push([join(dir, entry.name), depth + 1]);
       else if (entry.isDirectory()) walk(join(dir, entry.name), depth + 1);

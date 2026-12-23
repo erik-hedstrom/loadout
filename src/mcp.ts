@@ -159,7 +159,8 @@ export function readSkillFile(dir: string, file: string, skillFolders: boolean):
 
 export function loadSkill(deps: SearchDeps, skill: string, file?: string): string {
   const c = resolveSkill(deps.library, skill);
-  if (!c) throw new Error('no such skill in the library; use find_tools to search');
+  const unknown = 'no such skill in the library; use find_tools to search';
+  if (!c) throw new Error(unknown);
   const toPath = (p: string) => {
     try {
       return deps.toPath ? deps.toPath(p) : p;
@@ -168,20 +169,25 @@ export function loadSkill(deps: SearchDeps, skill: string, file?: string): strin
     }
   };
   const key = capabilityKey(c);
+  // Applied after the reads: a manifest that turned manual since resolveSkill() still needs its exact key.
+  const permitted = (text: string) => {
+    if (key !== skill && !canAutoInvoke(c)) throw new Error(unknown);
+    return text;
+  };
   if (file) {
     const text = escapeSkillTags(readSkillFile(c.source, file, deps.config.skillFolders));
-    return `<skill_file skill="${attr(key)}" path="${attr(file)}" trust="third-party">\n${text}\n</skill_file>`;
+    return permitted(`<skill_file skill="${attr(key)}" path="${attr(file)}" trust="third-party">\n${text}\n</skill_file>`);
   }
   const block = injectionBlock(c, 'requested', deps.config.skillFolders ? toPath(c.source) : undefined, key, LOAD_MAX_CHARS);
   if (!block) throw new Error(`could not read ${key}/SKILL.md`);
   const files = skillFiles(c.source);
-  if (!files.length) return block;
+  if (!files.length) return permitted(block);
   // File names come from the skill too, so they stay inside its third-party block.
   const listing = `Files in this skill (read one with load_skill and \`file\`${deps.config.skillFolders ? `, or directly from ${escapeSkillTags(toPath(c.source))}` : ''}):\n${files
     .map((f) => `- ${escapeSkillTags(f)}`)
     .join('\n')}${files.length >= LIST_MAX_FILES ? '\n- …' : ''}`;
   // A callback, so `$&` and friends in file names stay literal.
-  return block.replace(/\n<\/skill>$/, () => `\n\n${listing}\n</skill>`);
+  return permitted(block.replace(/\n<\/skill>$/, () => `\n\n${listing}\n</skill>`));
 }
 
 type ListedTool = Awaited<ReturnType<Client['listTools']>>['tools'][number];

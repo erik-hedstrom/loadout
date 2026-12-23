@@ -40,10 +40,14 @@ A skill with `disable-model-invocation: true` in its `SKILL.md` stays out of
 automatic ranking and `find_tools`. The hook and launcher recognize a command
 at the start of the submitted text, such as `/deploy staging`, `$deploy` or
 `@loadout:deploy`. Use a standalone token followed by whitespace or the end
-of the message. An incidental name, a later command or a negated request
-doesn't opt in. If names collide, use a distinct skill folder key from
+of the message. It can hold ASCII letters, digits, `_`, `-` and inner dots; an
+agent can still read a skill named otherwise by its exact key. An incidental
+name, a later command or a negated request doesn't opt in. If names collide, use a distinct skill folder key from
 `loadout list --json` (the `id` without `skill:`). A token matching multiple
 skills by name or key cannot select a manual copy.
+
+Only this `SKILL.md` flag counts. Codex's own setting,
+`policy.allow_implicit_invocation: false` in `agents/openai.yaml`, is not read.
 
 This is a routing rule. [Hook events](hook.md#privacy) can come from sources
 other than a person typing. The command gates selection by syntax. The
@@ -57,6 +61,12 @@ including supporting files. Keep secrets outside the library.
 manual-only skills, Claude skills set to `off` or `user-invocable-only`, and
 paths disabled in Codex, even when another host lists the same source.
 `name-only` remains eligible. Use `loadout add` for a deliberate import.
+
+If a Claude settings file or Codex `config.toml` is there but cannot be read or
+parsed, the audit cannot tell what it hides. It then skips every new copy of the
+skills that host lists and refreshes only existing ones. Local Claude settings
+are the exception in a linked worktree on Linux or macOS: they are not read or
+applied there, so adopt from the main checkout.
 
 To match hidden names to sources discovered by other hosts, the audit
 follows Claude links up to the discovery depth limit. A source matches when
@@ -76,8 +86,8 @@ paths differ only by case are treated as one.
 
 On Windows, opening a network path can sign in to its server, so the audit does
 not follow links, or paths in project config files, that lead to one
-(`\\server\share`). It warns about each skill folder, plugin or config file it
-skips for this reason, and does not count what is in it. This includes links you
+(`\\server\share`). It warns when it skips skill folders, plugins or config files
+for this reason, and does not count what is in them. This includes links you
 made yourself: map the share to a drive letter to have its skills counted. A
 project opened by its `\\server\share` path works as usual. The prompt hook
 applies the same rule when it looks for `package.json` and similar project

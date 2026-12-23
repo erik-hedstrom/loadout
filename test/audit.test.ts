@@ -792,6 +792,46 @@ await new Promise(setImmediate);`;
     expect(readdirSync(join(home, '.loadout', 'library', 'skills'))).toEqual(['visible']);
   });
 
+  it('respects a hidden skill whose Claude link is named like a build folder', async () => {
+    const shared = join(home, '.agents', 'skills');
+    const root = join(home, 'claude-custom', 'skills');
+    skill(shared, 'hidden');
+    mkdirSync(root, { recursive: true });
+    symlinkSync(join(shared, 'hidden'), join(root, 'build'), process.platform === 'win32' ? 'junction' : 'dir');
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
+    expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+  });
+
+  it.each<[string, string[], () => void]>([
+    ['malformed Claude settings', ['codex-only'], () => file(join(home, 'claude-custom', 'settings.json'), '{ "skillOverrides": { "claude-only": "off" } broken')],
+    ['oversized project Claude settings', ['codex-only'], () => file(join(project, '.claude', 'settings.local.json'), ' '.repeat(4 * 1024 * 1024 + 1))],
+    ['a linked folder in place of Claude settings', ['codex-only'], () => {
+      mkdirSync(join(home, 'dotfiles'));
+      symlinkSync(join(home, 'dotfiles'), join(home, 'claude-custom', 'settings.json'), process.platform === 'win32' ? 'junction' : 'dir');
+    }],
+    ['a malformed Codex config', ['claude-only'], () => file(join(home, 'codex-custom', 'config.toml'), 'skills = [broken')],
+    ['a malformed project Codex config', ['claude-only'], () => file(join(project, '.codex', 'config.toml'), 'skills = [broken')],
+  ])('withholds new copies of a host\'s skills under %s, but refreshes earlier ones', async (_, added, spoil) => {
+    const shared = join(home, '.agents', 'skills'), claude = join(home, 'claude-custom', 'skills');
+    skill(claude, 'claude-only');
+    skill(shared, 'codex-only');
+    // Listed by both hosts, for Claude only through a link.
+    skill(shared, 'both');
+    symlinkSync(join(shared, 'both'), join(claude, 'both'), process.platform === 'win32' ? 'junction' : 'dir');
+    skill(shared, 'earlier');
+    const library = join(home, '.loadout', 'library');
+    addSkills(join(shared, 'earlier'), library);
+    skill(shared, 'earlier', 'changed');
+    spoil();
+    const result = await audit(project, true);
+    expect(readdirSync(join(library, 'skills')).sort()).toEqual([...added, 'earlier'].sort());
+    expect(parseSkill(join(library, 'skills', 'earlier'))?.description).toBe('changed');
+    expect(result.caveats.join(' ')).toContain('host settings that could not be read');
+    // Still counted: only copying is held back.
+    expect(result.hosts[0]!.skills.map((s) => s.name)).toEqual(['claude-only']);
+    expect(result.hosts[1]!.skills.map((s) => s.name).sort()).toEqual(['both', 'codex-only', 'earlier']);
+  });
+
   it('warns and withholds new copies matching hidden names on an incomplete alias scan', async () => {
     const shared = join(home, '.agents', 'skills');
     const root = join(home, 'claude-custom', 'skills');
@@ -1167,6 +1207,7 @@ await new Promise(setImmediate);`;
   it('applies Claude user/project/local visibility overrides to legacy commands, but not agents', async () => {
     const user = join(home, 'claude-custom', 'commands');
     for (const name of ['off', 'manual', 'short', 'project-on', 'local-off']) file(join(user, `${name}.md`), `---\ndescription: command description\n---\nbody`);
+    file(join(user, 'flagged.md'), '---\ndescription: manual command\ndisable-model-invocation: "yes"\n---\nbody');
     file(join(project, '.claude', 'commands', 'project-short.md'), '---\nname: project-short\ndescription: project command\n---\nbody');
     file(join(home, 'claude-custom', 'agents', 'agent.md'), '---\ndescription: agent description\n---\nbody');
     json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { off: 'off', manual: 'user-invocable-only', short: 'name-only', 'project-on': 'off', agent: 'off' } });
