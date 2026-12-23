@@ -883,6 +883,15 @@ await new Promise(setImmediate);`;
     }
   });
 
+  it('adopts a linked skill whose own folder is named like build output', async () => {
+    skill(join(home, 'elsewhere'), 'build');
+    skill(join(home, 'elsewhere', 'build'), 'dist');
+    mkdirSync(join(home, '.agents', 'skills'), { recursive: true });
+    symlinkSync(join(home, 'elsewhere', 'build'), join(home, '.agents', 'skills', 'build'), process.platform === 'win32' ? 'junction' : 'dir');
+    expect((await audit(project, true)).adopted).toEqual({ added: 1, updated: 0, skipped: 0 });
+    expect(readdirSync(join(home, '.loadout', 'library', 'skills', 'build')).sort()).toEqual(['.loadout-source.json', 'SKILL.md']);
+  });
+
   it('does not search dependencies through a linked node_modules', async () => {
     const repo = join(home, '.agents', 'skills', 'repo');
     const modules = join(home, 'elsewhere', 'node_modules');
@@ -1100,6 +1109,30 @@ await new Promise(setImmediate);`;
       watch();
       expect((await audit(project)).hosts[1]!.warnings.join(' ')).toMatch(/config\.toml.*network path or could not be resolved/);
       expect(contacts).toEqual([]);
+    });
+
+    it('honours a disabled manifest link in a Codex home that is itself on a share', async () => {
+      const local = join(home, 'codex-custom');
+      const target = join(home, 'claude-custom', 'skills', 'claude-only', 'SKILL.md');
+      skill(join(home, 'claude-custom', 'skills'), 'claude-only');
+      mkdirSync(join(local, 'skills', 'linked'), { recursive: true });
+      symlinkSync(target, join(local, 'skills', 'linked', 'SKILL.md'), 'file');
+      file(join(local, 'config.toml'), '[[skills.config]]\npath = "skills/linked/SKILL.md"\nenabled = false\n');
+      vi.stubEnv('CODEX_HOME', share);
+      // The local folder stands in for the share in every call, and in the paths it returns.
+      const swap = (value: unknown, from: string, to: string) => typeof value === 'string' && value.toLowerCase().startsWith(from.toLowerCase()) ? to + value.slice(from.length) : value;
+      const map = (owner: unknown, name: string) => {
+        const calls = owner as Record<string, (...args: unknown[]) => unknown>;
+        const original = calls[name]!;
+        const spy = vi.spyOn(calls, name).mockImplementation((path, ...rest) => swap(original(swap(path, share, local), ...rest), local, share));
+        spies.push(spy);
+        return spy;
+      };
+      const native = map(fs.realpathSync, 'native') && fs.realpathSync.native;
+      Object.assign(map(fs, 'realpathSync'), { native });
+      for (const name of ['existsSync', 'openSync', 'statSync', 'readFileSync', 'readdirSync', 'lstatSync', 'readlinkSync']) map(fs, name);
+      syncBuiltinESMExports();
+      expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
     });
 
     it('leaves linked project files out of the repo signals', () => {
