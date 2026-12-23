@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import module from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -308,8 +309,8 @@ async function offline(args: string[]): Promise<void> {
     assertNoSecrets(dir, heldSecrets(undefined));
     console.log(`\nRaw samples: ${join(dir, 'latency.json')}`);
   } finally {
-    // Windows can hold a child's files open for a moment after it exits.
-    rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // Windows can hold a child's files open for a moment after it exits. rmSync has the same options but did not retry on Node 24.16.
+    await rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 

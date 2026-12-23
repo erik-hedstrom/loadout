@@ -62,14 +62,15 @@ describe('hook latency benchmark', () => {
   });
 
   const ENV_KEY = 'env-key-canary-0123';
-  /** Runs --offline against a home whose config and key must stay unread. `fault` fails that call inside the benchmark's own folder. */
-  const offline = (args: string[], fault?: string) => {
+  /** Runs --offline against a home whose config and key must stay unread. `fault` fails that call inside the benchmark's own folder, after running `before`. */
+  const offline = (args: string[], fault?: string, before = '') => {
     const home = tempHome(), temp = tempHome();
     const key = join(home, 'key'), log = join(home, 'log'), preload = join(home, 'preload.mjs');
     writeFileSync(key, 'KEY-CANARY');
     writeFileSync(join(home, 'config.json'), JSON.stringify({ jev: { apiKeyFile: key } }));
     writeFileSync(log, '');
     writeFileSync(preload, `
+      import { spawn } from 'node:child_process';
       import fs from 'node:fs';
       import { syncBuiltinESMExports } from 'node:module';
       const { appendFileSync, readFileSync } = fs;
@@ -78,9 +79,11 @@ describe('hook latency benchmark', () => {
       // A build, so that a run without one gets as far as the fault.
       const read = fs.readFileSync;
       fs.readFileSync = (file, ...rest) => String(file).endsWith('cli.js') ? Buffer.from('') : read(file, ...rest);
-      const real = fs.${fault};
-      fs.${fault} = (path, ...rest) => {
+      const owner = ${fault === 'rm' ? 'fs.promises' : 'fs'};
+      const real = owner.${fault};
+      owner.${fault} = (path, ...rest) => {
         if (!String(path).startsWith(${JSON.stringify(join(temp, 'loadout-hook-latency-'))})) return real(path, ...rest);
+        ${before}
         throw Object.assign(new Error('canary ' + path), { code: 'EPERM', path });
       };` : ''}
       syncBuiltinESMExports();
@@ -108,11 +111,23 @@ describe('hook latency benchmark', () => {
   it.each([
     { fault: 'mkdtempSync', left: 0 },
     { fault: 'mkdirSync', left: 0 },
-    { fault: 'rmSync', left: 1 },
+    { fault: 'rm', left: 1 },
   ])('keeps an unexpected $fault error out of its output', ({ fault, left }) => {
     // Before Node 22.15 the version check comes ahead of the first folder.
     const expected = fault === 'mkdirSync' && !seesImports ? '--offline needs Node 22.15 or later\n' : 'offline benchmark failed: permission denied (EPERM)\n';
-    expect(offline(fault === 'rmSync' ? ['--offline', '--trials', '0'] : ['--offline'], fault)).toEqual({ stderr: expected, left });
+    expect(offline(fault === 'rm' ? ['--offline', '--trials', '0'] : ['--offline'], fault)).toEqual({ stderr: expected, left });
+  });
+
+  it.runIf(process.platform === 'win32' && seesImports)('removes its folder once a short Windows file lock ends', () => {
+    // Another process holds a file open from before the fault until 400 ms after it.
+    const lock = `
+      const home = process.env.LOADOUT_HOME, file = home + '/locked', ready = home + '.ready';
+      fs.writeFileSync(file, '');
+      spawn('powershell', ['-NoProfile', '-Command', "$h = [IO.File]::Open('" + file + "', 'Open', 'Read', 'None'); Set-Content '" + ready + "' x; Start-Sleep -Milliseconds 400; $h.Close()"], { stdio: 'ignore' });
+      while (!fs.existsSync(ready)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+      fs.unlinkSync(ready);
+    `;
+    expect(offline(['--offline'], 'mkdirSync', lock)).toEqual({ stderr: 'offline benchmark failed: permission denied (EPERM)\n', left: 0 });
   });
 });
 
