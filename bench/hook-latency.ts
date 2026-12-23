@@ -307,17 +307,21 @@ async function offline(args: string[]): Promise<void> {
     writeFileSync(join(dir, 'latency.json'), persistJson({ mode: 'offline fake Jev', node: process.version, platform: process.platform, trials, skills: LARGE, builds, rows }, heldSecrets(undefined)) + '\n');
     assertNoSecrets(dir, heldSecrets(undefined));
     console.log(`\nRaw samples: ${join(dir, 'latency.json')}`);
-  } catch (error) {
-    console.error(error instanceof OfflineError ? error.message : `offline benchmark failed: ${systemError(error)}`);
-    process.exitCode = 1;
   } finally {
-    rmSync(temp, { recursive: true, force: true });
+    // Windows can hold a child's files open for a moment after it exits.
+    rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 
 if (isEntry(import.meta.url)) {
   // Any spelling, --offline=x too: a rejected one must also fail inside the isolation.
-  if (process.argv.some((arg) => /^--offline(=|$)/.test(arg))) await offline(process.argv.slice(2));
+  if (process.argv.some((arg) => /^--offline(=|$)/.test(arg))) {
+    // Out here so that creating and removing the temporary home are covered too.
+    await offline(process.argv.slice(2)).catch((error: unknown) => {
+      console.error(error instanceof OfflineError ? error.message : `offline benchmark failed: ${systemError(error)}`);
+      process.exitCode = 1;
+    });
+  }
   else try {
   const { values } = parseArgs({ options: { limit: { type: 'string', default: '10' } } });
   const limit = Number(values.limit);

@@ -10,6 +10,9 @@ import { hasTransformers } from '../src/embed.js';
 import { HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
 import { scanLibrary } from '../src/library.js';
 
+// module.registerHooks came in Node 22.15; before it these tests cannot see the import, only its effects.
+const seesImports = 'registerHooks' in module;
+
 const homes: string[] = [];
 const tempHome = () => {
   const home = mkdtempSync(join(tmpdir(), 'loadout-hook-latency-'));
@@ -59,14 +62,9 @@ describe('hook latency benchmark', () => {
   });
 
   const ENV_KEY = 'env-key-canary-0123';
-  it.each([
-    ['--offline', '--trials', '0'], ['--offline', '--trials', ENV_KEY], ['--offline', '--baseline', ENV_KEY],
-    ['--offline', '--no-such-option'], ['--offline', ENV_KEY], ['--offline', `--${ENV_KEY}`], [`--${ENV_KEY}`, '--offline'],
-    ['--offline=true'], [`--offline=${ENV_KEY}`],
-    // Valid: the preload supplies a build, then fails the first fixture write with the key in the message.
-    ['--offline'],
-  ])('fails without reading the user\'s config or key, or quoting its arguments: %s %s %s', (...args) => {
-    const home = tempHome();
+  /** Runs --offline against a home whose config and key must stay unread. `fault` fails that call inside the benchmark's own folder. */
+  const offline = (args: string[], fault?: string) => {
+    const home = tempHome(), temp = tempHome();
     const key = join(home, 'key'), log = join(home, 'log'), preload = join(home, 'preload.mjs');
     writeFileSync(key, 'KEY-CANARY');
     writeFileSync(join(home, 'config.json'), JSON.stringify({ jev: { apiKeyFile: key } }));
@@ -74,27 +72,51 @@ describe('hook latency benchmark', () => {
     writeFileSync(preload, `
       import fs from 'node:fs';
       import { syncBuiltinESMExports } from 'node:module';
-      const { appendFileSync, readFileSync, writeFileSync } = fs;
-      fs.writeFileSync = (file, ...rest) => { if (String(file).endsWith('SKILL.md')) throw new Error(process.env.TYPESAFE_API_KEY ?? 'canary'); return writeFileSync(file, ...rest); };
-      fs.readFileSync = (file, ...rest) => { if (String(file).startsWith(${JSON.stringify(home)})) appendFileSync(${JSON.stringify(log)}, file + '\\n'); return String(file).endsWith('cli.js') && !String(file).includes('canary') ? Buffer.from('') : readFileSync(file, ...rest); };
+      const { appendFileSync, readFileSync } = fs;
+      fs.readFileSync = (file, ...rest) => { if (String(file).startsWith(${JSON.stringify(home)})) appendFileSync(${JSON.stringify(log)}, file + '\\n'); return readFileSync(file, ...rest); };
+      ${fault ? `
+      // A build, so that a run without one gets as far as the fault.
+      const read = fs.readFileSync;
+      fs.readFileSync = (file, ...rest) => String(file).endsWith('cli.js') ? Buffer.from('') : read(file, ...rest);
+      const real = fs.${fault};
+      fs.${fault} = (path, ...rest) => {
+        if (!String(path).startsWith(${JSON.stringify(join(temp, 'loadout-hook-latency-'))})) return real(path, ...rest);
+        throw Object.assign(new Error('canary ' + path), { code: 'EPERM', path });
+      };` : ''}
       syncBuiltinESMExports();
     `);
-    const temp = tempHome();
     const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', pathToFileURL(preload).href, 'bench/hook-latency.ts', ...args], {
       cwd: join(import.meta.dirname, '..'), encoding: 'utf8', timeout: 20_000,
       env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: ENV_KEY, TEMP: temp, TMP: temp, TMPDIR: temp },
     });
     expect(result.status, result.stderr).toBe(1);
-    expect(result.stderr).toMatch(/^(usage: |--trials must|build missing|--offline needs Node|offline benchmark failed: operation failed)/);
     expect(result.stdout + result.stderr).not.toContain('canary');
     expect(readFileSync(log, 'utf8')).toBe('');
-    expect(readdirSync(temp).filter((f) => f.startsWith('loadout-hook-latency-'))).toEqual([]);
+    return { stderr: result.stderr, left: readdirSync(temp).filter((f) => f.startsWith('loadout-hook-latency-')).length };
+  };
+
+  it.each([
+    ['--offline', '--trials', '0'], ['--offline', '--trials', ENV_KEY], ['--offline', '--baseline', ENV_KEY],
+    ['--offline', '--no-such-option'], ['--offline', ENV_KEY], ['--offline', `--${ENV_KEY}`], [`--${ENV_KEY}`, '--offline'],
+    ['--offline=true'], [`--offline=${ENV_KEY}`],
+  ])('fails without reading the user\'s config or key, or quoting its arguments: %s %s %s', (...args) => {
+    const { stderr, left } = offline(args);
+    expect(stderr).toMatch(/^(usage: |--trials must|build missing|--offline needs Node)/);
+    expect(left).toBe(0);
+  });
+
+  it.each([
+    { fault: 'mkdtempSync', left: 0 },
+    { fault: 'mkdirSync', left: 0 },
+    { fault: 'rmSync', left: 1 },
+  ])('keeps an unexpected $fault error out of its output', ({ fault, left }) => {
+    // Before Node 22.15 the version check comes ahead of the first folder.
+    const expected = fault === 'mkdirSync' && !seesImports ? '--offline needs Node 22.15 or later\n' : 'offline benchmark failed: permission denied (EPERM)\n';
+    expect(offline(fault === 'rmSync' ? ['--offline', '--trials', '0'] : ['--offline'], fault)).toEqual({ stderr: expected, left });
   });
 });
 
 describe('hook process start-up', async () => {
-  // module.registerHooks came in Node 22.15; before it these tests cannot see the import, only its effects.
-  const seesImports = 'registerHooks' in module;
   const installed = await hasTransformers();
   const PROMPT = 'Write a Playwright test for the login page';
 
