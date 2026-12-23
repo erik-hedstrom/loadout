@@ -983,6 +983,16 @@ await new Promise(setImmediate);`;
       expect(contacts).toEqual([]);
     });
 
+    it('does not follow a plugin installation that became a link', async () => {
+      const plugin = join(project, 'tools', 'plugin');
+      toShare(dirname(plugin), 'dir');
+      json(join(home, 'claude-custom', 'plugins', 'installed_plugins.json'), { plugins: { 'pack@one': [{ scope: 'user', installPath: plugin }] } });
+      json(join(project, '.claude', 'settings.json'), { enabledPlugins: { 'pack@one': true } });
+      watch();
+      expect((await audit(project)).hosts[0]!.warnings.join(' ')).toMatch(/enabled plugin has no readable installation/);
+      expect(contacts).toEqual([]);
+    });
+
     it('warns about a network path in config.toml', async () => {
       file(join(project, '.codex', 'config.toml'), `[[skills.config]]\npath = ${JSON.stringify(join(share, 'x'))}\nenabled = false\n`);
       watch();

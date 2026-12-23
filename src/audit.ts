@@ -127,7 +127,7 @@ export function claudeSettingsScopes({ cwd, gitRoot, home, claudeHome, platform 
 // Windows realpath can preserve the casing recorded in a junction target.
 const skillPathKey = (resolved: string) => process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 
-const NETWORK_WARNING = 'A link to a network path was not followed; its contents are not counted.';
+const NETWORK_WARNING = 'A link that leads to a network path, or cannot be resolved, was not followed; its contents are not counted.';
 
 /** Adds the skills under `root` and returns the folders whose manifest was refused. */
 function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSkill>, prefix = '', settingsFile?: string): string[] {
@@ -235,7 +235,7 @@ function claudePlugins(home: string, dirs: string[], host: HostAudit, found: Map
     if (!Array.isArray(installs)) continue;
     const applicable = installs.map(object).reverse();
     const install = applicable.find((p) => typeof p.projectPath === 'string' && dirs.includes(resolve(p.projectPath))) ?? applicable.find((p) => p.scope === 'user');
-    if (typeof install?.installPath === 'string' && existsSync(install.installPath)) plugins.set(name, install.installPath);
+    if (typeof install?.installPath === 'string' && !leadsToNetwork(install.installPath, home) && existsSync(install.installPath)) plugins.set(name, install.installPath);
   }
   const synced = join(home, 'plugins', 'synced');
   if (existsSync(synced)) try {
@@ -310,7 +310,7 @@ function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown
       const { path, enabled } = object(entry);
       if (typeof path !== 'string' || typeof enabled !== 'boolean') continue;
       const target = resolve(dirname(file), path);
-      if (leadsToNetwork(target, file)) host.warnings.push('A skill path in config.toml leads to a network path and was not checked.');
+      if (leadsToNetwork(target, file)) host.warnings.push('A skill path in config.toml leads to a network path, which loadout does not open.');
       disabled.set(canonicalSkillPath(target, file), !enabled);
     }
   } catch {
