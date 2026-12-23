@@ -18,7 +18,7 @@ import { capabilityKey } from '../src/library.js';
 import { decide, policyFrom, type Policy } from '../src/route.js';
 import type { Capability, ScoredCapability } from '../src/types.js';
 import { auc, exactSignTest, isEntry, readJsonl } from './lib.js';
-import { candidate, pct, readSweeps } from './need-audit.js';
+import { candidate, median, pct, readSweeps } from './need-audit.js';
 import type { Pick_, SweepRow } from './sweep.js';
 
 /** The midpoint of a yes/no answer. Trying other values here would be tuning on 99 used requests. */
@@ -96,6 +96,14 @@ export function selectionAudit(judged: string, others: string[]): string {
   const needless = (set: Request[], arm: Arm) => pct(rowsOf(set.filter((r) => r.need === 'none')).filter((r) => r[arm].length).length, rowsOf(set.filter((r) => r.need === 'none')).length);
   const coverage = (set: Request[], arm: Arm) => pct(rowsOf(set.filter((r) => r.need !== 'none')).filter((r) => covered(r[arm])).length, rowsOf(set.filter((r) => r.need !== 'none')).length);
   const all = loadsOf(requests), kept = loadsOf(requests, 'after');
+  // One entry per (request, skill): repeated runs are not independent evidence.
+  const pairs = requests.flatMap((r) => {
+    const loads = loadsOf([r]);
+    return [...new Set(loads.map((l) => l.key))].map((key) => {
+      const seen = loads.filter((l) => l.key === key);
+      return { id: r.id, need: r.need, key, rating: seen[0]!.rating, paths: [...new Set(seen.map((l) => l.path))], runs: seen.length, specific: seen.reduce((sum, l) => sum + l.specific, 0) / seen.length };
+    });
+  });
 
   const lines = [
     '# Selection audit (dev split)', '',
@@ -113,10 +121,10 @@ export function selectionAudit(judged: string, others: string[]): string {
       `On the blind list alone: ${requests.reduce((n, r) => n + loadsOf([r]).filter((l) => r.listed.includes(l.key)).length, 0)}/${all.length}.`,
     '', '## Loads by rule (pooled)', '',
     'Exact: P(exact) and share pass. Winner: the close comparison\'s winner passes on share and expected fit.', '',
-    '| Rule passed | Loads | Helpful | Neutral | Misleading | Unrated | On none requests | Injected |', '|---|---:|---:|---:|---:|---:|---:|---:|',
+    '| Rule passed | Loads | Helpful | Neutral | Misleading | Unrated | On none requests | Injected | Distinct pairs: helpful / neutral / misleading / unrated |', '|---|---:|---:|---:|---:|---:|---:|---:|---|',
     ...['exact only', 'winner only', 'both'].map((path) => {
       const loads = all.filter((l) => l.path === path);
-      return `| ${path} | ${loads.length} | ${RATINGS.map((s) => count(loads, s)).join(' | ')} | ${loadsOf(none).filter((l) => l.path === path).length} | ${loads.filter((l) => l.inject).length} |`;
+      return `| ${path} | ${loads.length} | ${RATINGS.map((s) => count(loads, s)).join(' | ')} | ${loadsOf(none).filter((l) => l.path === path).length} | ${loads.filter((l) => l.inject).length} | ${RATINGS.map((s) => pairs.filter((p) => p.paths.includes(path) && p.rating === s).length).join(' / ')} |`;
     }),
   ];
   const injected = all.filter((l) => l.inject);
@@ -141,14 +149,6 @@ export function selectionAudit(judged: string, others: string[]): string {
     }),
   );
 
-  // One entry per (request, skill): repeated runs are not independent evidence.
-  const pairs = requests.flatMap((r) => {
-    const loads = loadsOf([r]);
-    return [...new Set(loads.map((l) => l.key))].map((key) => {
-      const seen = loads.filter((l) => l.key === key);
-      return { id: r.id, key, rating: seen[0]!.rating, runs: seen.length, specific: seen.reduce((sum, l) => sum + l.specific, 0) / seen.length };
-    });
-  });
   const tally = (set: Request[], test: (row: Row) => boolean) => `${set.filter((r) => runsWhere(r, test) === dirs.length).length} in every run, ${set.filter((r) => { const n = runsWhere(r, test); return n > 0 && n < dirs.length; }).length} in some, of ${set.length}`;
   const sameSet = requests.filter((r) => new Set(r.rows.map((row) => row.before.map((l) => l.key).sort().join('\n'))).size === 1).length;
   lines.push(
@@ -157,6 +157,11 @@ export function selectionAudit(judged: string, others: string[]): string {
     `- None requests with a load: ${tally(none, (row) => row.before.length > 0)}.`,
     `- Needed requests without a useful load: ${tally(needed, (row) => !covered(row.before))}.`,
     `- Distinct request and skill pairs: ${pairs.length} (${RATINGS.map((s) => `${pairs.filter((p) => p.rating === s).length} ${s}`).join(', ')}); loaded in every run: ${pairs.filter((p) => p.runs === dirs.length).length}.`,
+  );
+
+  lines.push(
+    '', '## Loads not known to be useful, one line per request and skill', '', '| Request | Judge: need | Skill | Rating | Rule passed | Runs |', '|---|---|---|---|---|---:|',
+    ...pairs.filter((p) => p.rating !== 'helpful').map((p) => `| ${p.id} | ${p.need} | ${p.key} | ${p.rating} | ${p.paths.join(', ')} | ${p.runs}/${dirs.length} |`),
   );
 
   const usefulRuns = (r: Request, arm: Arm) => runsWhere(r, (row) => covered(row[arm])), loadedRuns = (r: Request, arm: Arm) => runsWhere(r, (row) => row[arm].length > 0);
@@ -169,7 +174,8 @@ export function selectionAudit(judged: string, others: string[]): string {
   const names = (xs: string[]) => (xs.length ? ` (${[...new Set(xs)].join(', ')})` : '');
   const signs = (set: Request[], lost: (r: Request) => number) => `${set.length} request${set.length === 1 ? '' : 's'}${names(set.map((r) => `${r.id} ${lost(r)}/${dirs.length}`))}`;
   const p = exactSignTest(benefit.length, harm.length);
-  const separation = auc(pairs.filter((x) => x.rating === 'helpful').map((x) => x.specific), pairs.filter((x) => x.rating === 'neutral' || x.rating === 'misleading').map((x) => x.specific));
+  const answers = (is: Rating[]) => pairs.filter((x) => is.includes(x.rating)).map((x) => x.specific).sort((a, b) => a - b);
+  const good = answers(['helpful']), bad = answers(['neutral', 'misleading']);
   const rises = [false, true].every((unrated) => kept.length > 0 && useful(kept, unrated) / kept.length > useful(all, unrated) / all.length);
   const checks: [string, boolean][] = [
     ['No known-useful load removed from an essential request', essentialLost.length === 0],
@@ -197,7 +203,7 @@ export function selectionAudit(judged: string, others: string[]): string {
     `- Harm: ${signs(harm, lostUseful)}. A request keeps no known-useful load in more runs.`,
     `- Useful loads removed from essential requests: ${essentialLost.length}${names(essentialLost.map((l) => `${l.id} ${l.key}`))}.`,
     `- Known-useful pairs removed in some run: ${names(removed.filter((l) => l.rating === 'helpful').map((l) => `${l.id} ${l.key}`)).trim() || 'none'}.`,
-    `- AUC of \`specific\` for known-useful against neutral or misleading loads, one value per request and skill: ${separation.toFixed(3)}.`,
+    `- AUC of \`specific\` for known-useful against neutral or misleading loads, one mean per request and skill: ${auc(good, bad).toFixed(3)} (${good.length} against ${bad.length}; medians ${median(good).toFixed(2)} and ${median(bad).toFixed(2)}).`,
     '', '| Condition for a later fresh evaluation | Met |', '|---|---|', ...checks.map(([name, ok]) => `| ${name} | ${ok ? 'yes' : 'no'} |`), '',
     checks.every(([, ok]) => ok) ? '**GO** to a fresh blinded evaluation, not to a policy change.' : '**NO-GO**: the rule does not earn a fresh evaluation on this evidence.',
   );

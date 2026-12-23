@@ -48,7 +48,7 @@ export function readSweeps(labelsFile: string, dirs: string[], split: 'dev' | 't
   return { labels, runs, ids };
 }
 
-const median = (sorted: number[]) => (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.ceil((sorted.length - 1) / 2)]!) / 2;
+export const median = (sorted: number[]) => (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.ceil((sorted.length - 1) / 2)]!) / 2;
 
 export function needAudit(labelsFile: string, dirs: string[], split: 'dev' | 'test' = 'dev'): string {
   const policy = policyFrom(DEFAULT_CONFIG);

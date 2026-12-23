@@ -57,7 +57,7 @@ describe('selection audit', () => {
       [label(a, 'helpful', ['pdf'])],
     );
     expect(report).toContain('1 dev requests');
-    expect(report).toContain('| both | 1 | 1 | 0 | 0 | 0 | 0 | 0 |');
+    expect(report).toContain('| both | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 / 0 / 0 / 0 |');
     expect(report).toContain('| Loads removed | 0 of 1 |');
   });
 
@@ -105,9 +105,10 @@ describe('selection audit', () => {
       [label(a, 'none'), label(b, 'none'), label(c, 'helpful', ['u', 'n']), label(d, 'essential', ['u', 'v']), label(e, 'helpful', ['other'])],
       [verdict(a, { g: 'neutral' }), verdict(b, { u: 'helpful' }), verdict(c, { u: 'helpful', n: 'neutral' })],
     );
-    expect(report).toContain('| winner only | 10 | 6 | 2 | 0 | 2 | 4 | 0 |');
-    expect(report).toContain('| exact only | 4 | 2 | 2 | 0 | 0 | 0 | 0 |');
+    expect(report).toContain('| winner only | 10 | 6 | 2 | 0 | 2 | 4 | 0 | 3 / 1 / 0 / 1 |');
+    expect(report).toContain('| exact only | 4 | 2 | 2 | 0 | 0 | 0 | 0 | 1 / 1 / 0 / 0 |');
     expect(report).toContain('Known-useful / all loads: 57% (8/14, 33–79%) with unrated counted not useful, 71% (10/14, 45–88%) counted useful.');
+    expect(report).toContain(`| ${e} | helpful | q | unrated | winner only | 2/2 |`);
     expect(report).toContain('| Loads removed | 9 of 14 |');
     expect(report).toContain('| … by rating | 6 helpful, 1 neutral, 0 misleading, 2 unrated |');
     expect(report).toContain(`- Benefit: 1 request (${a} 1/2).`);
