@@ -119,18 +119,17 @@ describe('hook latency benchmark', () => {
 
   // Windows refuses to delete a process's working folder: a real lock, at the depth of a skill folder.
   it.runIf(process.platform === 'win32' && seesImports).each([
-    { lock: 'short', left: 0 },
-    { lock: 'lasting', left: 1 },
-  ])('retries the removal of a nested folder for a bounded time ($lock lock)', ({ lock, left }) => {
-    const run = offline(['--offline'], 'mkdirSync', `
+    // The injected EPERM survives only if the lock was taken and the folder then removed; EBUSY has no fixed reason text.
+    { lock: 'short', stderr: 'offline benchmark failed: permission denied (EPERM)\n', left: 0 },
+    { lock: 'lasting', stderr: 'offline benchmark failed: operation failed\n', left: 1 },
+  ])('retries the removal of a nested folder for a bounded time ($lock lock)', ({ lock, stderr, left }) => {
+    expect(offline(['--offline'], 'mkdirSync', `
       const nested = process.env.LOADOUT_HOME + '/a/b/c', back = process.cwd(), { rm } = fs.promises;
       real(nested, { recursive: true });
       process.chdir(nested);
       fs.promises.rm = (...args) => rm(...args).catch((err) => { ${lock === 'short' ? 'process.chdir(back);' : ''} throw err; });
       syncBuiltinESMExports();
-    `);
-    expect(run.stderr).toMatch(/^offline benchmark failed: .*\n$/);
-    expect(run.left).toBe(left);
+    `)).toEqual({ stderr, left });
   });
 });
 
