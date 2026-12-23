@@ -939,13 +939,12 @@ await new Promise(setImmediate);`;
     expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
   });
 
-  it('does not search dependencies through a linked node_modules', async () => {
+  // Windows keeps the casing a junction was made with, which need not be the one on disk.
+  it.each(process.platform === 'win32' ? [['node_modules', 'NODE_MODULES'], ['NODE_MODULES', 'node_modules']] : [['node_modules', 'node_modules']])('does not search dependencies through a linked node_modules (%s on disk, linked as %s)', async (onDisk, linked) => {
     const repo = join(home, '.agents', 'skills', 'repo');
-    const modules = join(home, 'elsewhere', 'node_modules');
     skill(repo, 'own');
-    skill(modules, 'dependency');
-    // Windows keeps the casing a junction was made with, here not the one on disk.
-    symlinkSync(process.platform === 'win32' ? modules.toUpperCase() : modules, join(repo, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+    skill(join(home, 'elsewhere', onDisk!), 'dependency');
+    symlinkSync(join(home, 'elsewhere', linked!), join(repo, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     expect((await audit(project)).hosts[1]!.skills.map((s) => s.name)).toEqual(['own']);
   });
 
