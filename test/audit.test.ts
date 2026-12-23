@@ -970,9 +970,32 @@ await new Promise(setImmediate);`;
       expect(result.hosts[0]!.warnings.join(' ')).toMatch(/Could not read project MCP config/);
     });
 
+    it.each(['folder', 'parent'])('does not follow an earlier import whose %s became a link', async (kind) => {
+      const vendor = join(project, 'vendor');
+      const library = join(home, '.loadout', 'library');
+      skill(vendor, 'foo');
+      addSkills(join(vendor, 'foo'), library);
+      rmSync(vendor, { recursive: true });
+      toShare(kind === 'folder' ? join(vendor, 'foo') : vendor, 'dir');
+      skill(join(project, '.agents', 'skills'), 'foo', 'another source');
+      watch();
+      expect((await audit(project, true)).adopted).toEqual({ added: 1, updated: 0, skipped: 0 });
+      expect(contacts).toEqual([]);
+    });
+
+    it('warns about a network path in config.toml', async () => {
+      file(join(project, '.codex', 'config.toml'), `[[skills.config]]\npath = ${JSON.stringify(join(share, 'x'))}\nenabled = false\n`);
+      watch();
+      expect((await audit(project)).hosts[1]!.warnings.join(' ')).toMatch(/config\.toml.*network path/);
+      expect(contacts).toEqual([]);
+    });
+
     it('leaves linked project files out of the repo signals', () => {
       toShare(join(project, 'package.json'), 'file', join(share, 'package.json'));
       toShare(join(project, 'go.mod'), 'file', join(share, 'go.mod'));
+      // Windows follows these to the same server, but Node does not report them as \\\\server paths.
+      toShare(join(project, 'Gemfile'), 'file', '\\\\?\\GLOBAL\\UNC\\server.invalid\\share\\Gemfile');
+      toShare(join(project, 'pyproject.toml'), 'file', '\\\\?\\GLOBALROOT\\Device\\Mup\\server.invalid\\share\\pyproject.toml');
       file(join(project, 'Cargo.toml'), '');
       watch();
       expect(repoSignals(project).dependencies).toEqual(['Cargo.toml']);
@@ -1000,8 +1023,11 @@ await new Promise(setImmediate);`;
     });
   });
 
-  it('allows the share a path is already on, but no other', () => {
+  it('allows the share a path is already on, but no other, and nothing it cannot resolve', () => {
     if (process.platform !== 'win32') return expect(leadsToNetwork('//server/share/x')).toBe(false);
+    const loop = join(home, 'loop');
+    symlinkSync(loop, loop, 'file');
+    expect(leadsToNetwork(loop)).toBe(true);
     const spy = vi.spyOn(fs, 'lstatSync').mockReturnValue(undefined as never);
     syncBuiltinESMExports();
     try {

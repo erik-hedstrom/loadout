@@ -308,7 +308,10 @@ function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown
     const skills = object(config.skills).config;
     if (Array.isArray(skills)) for (const entry of skills) {
       const { path, enabled } = object(entry);
-      if (typeof path === 'string' && typeof enabled === 'boolean') disabled.set(canonicalSkillPath(resolve(dirname(file), path), file), !enabled);
+      if (typeof path !== 'string' || typeof enabled !== 'boolean') continue;
+      const target = resolve(dirname(file), path);
+      if (leadsToNetwork(target, file)) host.warnings.push('A skill path in config.toml leads to a network path and was not checked.');
+      disabled.set(canonicalSkillPath(target, file), !enabled);
     }
   } catch {
     host.warnings.push('config.toml: not parsed');

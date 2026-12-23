@@ -46,7 +46,7 @@ export function leadsToNetwork(path: string, base = path): boolean {
   const own = parse(resolve(base)).root.toLowerCase();
   let target = resolve(path);
   try {
-    // Windows gives up after 63 links, so a longer chain or a loop leads nowhere.
+    // Windows gives up after 63 links.
     for (let hops = 0; hops < 64; hops++) {
       const { root } = parse(target);
       if (!/^[a-z]:\\$/i.test(root) && root.toLowerCase() !== own) return true;
@@ -54,13 +54,15 @@ export function leadsToNetwork(path: string, base = path): boolean {
       const link = target.slice(root.length).split(sep).map(part => (step = join(step, part)))
         .find(p => lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink());
       if (!link) return false;
-      target = resolve(dirname(link), readlinkSync(link), relative(link, target));
+      const to = readlinkSync(link);
+      // No file name holds a "?". A device path such as \\?\GLOBAL\UNC\server\share does, and can name a server.
+      if (to.includes('?')) return true;
+      target = resolve(dirname(link), to, relative(link, target));
     }
-    return false;
   } catch {
-    // A step that cannot be inspected cannot be shown to be local.
-    return true;
+    // Handled like an endless chain: what cannot be inspected cannot be shown to be local.
   }
+  return true;
 }
 
 /** Write a cache file next to its siblings: an exclusive, owner-only temp file, then one atomic rename. Never throws. */

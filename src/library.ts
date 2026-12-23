@@ -482,6 +482,8 @@ export function addSkills(
       // Only a parent can be linked on a local add. Avoid probing unrelated paths or UNC shares.
       if (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(recorded)) continue;
       if (basename(recorded).toLowerCase() !== basename(adopting).toLowerCase()) continue;
+      // The recorded folder can since have been replaced by a link.
+      if (leadsToNetwork(recorded)) continue;
       if (existsSync(recorded) && !lstatSync(recorded).isSymbolicLink() && relative(realpathSync(recorded), adopting) === '') prior.push(s);
     }
 
