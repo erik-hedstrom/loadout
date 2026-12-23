@@ -1614,6 +1614,72 @@ Raw (n = 20): [main](results/2026-10-12T17-12-14-107Z-hook-latency-main/),
 [cache](results/2026-10-12T17-11-32-851Z-hook-latency-d11/).
 Cost: about $0.13 of Jev in total.
 
+### The hook's own steps, timed in the child (D11, 2026-12-23)
+
+**With nothing to rank automatically, a routed prompt's hook process fell from
+about 250 to 106–122 ms (p50). No change is shown for other prompts.** An empty library, or one
+holding only manual-only skills or MCP servers, now skips loading
+`@huggingface/transformers` and running `git ls-files`. Both only feed the
+ranking of skills Jev may pick.
+
+[hook-latency.ts](hook-latency.ts) `--offline` starts the compiled hook in a
+fresh process, on synthetic libraries, with a fake Jev that answers at once. Trials alternate
+between the build of `8121b25` and the candidate. Native Windows 11, Node
+24.16.0, two sessions of 20 trials each, with one unrecorded warm-up per case.
+Whole process, ms, p50 / p95:
+
+| Prompt | 1: before | 1: after | 2: before | 2: after | Pairs faster |
+|---|---:|---:|---:|---:|---:|
+| Empty library | 254 / 276 | 109 / 120 | 248 / 264 | 106 / 111 | 40/40 |
+| 100 manual-only skills | 260 / 289 | 122 / 132 | 247 / 276 | 115 / 133 | 40/40 |
+| The same, one named by command | 266 / 311 | 122 / 139 | 258 / 276 | 122 / 129 | 40/40 |
+| Follow-up ("yes") | 105 / 116 | 106 / 123 | 104 / 115 | 104 / 115 | 18/40 |
+| Blank prompt | 107 / 114 | 107 / 115 | 102 / 110 | 103 / 114 | 20/40 |
+| 100 skills | 314 / 352 | 317 / 366 | 310 / 361 | 311 / 344 | 22/40 |
+| 1,262 skills | 538 / 576 | 534 / 580 | 518 / 554 | 518 / 567 | 26/40 |
+| 1,262 skills, one named | 539 / 564 | 542 / 578 | 511 / 575 | 524 / 588 | 18/40 |
+| 1,262 skills, no scan cache | 1,136 / 1,206 | 1,131 / 1,225 | 1,117 / 1,190 | 1,113 / 1,168 | 22/40 |
+| 1,262 skills, embeddings off | 408 / 455 | 415 / 457 | 403 / 443 | 396 / 436 | 18/40 |
+
+Noise: the same candidate build in both arms, 10 trials, gave median paired
+differences of −8 to +2 ms. In the first three rows the median gain was
+133 to 145 ms, and the smallest of the 120 paired gains was 112 ms.
+
+Where the time goes in the candidate, second session, median ms of separate
+instrumented runs:
+
+| Step | Follow-up | Empty library | 100 skills | 1,262 skills | 1,262, no scan cache |
+|---|---:|---:|---:|---:|---:|
+| Node start | 23 | 23 | 23 | 23 | 24 |
+| Imports of `cli.js` | 60 | 59 | 60 | 61 | 62 |
+| scanLibrary | – | 2 | 11 | 93 | 710 |
+| cachedEmbeddings | – | – | 100 | 99 | 100 |
+| – of which the transformers import | – | – | 98 | 95 | 96 |
+| repoSignals | – | – | 36 | 36 | 38 |
+| promptContext | – | 2 | 56 | 175 | 173 |
+| – of which the wide request | – | – | 17 | 20 | 20 |
+| – of which the close request | – | – | 3 | 2 | 2 |
+| Process creation and exit | 23 | 24 | 28 | 30 | 30 |
+
+- Every child printed the same bytes and kept the same session state as this
+  source run in process, with nothing on stderr.
+- The two request rows are local work: redacting, serializing and
+  validating. Real Jev latency: not shown.
+- Prompt vectors were cached in advance, because no model was available
+  offline. A real routed prompt also loads the model and embeds the prompt:
+  not shown.
+- Not separated: retrieval, name matching and the manual-only rechecks, which
+  are the rest of promptContext; reading stdin and the key, under "other" in
+  the raw rows. Module hooks add to the instrumented runs, so compare builds
+  on the first table.
+- One machine. Linux, macOS and WSL: not shown. These times are not comparable
+  with the WSL rows above.
+
+Raw: [noise](results/2026-12-23T01-23-17-170Z-hook-latency-offline-aa/),
+[session 1](results/2026-12-23T01-28-43-070Z-hook-latency-offline-ab1/),
+[session 2](results/2026-12-23T01-34-04-348Z-hook-latency-offline-ab2/).
+Cost: $0, with no Jev calls.
+
 ### MCP start-up under WSL (D17, 2026-10-15)
 
 **From a checkout on `/mnt/c`, `loadout mcp` took 5.9–7.0 s to answer
