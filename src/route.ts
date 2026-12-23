@@ -1,6 +1,6 @@
 import type { Config } from './config.js';
 import type { EmbeddingStore } from './embed.js';
-import type { Question, SystemOneClient, Text } from './jev.js';
+import type { Question, SystemOneClient, SystemOneResponse, Text } from './jev.js';
 import { repoQueryText } from './repo.js';
 import { bm25 } from './prefilter.js';
 import { hybridRank } from './retrieve.js';
@@ -303,7 +303,7 @@ export function decide(raw: Pick<RawRouting, 'wide' | 'shortlist' | 'close'>, ke
   return { selected, suggested: suggested.map(strip), scored: scored.map(strip), need, quiet };
 }
 
-/** Ask both Jev requests. Returns raw answers only; `decide` interprets them. */
+/** Ask both Jev requests, or only the first if it leaves no skill to reread. Returns raw answers only; `decide` interprets them. */
 export async function askJev(
   client: SystemOneClient,
   state: unknown,
@@ -352,7 +352,10 @@ export async function askJev(
     .filter((key) => canAutoInvoke(keys.get(key)!));
 
   started = Date.now();
-  const close = await client.ask(state, closeQuestions(shortlist.map((k) => [aliases.get(k) ?? k, keys.get(k)!]), excerpt), signal);
+  // With nothing to compare, the wide answer already holds all that is used: the tier.
+  const close: SystemOneResponse = shortlist.length
+    ? await client.ask(state, closeQuestions(shortlist.map((k) => [aliases.get(k) ?? k, keys.get(k)!]), excerpt), signal)
+    : { model: wide.model, answers: {}, usage: { input_tokens: 0, output_tokens: 0 } };
   const closeMs = Date.now() - started;
   const closePick = close.answers.pick;
   // Keys are capability names; fromEntries defines own properties, so "__proto__" cannot corrupt these.

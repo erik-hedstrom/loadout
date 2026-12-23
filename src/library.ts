@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { paths, withoutKey } from './config.js';
-import { isPlainFolder, writeCacheFile } from './safefs.js';
+import { isLinked, isPlainFolder, leadsToNetwork, writeCacheFile } from './safefs.js';
 import type { Capability, McpServerConfig } from './types.js';
 
 const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
@@ -43,14 +43,19 @@ export const LIMITS = {
 
 /**
  * Read a regular file inside `root` through a single descriptor. The last path
- * component is never a symlink (O_NOFOLLOW), and what was actually opened is
- * checked to lie inside `root`: through /proc on Linux, elsewhere by matching
+ * component is never a symlink (O_NOFOLLOW, or a check first on Windows, which
+ * lacks it), and what was actually opened is checked to lie inside `root`:
+ * through /proc on Linux, elsewhere by matching
  * the descriptor's inode with the resolved path's. Swapping a path component
  * between a check and the read therefore cannot redirect it. Throws otherwise.
  * Multi-file copies pin `realRoot` so later reads cannot reset confinement.
  */
 export function readConfined(root: string, rel: string, maxBytes: number, realRoot = realpathSync(root)): Buffer {
   if (isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) throw new Error('give a path relative to the skill folder');
+  // Opening a link on Windows would already contact the machine it names.
+  if (constants.O_NOFOLLOW === undefined && ((/[\\/]/.test(rel) && leadsToNetwork(join(realRoot, rel), realRoot)) || isLinked(join(root, rel)))) {
+    throw new Error('no such file in the skill');
+  }
   let fd: number;
   try {
     // Reject FIFOs through fstat without waiting for a writer to open them.
@@ -132,8 +137,10 @@ interface SkillSource {
 }
 
 function readSource(dir: string): SkillSource | undefined {
+  const file = join(dir, SOURCE_FILE);
+  if (isLinked(file)) return undefined;
   try {
-    return JSON.parse(readFileSync(join(dir, SOURCE_FILE), 'utf8')) as SkillSource;
+    return JSON.parse(readFileSync(file, 'utf8')) as SkillSource;
   } catch {
     return undefined;
   }
@@ -155,7 +162,7 @@ export function parseFrontmatter(text: string): Record<string, unknown> {
 }
 
 // Claude Code accepts these boolean spellings even when the YAML parser returns a string.
-function manualOnly(meta: Record<string, unknown>): boolean {
+export function manualOnly(meta: Record<string, unknown>): boolean {
   const flag = meta['disable-model-invocation'];
   return flag === true || flag === 1 || (typeof flag === 'string' && /^(?:true|yes|on|1)$/i.test(flag.trim()));
 }
@@ -346,30 +353,50 @@ const isInside = (parent: string, child: string) => {
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
 };
 
-/** Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills. */
-export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): string[] {
+/**
+ * Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills.
+ * With `skipped`, links that lead `root` or a folder to a network path are listed there and not followed.
+ */
+export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, skipped?: string[]): string[] {
   const found: string[] = [];
+  if (skipped && leadsToNetwork(root)) {
+    skipped.push(root);
+    return found;
+  }
   if (!existsSync(root) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
   const visited = new Set<string>();
+  // Links can reach one folder at several depths. Going breadth first visits it at the shallowest,
+  // so the depth limit on a longer route cannot hide what a shorter one still reaches.
+  const queue: [dir: string, depth: number][] = [];
   let entries = 0;
   const walk = (dir: string, depth: number) => {
     if (!existsSync(dir)) return;
     if (followLinks) {
       dir = realpathSync(dir);
-      if (visited.has(dir) || !lstatSync(dir).isDirectory()) return;
-      visited.add(dir);
+      if (!lstatSync(dir).isDirectory()) return;
+      // Windows keeps a junction's own casing in realpath; the native call returns the one on disk.
+      const folder = realpathSync.native(dir);
+      if (visited.has(folder)) return;
+      visited.add(folder);
     }
-    if (existsSync(join(dir, 'SKILL.md'))) {
+    const manifest = join(dir, 'SKILL.md');
+    // Reading refuses a linked manifest, so one that leads to a network path is reported like any other.
+    if ((isLinked(manifest) && leadsToNetwork(manifest)) || existsSync(manifest)) {
       found.push(dir);
       return;
     }
     if (depth >= maxDepth) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
-      if ((entry.isDirectory() || (followLinks && entry.isSymbolicLink())) && !SKIP_DIRS.has(entry.name)) walk(join(dir, entry.name), depth + 1);
+      // A followed link is an alias somebody made, not build output, whatever its name.
+      if (SKIP_DIRS.has(entry.name) && !(followLinks && entry.isSymbolicLink())) continue;
+      if (skipped && followLinks && entry.isSymbolicLink() && leadsToNetwork(join(dir, entry.name))) skipped.push(join(dir, entry.name));
+      else if (followLinks && (entry.isDirectory() || entry.isSymbolicLink())) queue.push([join(dir, entry.name), depth + 1]);
+      else if (entry.isDirectory()) walk(join(dir, entry.name), depth + 1);
     }
   };
   walk(root, 0);
+  for (const [dir, depth] of queue) walk(dir, depth);
   return found;
 }
 
@@ -456,6 +483,8 @@ export function addSkills(
       // Only a parent can be linked on a local add. Avoid probing unrelated paths or UNC shares.
       if (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(recorded)) continue;
       if (basename(recorded).toLowerCase() !== basename(adopting).toLowerCase()) continue;
+      // The recorded folder can since have been replaced by a link.
+      if (leadsToNetwork(recorded)) continue;
       if (existsSync(recorded) && !lstatSync(recorded).isSymbolicLink() && relative(realpathSync(recorded), adopting) === '') prior.push(s);
     }
 
