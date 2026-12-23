@@ -27,7 +27,10 @@ import { paths, withoutKey } from './config.js';
 import { isLinked, isPlainFolder, leadsToNetwork, writeCacheFile } from './safefs.js';
 import type { Capability, McpServerConfig } from './types.js';
 
-const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
+const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?=\r?\n|$)/;
+// Used only when no line is exactly `---`: a sloppy closing line such as `----` must not lose a manual flag.
+const LOOSE_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
+const matchFrontmatter = (text: string) => FRONTMATTER.exec(text) ?? LOOSE_FRONTMATTER.exec(text);
 /** Provenance written next to each installed skill: where it came from, so re-adding updates in place. */
 const SOURCE_FILE = '.loadout-source.json';
 /** Budgets against hostile or accidental giant repositories. */
@@ -147,7 +150,7 @@ function readSource(dir: string): SkillSource | undefined {
 }
 
 export function parseFrontmatter(text: string): Record<string, unknown> {
-  const match = FRONTMATTER.exec(text);
+  const match = matchFrontmatter(text);
   if (!match?.[1]) return {};
   try {
     const meta: unknown = parseYaml(match[1], { logLevel: 'error' });
@@ -214,7 +217,7 @@ const SCAN_CACHE_FILE = 'library-scan.json';
 const SCAN_CACHE_BYTES = 32 * 1024 * 1024;
 const RACY_WINDOW_MS = 2_000;
 // Bump when parsing or cacheability changes: file fingerprints cannot detect changes to the code.
-const SCAN_CACHE_VERSION = 3;
+const SCAN_CACHE_VERSION = 4;
 type CachedSkill = [folder: string, stamp: string, name: string, description: string, disableModelInvocation: boolean];
 interface ScanCache {
   version: typeof SCAN_CACHE_VERSION;
@@ -372,7 +375,10 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
   const walk = (dir: string, depth: number) => {
     if (!existsSync(dir)) return;
     if (followLinks) {
+      const name = basename(dir);
       dir = realpathSync(dir);
+      // A link named `build` can be an alias for a skill, but one to another node_modules is still tooling.
+      if (depth && SKIP_DIRS.has(name) && SKIP_DIRS.has(basename(dir))) return;
       if (!lstatSync(dir).isDirectory()) return;
       // Windows keeps a junction's own casing in realpath; the native call returns the one on disk.
       const folder = realpathSync.native(dir);
@@ -388,7 +394,6 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
     if (depth >= maxDepth) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
-      // A followed link is an alias somebody made, not build output, whatever its name.
       if (SKIP_DIRS.has(entry.name) && !(followLinks && entry.isSymbolicLink())) continue;
       if (skipped && followLinks && entry.isSymbolicLink() && leadsToNetwork(join(dir, entry.name))) skipped.push(join(dir, entry.name));
       else if (followLinks && (entry.isDirectory() || entry.isSymbolicLink())) queue.push([join(dir, entry.name), depth + 1]);
@@ -537,6 +542,12 @@ export function addSkills(
         recursive: true,
         filter: (src) => !lstatSync(src).isSymbolicLink() && !SKIP_DIRS.has(basename(src)),
       });
+      // Check the bytes about to be installed: the source can have changed since it was parsed.
+      if (!update && opts.adopt && parseSkill(staging)?.disableModelInvocation) {
+        rmSync(staging, { recursive: true, force: true });
+        result.skipped.push({ path, reason: 'restricted' });
+        continue;
+      }
       const source: SkillSource = { origin, path, ...(opts.revision ? { revision: opts.revision } : {}), addedAt: new Date().toISOString() };
       writeFileSync(join(staging, SOURCE_FILE), JSON.stringify(source, null, 2) + '\n');
       // Keep the previous version until the new one is in place.
@@ -602,5 +613,5 @@ export function skillBody(c: Capability, allowManual: boolean): string | undefin
   if (c.kind !== 'skill') return undefined;
   const text = readManifest(c.source);
   if (!text || (!allowManual && manualOnly(parseFrontmatter(text)))) return undefined;
-  return text.replace(FRONTMATTER, '').trim() || undefined;
+  return text.slice(matchFrontmatter(text)?.[0].length ?? 0).trim() || undefined;
 }

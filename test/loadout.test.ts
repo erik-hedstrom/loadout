@@ -139,6 +139,21 @@ describe('manual-only skills', () => {
     expect(JSON.stringify(calls)).not.toMatch(/prod-check|MANUAL_/);
   });
 
+  it.each([
+    ['a key that starts with dashes', '---internal: pinned\ndisable-model-invocation: true\n---\n'],
+    ['a sloppy closing line', 'disable-model-invocation: true\n----\n'],
+    ['Windows line endings and trailing spaces', 'disable-model-invocation: true\r\n---  \r\n'],
+  ])('honours the manual flag with %s', async (_, rest) => {
+    const { manual, stateDir } = fixture();
+    writeFileSync(join(manual.source, 'SKILL.md'), `---\nname: prod-check\ndescription: Check readiness before deployment\n${rest}MANUAL_BODY`);
+    const library = [parseSkillDir(manual.source)!];
+    const { client, calls } = fakeClient({ 'prod-check': 1 }, { exact: 1 });
+    expect(library[0]!.disableModelInvocation).toBe(true);
+    expect(await promptContext({ prompt: task }, { library, config, client, stateDir })).toBeUndefined();
+    expect(calls).toHaveLength(0);
+    expect(loadSkill({ library, config }, 'prod-check')).not.toContain('disable-model-invocation');
+  });
+
   it('requires an unambiguous leading command and honours a distinct folder key over a ranked duplicate', async () => {
     const { home, manual, stateDir } = fixture();
     const other = join(home, 'another');
