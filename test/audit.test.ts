@@ -876,13 +876,28 @@ await new Promise(setImmediate);`;
     expect(readdirSync(join(home, '.loadout', 'library', 'skills')).sort()).toEqual(['link-enabled', 'reenabled']);
   });
 
+  it('refuses a manifest linked inside its own folder and withholds the skill a disabled one points to', async () => {
+    const root = join(home, 'codex-custom', 'skills');
+    skill(join(root, 'group'), 'nested');
+    symlinkSync(join(root, 'group', 'nested', 'SKILL.md'), join(root, 'group', 'SKILL.md'));
+    symlinkSync(join(root, 'group', 'nested'), join(root, 'nested'), process.platform === 'win32' ? 'junction' : 'dir');
+    file(join(root, 'internal', 'notes.md'), '---\nname: internal\ndescription: abcd\n---\nbody');
+    symlinkSync(join(root, 'internal', 'notes.md'), join(root, 'internal', 'SKILL.md'));
+    file(join(home, 'codex-custom', 'config.toml'), '[[skills.config]]\npath = "skills/group/SKILL.md"\nenabled = false\n');
+    const result = await audit(project, true);
+    expect(result.hosts[1]!.skills.map(s => s.name)).toEqual(['nested']);
+    expect(result.hosts[1]!.warnings.filter(w => w.includes('manifest was skipped'))).toHaveLength(2);
+    expect(result.adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+  });
+
   it('searches a linked group from its shallowest alias, once, within the entry budget', () => {
     const root = join(home, 'codex-custom', 'skills');
     const group = join(home, 'dotfiles', 'group');
     const link = process.platform === 'win32' ? 'junction' : 'dir';
     skill(group, 'top');
     skill(join(group, 'nested'), 'below');
-    symlinkSync(group, join(group, 'cycle'), link);
+    // Windows keeps a junction's own spelling of its target; it is still the same folder.
+    symlinkSync(process.platform === 'win32' ? group.toUpperCase() : group, join(group, 'cycle'), link);
     mkdirSync(join(root, 'a'), { recursive: true });
     symlinkSync(group, join(root, 'a', 'deep'), link);
     symlinkSync(group, join(root, 'z'), link);

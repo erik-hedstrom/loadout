@@ -129,7 +129,9 @@ function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSki
   const refused: string[] = [];
   try {
     for (const dir of findSkillDirs(root, MAX_DESCRIPTION_DEPTH, host.host === 'Codex')) {
-      const skill = parseSkill(dir);
+      // Windows has no O_NOFOLLOW, so parsing alone would accept a manifest linked inside its own folder.
+      const linked = lstatSync(join(dir, 'SKILL.md'), { throwIfNoEntry: false })?.isSymbolicLink();
+      const skill = linked ? undefined : parseSkill(dir);
       if (!skill) {
         host.warnings.push('A skill manifest was skipped (linked, unreadable or oversized).');
         refused.push(dir);

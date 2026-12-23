@@ -359,8 +359,10 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): 
     if (!existsSync(dir)) return;
     if (followLinks) {
       dir = realpathSync(dir);
-      if (visited.has(dir) || !lstatSync(dir).isDirectory()) return;
-      visited.add(dir);
+      // Windows keeps a junction's own casing in realpath; the native call returns the one on disk.
+      const folder = realpathSync.native(dir);
+      if (visited.has(folder) || !lstatSync(dir).isDirectory()) return;
+      visited.add(folder);
     }
     if (existsSync(join(dir, 'SKILL.md'))) {
       found.push(dir);
