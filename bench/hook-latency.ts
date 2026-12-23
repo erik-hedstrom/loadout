@@ -4,7 +4,7 @@
  * fake Jev, including replayed answers in the CLI subprocess (no Jev traffic).
  * Prompts omit session_id so repeat measurements neither reuse nor write state.
  *
- * npx tsx bench/hook-latency.ts --offline [--baseline <dist folder>] [--trials 20] [--skills 1262]
+ * npx tsx bench/hook-latency.ts --offline [--baseline <dist folder>] [--trials 20]  (Node 22.15+)
  * Times the compiled hook's own steps in the child, on synthetic libraries in a temporary
  * home: no key, network, real prompt or model download. With --baseline, trials of that
  * build and dist/ alternate, and both must print the same bytes.
@@ -12,6 +12,7 @@
 import { assertNoSecrets, persistJson, heldSecrets, benchmarkFailure } from './redact.js';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import module from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -182,20 +183,27 @@ interface Scenario {
   cold?: boolean;
 }
 
+/** The library size of the earlier D11 runs. */
+const LARGE = 1262;
+
 /** Interleaved fresh-process runs of one or two builds; see the header. */
-async function offline(baseline: string | undefined, trials: number, skills: number): Promise<void> {
-  if (!Number.isInteger(trials) || trials < 1 || !Number.isInteger(skills) || skills < 1) throw new Error('--trials and --skills must be positive integers');
-  const root = join(import.meta.dirname, '..');
-  const arms = [...(baseline ? [{ arm: 'baseline', dist: resolve(baseline) }] : []), { arm: 'dist', dist: join(root, 'dist') }];
-  if (arms.some(({ dist }) => !existsSync(join(dist, 'cli.js')))) throw new Error('build missing: each folder needs cli.js');
-  globalThis.fetch = async () => { throw new Error('offline benchmark blocks network'); };
-  // Only the fake key and the temporary home reach either process.
-  for (const name of ['TYPESAFE_API_KEY', 'TYPESAFE_BASE_URL', 'LOADOUT_BENCH_JEV_USAGE']) delete process.env[name];
+async function offline(args: string[]): Promise<void> {
+  // Before anything can fail: benchmarkFailure reads the config and key of LOADOUT_HOME to redact them.
   const temp = mkdtempSync(join(tmpdir(), 'loadout-hook-latency-'));
+  process.env.LOADOUT_HOME = temp;
+  for (const name of ['TYPESAFE_API_KEY', 'TYPESAFE_BASE_URL', 'LOADOUT_BENCH_JEV_USAGE']) delete process.env[name];
+  globalThis.fetch = async () => { throw new Error('offline benchmark blocks network'); };
   try {
+    const { values } = parseArgs({ args, options: { offline: { type: 'boolean' }, baseline: { type: 'string' }, trials: { type: 'string', default: '20' } } });
+    const trials = Number(values.trials);
+    if (!Number.isInteger(trials) || trials < 1) throw new Error('--trials must be a positive integer');
+    if (!('registerHooks' in module)) throw new Error('--offline needs Node 22.15 or later');
+    const root = join(import.meta.dirname, '..');
+    const arms = [...(values.baseline ? [{ arm: 'baseline', dist: resolve(values.baseline) }] : []), { arm: 'dist', dist: join(root, 'dist') }];
+    if (arms.some(({ dist }) => !existsSync(join(dist, 'cli.js')))) throw new Error('build missing: each folder needs cli.js');
     const request = 'Write an integration test for the checkout page and fix the payment errors it finds.';
     const home = (name: string, count: number, manual = false) => ({ home: join(temp, name), names: syntheticLibrary(join(temp, name), count, manual) });
-    const large = home('large', skills), small = home('small', 100), manual = home('manual', 100, true), empty = home('empty', 0);
+    const large = home('large', LARGE), small = home('small', 100), manual = home('manual', 100, true), empty = home('empty', 0);
     const named = (l: { names: string[] }) => `/${l.names[7]} ${request}`;
     const scenarios: Scenario[] = [
       { name: 'follow-up', home: large.home, prompt: 'yes', embeddings: true },
@@ -205,9 +213,9 @@ async function offline(baseline: string | undefined, trials: number, skills: num
       { name: 'manual skill by command', home: manual.home, prompt: named(manual), embeddings: true },
       { name: 'named skill', home: large.home, prompt: named(large), embeddings: true },
       { name: 'normal, 100 skills', home: small.home, prompt: request, embeddings: true },
-      { name: `normal, ${skills} skills`, home: large.home, prompt: request, embeddings: true },
-      { name: `normal, ${skills} skills, cold scan`, home: large.home, prompt: request, embeddings: true, cold: true },
-      { name: `normal, ${skills} skills, keywords only`, home: large.home, prompt: request, embeddings: false },
+      { name: `normal, ${LARGE} skills`, home: large.home, prompt: request, embeddings: true },
+      { name: `normal, ${LARGE} skills, cold scan`, home: large.home, prompt: request, embeddings: true, cold: true },
+      { name: `normal, ${LARGE} skills, keywords only`, home: large.home, prompt: request, embeddings: false },
     ];
     // The scan does not cache manifests changed in the last 2 s.
     await new Promise((done) => setTimeout(done, 2_100));
@@ -240,7 +248,7 @@ async function offline(baseline: string | undefined, trials: number, skills: num
       });
       const preload = join(temp, `replay-${i}.mjs`);
       writeFileSync(preload, replayPreload(replies, `${DEFAULT_CONFIG.jev.baseUrl}/v1/systemone`));
-      expected.set(s, { stdout: context ? hookOutput(context) : '', state: state(), preload });
+      expected.set(s, { stdout: context ? `${hookOutput(context)}\n` : '', state: state(), preload });
     }
 
     const rows: { scenario: string; arm: string; trial: number; ms: number; steps?: Partial<Record<ChildStep, number>> }[] = [];
@@ -256,7 +264,7 @@ async function offline(baseline: string | undefined, trials: number, skills: num
         env: { ...withoutKey(), TYPESAFE_API_KEY: 'hook-latency-fake' },
       });
       const wall = performance.now() - start;
-      if (child.error || child.status !== 0 || child.stderr || child.stdout.trim() !== want.stdout || state() !== want.state) throw new Error(`${arm}: hook output, diagnostics or session state differ from this source (${s.name})`);
+      if (child.error || child.status !== 0 || child.stderr || child.stdout !== want.stdout || state() !== want.state) throw new Error(`${arm}: hook output, diagnostics or session state differ from this source (${s.name})`);
       if (trial === 0) return; // Warm-up: the first runs also fill the file cache.
       if (!timed) return void rows.push({ scenario: s.name, arm, trial, ms: wall });
       const { lifetime, ms } = JSON.parse(readFileSync(out, 'utf8')) as { lifetime: number; ms: Partial<Record<ChildStep, number>> };
@@ -282,24 +290,20 @@ async function offline(baseline: string | undefined, trials: number, skills: num
     const dir = join(RESULTS, `${new Date().toISOString().replace(/[:.]/g, '-')}-hook-latency-offline`);
     mkdirSync(dir, { recursive: true });
     const builds = arms.map(({ arm, dist }) => ({ arm, cliSha256: createHash('sha256').update(readFileSync(join(dist, 'cli.js'))).digest('hex') }));
-    writeFileSync(join(dir, 'latency.json'), persistJson({ mode: 'offline fake Jev', node: process.version, platform: process.platform, trials, skills, builds, rows }, heldSecrets(undefined)) + '\n');
+    writeFileSync(join(dir, 'latency.json'), persistJson({ mode: 'offline fake Jev', node: process.version, platform: process.platform, trials, skills: LARGE, builds, rows }, heldSecrets(undefined)) + '\n');
     assertNoSecrets(dir, heldSecrets(undefined));
     console.log(`\nRaw samples: ${join(dir, 'latency.json')}`);
+  } catch (error) {
+    benchmarkFailure(error);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
 }
 
-if (isEntry(import.meta.url)) {
+if (isEntry(import.meta.url) && process.argv.includes('--offline')) await offline(process.argv.slice(2));
+else if (isEntry(import.meta.url)) {
   try {
-  const { values } = parseArgs({ options: {
-    limit: { type: 'string', default: '10' },
-    offline: { type: 'boolean' }, baseline: { type: 'string' }, trials: { type: 'string', default: '20' }, skills: { type: 'string', default: '1262' },
-  } });
-  if (values.offline) {
-    await offline(values.baseline, Number(values.trials), Number(values.skills));
-    process.exit();
-  }
+  const { values } = parseArgs({ options: { limit: { type: 'string', default: '10' } } });
   const limit = Number(values.limit);
   const dev = readJsonl<{ id: string; request: string }>(join(DATA, 'requests.jsonl')).filter((r) => splitOf(r.id) === 'dev');
   if (!Number.isInteger(limit) || limit < 1 || limit > dev.length) throw new Error(`--limit must be an integer in 1..${dev.length}`);

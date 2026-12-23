@@ -1,10 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import module from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { percentile, replayPreload, syntheticEmbeddings, syntheticLibrary } from '../bench/hook-latency.js';
+import { hasTransformers } from '../src/embed.js';
 import { HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
 import { scanLibrary } from '../src/library.js';
 
@@ -55,9 +57,34 @@ describe('hook latency benchmark', () => {
     }
     expect(readdirSync(dir)).toEqual(['embeddings.bin']);
   });
+
+  it.each([['--trials', '0'], ['--baseline', 'no-such-build'], ['--no-such-option']])('never reads the user\'s config or key when --offline %s fails', (...args) => {
+    const home = tempHome();
+    const key = join(home, 'key'), log = join(home, 'log'), preload = join(home, 'preload.mjs');
+    writeFileSync(key, 'KEY-CANARY');
+    writeFileSync(join(home, 'config.json'), JSON.stringify({ jev: { apiKeyFile: key } }));
+    writeFileSync(log, '');
+    writeFileSync(preload, `
+      import fs from 'node:fs';
+      import { syncBuiltinESMExports } from 'node:module';
+      const { appendFileSync, readFileSync } = fs;
+      fs.readFileSync = (file, ...rest) => { if (String(file).startsWith(${JSON.stringify(home)})) appendFileSync(${JSON.stringify(log)}, file + '\\n'); return readFileSync(file, ...rest); };
+      syncBuiltinESMExports();
+    `);
+    const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', pathToFileURL(preload).href, 'bench/hook-latency.ts', '--offline', ...args], {
+      cwd: join(import.meta.dirname, '..'), encoding: 'utf8', timeout: 20_000,
+      env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: '' },
+    });
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).not.toBe('');
+    expect(readFileSync(log, 'utf8')).toBe('');
+  });
 });
 
-describe('hook process start-up', () => {
+describe('hook process start-up', async () => {
+  // module.registerHooks came in Node 22.15; before it these tests cannot see the import, only its effects.
+  const seesImports = 'registerHooks' in module;
+  const installed = await hasTransformers();
   const PROMPT = 'Write a Playwright test for the login page';
 
   /** Runs the real CLI with the network replaced, logging the costly start-up work and each Jev request to a file. */
@@ -77,9 +104,9 @@ describe('hook process start-up', () => {
     writeFileSync(preload, `
       import child from 'node:child_process';
       import { appendFileSync } from 'node:fs';
-      import { registerHooks, syncBuiltinESMExports } from 'node:module';
+      import module, { syncBuiltinESMExports } from 'node:module';
       const log = (line) => appendFileSync(${JSON.stringify(log)}, line + '\\n');
-      registerHooks({ resolve(specifier, context, next) {
+      module.registerHooks?.({ resolve(specifier, context, next) {
         if (specifier === '@huggingface/transformers') log('transformers');
         return next(specifier, context);
       } });
@@ -141,11 +168,12 @@ describe('hook process start-up', () => {
 
   it('sends repository signals to Jev when one skill is automatic', async () => {
     const run = await hook({ skills: { deploy: MANUAL, tests: '' } });
-    expect(run).toMatchObject({ status: 0, stderr: '', log: ['transformers', 'git', 'jev', 'repo sent', 'jev', 'repo sent'], state: [{ offered: ['tests'], injected: ['tests'] }] });
+    expect(run).toMatchObject({ status: 0, stderr: '', log: [...(seesImports ? ['transformers'] : []), 'git', 'jev', 'repo sent', 'jev', 'repo sent'], state: [{ offered: ['tests'], injected: ['tests'] }] });
     expect(run.stdout).not.toContain('deploy');
   });
 
-  it.each([{ cached: true, requests: 2 }, { cached: false, requests: 0 }])('ranks by embeddings alone when no word matches (vectors cached: $cached)', async ({ cached, requests }) => {
+  // Without the optional package the hook ranks by keywords, by design.
+  it.each([{ cached: true, requests: installed ? 2 : 0 }, { cached: false, requests: 0 }])('ranks by embeddings alone when no word matches (vectors cached: $cached)', async ({ cached, requests }) => {
     const prompt = 'zyzzyva quokka xylem';
     const { log } = await hook({ skills: { deploy: MANUAL, tests: '', 'more-tests': '' }, prompt, prepare: async (home) => {
       // Over maxCandidates, so skills that neither ranking finds are not filled in.
