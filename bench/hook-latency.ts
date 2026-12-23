@@ -66,7 +66,7 @@ export function replayPreload(replies: SystemOneResponse[], endpoint: string): s
 }
 
 /** Steps the child reports. The indented ones are inside the step above them. */
-export const CHILD_STEPS = ['node start', 'imports', 'loadConfig', 'scanLibrary', 'cachedEmbeddings', '  transformers import', 'repoSignals',
+const CHILD_STEPS = ['node start', 'imports', 'loadConfig', 'scanLibrary', 'cachedEmbeddings', '  transformers import', 'repoSignals',
   'promptContext', '  query embedding', '  Jev wide', '  Jev close', 'output', 'other', 'process start and exit'] as const;
 type ChildStep = typeof CHILD_STEPS[number];
 
@@ -75,7 +75,7 @@ type ChildStep = typeof CHILD_STEPS[number];
  * production code carries no timers. Runs after replayPreload, whose fetch answers at once.
  * `dist` is the build's folder URL, ending in a slash.
  */
-export function timingPreload(out: string, dist: string): string {
+function timingPreload(out: string, dist: string): string {
   return `
     import { registerHooks } from 'node:module';
     import { writeFileSync } from 'node:fs';
@@ -89,7 +89,8 @@ export function timingPreload(out: string, dist: string): string {
       if (typeof result?.then !== 'function') { add(step, start); return result; }
       return result.finally(() => add(step, start));
     };
-    globalThis.hookLatency = { timed, add };
+    let requested;
+    globalThis.hookLatency = { timed, imported: () => add('  transformers import', requested) };
     const wrap = (name) => 'export const ' + name + ' = hookLatency.timed(' + JSON.stringify(name) + ', real.' + name + ');';
     const TRANSFORMERS = '@huggingface/transformers';
     const wrappers = {
@@ -97,7 +98,6 @@ export function timingPreload(out: string, dist: string): string {
       'embed.js': wrap('cachedEmbeddings') + "const store = real.EmbeddingStore.prototype; store.query = hookLatency.timed('  query embedding', store.query);",
       'jev.js': "export const jevClient = (o) => { const client = real.jevClient(o); let n = 0; return { ask: (...a) => hookLatency.timed(n++ ? '  Jev close' : '  Jev wide', client.ask)(...a) }; };",
     };
-    let requested;
     registerHooks({
       resolve(specifier, context, next) {
         const found = next(specifier, context);
@@ -116,7 +116,6 @@ export function timingPreload(out: string, dist: string): string {
         return { format: 'module', source, shortCircuit: true };
       },
     });
-    globalThis.hookLatency.imported = () => add('  transformers import', requested);
     // runHook's first act is its 20 s deadline timer: the end of the static imports.
     let started;
     const setTimeoutReal = globalThis.setTimeout;
