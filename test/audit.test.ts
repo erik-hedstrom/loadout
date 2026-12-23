@@ -802,6 +802,18 @@ await new Promise(setImmediate);`;
     expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
   });
 
+  it('respects a hidden skill in a linked group whose folder and link are named like build output', async () => {
+    const link = process.platform === 'win32' ? 'junction' : 'dir';
+    const group = join(home, 'dotfiles', 'build');
+    skill(group, 'hidden');
+    for (const [target, path] of [[group, join(home, 'claude-custom', 'skills', 'build')], [join(group, 'hidden'), join(home, '.agents', 'skills', 'hidden')]] as const) {
+      mkdirSync(dirname(path), { recursive: true });
+      symlinkSync(target, path, link);
+    }
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
+    expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+  });
+
   it.each<[string, string[], () => void]>([
     ['malformed Claude settings', ['codex-only'], () => file(join(home, 'claude-custom', 'settings.json'), '{ "skillOverrides": { "claude-only": "off" } broken')],
     ['oversized project Claude settings', ['codex-only'], () => file(join(project, '.claude', 'settings.local.json'), ' '.repeat(4 * 1024 * 1024 + 1))],

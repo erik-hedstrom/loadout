@@ -390,7 +390,7 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
       return;
     }
     // A link named `build` can lead to skills, but one to another node_modules is still tooling.
-    if (depth >= maxDepth || (depth && SKIP_DIRS.has(name) && SKIP_DIRS.has(basename(dir)))) return;
+    if (depth >= maxDepth || (depth && name === 'node_modules' && basename(dir) === name)) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
       if (SKIP_DIRS.has(entry.name) && !(followLinks && entry.isSymbolicLink())) continue;
