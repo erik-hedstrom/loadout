@@ -387,7 +387,8 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
       const folder = realpathSync.native(dir);
       // A link named `build` can lead to skills, but one to another node_modules is still tooling. It does not
       // count as visited, so a link with another name still searches the folder.
-      if (!isSkill && depth && name === 'node_modules' && basename(folder) === name) return;
+      const target = process.platform === 'win32' ? basename(folder).toLowerCase() : basename(folder);
+      if (!isSkill && depth && name === 'node_modules' && target === name) return;
       if (visited.has(folder)) return;
       visited.add(folder);
     }
