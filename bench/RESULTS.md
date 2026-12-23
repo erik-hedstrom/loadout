@@ -914,8 +914,9 @@ and the injection flags in 396 of 396 rows. C1 test was not scored.
 Ratings are the 2026-10-08 judge's. A rating it gave with run 1's loads in
 view overrides its blind list, as in `judge.ts --offline`, so the share of
 useful loads here (70%) is higher than C12's blind-list figure (54%,
-142/263). Loads it never rated are "unrated", not harmful. This describes
-those stored decisions, not the router's current quality.
+142/263). A load is "unrated" when it is neither on the blind list nor rated
+afterwards; that does not make it harmful. This describes those stored
+decisions, not the router's current quality.
 
 **Loads by the rule they passed** (four runs pooled, which repeats each
 request; the last two columns count each request and skill once per rule):
@@ -950,7 +951,7 @@ request; the last two columns count each request and skill once per rule):
 the skill is specifically about something the request names (`specific`). The
 rule: a selected skill also needs `specific` ≥ 0.5, the midpoint of a yes/no
 answer. Rule and conditions were written down and committed before the first
-run on real rows; no other value was tried.
+run on real rows; this audit tried no other value.
 
 | Four runs pooled | Current | With the rule |
 |---|---|---|

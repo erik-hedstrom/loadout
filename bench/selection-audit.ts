@@ -6,10 +6,10 @@
  *
  *   npx tsx bench/selection-audit.ts [--out report.md] <judged sweep dir> <sweep dir> ...
  *
- * The first directory supplies the blind labels and adjudicated ratings. Only the dev split is reported: C4
- * may tune on dev, and its test split stays unread until there is a change to report (AGENTS.md).
+ * The first directory supplies the blind labels and adjudicated ratings. There is no split option: C4 may tune
+ * on dev, and test rows are not scored until there is a change to report (AGENTS.md).
  */
-import { assertNoSecrets, heldSecrets, benchmarkFailure } from './redact.js';
+import { assertNoSecrets, heldSecrets, benchmarkFailure, redact } from './redact.js';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -110,7 +110,7 @@ export function selectionAudit(judged: string, others: string[]): string {
     `\`decide()\` replayed on stored answers for ${ids.length} dev requests in ${dirs.length} runs: ${dirs.join(', ')}. Labels and ratings: ${judged}. ` +
       `The replay reproduces the stored loads, their order, the offers and the injection flags in all ${ids.length * dirs.length} rows (it stops otherwise).`, '',
     `Judge labels: ${(['essential', 'helpful', 'none'] as const).map((n) => `${requests.filter((r) => r.need === n).length} ${n}`).join(', ')}. ` +
-      'A rating the judge gave with the first run\'s loads in view overrides its blind list. "Unrated" loads were never judged; they are not counted as harmful. ' +
+      'A rating the judge gave with the first run\'s loads in view overrides its blind list. "Unrated" loads are neither on the blind list nor rated afterwards; they are not counted as harmful. ' +
       'Intervals are 95% Wilson; pooled rows repeat the same requests, so pooled intervals are optimistic.', '',
     '## Per run', '', '| Run | Loads | Helpful / neutral / misleading / unrated | Needed requests with a useful load | None requests with a load |', '|---|---:|---|---|---|',
     ...dirs.map((_, i) => {
@@ -186,7 +186,7 @@ export function selectionAudit(judged: string, others: string[]): string {
   const both = (f: (arm: Arm) => string) => `${f('before')} | ${f('after')}`;
   lines.push(
     '', `## Counterfactual: load only when the skill's own \`specific\` ≥ ${SPECIFIC}`, '',
-    'Rule and criteria were fixed before this table was computed; no other value was tried.', '',
+    'Rule and criteria were fixed before this table was computed; this audit tries no other value.', '',
     '| | Current | With the rule |', '|---|---|---|',
     `| Needed requests with a useful load | ${both((arm) => coverage(requests, arm))} |`,
     `| None requests with a load | ${both((arm) => needless(requests, arm))} |`,
@@ -201,6 +201,7 @@ export function selectionAudit(judged: string, others: string[]): string {
     '', 'Per request, over the runs (the fraction is how many runs changed):', '',
     `- Benefit: ${signs(benefit, lostLoad)}. A none request loads nothing in more runs and loses no known-useful load.`,
     `- Harm: ${signs(harm, lostUseful)}. A request keeps no known-useful load in more runs.`,
+    `- On the blind need label alone (the first version of these conditions): benefit ${none.filter((r) => lostLoad(r) > 0).length}, harm ${needed.filter((r) => lostUseful(r) > 0).length}.`,
     `- Useful loads removed from essential requests: ${essentialLost.length}${names(essentialLost.map((l) => `${l.id} ${l.key}`))}.`,
     `- Known-useful pairs removed in some run: ${names(removed.filter((l) => l.rating === 'helpful').map((l) => `${l.id} ${l.key}`)).trim() || 'none'}.`,
     `- AUC of \`specific\` for known-useful against neutral or misleading loads, one mean per request and skill: ${auc(good, bad).toFixed(3)} (${good.length} against ${bad.length}; medians ${median(good).toFixed(2)} and ${median(bad).toFixed(2)}).`,
@@ -214,10 +215,11 @@ if (isEntry(import.meta.url)) {
   try {
     const { values, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' } } });
     if (!positionals.length) throw new Error('usage: selection-audit.ts [--out file] <judged sweep dir> <sweep dir> ...');
-    const report = selectionAudit(positionals[0]!, positionals.slice(1));
+    const secrets = heldSecrets(resolveApiKey(loadConfig()));
+    const report = redact(selectionAudit(positionals[0]!, positionals.slice(1)), secrets);
     if (values.out) {
       writeFileSync(values.out, report);
-      assertNoSecrets(dirname(values.out), heldSecrets(resolveApiKey(loadConfig())));
+      assertNoSecrets(dirname(values.out), secrets);
     }
     console.log(report);
   } catch (error) { benchmarkFailure(error); }

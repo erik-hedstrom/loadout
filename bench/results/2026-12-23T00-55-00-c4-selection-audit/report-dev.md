@@ -2,7 +2,7 @@
 
 `decide()` replayed on stored answers for 99 dev requests in 4 runs: bench/results/2026-10-08T13-13-52-sweep, bench/results/2026-10-16T17-54-45-sweep, bench/results/2026-10-16T18-15-07-sweep, bench/results/2026-10-16T18-22-14-sweep. Labels and ratings: bench/results/2026-10-08T13-13-52-sweep. The replay reproduces the stored loads, their order, the offers and the injection flags in all 396 rows (it stops otherwise).
 
-Judge labels: 8 essential, 36 helpful, 55 none. A rating the judge gave with the first run's loads in view overrides its blind list. "Unrated" loads were never judged; they are not counted as harmful. Intervals are 95% Wilson; pooled rows repeat the same requests, so pooled intervals are optimistic.
+Judge labels: 8 essential, 36 helpful, 55 none. A rating the judge gave with the first run's loads in view overrides its blind list. "Unrated" loads are neither on the blind list nor rated afterwards; they are not counted as harmful. Intervals are 95% Wilson; pooled rows repeat the same requests, so pooled intervals are optimistic.
 
 ## Per run
 
@@ -86,7 +86,7 @@ Injected loads: 26 (22 helpful, 4 neutral, 0 misleading, 0 unrated); on none req
 
 ## Counterfactual: load only when the skill's own `specific` ≥ 0.5
 
-Rule and criteria were fixed before this table was computed; no other value was tried.
+Rule and criteria were fixed before this table was computed; this audit tries no other value.
 
 | | Current | With the rule |
 |---|---|---|
@@ -107,6 +107,7 @@ Per request, over the runs (the fraction is how many runs changed):
 
 - Benefit: 0 requests. A none request loads nothing in more runs and loses no known-useful load.
 - Harm: 0 requests. A request keeps no known-useful load in more runs.
+- On the blind need label alone (the first version of these conditions): benefit 0, harm 0.
 - Useful loads removed from essential requests: 0.
 - Known-useful pairs removed in some run: (c1-debug-02 systematic-debugging).
 - AUC of `specific` for known-useful against neutral or misleading loads, one mean per request and skill: 0.611 (49 against 19; medians 0.91 and 0.88).

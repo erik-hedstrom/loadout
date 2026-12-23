@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -35,17 +36,20 @@ const row = (id: string, candidates: Record<string, Candidate>, loaded: string[]
 const label = (id: string, need: 'none' | 'helpful' | 'essential', useful: string[] = []) => ({ id, need, useful, note: '' });
 const verdict = (id: string, ratings: Record<string, string>) => ({ id, loaded: Object.entries(ratings).map(([key, rating]) => ({ key, rating })), missed_better: null, note: '' });
 
-function audit(runs: SweepRow[][], labels: unknown[], verdicts: unknown[] = []): string {
-  const dirs = runs.map((rows, i) => {
+function write(runs: SweepRow[][], labels: unknown[], verdicts: unknown[] = []): [string, ...string[]] {
+  return runs.map((rows, i) => {
     const dir = mkdtempSync(join(tmpdir(), 'loadout-selection-'));
     temps.push(dir);
     const jsonl = (file: string, items: unknown[]) => writeFileSync(join(dir, file), items.map((r) => JSON.stringify(r) + '\n').join(''));
     jsonl('decisions.jsonl', rows);
     if (!i) { jsonl('judge-blind.jsonl', labels); jsonl('judge-verdicts.jsonl', verdicts); }
     return dir;
-  });
-  return selectionAudit(dirs[0]!, dirs.slice(1));
+  }) as [string, ...string[]];
 }
+const audit = (...input: Parameters<typeof write>) => {
+  const [judged, ...others] = write(...input);
+  return selectionAudit(judged, others);
+};
 
 describe('selection audit', () => {
   const [a, b, c, d, e] = ids('dev', 5) as [string, string, string, string, string];
@@ -113,6 +117,7 @@ describe('selection audit', () => {
     expect(report).toContain('| … by rating | 6 helpful, 1 neutral, 0 misleading, 2 unrated |');
     expect(report).toContain(`- Benefit: 1 request (${a} 1/2).`);
     expect(report).toContain(`- Harm: 2 requests (${b} 2/2, ${c} 2/2).`);
+    expect(report).toContain('- On the blind need label alone (the first version of these conditions): benefit 2, harm 1.');
     expect(report).toContain(`- Useful loads removed from essential requests: 2 (${d} u).`);
     expect(report).toContain('**NO-GO**');
   });
@@ -136,5 +141,35 @@ describe('selection audit', () => {
     expect(report).toContain('| not shortlisted | 1 | 0 |');
     expect(report).toContain('| gate quiet, useful skill not shortlisted | 1 | 0 |');
     expect(report).toContain('| no useful skill left after adjudication | 0 | 1 |');
+  });
+
+  it('can reach GO: six needless loads removed, nothing useful lost', () => {
+    const none = ids('dev', 7).slice(1), x = { share: 0.6, fit: EXACT, specific: 0.2 };
+    const labels = [label(a, 'essential', ['u']), ...none.map((id) => label(id, 'none'))];
+    const rows = (n: number) => [row(a, { u: { ...x, specific: 0.9 } }, ['u']), ...none.map((id, i) => row(id, { x: { ...x, specific: i < n ? 0.2 : 0.9 } }, ['x']))];
+    const neutral = none.map((id) => verdict(id, { x: 'neutral' })); // unrated loads would earn nothing
+    expect(audit([rows(6)], labels, neutral)).toContain('**GO** to a fresh blinded evaluation');
+    expect(audit([rows(5)], labels, neutral)).toContain('**NO-GO**'); // 5 against 0: p = 0.063
+  });
+
+  it('never prints or writes a held credential that sits in a stored sweep', () => {
+    const secret = 'FAKE-opaque-benchmark-key';
+    const [dir] = write([[row(a, { [secret]: { share: 0.6, fit: EXACT, specific: 0.9 } }, [secret])]], [label(a, 'none')]);
+    const out = mkdtempSync(join(tmpdir(), 'loadout-selection-out-'));
+    temps.push(out);
+    const run = (args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', 'bench/selection-audit.ts', ...args, dir], {
+      cwd: join(import.meta.dirname, '..'), encoding: 'utf8', timeout: 20_000, env: { ...process.env, LOADOUT_HOME: out, TYPESAFE_API_KEY: secret },
+    });
+    const toFile = ['--out', join(out, 'report.md')];
+    for (const args of [[], toFile]) {
+      const result = run(args);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain('| none | <credential> | unrated |');
+      expect(result.stdout + result.stderr).not.toContain(secret);
+    }
+    expect(readFileSync(join(out, 'report.md'), 'utf8')).toContain('<credential>');
+    expect(readFileSync(join(out, 'report.md'), 'utf8')).not.toContain(secret);
+    writeFileSync(join(out, 'unknown-writer.txt'), secret); // anything else in the results folder is still scanned
+    expect(run(toFile)).toMatchObject({ status: 1, stdout: '', stderr: expect.stringMatching(/UNUSABLE.*unknown-writer/) });
   });
 });

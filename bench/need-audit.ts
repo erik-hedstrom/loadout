@@ -17,7 +17,7 @@ import type { Capability } from '../src/types.js';
 import { auc, exactSignTest, isEntry, readJsonl, splitOf, wilson } from './lib.js';
 import type { SweepRow } from './sweep.js';
 
-export interface Label { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
+interface Label { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
 
 const THRESHOLDS = [0, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6];
 
