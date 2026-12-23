@@ -30,7 +30,8 @@ bge-small-en-v1.5).
   re-running it adds the whole repo at its default branch.
 - Same-named skills from different sources are kept side by side.
 - Nothing from the repo is executed.
-- Symlinks are never followed; repos are cloned with `core.symlinks=false`.
+- Symlinks inside the searched folder are never followed; a skill whose `SKILL.md`
+  is a symlink is skipped. Repos are cloned with `core.symlinks=false`.
 - Oversized skills are skipped with a reason.
 
 ### Manual-only skills
@@ -58,9 +59,30 @@ paths disabled in Codex, even when another host lists the same source.
 `name-only` remains eligible. Use `loadout add` for a deliberate import.
 
 To match hidden names to sources discovered by other hosts, the audit
-checks folder paths through Claude links up to the discovery depth limit.
-This check adds no listings or copies. If the check fails, the audit warns
-and skips new copies matching the hidden names.
+follows Claude links up to the discovery depth limit. A source matches when
+its `SKILL.md` is the file the Claude entry resolves to, whether the folder or
+only the `SKILL.md` is a link. This check adds no listings or copies. If the
+search stops early, the audit warns and skips new copies matching the hidden
+names. A disabled skill folder found in a Codex skill directory also blocks new
+copies of the source its `SKILL.md` links to, unless that source has its own
+Codex entry. If any one Claude or Codex link cannot be checked, the audit warns
+and that link's source may be copied. A link whose target does not exist matches
+nothing and is ignored, usually without a warning.
+
+This is a cautious rule for new copies. It does not mean the host loads linked
+manifests. Hard links and separate copies are not matched, and names are
+compared as declared in the source's `SKILL.md`. On Windows, skill folders whose
+paths differ only by case are treated as one.
+
+On Windows, opening a network path can sign in to its server, so the audit does
+not follow links, or paths in project config files, that lead to one
+(`\\server\share`). It warns about each skill folder, plugin or config file it
+skips for this reason, and does not count what is in it. This includes links you
+made yourself: map the share to a drive letter to have its skills counted. A
+project opened by its `\\server\share` path works as usual. The prompt hook
+applies the same rule when it looks for `package.json` and similar project
+files. Its `git ls-files` call is not covered: git follows a project's `.git` by
+its own rules.
 
 Running adoption again refreshes a discovered folder already in the library,
 including one added via a local parent folder. On Windows this parent lookup
