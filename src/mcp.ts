@@ -13,7 +13,6 @@
  */
 import { timingSafeEqual } from 'node:crypto';
 import { readdirSync } from 'node:fs';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { join, relative, sep } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -69,7 +68,23 @@ const COMPACT_DESCRIPTION_CHARS = 120;
 const COMPACT_ARGUMENTS = 8;
 const EMBEDDINGS_WAIT_MS = 3000;
 const MAX_HTTP_IN_FLIGHT = 4;
-const delay = (ms: number) => sleep(ms, undefined, { ref: false });
+
+/** The index once loaded, or undefined after EMBEDDINGS_WAIT_MS. The load is shared: a caller that leaves stops only its own wait. */
+async function loadedInTime(index: Promise<EmbeddingStore | undefined>, signal?: AbortSignal): Promise<EmbeddingStore | undefined> {
+  signal?.throwIfAborted();
+  let stop!: () => void;
+  const stopped = new Promise<undefined>((resolve) => (stop = () => resolve(undefined)));
+  const timer = setTimeout(stop, EMBEDDINGS_WAIT_MS).unref();
+  signal?.addEventListener('abort', stop);
+  try {
+    const store = await Promise.race([index, stopped]);
+    signal?.throwIfAborted();
+    return store;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
+  }
+}
 
 export async function findTools(deps: SearchDeps, goal: string, keywords: string[] = [], signal?: AbortSignal): Promise<string> {
   const task = keywords.length ? `${goal}\nKeywords: ${keywords.join(', ')}` : goal;
@@ -78,8 +93,10 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
   const library = withTools(deps.library.filter((c) => c.kind === 'skill' || c.gateway), deps.toolIndex);
   const hasServers = library.some((c) => c.kind === 'mcp');
   // A search never waits long for the index (e.g. a first-run model download); keywords alone still work.
-  const embeddings = deps.embeddings ? await Promise.race([deps.embeddings, delay(EMBEDDINGS_WAIT_MS)]) : undefined;
-  const d = await route({ surface: 'search', task, repo, library, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
+  // With nothing to offer the index has no use, and an empty library saves route() from reading every manifest again.
+  const searchable = deps.embeddings && !library.some(canAutoInvoke) ? [] : library;
+  const embeddings = deps.embeddings && searchable.length ? await loadedInTime(deps.embeddings, signal) : undefined;
+  const d = await route({ surface: 'search', task, repo, library: searchable, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
   const best = new Set(d.selected.map((s) => s.capability));
   const lexical = d.router !== 'jev';
   // The agent asked, so the need gate does not hide good matches. But when Jev judges the goal to be

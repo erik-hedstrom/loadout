@@ -1041,6 +1041,11 @@ already retained the flag. The router and mention matcher had ignored it.
 when no candidates survive retrieval. A non-gateway server is eligible
 only in the launcher, which still needs a tier even with no candidates.
 
+**D24 · 2026-12-23 · Local, no PR.** `find_tools` no longer waits up to
+three seconds for the embedding index when nothing in the library can be
+offered, and a cancelled call stops waiting at once. Embedding the goal
+itself still cannot be cancelled (`rank()` in `src/route.ts`).
+
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
 | D10 | P0 | In-host first: loadout as a Claude Code plugin (hook), CLI then desktop app | Codex | cloud + local + erik | blocked: desktop app check (Erik). Plugin merged in [#9](https://github.com/erik-hedstrom/loadout/pull/9) |
