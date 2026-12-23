@@ -70,7 +70,6 @@ describe('hook latency benchmark', () => {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ jev: { apiKeyFile: key } }));
     writeFileSync(log, '');
     writeFileSync(preload, `
-      import { spawn } from 'node:child_process';
       import fs from 'node:fs';
       import { syncBuiltinESMExports } from 'node:module';
       const { appendFileSync, readFileSync } = fs;
@@ -118,16 +117,20 @@ describe('hook latency benchmark', () => {
     expect(offline(fault === 'rm' ? ['--offline', '--trials', '0'] : ['--offline'], fault)).toEqual({ stderr: expected, left });
   });
 
-  it.runIf(process.platform === 'win32' && seesImports)('removes its folder once a short Windows file lock ends', () => {
-    // Another process holds a file open from before the fault until 400 ms after it.
-    const lock = `
-      const home = process.env.LOADOUT_HOME, file = home + '/locked', ready = home + '.ready';
-      fs.writeFileSync(file, '');
-      spawn('powershell', ['-NoProfile', '-Command', "$h = [IO.File]::Open('" + file + "', 'Open', 'Read', 'None'); Set-Content '" + ready + "' x; Start-Sleep -Milliseconds 400; $h.Close()"], { stdio: 'ignore' });
-      while (!fs.existsSync(ready)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
-      fs.unlinkSync(ready);
-    `;
-    expect(offline(['--offline'], 'mkdirSync', lock)).toEqual({ stderr: 'offline benchmark failed: permission denied (EPERM)\n', left: 0 });
+  // Windows refuses to delete a process's working folder: a real lock, at the depth of a skill folder.
+  it.runIf(process.platform === 'win32' && seesImports).each([
+    { lock: 'short', left: 0 },
+    { lock: 'lasting', left: 1 },
+  ])('retries the removal of a nested folder for a bounded time ($lock lock)', ({ lock, left }) => {
+    const run = offline(['--offline'], 'mkdirSync', `
+      const nested = process.env.LOADOUT_HOME + '/a/b/c', back = process.cwd(), { rm } = fs.promises;
+      real(nested, { recursive: true });
+      process.chdir(nested);
+      fs.promises.rm = (...args) => rm(...args).catch((err) => { ${lock === 'short' ? 'process.chdir(back);' : ''} throw err; });
+      syncBuiltinESMExports();
+    `);
+    expect(run.stderr).toMatch(/^offline benchmark failed: .*\n$/);
+    expect(run.left).toBe(left);
   });
 });
 

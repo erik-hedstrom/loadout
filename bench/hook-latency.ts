@@ -309,8 +309,17 @@ async function offline(args: string[]): Promise<void> {
     assertNoSecrets(dir, heldSecrets(undefined));
     console.log(`\nRaw samples: ${join(dir, 'latency.json')}`);
   } finally {
-    // Windows can hold a child's files open for a moment after it exits. rmSync has the same options but did not retry on Node 24.16.
-    await rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // Windows can hold a child's files open for a moment after it exits. Not rm's own maxRetries: it
+    // applies again at every folder level, which takes hours for a locked skill file.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await rm(temp, { recursive: true, force: true });
+        break;
+      } catch (error) {
+        if (attempt === 6) throw error;
+        await new Promise((done) => setTimeout(done, 500));
+      }
+    }
   }
 }
 
