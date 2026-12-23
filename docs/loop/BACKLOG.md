@@ -693,9 +693,10 @@ Learnings (2026-12-23, [RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irre
 `bench/selection-audit.ts`, $0. The acceptance above is not met:
 - Requiring `specific` ≥ 0.5 per loaded skill removes 1 of 263 dev loads, a
   helpful one. Jev answers "specific" for irrelevant loads too.
-- Skills loaded only as the close winner are most often irrelevant (9 of 22
-  request and skill pairs, against 5 of 33 for P(exact) only). Seen after the
-  fact: a hypothesis for the next attempt, not a result.
+- Of the request and skill pairs that passed the winner rule alone in at least
+  one run, 9 of 22 were rated neutral or misleading, against 5 of 33 for
+  P(exact) alone. Seen after the fact: a hypothesis for the next attempt, not
+  a result.
 - C1 dev is now used twice (C12, C4). The next attempt needs a new question
   or rule fixed in advance, and fresh blind-judged requests from a writer that
   never saw the library.
