@@ -56,18 +56,22 @@ describe('find_tools while the embedding index loads', () => {
     const search = findTools({ library, config, client: { ask }, embeddings: pendingIndex().promise }, goal);
     expect(await settledNow(search)).toBe(true);
     expect(await search).toBe('No skill in the library fits this well. Carry on without one, or search again with different words.');
+    // Nor is the model loaded for nothing once the index is there.
+    const { store, query } = usableIndex();
+    await findTools({ library, config, client: { ask }, embeddings: Promise.resolve(store) }, goal);
+    expect(query).not.toHaveBeenCalled();
     expect(ask).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it.each(['before', 'during'])('offers nothing when the only skill becomes manual %s the wait', async (when) => {
+  it.each(['before', 'during'])('does not offer a skill that becomes manual %s the wait', async (when) => {
     const home = mkdtempSync(join(tmpdir(), 'loadout-wait-'));
     try {
       const dir = join(home, 'skills', 'prod-check');
       mkdirSync(dir, { recursive: true });
       const write = (flag: boolean) => writeFileSync(join(dir, 'SKILL.md'), `---\nname: prod-check\ndescription: ${goal}\ndisable-model-invocation: ${flag}\n---\nbody`);
       write(false);
-      const library = [manual, ...scanLibrary(home)];
+      const library = [...scanLibrary(home), ...(when === 'during' ? [forms] : [])];
       if (when === 'before') write(true);
       const ask = offline();
       const index = pendingIndex();
@@ -75,8 +79,8 @@ describe('find_tools while the embedding index loads', () => {
       expect(await settledNow(search)).toBe(when === 'before');
       write(true);
       index.resolve(usableIndex().store);
-      expect(await search).toMatch(/^No skill in the library fits this well\. /);
-      expect(ask).not.toHaveBeenCalled();
+      expect(await search).not.toContain('prod-check');
+      expect(JSON.stringify(ask.mock.calls)).not.toContain('prod-check');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -86,7 +90,8 @@ describe('find_tools while the embedding index loads', () => {
     const index = pendingIndex();
     const { store, query } = usableIndex();
     const ask = offline();
-    const deps = { library: [forms, ledger], config: { ...config, maxCandidates: 2 }, client: { ask }, embeddings: index.promise };
+    // The manual skill does not count: Jev never sees it.
+    const deps = { library: [manual, forms, ledger], config: { ...config, maxCandidates: 2 }, client: { ask }, embeddings: index.promise };
     const asked = async () => {
       const search = findTools(deps, wordless);
       expect(await settledNow(search)).toBe(true);
@@ -101,9 +106,16 @@ describe('find_tools while the embedding index loads', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('waits out a slow load once, then again uses the index when it has loaded', async () => {
+  it('does not wait when no candidate may be sent to Jev', async () => {
+    const ask = offline();
+    const search = findTools({ library: [forms, ledger], config: { ...config, maxCandidates: 0 }, client: { ask }, embeddings: pendingIndex().promise }, goal);
+    expect(await settledNow(search)).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('waits out a slow load once, and uses the index as soon as it has loaded, also after a stuck goal', async () => {
     const index = pendingIndex();
-    const { store } = usableIndex();
+    const { store, query } = usableIndex();
     const ask = offline();
     const deps = { library: [forms, ledger], config, client: { ask }, embeddings: index.promise };
     const first = findTools(deps, goal);
@@ -112,11 +124,26 @@ describe('find_tools while the embedding index loads', () => {
     const second = findTools(deps, goal);
     expect(await settledNow(second)).toBe(true);
     expect(await second).toContain('"ledger-close" (keyword match)');
+    // A goal in progress when the index arrives is not embedded after its search has ended.
     index.resolve(store);
     await settledNow(index.promise);
+    expect(query).not.toHaveBeenCalled();
+    query.mockImplementationOnce(() => new Promise(() => {}));
+    const stuck = findTools(deps, goal);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await settledNow(stuck)).toBe(true);
     ask.mockClear();
     await findTools(deps, wordless);
     expect(JSON.stringify(ask.mock.lastCall?.[1])).toContain('ledger-close');
+  });
+
+  it('ranks by keywords when embedding the goal fails, without trying again', async () => {
+    const { store, query } = usableIndex();
+    query.mockRejectedValueOnce(new Error('inference failed')).mockImplementation(() => new Promise(() => {}));
+    const search = findTools({ library: [forms, ledger], config, client: { ask: offline() }, embeddings: Promise.resolve(store) }, goal);
+    expect(await settledNow(search)).toBe(true);
+    expect(await search).toContain('"ledger-close" (keyword match)');
+    expect(query).toHaveBeenCalledTimes(1);
   });
 
   it('limits and cancels embedding the goal, which can load the model', async () => {
@@ -158,7 +185,7 @@ describe('find_tools while the embedding index loads', () => {
   it('still waits up to three seconds for an eligible skill, then ranks by keywords', async () => {
     const ask = offline();
     const { signal } = new AbortController();
-    const search = findTools({ library: [manual, ledger], config, client: { ask }, embeddings: pendingIndex().promise }, goal, [], signal);
+    const search = findTools({ library: [manual, forms, ledger], config, client: { ask }, embeddings: pendingIndex().promise }, goal, [], signal);
     expect(await settledNow(search)).toBe(false);
     await vi.advanceTimersByTimeAsync(2999);
     expect(await settledNow(search)).toBe(false);
@@ -173,7 +200,7 @@ describe('find_tools while the embedding index loads', () => {
   });
 
   it('still waits for an eligible gateway server', async () => {
-    const search = findTools({ library: [manual, { ...direct, gateway: true }], config, client: { ask: offline() }, embeddings: pendingIndex().promise }, goal);
+    const search = findTools({ library: [manual, forms, { ...direct, gateway: true }], config, client: { ask: offline() }, embeddings: pendingIndex().promise }, goal);
     expect(await settledNow(search)).toBe(false);
     await vi.advanceTimersByTimeAsync(3000);
     expect(await search).toContain('"mcp:local" (keyword match, MCP server)');
@@ -228,7 +255,8 @@ describe('find_tools while the embedding index loads', () => {
     for (let i = 0; i < steps; i++) await Promise.resolve();
     cancel.abort(new Error('caller left'));
     await expect(search).rejects.toThrow('caller left');
-    expect(startedFor).not.toContain('gone');
+    // Only the first call embeds: routing asks again, and the real store has that vector cached.
+    expect(startedFor[0]).not.toBe('gone');
     expect(ask).not.toHaveBeenCalled();
   });
 

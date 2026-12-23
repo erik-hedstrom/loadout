@@ -1042,13 +1042,13 @@ when no candidates survive retrieval. A non-gateway server is eligible
 only in the launcher, which still needs a tier even with no candidates.
 
 **D24 · 2026-12-23 · [#91](https://github.com/erik-hedstrom/loadout/pull/91), in review.**
-`find_tools` waits for the embedding index only when it can change what
-Jev sees: not with nothing to offer, not while it still loads for a
-library that fits in one Jev request, and once per slow load otherwise.
-Embedding the goal shares the three-second limit and stops with its
-caller. Left: the model load in a session's first search. Dropping it for
-small libraries would change the order Jev sees, which needs a paid
-comparison.
+`find_tools` waits for a loading embedding index only when it can bring in
+candidates (more than `maxCandidates` skills and servers the agent may
+pick), and once per slow load. The wait for the goal's embedding shares
+the three-second limit, and both waits end when the caller leaves; a model
+load or embedding already started runs on. Left: the model load in a
+session's first search. Dropping it for small libraries would change the
+order Jev sees, which needs a paid comparison.
 
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
