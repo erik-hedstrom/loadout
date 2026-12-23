@@ -27,8 +27,8 @@ import { paths, withoutKey } from './config.js';
 import { isLinked, isPlainFolder, leadsToNetwork, writeCacheFile } from './safefs.js';
 import type { Capability, McpServerConfig } from './types.js';
 
-const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?=\r?\n|$)/;
-// Used only when no line is exactly `---`: a sloppy closing line such as `----` must not lose a manual flag.
+const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n-{3,}[ \t]*(?=\r?\n|$)/;
+// Used only when no line is all dashes: a closing line such as `--- # end` must not lose a manual flag.
 const LOOSE_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
 const matchFrontmatter = (text: string) => FRONTMATTER.exec(text) ?? LOOSE_FRONTMATTER.exec(text);
 /** Provenance written next to each installed skill: where it came from, so re-adding updates in place. */
@@ -373,12 +373,10 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
   const queue: [dir: string, depth: number][] = [];
   let entries = 0;
   const walk = (dir: string, depth: number) => {
+    const name = basename(dir);
     if (!existsSync(dir)) return;
     if (followLinks) {
-      const name = basename(dir);
       dir = realpathSync(dir);
-      // A link named `build` can be an alias for a skill, but one to another node_modules is still tooling.
-      if (depth && SKIP_DIRS.has(name) && SKIP_DIRS.has(basename(dir))) return;
       if (!lstatSync(dir).isDirectory()) return;
       // Windows keeps a junction's own casing in realpath; the native call returns the one on disk.
       const folder = realpathSync.native(dir);
@@ -391,7 +389,8 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
       found.push(dir);
       return;
     }
-    if (depth >= maxDepth) return;
+    // A link named `build` can lead to skills, but one to another node_modules is still tooling.
+    if (depth >= maxDepth || (depth && SKIP_DIRS.has(name) && SKIP_DIRS.has(basename(dir)))) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
       if (SKIP_DIRS.has(entry.name) && !(followLinks && entry.isSymbolicLink())) continue;
@@ -540,7 +539,7 @@ export function addSkills(
       rmSync(staging, { recursive: true, force: true });
       cpSync(dir, staging, {
         recursive: true,
-        filter: (src) => !lstatSync(src).isSymbolicLink() && !SKIP_DIRS.has(basename(src)),
+        filter: (src) => !lstatSync(src).isSymbolicLink() && (src === dir || !SKIP_DIRS.has(basename(src))),
       });
       // Check the bytes about to be installed: the source can have changed since it was parsed.
       if (!update && opts.adopt && parseSkill(staging)?.disableModelInvocation) {

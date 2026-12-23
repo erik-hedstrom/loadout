@@ -301,8 +301,8 @@ function skillFolder(path: string, base = path): string {
   return !leadsToNetwork(folder, base) && existsSync(folder) ? realpathSync(folder) : resolve(folder);
 }
 
-/** `disabled` maps each configured skill to its folder, or to false if it is enabled. */
-function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown>, disabled: Map<string, string | false>, unread: Set<HostAudit>) {
+/** `disabled` maps each configured skill to false if it is enabled, else to its folder, or to true if that is on a network path. */
+function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown>, disabled: Map<string, string | boolean>, unread: Set<HostAudit>) {
   const text = readText(file, host, 'config.toml', unread);
   if (text === undefined) return;
   try {
@@ -316,9 +316,10 @@ function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown
       const { path, enabled } = object(entry);
       if (typeof path !== 'string' || typeof enabled !== 'boolean') continue;
       const target = resolve(dirname(file), path);
-      if (leadsToNetwork(target, file)) host.warnings.push('A skill path in config.toml leads to a network path or could not be resolved, so loadout did not open it.');
+      const network = leadsToNetwork(target, file);
+      if (network) host.warnings.push('A skill path in config.toml leads to a network path or could not be resolved, so loadout did not open it.');
       const folder = skillFolder(target, file);
-      disabled.set(skillPathKey(folder), !enabled && folder);
+      disabled.set(skillPathKey(folder), !enabled && (network || folder));
     }
   } catch {
     unread.add(host);
@@ -360,7 +361,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   const found = new Map<string, FoundSkill>();
   const seenDescriptions = new Set<string>();
   const hosts = ['Claude Code', 'Codex', 'OpenCode', 'Cursor'].map((host): HostAudit => ({ host, skills: [], listings: [], servers: [], descriptionCharacters: 0, estimatedTokens: 0, warnings: [] }));
-  const disabledSkills = new Map<string, string | false>();
+  const disabledSkills = new Map<string, string | boolean>();
   const [claude, codex, open, cursor] = hosts as [HostAudit, HostAudit, HostAudit, HostAudit];
   const serverMaps = hosts.map(() => new Map<string, unknown>());
   const [claudeServers, codexServers, openServers, cursorServers] = serverMaps as [Map<string, unknown>, Map<string, unknown>, Map<string, unknown>, Map<string, unknown>];
@@ -426,7 +427,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     }
   }
   // From the config rather than the inventory, which an unrelated folder can cut short.
-  const disabledLinks = [...disabledSkills.values()].filter((dir): dir is string => dir !== false && !leadsToNetwork(dir, cwd) && isLinked(join(dir, 'SKILL.md')));
+  const disabledLinks = [...disabledSkills.values()].filter((dir): dir is string => typeof dir === 'string' && isLinked(join(dir, 'SKILL.md')));
   if (unread.has(codex)) disabledLinks.push(...codexRefused);
   if (disabledLinks.length) {
     // An entry for the source itself outranks one for a link to it.
