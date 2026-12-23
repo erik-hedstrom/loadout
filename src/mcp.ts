@@ -69,7 +69,7 @@ const COMPACT_ARGUMENTS = 8;
 const EMBEDDINGS_WAIT_MS = 3000;
 const MAX_HTTP_IN_FLIGHT = 4;
 
-/** The index once loaded, or undefined after EMBEDDINGS_WAIT_MS. The load is shared: a caller that leaves stops only its own wait. */
+/** The index once loaded, or undefined after EMBEDDINGS_WAIT_MS or when the caller leaves. The load is shared, so only this wait stops. */
 async function loadedInTime(index: Promise<EmbeddingStore | undefined>, signal?: AbortSignal): Promise<EmbeddingStore | undefined> {
   signal?.throwIfAborted();
   let stop!: () => void;
@@ -77,9 +77,7 @@ async function loadedInTime(index: Promise<EmbeddingStore | undefined>, signal?:
   const timer = setTimeout(stop, EMBEDDINGS_WAIT_MS).unref();
   signal?.addEventListener('abort', stop);
   try {
-    const store = await Promise.race([index, stopped]);
-    signal?.throwIfAborted();
-    return store;
+    return await Promise.race([index, stopped]);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', stop);
@@ -96,6 +94,8 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
   // With nothing to offer the index has no use, and an empty library saves route() from reading every manifest again.
   const searchable = deps.embeddings && !library.some(canAutoInvoke) ? [] : library;
   const embeddings = deps.embeddings && searchable.length ? await loadedInTime(deps.embeddings, signal) : undefined;
+  // Checked here, not in the wait: route() cannot stop embedding the goal once it has started.
+  signal?.throwIfAborted();
   const d = await route({ surface: 'search', task, repo, library: searchable, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
   const best = new Set(d.selected.map((s) => s.capability));
   const lexical = d.router !== 'jev';

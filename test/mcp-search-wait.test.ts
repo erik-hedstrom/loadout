@@ -142,16 +142,22 @@ describe('find_tools while the embedding index loads', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('does not embed the goal of a caller that left as the index arrived', async () => {
+  // The cancellation can land on any step between the index settling and the goal being embedded.
+  it.each([0, 1, 2, 3])('does not start embedding the goal of a caller that left %i microtasks after the index arrived', async (steps) => {
     const cancel = new AbortController();
     const index = pendingIndex();
     const { store, query } = usableIndex();
-    const search = findTools({ library: [ledger], config, client: { ask: offline() }, embeddings: index.promise }, goal, [], cancel.signal);
+    const startedFor: string[] = [];
+    query.mockImplementation(async () => (startedFor.push(cancel.signal.aborted ? 'gone' : 'waiting'), new Float32Array([1])));
+    const ask = offline();
+    const search = findTools({ library: [ledger], config, client: { ask }, embeddings: index.promise }, goal, [], cancel.signal);
     expect(await settledNow(search)).toBe(false);
     index.resolve(store);
+    for (let i = 0; i < steps; i++) await Promise.resolve();
     cancel.abort(new Error('caller left'));
     await expect(search).rejects.toThrow('caller left');
-    expect(query).not.toHaveBeenCalled();
+    expect(startedFor).not.toContain('gone');
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it('does not wait for a caller that had already gone', async () => {
