@@ -27,8 +27,8 @@ import { paths, withoutKey } from './config.js';
 import { isLinked, isPlainFolder, leadsToNetwork, writeCacheFile } from './safefs.js';
 import type { Capability, McpServerConfig } from './types.js';
 
-const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n-{3,}[ \t]*(?=\r?\n|$)/;
-// Used only when no line is all dashes: a closing line such as `--- # end` must not lose a manual flag.
+const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n-{3,}(?:[ \t]+#[^\r\n]*|[ \t]*)(?=\r?\n|$)/;
+// Used only when no line closes the block properly: text straight after the dashes must not lose a manual flag.
 const LOOSE_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
 const matchFrontmatter = (text: string) => FRONTMATTER.exec(text) ?? LOOSE_FRONTMATTER.exec(text);
 /** Provenance written next to each installed skill: where it came from, so re-adding updates in place. */
@@ -217,7 +217,7 @@ const SCAN_CACHE_FILE = 'library-scan.json';
 const SCAN_CACHE_BYTES = 32 * 1024 * 1024;
 const RACY_WINDOW_MS = 2_000;
 // Bump when parsing or cacheability changes: file fingerprints cannot detect changes to the code.
-const SCAN_CACHE_VERSION = 4;
+const SCAN_CACHE_VERSION = 5;
 type CachedSkill = [folder: string, stamp: string, name: string, description: string, disableModelInvocation: boolean];
 interface ScanCache {
   version: typeof SCAN_CACHE_VERSION;
@@ -378,6 +378,9 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
     if (followLinks) {
       dir = realpathSync(dir);
       if (!lstatSync(dir).isDirectory()) return;
+      // A link named `build` can lead to skills, but one to another node_modules is still tooling. Returning
+      // before the folder counts as visited lets a link with another name still search it.
+      if (depth && name === 'node_modules' && basename(dir) === name) return;
       // Windows keeps a junction's own casing in realpath; the native call returns the one on disk.
       const folder = realpathSync.native(dir);
       if (visited.has(folder)) return;
@@ -389,8 +392,7 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
       found.push(dir);
       return;
     }
-    // A link named `build` can lead to skills, but one to another node_modules is still tooling.
-    if (depth >= maxDepth || (depth && name === 'node_modules' && basename(dir) === name)) return;
+    if (depth >= maxDepth) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
       if (SKIP_DIRS.has(entry.name) && !(followLinks && entry.isSymbolicLink())) continue;
@@ -542,10 +544,13 @@ export function addSkills(
         filter: (src) => !lstatSync(src).isSymbolicLink() && (src === dir || !SKIP_DIRS.has(basename(src))),
       });
       // Check the bytes about to be installed: the source can have changed since it was parsed.
-      if (!update && opts.adopt && parseSkill(staging)?.disableModelInvocation) {
-        rmSync(staging, { recursive: true, force: true });
-        result.skipped.push({ path, reason: 'restricted' });
-        continue;
+      if (!update && opts.adopt) {
+        const staged = parseSkill(staging);
+        if (!staged || staged.disableModelInvocation) {
+          rmSync(staging, { recursive: true, force: true });
+          result.skipped.push({ path, reason: staged ? 'restricted' : 'the copied SKILL.md could not be read' });
+          continue;
+        }
       }
       const source: SkillSource = { origin, path, ...(opts.revision ? { revision: opts.revision } : {}), addedAt: new Date().toISOString() };
       writeFileSync(join(staging, SOURCE_FILE), JSON.stringify(source, null, 2) + '\n');
