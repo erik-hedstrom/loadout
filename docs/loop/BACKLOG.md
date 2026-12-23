@@ -535,7 +535,7 @@ Decisions for Erik:
 | C1 | P0 | New held-out request set + re-measure v4 | Codex (seeds, expand) + Claude (judge) | local | done ([#16](https://github.com/erik-hedstrom/loadout/pull/16)): precision falls on new requests (64% vs 82%); judged through local `claude -p`, not the API (see Learnings) |
 | C2 | P1 | Outcome eval on the small tier with fixed fixtures | Claude (design) | cloud (fixtures) + local (runs) | in progress (fixtures and protocol merged in [#37](https://github.com/erik-hedstrom/loadout/pull/37), decisions made 2026-10-19; Console and Jev key open before the run (E14 done, #53); runs local) |
 | C3 | P2 | Does Jev pick a sensible model tier? | Claude | cloud | todo (launcher only: the hook and search keep the user's model) |
-| C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | todo (next: C1 shows over-loading on general business requests) |
+| C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | open; offline diagnostic done 2026-12-23 (local branch, no PR): a cutoff on the stored `specific` answer is a no-go ([RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)) |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |
@@ -688,6 +688,17 @@ Acceptance:
   practice vs specific procedure" question.
 - Tuned on C1's dev split, reported on its test split.
 - Load precision up with useful loads not down by more than the interval.
+
+Learnings (2026-12-23, [RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)),
+`bench/selection-audit.ts`, $0. The acceptance above is not met:
+- Requiring `specific` ≥ 0.5 per loaded skill removes 1 of 263 dev loads, a
+  helpful one. Jev answers "specific" for irrelevant loads too.
+- Skills loaded only as the close winner are most often irrelevant (9 of 22
+  request and skill pairs, against 5 of 33 for P(exact) only). Seen after the
+  fact: a hypothesis for the next attempt, not a result.
+- C1 dev is now used twice (C12, C4). The next attempt needs a new question
+  or rule fixed in advance, and fresh blind-judged requests from a writer that
+  never saw the library.
 
 **C5. Retrieval beyond 200 candidates.**
 
