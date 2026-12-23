@@ -1,11 +1,11 @@
-import { existsSync, lstatSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, win32 } from 'node:path';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { DEFAULT_CONFIG, paths } from './config.js';
-import { addSkills, findSkillDirs, linksOffDrive, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
+import { addSkills, findSkillDirs, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
 import { createServer } from './mcp.js';
 import type { Capability } from './types.js';
 
@@ -124,14 +124,48 @@ export function claudeSettingsScopes({ cwd, gitRoot, home, claudeHome, platform 
 // Windows realpath can preserve the casing recorded in a junction target.
 const skillPathKey = (resolved: string) => process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 
+/** Whether a manifest is a link. One that cannot be inspected is refused the same way, without ending the scan. */
+function isLinked(file: string): boolean {
+  try {
+    return lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Whether a linked manifest leads off the local drives, judged from link metadata alone: on Windows, touching a
+ * network path can sign in to its server. Each target is inspected only after its parents proved to be no links.
+ */
+function linksOffDrive(file: string): boolean {
+  if (process.platform !== 'win32' || !isLinked(file)) return false;
+  let path = resolve(file);
+  try {
+    // Windows gives up after 63 links, so a longer chain or a loop leads nowhere.
+    for (let hops = 0; hops < 64; hops++) {
+      if (!/^[a-z]:\\/i.test(path)) return true;
+      const parts = path.split('\\');
+      const link = parts.map((_, i) => parts.slice(0, i + 1).join('\\')).slice(1)
+        .find(p => lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink());
+      if (!link) return false;
+      path = resolve(dirname(link), readlinkSync(link), relative(link, path));
+    }
+    return false;
+  } catch {
+    // A step that cannot be inspected cannot be shown to be local.
+    return true;
+  }
+}
+
+const hasManifest = (file: string) => linksOffDrive(file) || existsSync(file);
+
 /** Adds the skills under `root` and returns the folders whose manifest was refused. */
 function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSkill>, prefix = '', settingsFile?: string): string[] {
   const refused: string[] = [];
   try {
-    for (const dir of findSkillDirs(root, MAX_DESCRIPTION_DEPTH, host.host === 'Codex')) {
+    for (const dir of findSkillDirs(root, MAX_DESCRIPTION_DEPTH, host.host === 'Codex', hasManifest)) {
       // Windows has no O_NOFOLLOW, so parsing alone would accept a manifest linked inside its own folder.
-      const linked = lstatSync(join(dir, 'SKILL.md'), { throwIfNoEntry: false })?.isSymbolicLink();
-      const skill = linked ? undefined : parseSkill(dir);
+      const skill = isLinked(join(dir, 'SKILL.md')) ? undefined : parseSkill(dir);
       if (!skill) {
         host.warnings.push('A skill manifest was skipped (linked, unreadable or oversized).');
         refused.push(dir);
@@ -395,7 +429,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     let complete = false;
     try {
       complete = restrictSources(hiddenElsewhere, [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]
-        .flatMap(root => findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true)));
+        .flatMap(root => findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true, hasManifest)));
     } catch {
       // A scan that stops at its budget is reported like an unresolved manifest.
     }

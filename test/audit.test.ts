@@ -888,9 +888,11 @@ await new Promise(setImmediate);`;
     symlinkSync('\\\\server.invalid\\share\\SKILL.md', direct, 'file');
     symlinkSync(join(offsite, 'SKILL.md'), indirect, 'file');
     // Windows can refuse even metadata of a protected target; that must not end the scan of its siblings.
-    const denied = join(home, 'denied', 'SKILL.md');
+    const denied = [join(home, 'denied', 'SKILL.md'), join(shared, 'sealed', 'SKILL.md')];
+    skill(shared, 'sealed');
     mkdirSync(join(shared, 'blocked'));
-    symlinkSync(denied, join(shared, 'blocked', 'SKILL.md'), 'file');
+    symlinkSync(denied[0]!, join(shared, 'blocked', 'SKILL.md'), 'file');
+    skill(dirname(direct), 'child');
     json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
     file(join(home, 'codex-custom', 'config.toml'), '[[skills.config]]\npath = "skills/away"\nenabled = false\n');
     // Record a call that would reach the server and fail it, so that not even a broken build contacts anything.
@@ -900,7 +902,7 @@ await new Promise(setImmediate);`;
       const original = target[name]!;
       return vi.spyOn(target, name).mockImplementation((...args) => {
         const path = String(args[0]);
-        if (path === denied) throw new Error('EPERM');
+        if (denied.includes(path)) throw new Error('EPERM');
         if (path.startsWith('\\\\') || path.startsWith(offsite + '\\') || (follows && [direct, indirect, offsite].includes(path))) {
           contacts.push(`${name} ${path}`);
           if (name === 'existsSync') return false;
@@ -918,6 +920,8 @@ await new Promise(setImmediate);`;
       expect(result.hosts[1]!.warnings.join(' ')).toMatch(/manifest was skipped.*disabled Codex manifest links/);
       expect(result.adopted).toEqual({ added: 1, updated: 0, skipped: 1 });
       expect(readdirSync(join(home, '.loadout', 'library', 'skills'))).toEqual(['visible']);
+      // An explicit add keeps searching below a manifest it cannot reach.
+      expect(findSkillDirs(join(home, 'claude-custom', 'skills'))).toEqual([join(dirname(direct), 'child')]);
     } finally {
       for (const spy of spies) spy.mockRestore();
       syncBuiltinESMExports();
