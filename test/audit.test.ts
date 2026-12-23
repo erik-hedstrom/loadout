@@ -876,8 +876,12 @@ await new Promise(setImmediate);`;
     expect(readdirSync(join(home, '.loadout', 'library', 'skills')).sort()).toEqual(['link-enabled', 'reenabled']);
   });
 
-  it.runIf(process.platform === 'win32')('never follows a linked manifest to a network path', async () => {
+  it.runIf(process.platform === 'win32')('never follows a linked manifest to a network path, and keeps what other links prove', async () => {
     const shared = join(home, '.agents', 'skills');
+    const proven = join(home, 'claude-custom', 'skills', 'proven', 'SKILL.md');
+    skill(shared, 'proven');
+    mkdirSync(dirname(proven), { recursive: true });
+    symlinkSync(join(shared, 'proven', 'SKILL.md'), proven, 'file');
     skill(shared, 'hidden');
     skill(shared, 'visible');
     const direct = join(home, 'claude-custom', 'skills', 'hidden', 'SKILL.md');
@@ -887,13 +891,13 @@ await new Promise(setImmediate);`;
     symlinkSync('\\\\server.invalid\\share', offsite, 'dir');
     symlinkSync('\\\\server.invalid\\share\\SKILL.md', direct, 'file');
     symlinkSync(join(offsite, 'SKILL.md'), indirect, 'file');
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off', proven: 'off' } });
     // Windows can refuse even metadata of a protected target; that must not end the scan of its siblings.
     const denied = [join(home, 'denied', 'SKILL.md'), join(shared, 'sealed', 'SKILL.md')];
     skill(shared, 'sealed');
     mkdirSync(join(shared, 'blocked'));
     symlinkSync(denied[0]!, join(shared, 'blocked', 'SKILL.md'), 'file');
     skill(dirname(direct), 'child');
-    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
     file(join(home, 'codex-custom', 'config.toml'), '[[skills.config]]\npath = "skills/away"\nenabled = false\n');
     // Record a call that would reach the server and fail it, so that not even a broken build contacts anything.
     const contacts: string[] = [];
@@ -916,12 +920,12 @@ await new Promise(setImmediate);`;
     try {
       const result = await audit(project, true);
       expect(contacts).toEqual([]);
-      expect(result.hosts[0]!.warnings.join(' ')).toMatch(/manifest was skipped.*all Claude aliases/);
+      expect(result.hosts[0]!.warnings.join(' ')).toMatch(/manifest was skipped.*all Claude manifest links/);
       expect(result.hosts[1]!.warnings.join(' ')).toMatch(/manifest was skipped.*disabled Codex manifest links/);
-      expect(result.adopted).toEqual({ added: 1, updated: 0, skipped: 1 });
-      expect(readdirSync(join(home, '.loadout', 'library', 'skills'))).toEqual(['visible']);
+      expect(result.adopted).toEqual({ added: 2, updated: 0, skipped: 1 });
+      expect(readdirSync(join(home, '.loadout', 'library', 'skills')).sort()).toEqual(['hidden', 'visible']);
       // An explicit add keeps searching below a manifest it cannot reach.
-      expect(findSkillDirs(join(home, 'claude-custom', 'skills'))).toEqual([join(dirname(direct), 'child')]);
+      expect(findSkillDirs(dirname(direct))).toEqual([join(dirname(direct), 'child')]);
     } finally {
       for (const spy of spies) spy.mockRestore();
       syncBuiltinESMExports();

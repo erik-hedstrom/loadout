@@ -426,14 +426,12 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   if (hiddenElsewhere.length) {
     // A linked group can contain links to skills outside it. Compare the final manifests
     // with independent discoveries, without adding listings or copying through Claude links.
-    let complete = false;
     try {
-      complete = restrictSources(hiddenElsewhere, [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]
+      const complete = restrictSources(hiddenElsewhere, [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]
         .flatMap(root => findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true, hasManifest)));
+      if (!complete) claude.warnings.push('Could not check all Claude manifest links. Their sources may be copied.');
     } catch {
-      // A scan that stops at its budget is reported like an unresolved manifest.
-    }
-    if (!complete) {
+      // The scan stopped early, so any hidden name could belong to a source it did not reach.
       for (const skill of hiddenElsewhere) skill.restricted = true;
       claude.warnings.push('Could not check all Claude aliases. New copies matching hidden names are skipped.');
     }
