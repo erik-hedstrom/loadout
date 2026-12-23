@@ -944,7 +944,8 @@ await new Promise(setImmediate);`;
     const modules = join(home, 'elsewhere', 'node_modules');
     skill(repo, 'own');
     skill(modules, 'dependency');
-    symlinkSync(modules, join(repo, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+    // Windows keeps the casing a junction was made with, here not the one on disk.
+    symlinkSync(process.platform === 'win32' ? modules.toUpperCase() : modules, join(repo, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     expect((await audit(project)).hosts[1]!.skills.map((s) => s.name)).toEqual(['own']);
   });
 
