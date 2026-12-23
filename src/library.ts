@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { paths, withoutKey } from './config.js';
-import { isPlainFolder, writeCacheFile } from './safefs.js';
+import { isLinked, isPlainFolder, leadsToNetwork, writeCacheFile } from './safefs.js';
 import type { Capability, McpServerConfig } from './types.js';
 
 const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
@@ -43,14 +43,19 @@ export const LIMITS = {
 
 /**
  * Read a regular file inside `root` through a single descriptor. The last path
- * component is never a symlink (O_NOFOLLOW), and what was actually opened is
- * checked to lie inside `root`: through /proc on Linux, elsewhere by matching
+ * component is never a symlink (O_NOFOLLOW, or a check first on Windows, which
+ * lacks it), and what was actually opened is checked to lie inside `root`:
+ * through /proc on Linux, elsewhere by matching
  * the descriptor's inode with the resolved path's. Swapping a path component
  * between a check and the read therefore cannot redirect it. Throws otherwise.
  * Multi-file copies pin `realRoot` so later reads cannot reset confinement.
  */
 export function readConfined(root: string, rel: string, maxBytes: number, realRoot = realpathSync(root)): Buffer {
   if (isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) throw new Error('give a path relative to the skill folder');
+  // Opening a link on Windows would already contact the machine it names.
+  if (constants.O_NOFOLLOW === undefined && ((/[\\/]/.test(rel) && leadsToNetwork(join(realRoot, rel), realRoot)) || isLinked(join(root, rel)))) {
+    throw new Error('no such file in the skill');
+  }
   let fd: number;
   try {
     // Reject FIFOs through fstat without waiting for a writer to open them.
@@ -132,8 +137,10 @@ interface SkillSource {
 }
 
 function readSource(dir: string): SkillSource | undefined {
+  const file = join(dir, SOURCE_FILE);
+  if (isLinked(file)) return undefined;
   try {
-    return JSON.parse(readFileSync(join(dir, SOURCE_FILE), 'utf8')) as SkillSource;
+    return JSON.parse(readFileSync(file, 'utf8')) as SkillSource;
   } catch {
     return undefined;
   }
@@ -348,10 +355,14 @@ const isInside = (parent: string, child: string) => {
 
 /**
  * Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills.
- * `hasManifest` lets the audit recognize a linked SKILL.md without following it.
+ * With `skipped`, links that lead `root` or a folder to a network path are listed there and not followed.
  */
-export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, hasManifest: (file: string) => boolean = existsSync): string[] {
+export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, skipped?: string[]): string[] {
   const found: string[] = [];
+  if (skipped && leadsToNetwork(root)) {
+    skipped.push(root);
+    return found;
+  }
   if (!existsSync(root) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
   const visited = new Set<string>();
   // Links can reach one folder at several depths. Going breadth first visits it at the shallowest,
@@ -368,7 +379,9 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, h
       if (visited.has(folder)) return;
       visited.add(folder);
     }
-    if (hasManifest(join(dir, 'SKILL.md'))) {
+    const manifest = join(dir, 'SKILL.md');
+    // Reading refuses a linked manifest, so one that leads to a network path is reported like any other.
+    if ((isLinked(manifest) && leadsToNetwork(manifest)) || existsSync(manifest)) {
       found.push(dir);
       return;
     }
@@ -376,7 +389,8 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, h
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
       if (SKIP_DIRS.has(entry.name)) continue;
-      if (followLinks && (entry.isDirectory() || entry.isSymbolicLink())) queue.push([join(dir, entry.name), depth + 1]);
+      if (skipped && followLinks && entry.isSymbolicLink() && leadsToNetwork(join(dir, entry.name))) skipped.push(join(dir, entry.name));
+      else if (followLinks && (entry.isDirectory() || entry.isSymbolicLink())) queue.push([join(dir, entry.name), depth + 1]);
       else if (entry.isDirectory()) walk(join(dir, entry.name), depth + 1);
     }
   };

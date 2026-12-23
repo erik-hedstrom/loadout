@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, win32 } from 'node:path';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
@@ -7,6 +7,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { DEFAULT_CONFIG, paths } from './config.js';
 import { addSkills, findSkillDirs, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
 import { createServer } from './mcp.js';
+import { leadsToNetwork } from './safefs.js';
 import type { Capability } from './types.js';
 
 const MAX_CONFIG_BYTES = 4 * 1024 * 1024;
@@ -59,12 +60,14 @@ export interface AuditReport {
 }
 
 function readText(file: string, host: HostAudit, label: string): string | undefined {
+  const network = leadsToNetwork(file);
   try {
-    return readConfined(dirname(file), basename(file), MAX_CONFIG_BYTES).toString('utf8');
+    if (!network) return readConfined(dirname(file), basename(file), MAX_CONFIG_BYTES).toString('utf8');
   } catch {
-    if (existsSync(file)) host.warnings.push(`Could not read ${label} (inaccessible, linked or oversized).`);
-    return undefined;
+    // Reported below if the file is there.
   }
+  if (network || existsSync(file)) host.warnings.push(`Could not read ${label} (inaccessible, linked or oversized).`);
+  return undefined;
 }
 
 function readJson(file: string, host: HostAudit, label: string): Record<string, unknown> {
@@ -93,7 +96,7 @@ function projectDirs(cwd: string): { dirs: string[]; gitRoot?: string; unmodeled
     let gitDirectory: boolean | undefined;
     try {
       gitDirectory = process.platform === 'win32'
-        ? existsSync(join(dir, '.git')) ? true : undefined
+        ? leadsToNetwork(join(dir, '.git')) || existsSync(join(dir, '.git')) ? true : undefined
         : lstatSync(join(dir, '.git'), { throwIfNoEntry: false })?.isDirectory();
     } catch {
       // An unreadable marker cannot establish a safe local-settings destination.
@@ -124,48 +127,15 @@ export function claudeSettingsScopes({ cwd, gitRoot, home, claudeHome, platform 
 // Windows realpath can preserve the casing recorded in a junction target.
 const skillPathKey = (resolved: string) => process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 
-/** Whether a manifest is a link. One that cannot be inspected is refused the same way, without ending the scan. */
-function isLinked(file: string): boolean {
-  try {
-    return lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
-  } catch {
-    return true;
-  }
-}
-
-/**
- * Whether a linked manifest leads off the local drives, judged from link metadata alone: on Windows, touching a
- * network path can sign in to its server. Each target is inspected only after its parents proved to be no links.
- */
-function linksOffDrive(file: string): boolean {
-  if (process.platform !== 'win32' || !isLinked(file)) return false;
-  let path = resolve(file);
-  try {
-    // Windows gives up after 63 links, so a longer chain or a loop leads nowhere.
-    for (let hops = 0; hops < 64; hops++) {
-      if (!/^[a-z]:\\/i.test(path)) return true;
-      const parts = path.split('\\');
-      const link = parts.map((_, i) => parts.slice(0, i + 1).join('\\')).slice(1)
-        .find(p => lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink());
-      if (!link) return false;
-      path = resolve(dirname(link), readlinkSync(link), relative(link, path));
-    }
-    return false;
-  } catch {
-    // A step that cannot be inspected cannot be shown to be local.
-    return true;
-  }
-}
-
-const hasManifest = (file: string) => linksOffDrive(file) || existsSync(file);
+const NETWORK_WARNING = 'A link to a network path was not followed; its contents are not counted.';
 
 /** Adds the skills under `root` and returns the folders whose manifest was refused. */
 function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSkill>, prefix = '', settingsFile?: string): string[] {
   const refused: string[] = [];
+  const skipped: string[] = [];
   try {
-    for (const dir of findSkillDirs(root, MAX_DESCRIPTION_DEPTH, host.host === 'Codex', hasManifest)) {
-      // Windows has no O_NOFOLLOW, so parsing alone would accept a manifest linked inside its own folder.
-      const skill = isLinked(join(dir, 'SKILL.md')) ? undefined : parseSkill(dir);
+    for (const dir of findSkillDirs(root, MAX_DESCRIPTION_DEPTH, host.host === 'Codex', skipped)) {
+      const skill = parseSkill(dir);
       if (!skill) {
         host.warnings.push('A skill manifest was skipped (linked, unreadable or oversized).');
         refused.push(dir);
@@ -185,6 +155,7 @@ function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSki
   } catch {
     host.warnings.push('A skill directory could not be fully scanned; counts may be incomplete.');
   }
+  if (skipped.length) host.warnings.push(NETWORK_WARNING);
   return refused;
 }
 
@@ -199,7 +170,7 @@ function restrictSources(sources: Iterable<FoundSkill>, restrictedDirs: string[]
   const manifest = (dir: string): string | undefined => {
     const file = join(dir, 'SKILL.md');
     try {
-      if (!linksOffDrive(file)) return realpathSync.native(file);
+      if (!leadsToNetwork(file)) return realpathSync.native(file);
     } catch {
       // Reported by the caller, like a link that is not followed.
     }
@@ -215,6 +186,10 @@ function restrictSources(sources: Iterable<FoundSkill>, restrictedDirs: string[]
 }
 
 function addMarkdown(root: string, host: HostAudit, seen: Set<string>, kind: 'commands' | 'agents', prefix = '', overrides: Record<string, unknown> = {}) {
+  if (leadsToNetwork(root)) {
+    host.warnings.push(NETWORK_WARNING);
+    return;
+  }
   if (!existsSync(root) || lstatSync(root).isSymbolicLink()) return;
   const confinement = lstatSync(root).isFile() ? dirname(root) : root;
   let entries = 0;
@@ -316,9 +291,9 @@ function claudePlugins(home: string, dirs: string[], host: HostAudit, found: Map
   }
 }
 
-function canonicalSkillPath(path: string): string {
+function canonicalSkillPath(path: string, base = path): string {
   const folder = basename(path).toUpperCase() === 'SKILL.MD' ? dirname(path) : path;
-  return skillPathKey(existsSync(folder) ? realpathSync(folder) : resolve(folder));
+  return skillPathKey(!leadsToNetwork(folder, base) && existsSync(folder) ? realpathSync(folder) : resolve(folder));
 }
 
 function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown>, disabled: Map<string, boolean>) {
@@ -333,7 +308,7 @@ function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown
     const skills = object(config.skills).config;
     if (Array.isArray(skills)) for (const entry of skills) {
       const { path, enabled } = object(entry);
-      if (typeof path === 'string' && typeof enabled === 'boolean') disabled.set(canonicalSkillPath(resolve(dirname(file), path)), !enabled);
+      if (typeof path === 'string' && typeof enabled === 'boolean') disabled.set(canonicalSkillPath(resolve(dirname(file), path), file), !enabled);
     }
   } catch {
     host.warnings.push('config.toml: not parsed');
@@ -427,9 +402,10 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     // A linked group can contain links to skills outside it. Compare the final manifests
     // with independent discoveries, without adding listings or copying through Claude links.
     try {
+      const skipped: string[] = [];
       const complete = restrictSources(hiddenElsewhere, [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]
-        .flatMap(root => findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true, hasManifest)));
-      if (!complete) claude.warnings.push('Could not check all Claude manifest links. Their sources may be copied.');
+        .flatMap(root => findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true, skipped)));
+      if (!complete || skipped.length) claude.warnings.push('Could not check all Claude links. Their sources may be copied.');
     } catch {
       // The scan stopped early, so any hidden name could belong to a source it did not reach.
       for (const skill of hiddenElsewhere) skill.restricted = true;

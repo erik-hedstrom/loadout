@@ -30,7 +30,8 @@ bge-small-en-v1.5).
   re-running it adds the whole repo at its default branch.
 - Same-named skills from different sources are kept side by side.
 - Nothing from the repo is executed.
-- Symlinks are never followed; repos are cloned with `core.symlinks=false`.
+- Symlinks inside the searched folder are never followed; a skill whose `SKILL.md`
+  is a symlink is skipped. Repos are cloned with `core.symlinks=false`.
 - Oversized skills are skipped with a reason.
 
 ### Manual-only skills
@@ -71,10 +72,15 @@ matches nothing and is ignored, usually without a warning.
 This is a cautious rule for new copies. It does not mean the host loads linked
 manifests. Hard links and separate copies are not matched, and names are
 compared as declared in the source's `SKILL.md`. On Windows, skill folders whose
-paths differ only by case are treated as one, and a linked `SKILL.md` that leads
-to a network path (`\\server\share`) is not followed and counts as unchecked.
-Other links in the searched folders are followed wherever they lead, and mapped
-drives look local.
+paths differ only by case are treated as one.
+
+On Windows, opening a network path can sign in to its server, so the audit does
+not follow links, or paths in project config files, that lead to one
+(`\\server\share`). It warns instead, and does not count what is behind a
+skipped link. This includes links you made yourself: map the share to a drive
+letter to have its skills counted. A project opened by its `\\server\share` path
+works as usual. The prompt hook applies the same rule when it looks for
+`package.json` and similar project files.
 
 Running adoption again refreshes a discovered folder already in the library,
 including one added via a local parent folder. On Windows this parent lookup

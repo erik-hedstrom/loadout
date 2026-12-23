@@ -6,7 +6,9 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse as parseToml } from 'smol-toml';
 import { audit, claudeSettingsScopes, formatAudit } from '../src/audit.js';
-import { addSkills, findSkillDirs, LIMITS, parseFrontmatter, parseSkill } from '../src/library.js';
+import { addSkills, findSkillDirs, LIMITS, parseFrontmatter, parseSkill, readConfined } from '../src/library.js';
+import { repoSignals } from '../src/repo.js';
+import { leadsToNetwork } from '../src/safefs.js';
 
 let home: string;
 let project: string;
@@ -876,58 +878,139 @@ await new Promise(setImmediate);`;
     expect(readdirSync(join(home, '.loadout', 'library', 'skills')).sort()).toEqual(['link-enabled', 'reenabled']);
   });
 
-  it.runIf(process.platform === 'win32')('never follows a linked manifest to a network path, and keeps what other links prove', async () => {
-    const shared = join(home, '.agents', 'skills');
-    const proven = join(home, 'claude-custom', 'skills', 'proven', 'SKILL.md');
-    skill(shared, 'proven');
-    mkdirSync(dirname(proven), { recursive: true });
-    symlinkSync(join(shared, 'proven', 'SKILL.md'), proven, 'file');
-    skill(shared, 'hidden');
-    skill(shared, 'visible');
-    const direct = join(home, 'claude-custom', 'skills', 'hidden', 'SKILL.md');
-    const indirect = join(home, 'codex-custom', 'skills', 'away', 'SKILL.md');
-    const offsite = join(home, 'offsite');
-    for (const path of [direct, indirect]) mkdirSync(dirname(path), { recursive: true });
-    symlinkSync('\\\\server.invalid\\share', offsite, 'dir');
-    symlinkSync('\\\\server.invalid\\share\\SKILL.md', direct, 'file');
-    symlinkSync(join(offsite, 'SKILL.md'), indirect, 'file');
-    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off', proven: 'off' } });
-    // Windows can refuse even metadata of a protected target; that must not end the scan of its siblings.
-    const denied = [join(home, 'denied', 'SKILL.md'), join(shared, 'sealed', 'SKILL.md')];
-    skill(shared, 'sealed');
-    mkdirSync(join(shared, 'blocked'));
-    symlinkSync(denied[0]!, join(shared, 'blocked', 'SKILL.md'), 'file');
-    skill(dirname(direct), 'child');
-    file(join(home, 'codex-custom', 'config.toml'), '[[skills.config]]\npath = "skills/away"\nenabled = false\n');
-    // Record a call that would reach the server and fail it, so that not even a broken build contacts anything.
-    const contacts: string[] = [];
-    const guard = (owner: unknown, name: string, follows: boolean) => {
+  describe.runIf(process.platform === 'win32')('links to a network path', () => {
+    const share = '\\\\server.invalid\\share';
+    let links: string[];
+    let denied: string[];
+    let contacts: string[];
+    let spies: { mockRestore(): void }[];
+    function toShare(path: string, type: 'file' | 'dir', target = share) {
+      mkdirSync(dirname(path), { recursive: true });
+      symlinkSync(target, path, type);
+      links.push(path);
+    }
+    // Records a call that would reach the server and fails it, so that not even a broken build contacts anything.
+    function guard(owner: unknown, name: string, follows = true) {
       const target = owner as Record<string, (...args: unknown[]) => unknown>;
       const original = target[name]!;
-      return vi.spyOn(target, name).mockImplementation((...args) => {
+      const spy = vi.spyOn(target, name).mockImplementation((...args) => {
         const path = String(args[0]);
         if (denied.includes(path)) throw new Error('EPERM');
-        if (path.startsWith('\\\\') || path.startsWith(offsite + '\\') || (follows && [direct, indirect, offsite].includes(path))) {
+        if (path.startsWith('\\\\') || links.some(link => path.startsWith(link + '\\') || (follows && path === link))) {
           contacts.push(`${name} ${path}`);
           if (name === 'existsSync') return false;
           throw new Error('ENOENT');
         }
         return original(...args);
       });
-    };
-    const spies = [guard(fs, 'existsSync', true), guard(fs, 'openSync', true), guard(fs, 'statSync', true), guard(fs, 'lstatSync', false), guard(fs.realpathSync, 'native', true)];
-    syncBuiltinESMExports();
-    try {
+      spies.push(spy);
+      return spy;
+    }
+    function watch() {
+      const native = guard(fs.realpathSync, 'native') && fs.realpathSync.native;
+      Object.assign(guard(fs, 'realpathSync'), { native });
+      for (const name of ['existsSync', 'openSync', 'statSync', 'readFileSync', 'readdirSync']) guard(fs, name);
+      guard(fs, 'lstatSync', false);
+      guard(fs, 'readlinkSync', false);
+      syncBuiltinESMExports();
+    }
+    beforeEach(() => {
+      links = []; denied = []; contacts = []; spies = [];
+    });
+    afterEach(() => {
+      for (const spy of spies.reverse()) spy.mockRestore();
+      syncBuiltinESMExports();
+    });
+
+    it('does not follow a linked manifest, and keeps what other links prove', async () => {
+      const shared = join(home, '.agents', 'skills');
+      const claude = join(home, 'claude-custom', 'skills');
+      for (const name of ['proven', 'hidden', 'visible', 'sealed']) skill(shared, name);
+      mkdirSync(join(claude, 'proven'), { recursive: true });
+      symlinkSync(join(shared, 'proven', 'SKILL.md'), join(claude, 'proven', 'SKILL.md'), 'file');
+      toShare(join(claude, 'hidden', 'SKILL.md'), 'file', join(share, 'SKILL.md'));
+      toShare(join(home, 'offsite'), 'dir');
+      toShare(join(home, 'codex-custom', 'skills', 'away', 'SKILL.md'), 'file', join(home, 'offsite', 'SKILL.md'));
+      // Windows can refuse even metadata of a protected target; that must not end the scan of its siblings.
+      denied = [join(home, 'denied', 'SKILL.md'), join(shared, 'sealed', 'SKILL.md')];
+      mkdirSync(join(shared, 'blocked'));
+      symlinkSync(denied[0]!, join(shared, 'blocked', 'SKILL.md'), 'file');
+      json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off', proven: 'off' } });
+      file(join(home, 'codex-custom', 'config.toml'), '[[skills.config]]\npath = "skills/away"\nenabled = false\n');
+      watch();
       const result = await audit(project, true);
       expect(contacts).toEqual([]);
-      expect(result.hosts[0]!.warnings.join(' ')).toMatch(/manifest was skipped.*all Claude manifest links/);
+      expect(result.hosts[0]!.warnings.join(' ')).toMatch(/manifest was skipped.*all Claude links/);
       expect(result.hosts[1]!.warnings.join(' ')).toMatch(/manifest was skipped.*disabled Codex manifest links/);
       expect(result.adopted).toEqual({ added: 2, updated: 0, skipped: 1 });
       expect(readdirSync(join(home, '.loadout', 'library', 'skills')).sort()).toEqual(['hidden', 'visible']);
-      // An explicit add keeps searching below a manifest it cannot reach.
-      expect(findSkillDirs(dirname(direct))).toEqual([join(dirname(direct), 'child')]);
+      expect(addSkills(claude, join(home, '.loadout', 'library')).skipped.map(s => s.path)).toEqual(['hidden', 'proven']);
+      expect(contacts).toEqual([]);
+    });
+
+    it('does not follow links, or paths in config files, that a project supplies', async () => {
+      const codex = join(project, '.agents', 'skills');
+      skill(codex, 'local');
+      toShare(join(codex, 'folder'), 'dir');
+      toShare(join(codex, 'relay.md'), 'file', join(codex, 'folder', 'SKILL.md'));
+      toShare(join(codex, 'local', '.loadout-source.json'), 'file', join(share, 'x.json'));
+      toShare(join(project, '.claude'), 'dir');
+      toShare(join(project, '.cursor', 'skills'), 'dir');
+      toShare(join(project, '.mcp.json'), 'file', join(share, 'mcp.json'));
+      toShare(join(project, 'opencode.json'), 'file', join(share, 'opencode.json'));
+      file(join(project, '.codex', 'config.toml'), `[[skills.config]]\npath = ${JSON.stringify(join(share, 'x', 'SKILL.md'))}\nenabled = false\n`);
+      rmSync(join(project, '.git'), { recursive: true });
+      toShare(join(project, '.git'), 'file', join(share, 'git'));
+      watch();
+      const result = await audit(project, true);
+      expect(contacts).toEqual([]);
+      expect(result.hosts[1]!.skills.map(s => s.name)).toEqual(['local']);
+      expect(result.adopted).toEqual({ added: 1, updated: 0, skipped: 0 });
+      for (const host of result.hosts) expect(host.warnings.join(' ')).toMatch(/network path/);
+      expect(result.hosts[0]!.warnings.join(' ')).toMatch(/Could not read project MCP config/);
+    });
+
+    it('leaves linked project files out of the repo signals', () => {
+      toShare(join(project, 'package.json'), 'file', join(share, 'package.json'));
+      toShare(join(project, 'go.mod'), 'file', join(share, 'go.mod'));
+      file(join(project, 'Cargo.toml'), '');
+      watch();
+      expect(repoSignals(project).dependencies).toEqual(['Cargo.toml']);
+      expect(contacts).toEqual([]);
+    });
+
+    it('still reads a project the user opened through a link to a share', () => {
+      const opened = join(home, 'opened');
+      file(join(project, 'package.json'), '{"dependencies":{"vite":"1"}}');
+      symlinkSync(project, opened, 'junction');
+      // A local folder stands in for the share; only the link's metadata names a server.
+      const readlink = fs.readlinkSync;
+      spies.push(vi.spyOn(fs, 'readlinkSync').mockImplementation(((path: string) => path === opened ? share : readlink(path)) as never));
+      syncBuiltinESMExports();
+      expect(repoSignals(opened).dependencies).toEqual(['vite']);
+    });
+
+    it('does not reach the network through a folder link inside a skill', () => {
+      const root = join(home, 'skills');
+      skill(root, 'one');
+      toShare(join(root, 'one', 'refs'), 'dir');
+      watch();
+      expect(() => readConfined(join(root, 'one'), 'refs/a.md', 1000)).toThrow('no such file in the skill');
+      expect(contacts).toEqual([]);
+    });
+  });
+
+  it('allows the share a path is already on, but no other', () => {
+    if (process.platform !== 'win32') return expect(leadsToNetwork('//server/share/x')).toBe(false);
+    const spy = vi.spyOn(fs, 'lstatSync').mockReturnValue(undefined as never);
+    syncBuiltinESMExports();
+    try {
+      expect(leadsToNetwork('\\\\server.invalid\\share\\repo\\.mcp.json')).toBe(false);
+      expect(leadsToNetwork('\\\\server.invalid\\share\\x', '\\\\SERVER.invalid\\share\\repo')).toBe(false);
+      expect(leadsToNetwork('\\\\other.invalid\\share\\x', '\\\\server.invalid\\share\\repo')).toBe(true);
+      expect(leadsToNetwork('\\\\server.invalid\\share\\x', project)).toBe(true);
     } finally {
-      for (const spy of spies) spy.mockRestore();
+      spy.mockRestore();
       syncBuiltinESMExports();
     }
   });
@@ -972,6 +1055,9 @@ await new Promise(setImmediate);`;
     expect(result.hosts[1]!.skills.map(s => s.name)).toEqual(['nested']);
     expect(result.hosts[1]!.warnings.filter(w => w.includes('manifest was skipped'))).toHaveLength(2);
     expect(result.adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+    // An explicit add refuses it too; it used to install the folder without its SKILL.md on Windows.
+    const explicit = addSkills(join(root, 'internal'), join(home, '.loadout', 'library'));
+    expect(explicit).toMatchObject({ added: [], skipped: [{ reason: expect.stringContaining('symlink') }] });
   });
 
   it('searches a linked group from its shallowest alias, once, within the entry budget', () => {

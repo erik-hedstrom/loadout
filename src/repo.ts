@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import type { RepoSignals } from './types.js';
 import { withoutKey } from './config.js';
+import { leadsToNetwork } from './safefs.js';
 
 const MAX_FILES = 40;
 const MAX_DEPS = 60;
@@ -19,8 +20,12 @@ function gitFiles(cwd: string): string[] {
 
 function dependencies(cwd: string): string[] {
   const deps: string[] = [];
+  if (!existsSync(cwd)) return deps;
+  // The session's own folder may be a link to a share: the user opened it. Only links inside it are the project's.
+  cwd = realpathSync(cwd);
+  const present = (path: string) => !leadsToNetwork(path) && existsSync(path);
   const pkg = join(cwd, 'package.json');
-  if (existsSync(pkg)) {
+  if (present(pkg)) {
     try {
       const json = JSON.parse(readFileSync(pkg, 'utf8')) as Record<string, Record<string, string> | undefined>;
       deps.push(...Object.keys({ ...json.dependencies, ...json.devDependencies }));
@@ -29,7 +34,7 @@ function dependencies(cwd: string): string[] {
     }
   }
   for (const file of ['requirements.txt', 'pyproject.toml', 'Cargo.toml', 'go.mod', 'Gemfile']) {
-    if (existsSync(join(cwd, file))) deps.push(file);
+    if (present(join(cwd, file))) deps.push(file);
   }
   return deps.slice(0, MAX_DEPS);
 }
