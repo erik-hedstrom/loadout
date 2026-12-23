@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse as parseToml } from 'smol-toml';
 import { audit, claudeSettingsScopes, formatAudit } from '../src/audit.js';
@@ -812,6 +812,104 @@ await new Promise(setImmediate);`;
     } finally {
       LIMITS.discoveryEntries = limit;
     }
+  });
+
+  it.each([
+    ['off', 'a renamed folder', (shared: string, root: string) => symlinkSync(join(shared, 'hidden', 'SKILL.md'), join(root, 'renamed', 'SKILL.md'))],
+    ['user-invocable-only', 'a linked group and a chain of links', (shared: string, root: string) => {
+      const group = join(home, 'dotfiles', 'group');
+      const target = join(shared, 'hidden', 'SKILL.md');
+      mkdirSync(join(group, 'renamed'), { recursive: true });
+      symlinkSync(process.platform === 'win32' ? target.toUpperCase() : target, join(group, 'hop.md'));
+      symlinkSync(join(group, 'hop.md'), join(group, 'renamed', 'SKILL.md'));
+      symlinkSync(group, join(root, 'group'), process.platform === 'win32' ? 'junction' : 'dir');
+    }],
+  ] as const)('respects Claude %s when only the manifest is linked through %s', async (visibility, _layout, alias) => {
+    const shared = join(home, '.agents', 'skills');
+    const root = join(home, 'claude-custom', 'skills');
+    const library = join(home, '.loadout', 'library');
+    skill(shared, 'hidden');
+    skill(join(project, '.agents', 'skills'), 'hidden', 'unrelated');
+    mkdirSync(join(root, 'renamed'), { recursive: true });
+    alias(shared, root);
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: visibility } });
+    const result = await audit(project, true);
+    expect(result.hosts[0]!.skills).toEqual([]);
+    expect(result.hosts[1]!.skills.map(s => s.description).sort()).toEqual(['abcd', 'unrelated']);
+    expect(result.adopted).toEqual({ added: 1, updated: 0, skipped: 1 });
+    expect(parseSkill(join(library, 'skills', 'hidden'))?.description).toBe('unrelated');
+    // Only new copies are withheld: a deliberate add still works, and adoption then refreshes it.
+    expect(addSkills(join(shared, 'hidden'), library).added).toHaveLength(1);
+    expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 2, skipped: 0 });
+  });
+
+  it.each(['another file in the source', 'a separate package', 'name-only'])('does not withhold a source for a linked Claude manifest: %s', async (control) => {
+    const shared = join(home, '.agents', 'skills');
+    skill(shared, 'hidden');
+    const target = control === 'another file in the source' ? join(shared, 'hidden', 'template', 'SKILL.md')
+      : control === 'a separate package' ? join(home, 'elsewhere', 'hidden', 'SKILL.md') : join(shared, 'hidden', 'SKILL.md');
+    if (control !== 'name-only') skill(dirname(dirname(target)), basename(dirname(target)));
+    const link = join(home, 'claude-custom', 'skills', 'hidden', 'SKILL.md');
+    mkdirSync(dirname(link), { recursive: true });
+    symlinkSync(target, link);
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: control === 'name-only' ? 'name-only' : 'off' } });
+    expect((await audit(project, true)).adopted).toEqual({ added: 1, updated: 0, skipped: 0 });
+  });
+
+  it('withholds the source of a disabled Codex manifest link without changing the Codex inventory', async () => {
+    const shared = join(project, '.agents', 'skills');
+    const claude = join(home, 'claude-custom', 'skills');
+    const links = join(home, 'codex-custom', 'skills');
+    const config: string[] = [];
+    for (const [root, name] of [[shared, 'listed'], [shared, 'reenabled'], [claude, 'claude-only'], [claude, 'link-enabled']] as const) {
+      skill(root, name);
+      mkdirSync(join(links, name), { recursive: true });
+      symlinkSync(join(root, name, 'SKILL.md'), join(links, name, 'SKILL.md'));
+      config.push(`[[skills.config]]\npath = ${JSON.stringify(join(links, name, 'SKILL.md'))}\nenabled = ${name === 'link-enabled'}\n`);
+    }
+    // An entry for the source itself is more specific than one for a link to it.
+    config.push(`[[skills.config]]\npath = ${JSON.stringify(join(shared, 'reenabled'))}\nenabled = true\n`);
+    file(join(home, 'codex-custom', 'config.toml'), config.join(''));
+    const result = await audit(project, true);
+    expect(result.hosts[1]!.skills.map(s => s.name).sort()).toEqual(['listed', 'reenabled']);
+    expect(result.adopted).toEqual({ added: 2, updated: 0, skipped: 2 });
+    expect(readdirSync(join(home, '.loadout', 'library', 'skills')).sort()).toEqual(['link-enabled', 'reenabled']);
+  });
+
+  it('searches a linked group from its shallowest alias, once, within the entry budget', () => {
+    const root = join(home, 'codex-custom', 'skills');
+    const group = join(home, 'dotfiles', 'group');
+    const link = process.platform === 'win32' ? 'junction' : 'dir';
+    skill(group, 'top');
+    skill(join(group, 'nested'), 'below');
+    symlinkSync(group, join(group, 'cycle'), link);
+    mkdirSync(join(root, 'a'), { recursive: true });
+    symlinkSync(group, join(root, 'a', 'deep'), link);
+    symlinkSync(group, join(root, 'z'), link);
+    const limit = LIMITS.discoveryEntries;
+    try {
+      // a, z, deep, cycle, nested, top and below: seven entries, however many links lead to them.
+      LIMITS.discoveryEntries = 7;
+      expect(findSkillDirs(root, 3, true).sort()).toEqual([join(group, 'nested', 'below'), join(group, 'top')]);
+      expect(findSkillDirs(root, 2, true)).toEqual([join(group, 'top')]);
+    } finally {
+      LIMITS.discoveryEntries = limit;
+    }
+  });
+
+  it('respects a Claude override for a group linked at the depth limit and again near the root', async () => {
+    const shared = join(home, '.agents', 'skills');
+    const root = join(home, 'claude-custom', 'skills');
+    const link = process.platform === 'win32' ? 'junction' : 'dir';
+    skill(shared, 'hidden');
+    skill(shared, 'visible');
+    const deep = join(root, 'a', 'b', 'c', 'd', 'e', 'f', 'g');
+    mkdirSync(deep, { recursive: true });
+    symlinkSync(shared, join(deep, 'first'), link);
+    symlinkSync(shared, join(root, 'z'), link);
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
+    expect((await audit(project, true)).adopted).toEqual({ added: 1, updated: 0, skipped: 1 });
+    expect(readdirSync(join(home, '.loadout', 'library', 'skills'))).toEqual(['visible']);
   });
 
   it('merges Claude skill overrides through user, project and local settings before counting and adoption', async () => {

@@ -58,9 +58,18 @@ paths disabled in Codex, even when another host lists the same source.
 `name-only` remains eligible. Use `loadout add` for a deliberate import.
 
 To match hidden names to sources discovered by other hosts, the audit
-checks folder paths through Claude links up to the discovery depth limit.
-This check adds no listings or copies. If the check fails, the audit warns
-and skips new copies matching the hidden names.
+follows Claude links up to the discovery depth limit. A source matches when
+its `SKILL.md` is the file the Claude entry resolves to, whether the folder or
+only the `SKILL.md` is a link. This check adds no listings or copies. If the
+check fails, the audit warns and skips new copies matching the hidden names.
+A disabled Codex path whose `SKILL.md` is a link also blocks new copies of its
+source, unless the source has its own Codex entry. If that check fails, the
+audit warns and the source may be copied.
+
+This is a cautious rule for new copies. It does not mean the host loads linked
+manifests. Hard links and separate copies are not matched, and names are
+compared as declared in the source's `SKILL.md`. On Windows, skill folders whose
+paths differ only by case are treated as one.
 
 Running adoption again refreshes a discovered folder already in the library,
 including one added via a local parent folder. On Windows this parent lookup

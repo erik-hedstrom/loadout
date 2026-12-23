@@ -124,12 +124,15 @@ export function claudeSettingsScopes({ cwd, gitRoot, home, claudeHome, platform 
 // Windows realpath can preserve the casing recorded in a junction target.
 const skillPathKey = (resolved: string) => process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 
-function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSkill>, prefix = '', settingsFile?: string) {
+/** Adds the skills under `root` and returns the folders whose manifest was refused. */
+function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSkill>, prefix = '', settingsFile?: string): string[] {
+  const refused: string[] = [];
   try {
     for (const dir of findSkillDirs(root, MAX_DESCRIPTION_DEPTH, host.host === 'Codex')) {
       const skill = parseSkill(dir);
       if (!skill) {
         host.warnings.push('A skill manifest was skipped (linked, unreadable or oversized).');
+        refused.push(dir);
         continue;
       }
       const key = skillPathKey(realpathSync(dir));
@@ -146,6 +149,18 @@ function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSki
   } catch {
     host.warnings.push('A skill directory could not be fully scanned; counts may be incomplete.');
   }
+  return refused;
+}
+
+/**
+ * Withholds new copies of the sources whose own SKILL.md is what a restricted folder's SKILL.md resolves to,
+ * whether the folder or only the manifest is a link. Nothing is read through the link. The native call returns
+ * the spelling on disk on Windows, so names differing only by case need no guess about the volume.
+ */
+function restrictSources(sources: Iterable<FoundSkill>, restrictedDirs: string[]) {
+  const manifest = (dir: string) => realpathSync.native(join(dir, 'SKILL.md'));
+  const restricted = new Set(restrictedDirs.map(manifest));
+  for (const skill of sources) if (restricted.has(manifest(skill.capability.source))) skill.restricted = true;
 }
 
 function addMarkdown(root: string, host: HostAudit, seen: Set<string>, kind: 'commands' | 'agents', prefix = '', overrides: Record<string, unknown> = {}) {
@@ -328,8 +343,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   addSkillRoot(join(claudeHome, 'skills'), claude, found, '', userSettingsFile);
   addMarkdown(join(claudeHome, 'commands'), claude, seenDescriptions, 'commands', '', skillOverrides);
   addMarkdown(join(claudeHome, 'agents'), claude, seenDescriptions, 'agents');
-  addSkillRoot(join(codexHome, 'skills'), codex, found);
-  addSkillRoot(join(home, '.agents', 'skills'), codex, found);
+  const codexRefused = [join(codexHome, 'skills'), join(home, '.agents', 'skills')].flatMap(root => addSkillRoot(root, codex, found));
   if (existsSync(join(codexHome, 'plugins'))) codex.warnings.push('Plugin cache skills are not counted: this audit cannot establish which cached plugins are enabled.');
   for (const root of [join(home, '.claude', 'skills'), join(home, '.agents', 'skills'), join(openHome, 'skill'), join(openHome, 'skills')]) addSkillRoot(root, open, found);
   for (const root of [join(home, '.cursor', 'skills'), join(home, '.claude', 'skills'), join(home, '.codex', 'skills'), join(home, '.agents', 'skills')]) addSkillRoot(root, cursor, found);
@@ -343,7 +357,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     addSkillRoot(join(dir, '.claude', 'skills'), claude, found, '', relative(resolve(claudeHome), resolve(dir, '.claude')) === '' ? undefined : localSettingsFile);
     addMarkdown(join(dir, '.claude', 'commands'), claude, seenDescriptions, 'commands', '', skillOverrides);
     addMarkdown(join(dir, '.claude', 'agents'), claude, seenDescriptions, 'agents');
-    addSkillRoot(join(dir, '.agents', 'skills'), codex, found);
+    codexRefused.push(...addSkillRoot(join(dir, '.agents', 'skills'), codex, found));
     codexConfig(join(dir, '.codex', 'config.toml'), codex, codexServers, disabledSkills);
     for (const root of [join(dir, '.claude', 'skills'), join(dir, '.agents', 'skills'), join(dir, '.opencode', 'skills'), join(dir, '.opencode', 'skill')]) addSkillRoot(root, open, found);
     for (const root of [join(dir, '.cursor', 'skills'), join(dir, '.claude', 'skills'), join(dir, '.codex', 'skills'), join(dir, '.agents', 'skills')]) addSkillRoot(root, cursor, found);
@@ -357,18 +371,25 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     addServers(config.mcp, openServers);
   }
   const hiddenByClaude = (name: string) => skillOverrides[name] === 'off' || skillOverrides[name] === 'user-invocable-only';
-  const claudeSources = new Set<string>();
-  let aliasesIncomplete = false;
-  if ([...found.values()].some(s => !s.listings.has('Claude Code:') && hiddenByClaude(s.capability.name))) {
-    // A linked group can contain links to skills outside it. Compare the final folders
+  const hiddenElsewhere = [...found.values()].filter(s => !s.listings.has('Claude Code:') && hiddenByClaude(s.capability.name));
+  if (hiddenElsewhere.length) {
+    // A linked group can contain links to skills outside it. Compare the final manifests
     // with independent discoveries, without adding listings or copying through Claude links.
     try {
-      for (const root of [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]) {
-        for (const dir of findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true)) claudeSources.add(skillPathKey(dir));
-      }
+      restrictSources(hiddenElsewhere, [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]
+        .flatMap(root => findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true)));
     } catch {
-      aliasesIncomplete = true;
+      for (const skill of hiddenElsewhere) skill.restricted = true;
       claude.warnings.push('Could not check all Claude aliases. New copies matching hidden names are skipped.');
+    }
+  }
+  const disabledLinks = codexRefused.filter(dir => disabledSkills.get(skillPathKey(dir)));
+  if (disabledLinks.length) {
+    // An entry for the source itself outranks one for a link to it.
+    try {
+      restrictSources([...found].filter(([source]) => !disabledSkills.has(source)).map(([, skill]) => skill), disabledLinks);
+    } catch {
+      codex.warnings.push('Could not check all disabled Codex manifest links. Their sources may be copied.');
     }
   }
   for (const [source, skill] of found) {
@@ -381,7 +402,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     else if (entry && skillOverrides[name] === 'name-only') Object.assign(entry, listing(name));
     if (disabled) codex.skills = codex.skills.filter((s) => s !== listings.get('Codex:'));
     // A compatibility listing is inventory, not permission to import a restricted source.
-    skill.restricted = !!(capability.disableModelInvocation || disabled || (hidden && (entry || aliasesIncomplete || claudeSources.has(source))));
+    if (capability.disableModelInvocation || disabled || (hidden && entry)) skill.restricted = true;
   }
   const openNames = new Map<Listing, string>();
   for (const skill of found.values()) {

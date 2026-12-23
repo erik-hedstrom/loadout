@@ -351,6 +351,9 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): 
   const found: string[] = [];
   if (!existsSync(root) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
   const visited = new Set<string>();
+  // Links can reach one folder at several depths. Going breadth first visits it at the shallowest,
+  // so the depth limit on a longer route cannot hide what a shorter one still reaches.
+  const queue: [dir: string, depth: number][] = [];
   let entries = 0;
   const walk = (dir: string, depth: number) => {
     if (!existsSync(dir)) return;
@@ -366,10 +369,13 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): 
     if (depth >= maxDepth) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
-      if ((entry.isDirectory() || (followLinks && entry.isSymbolicLink())) && !SKIP_DIRS.has(entry.name)) walk(join(dir, entry.name), depth + 1);
+      if (SKIP_DIRS.has(entry.name)) continue;
+      if (followLinks && (entry.isDirectory() || entry.isSymbolicLink())) queue.push([join(dir, entry.name), depth + 1]);
+      else if (entry.isDirectory()) walk(join(dir, entry.name), depth + 1);
     }
   };
   walk(root, 0);
+  for (const [dir, depth] of queue) walk(dir, depth);
   return found;
 }
 
