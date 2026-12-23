@@ -1624,7 +1624,7 @@ ranking of skills Jev may pick.
 
 [hook-latency.ts](hook-latency.ts) `--offline` starts the compiled hook in a
 fresh process, on synthetic libraries, with a fake Jev that answers at once. Trials alternate
-between the build of `8121b25` and the candidate. Native Windows 11, Node
+between the build of `8121b25` and the candidate, `2d1e78a`. Native Windows 11, Node
 24.16.0, two sessions of 20 trials each, with one unrecorded warm-up per case.
 Whole process, ms, p50 / p95:
 
@@ -1665,8 +1665,10 @@ instrumented runs:
 - Every child printed the same text (compared without surrounding whitespace)
   and kept the same session state as this source run in process, with nothing
   on stderr.
-- After these runs the hook's working-folder check moved back behind the
-  embedding load, its place in the baseline. That build was not timed again.
+- Later changes were not timed: the working-folder check moved back behind the
+  embedding load, its place in the baseline, and review fixes from
+  [#88](https://github.com/erik-hedstrom/loadout/pull/88) changed the scan,
+  the repository signals and routing.
 - The two request rows are local work: redacting, serializing and
   validating. Real Jev latency: not shown.
 - Prompt vectors were cached in advance, because no model was available

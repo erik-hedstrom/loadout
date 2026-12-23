@@ -66,7 +66,7 @@ describe('hook latency benchmark', () => {
   const offline = (args: string[]) => {
     const home = tempHome(), temp = tempHome();
     const key = join(home, 'key'), log = join(home, 'log'), preload = join(home, 'preload.mjs');
-    writeFileSync(key, 'KEY-CANARY');
+    writeFileSync(key, 'key-canary');
     writeFileSync(join(home, 'config.json'), JSON.stringify({ jev: { apiKeyFile: key } }));
     writeFileSync(log, '');
     writeFileSync(preload, `
