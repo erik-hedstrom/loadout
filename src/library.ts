@@ -21,7 +21,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { paths, withoutKey } from './config.js';
 import { isPlainFolder, writeCacheFile } from './safefs.js';
@@ -346,6 +346,30 @@ const isInside = (parent: string, child: string) => {
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
 };
 
+/**
+ * Whether a linked file leads off the local drives, judged from link metadata alone: on Windows, touching a
+ * network path can sign in to its server. Every path is inspected only after its parents proved to be no links.
+ */
+export function linksOffDrive(file: string): boolean {
+  if (process.platform !== 'win32' || !lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) return false;
+  let path = resolve(file);
+  try {
+    // Windows gives up after 63 links, so a longer chain or a loop leads nowhere.
+    for (let hops = 0; hops < 64; hops++) {
+      if (!/^[a-z]:\\/i.test(path)) return true;
+      const parts = path.split('\\');
+      const link = parts.map((_, i) => parts.slice(0, i + 1).join('\\')).slice(1)
+        .find(p => lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink());
+      if (!link) return false;
+      path = resolve(dirname(link), readlinkSync(link), relative(link, path));
+    }
+    return false;
+  } catch {
+    // A step that cannot be inspected cannot be shown to be local.
+    return true;
+  }
+}
+
 /** Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills. */
 export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): string[] {
   const found: string[] = [];
@@ -364,7 +388,8 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): 
       if (visited.has(folder) || !lstatSync(dir).isDirectory()) return;
       visited.add(folder);
     }
-    if (existsSync(join(dir, 'SKILL.md'))) {
+    const manifest = join(dir, 'SKILL.md');
+    if (linksOffDrive(manifest) || existsSync(manifest)) {
       found.push(dir);
       return;
     }

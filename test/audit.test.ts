@@ -876,6 +876,54 @@ await new Promise(setImmediate);`;
     expect(readdirSync(join(home, '.loadout', 'library', 'skills')).sort()).toEqual(['link-enabled', 'reenabled']);
   });
 
+  it.runIf(process.platform === 'win32')('never follows a linked manifest to a network path', async () => {
+    const shared = join(home, '.agents', 'skills');
+    skill(shared, 'hidden');
+    skill(shared, 'visible');
+    const direct = join(home, 'claude-custom', 'skills', 'hidden', 'SKILL.md');
+    const indirect = join(home, 'codex-custom', 'skills', 'away', 'SKILL.md');
+    const offsite = join(home, 'offsite');
+    for (const path of [direct, indirect]) mkdirSync(dirname(path), { recursive: true });
+    symlinkSync('\\\\server.invalid\\share', offsite, 'dir');
+    symlinkSync('\\\\server.invalid\\share\\SKILL.md', direct, 'file');
+    symlinkSync(join(offsite, 'SKILL.md'), indirect, 'file');
+    // Windows can refuse even metadata of a protected target; that must not end the scan of its siblings.
+    const denied = join(home, 'denied', 'SKILL.md');
+    mkdirSync(join(shared, 'blocked'));
+    symlinkSync(denied, join(shared, 'blocked', 'SKILL.md'), 'file');
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
+    file(join(home, 'codex-custom', 'config.toml'), '[[skills.config]]\npath = "skills/away"\nenabled = false\n');
+    // Record a call that would reach the server and fail it, so that not even a broken build contacts anything.
+    const contacts: string[] = [];
+    const guard = (owner: unknown, name: string, follows: boolean) => {
+      const target = owner as Record<string, (...args: unknown[]) => unknown>;
+      const original = target[name]!;
+      return vi.spyOn(target, name).mockImplementation((...args) => {
+        const path = String(args[0]);
+        if (path === denied) throw new Error('EPERM');
+        if (path.startsWith('\\\\') || path.startsWith(offsite + '\\') || (follows && [direct, indirect, offsite].includes(path))) {
+          contacts.push(`${name} ${path}`);
+          if (name === 'existsSync') return false;
+          throw new Error('ENOENT');
+        }
+        return original(...args);
+      });
+    };
+    const spies = [guard(fs, 'existsSync', true), guard(fs, 'openSync', true), guard(fs, 'statSync', true), guard(fs, 'lstatSync', false), guard(fs.realpathSync, 'native', true)];
+    syncBuiltinESMExports();
+    try {
+      const result = await audit(project, true);
+      expect(contacts).toEqual([]);
+      expect(result.hosts[0]!.warnings.join(' ')).toMatch(/manifest was skipped.*all Claude aliases/);
+      expect(result.hosts[1]!.warnings.join(' ')).toMatch(/manifest was skipped.*disabled Codex manifest links/);
+      expect(result.adopted).toEqual({ added: 1, updated: 0, skipped: 1 });
+      expect(readdirSync(join(home, '.loadout', 'library', 'skills'))).toEqual(['visible']);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+      syncBuiltinESMExports();
+    }
+  });
+
   it('keeps proven Codex restrictions when another manifest cannot be resolved', async () => {
     const claude = join(home, 'claude-custom', 'skills');
     const links = join(home, 'codex-custom', 'skills');

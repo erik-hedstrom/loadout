@@ -5,7 +5,7 @@ import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { DEFAULT_CONFIG, paths } from './config.js';
-import { addSkills, findSkillDirs, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
+import { addSkills, findSkillDirs, linksOffDrive, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
 import { createServer } from './mcp.js';
 import type { Capability } from './types.js';
 
@@ -163,12 +163,14 @@ function addSkillRoot(root: string, host: HostAudit, found: Map<string, FoundSki
 function restrictSources(sources: Iterable<FoundSkill>, restrictedDirs: string[]): boolean {
   let complete = true;
   const manifest = (dir: string): string | undefined => {
+    const file = join(dir, 'SKILL.md');
     try {
-      return realpathSync.native(join(dir, 'SKILL.md'));
+      if (!linksOffDrive(file)) return realpathSync.native(file);
     } catch {
-      complete = false;
-      return undefined;
+      // Reported by the caller, like a link that is not followed.
     }
+    complete = false;
+    return undefined;
   };
   const restricted = new Set(restrictedDirs.map(manifest));
   for (const skill of sources) {

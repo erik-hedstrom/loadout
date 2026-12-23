@@ -70,7 +70,9 @@ source may be copied.
 This is a cautious rule for new copies. It does not mean the host loads linked
 manifests. Hard links and separate copies are not matched, and names are
 compared as declared in the source's `SKILL.md`. On Windows, skill folders whose
-paths differ only by case are treated as one.
+paths differ only by case are treated as one, and a linked `SKILL.md` that leads
+to a network path (`\\server\share`) is not followed and counts as unchecked.
+Links to folders are followed wherever they lead, and mapped drives look local.
 
 Running adoption again refreshes a discovered folder already in the library,
 including one added via a local parent folder. On Windows this parent lookup
