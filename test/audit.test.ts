@@ -923,17 +923,19 @@ await new Promise(setImmediate);`;
     }
   });
 
-  it('respects a hidden skill reached through both a linked node_modules and another link to it', async () => {
+  it.each(['inside', 'is'])('respects a hidden skill that %s a linked node_modules, whatever else links to it', async (place) => {
     const link = process.platform === 'win32' ? 'junction' : 'dir';
     const modules = join(home, 'elsewhere', 'node_modules');
     const root = join(home, 'claude-custom', 'skills');
     const shared = join(home, '.agents', 'skills');
-    skill(modules, 'hidden');
     for (const dir of [root, shared]) mkdirSync(dir, { recursive: true });
     symlinkSync(modules, join(root, 'node_modules'), link);
-    symlinkSync(modules, join(root, 'tools'), link);
-    symlinkSync(join(modules, 'hidden'), join(shared, 'hidden'), link);
-    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
+    if (place === 'inside') {
+      skill(modules, 'hidden');
+      symlinkSync(modules, join(root, 'tools'), link);
+    } else skill(dirname(modules), 'node_modules');
+    symlinkSync(place === 'inside' ? join(modules, 'hidden') : modules, join(shared, 'hidden'), link);
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off', node_modules: 'off' } });
     expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
   });
 
@@ -942,7 +944,8 @@ await new Promise(setImmediate);`;
     const modules = join(home, 'elsewhere', 'node_modules');
     skill(repo, 'own');
     skill(modules, 'dependency');
-    symlinkSync(modules, join(repo, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+    // Windows keeps the casing a junction was made with, here not the one on disk.
+    symlinkSync(process.platform === 'win32' ? modules.toUpperCase() : modules, join(repo, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     expect((await audit(project)).hosts[1]!.skills.map((s) => s.name)).toEqual(['own']);
   });
 

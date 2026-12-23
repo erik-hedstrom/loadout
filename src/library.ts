@@ -378,17 +378,20 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
     if (followLinks) {
       dir = realpathSync(dir);
       if (!lstatSync(dir).isDirectory()) return;
-      // A link named `build` can lead to skills, but one to another node_modules is still tooling. Returning
-      // before the folder counts as visited lets a link with another name still search it.
-      if (depth && name === 'node_modules' && basename(dir) === name) return;
-      // Windows keeps a junction's own casing in realpath; the native call returns the one on disk.
-      const folder = realpathSync.native(dir);
-      if (visited.has(folder)) return;
-      visited.add(folder);
     }
     const manifest = join(dir, 'SKILL.md');
     // Reading refuses a linked manifest, so one that leads to a network path is reported like any other.
-    if ((isLinked(manifest) && leadsToNetwork(manifest)) || existsSync(manifest)) {
+    const isSkill = (isLinked(manifest) && leadsToNetwork(manifest)) || existsSync(manifest);
+    if (followLinks) {
+      // Windows keeps a junction's own casing in realpath; the native call returns the one on disk.
+      const folder = realpathSync.native(dir);
+      // A link named `build` can lead to skills, but one to another node_modules is still tooling. It does not
+      // count as visited, so a link with another name still searches the folder.
+      if (!isSkill && depth && name === 'node_modules' && basename(folder) === name) return;
+      if (visited.has(folder)) return;
+      visited.add(folder);
+    }
+    if (isSkill) {
       found.push(dir);
       return;
     }
