@@ -7,7 +7,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { DEFAULT_CONFIG, paths } from './config.js';
 import { addSkills, findSkillDirs, manualOnly, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
 import { createServer } from './mcp.js';
-import { leadsToNetwork } from './safefs.js';
+import { isLinked, leadsToNetwork } from './safefs.js';
 import type { Capability } from './types.js';
 
 const MAX_CONFIG_BYTES = 4 * 1024 * 1024;
@@ -296,12 +296,13 @@ function claudePlugins(home: string, dirs: string[], host: HostAudit, found: Map
   }
 }
 
-function canonicalSkillPath(path: string, base = path): string {
+function skillFolder(path: string, base = path): string {
   const folder = basename(path).toUpperCase() === 'SKILL.MD' ? dirname(path) : path;
-  return skillPathKey(!leadsToNetwork(folder, base) && existsSync(folder) ? realpathSync(folder) : resolve(folder));
+  return !leadsToNetwork(folder, base) && existsSync(folder) ? realpathSync(folder) : resolve(folder);
 }
 
-function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown>, disabled: Map<string, boolean>, unread: Set<HostAudit>) {
+/** `disabled` maps each configured skill to its folder, or to false if it is enabled. */
+function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown>, disabled: Map<string, string | false>, unread: Set<HostAudit>) {
   const text = readText(file, host, 'config.toml', unread);
   if (text === undefined) return;
   try {
@@ -316,7 +317,8 @@ function codexConfig(file: string, host: HostAudit, servers: Map<string, unknown
       if (typeof path !== 'string' || typeof enabled !== 'boolean') continue;
       const target = resolve(dirname(file), path);
       if (leadsToNetwork(target, file)) host.warnings.push('A skill path in config.toml leads to a network path or could not be resolved, so loadout did not open it.');
-      disabled.set(canonicalSkillPath(target, file), !enabled);
+      const folder = skillFolder(target, file);
+      disabled.set(skillPathKey(folder), !enabled && folder);
     }
   } catch {
     unread.add(host);
@@ -358,7 +360,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   const found = new Map<string, FoundSkill>();
   const seenDescriptions = new Set<string>();
   const hosts = ['Claude Code', 'Codex', 'OpenCode', 'Cursor'].map((host): HostAudit => ({ host, skills: [], listings: [], servers: [], descriptionCharacters: 0, estimatedTokens: 0, warnings: [] }));
-  const disabledSkills = new Map<string, boolean>();
+  const disabledSkills = new Map<string, string | false>();
   const [claude, codex, open, cursor] = hosts as [HostAudit, HostAudit, HostAudit, HostAudit];
   const serverMaps = hosts.map(() => new Map<string, unknown>());
   const [claudeServers, codexServers, openServers, cursorServers] = serverMaps as [Map<string, unknown>, Map<string, unknown>, Map<string, unknown>, Map<string, unknown>];
@@ -423,7 +425,9 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
       claude.warnings.push('Could not check all Claude aliases. New copies matching hidden names are skipped.');
     }
   }
-  const disabledLinks = codexRefused.filter(dir => unread.has(codex) || disabledSkills.get(skillPathKey(dir)));
+  // From the config rather than the inventory, which an unrelated folder can cut short.
+  const disabledLinks = [...disabledSkills.values()].filter((dir): dir is string => dir !== false && !leadsToNetwork(dir, cwd) && isLinked(join(dir, 'SKILL.md')));
+  if (unread.has(codex)) disabledLinks.push(...codexRefused);
   if (disabledLinks.length) {
     // An entry for the source itself outranks one for a link to it.
     const complete = restrictSources([...found].filter(([source]) => !disabledSkills.has(source)).map(([, skill]) => skill), disabledLinks);
@@ -439,7 +443,9 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
     else if (entry && skillOverrides[name] === 'name-only') Object.assign(entry, listing(name));
     if (disabled) codex.skills = codex.skills.filter((s) => s !== listings.get('Codex:'));
     // A compatibility listing is inventory, not permission to import a restricted source.
-    if (capability.disableModelInvocation || disabled || (entry && (hidden || unread.has(claude))) || (listings.has('Codex:') && unread.has(codex))) skill.restricted = true;
+    // Unread settings can also hide a plugin, whose listings carry its name.
+    const unknown = (unread.has(claude) && [...listings.keys()].some((k) => k.startsWith('Claude Code:'))) || (unread.has(codex) && listings.has('Codex:'));
+    if (capability.disableModelInvocation || disabled || (hidden && entry) || unknown) skill.restricted = true;
   }
   const openNames = new Map<Listing, string>();
   for (const skill of found.values()) {
@@ -476,7 +482,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   };
   if (adopt) {
     checkAdoptTarget(paths.library());
-    const destination = canonicalSkillPath(paths.library());
+    const destination = skillPathKey(skillFolder(paths.library()));
     report.adopted = { added: 0, updated: 0, skipped: 0 };
     const claudeOverrides = new Map<string, Map<string, 'user-invocable-only'>>();
     const plugins = new Set<string>();

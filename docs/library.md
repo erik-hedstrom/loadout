@@ -62,8 +62,9 @@ manual-only skills, Claude skills set to `off` or `user-invocable-only`, and
 paths disabled in Codex, even when another host lists the same source.
 `name-only` remains eligible. Use `loadout add` for a deliberate import.
 
-If a Claude settings file or Codex `config.toml` is there but cannot be read or
-parsed, the audit cannot tell what it hides. It then skips every new copy of the
+If a Claude settings file or Codex `config.toml` is there but cannot be parsed
+or read, which includes one that is itself a symlink, the audit cannot tell what
+it hides. It then skips every new copy of the
 skills that host lists and refreshes only existing ones. Local Claude settings
 are the exception in a linked worktree on Linux or macOS: they are not read or
 applied there, so adopt from the main checkout.
@@ -73,7 +74,7 @@ follows Claude links up to the discovery depth limit. A source matches when
 its `SKILL.md` is the file the Claude entry resolves to, whether the folder or
 only the `SKILL.md` is a link. This check adds no listings or copies. If the
 search stops early, the audit warns and skips new copies matching the hidden
-names. A disabled skill folder found in a Codex skill directory also blocks new
+names. A skill folder disabled in a Codex config also blocks new
 copies of the source its `SKILL.md` links to, unless that source has its own
 Codex entry. If any one Claude or Codex link cannot be checked, the audit warns
 and that link's source may be copied. A link whose target does not exist matches

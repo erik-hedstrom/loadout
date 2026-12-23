@@ -832,6 +832,66 @@ await new Promise(setImmediate);`;
     expect(result.hosts[1]!.skills.map((s) => s.name).sort()).toEqual(['both', 'codex-only', 'earlier']);
   });
 
+  it('withholds plugin skills too when an unread settings file could disable the plugin', async () => {
+    const plugin = join(home, 'plugins', 'pack');
+    skill(join(plugin, 'skills'), 'from-plugin');
+    json(join(home, 'claude-custom', 'plugins', 'installed_plugins.json'), { plugins: { 'pack@market': [{ scope: 'user', installPath: plugin }] } });
+    json(join(home, 'claude-custom', 'settings.json'), { enabledPlugins: { 'pack@market': true } });
+    file(join(project, '.claude', 'settings.local.json'), '{ "enabledPlugins": { "pack@market": false } broken');
+    const result = await audit(project, true);
+    expect(result.hosts[0]!.skills.map((s) => s.name)).toEqual(['pack:from-plugin']);
+    expect(result.adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+  });
+
+  it('withholds the source of a disabled Codex manifest link when the Codex scan is cut short', async () => {
+    const claude = join(home, 'claude-custom', 'skills');
+    const links = join(home, 'codex-custom', 'skills');
+    skill(claude, 'claude-only');
+    for (const name of ['linked', 'one', 'two', 'three']) mkdirSync(join(links, name), { recursive: true });
+    symlinkSync(join(claude, 'claude-only', 'SKILL.md'), join(links, 'linked', 'SKILL.md'));
+    file(join(home, 'codex-custom', 'config.toml'), '[[skills.config]]\npath = "skills/linked/SKILL.md"\nenabled = false\n');
+    const limit = LIMITS.discoveryEntries;
+    try {
+      LIMITS.discoveryEntries = 2;
+      const result = await audit(project, true);
+      expect(result.hosts[1]!.warnings.join(' ')).toContain('could not be fully scanned');
+      expect(result.adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+    } finally {
+      LIMITS.discoveryEntries = limit;
+    }
+  });
+
+  it('does not adopt a skill that turns manual while it is copied, but still refreshes one', () => {
+    const source = join(home, 'source', 'changing');
+    const library = join(home, '.loadout', 'library');
+    const copy = fs.cpSync;
+    const change = vi.spyOn(fs, 'cpSync').mockImplementation((...args) => {
+      file(join(source, 'SKILL.md'), '---\nname: changing\ndisable-model-invocation: true\n---\nnow manual');
+      copy(...args);
+    });
+    syncBuiltinESMExports();
+    try {
+      skill(dirname(source), 'changing');
+      expect(addSkills(source, library, { adopt: 'visible' })).toMatchObject({ added: [], skipped: [{ reason: 'restricted' }] });
+      expect(readdirSync(join(library, 'skills'))).toEqual([]);
+      skill(dirname(source), 'changing');
+      expect(addSkills(source, library).added).toEqual(['changing']);
+      expect(addSkills(source, library, { adopt: 'visible' }).updated).toEqual(['changing']);
+    } finally {
+      change.mockRestore();
+      syncBuiltinESMExports();
+    }
+  });
+
+  it('does not search dependencies through a linked node_modules', async () => {
+    const repo = join(home, '.agents', 'skills', 'repo');
+    const modules = join(home, 'elsewhere', 'node_modules');
+    skill(repo, 'own');
+    skill(modules, 'dependency');
+    symlinkSync(modules, join(repo, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+    expect((await audit(project)).hosts[1]!.skills.map((s) => s.name)).toEqual(['own']);
+  });
+
   it('warns and withholds new copies matching hidden names on an incomplete alias scan', async () => {
     const shared = join(home, '.agents', 'skills');
     const root = join(home, 'claude-custom', 'skills');

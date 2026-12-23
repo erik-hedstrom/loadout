@@ -20,9 +20,13 @@ function gitFiles(cwd: string): string[] {
 
 function dependencies(cwd: string): string[] {
   const deps: string[] = [];
-  if (!existsSync(cwd)) return deps;
-  // The session's own folder may be a link to a share: the user opened it. Only links inside it are the project's.
-  cwd = realpathSync(cwd);
+  try {
+    // The session's own folder may be a link to a share: the user opened it. Only links inside it are the project's.
+    cwd = realpathSync(cwd);
+  } catch {
+    // Gone or not resolvable: route without these signals rather than fail the hook.
+    return deps;
+  }
   const present = (path: string) => !leadsToNetwork(path) && existsSync(path);
   const pkg = join(cwd, 'package.json');
   if (present(pkg)) {
