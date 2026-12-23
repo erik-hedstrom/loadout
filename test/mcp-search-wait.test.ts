@@ -81,6 +81,10 @@ describe('find_tools while the embedding index loads', () => {
       index.resolve(usableIndex().store);
       expect(await search).not.toContain('prod-check');
       expect(JSON.stringify(ask.mock.calls)).not.toContain('prod-check');
+      // With nothing left to offer, a loaded index is no reason to embed the goal either.
+      const { store, query } = usableIndex();
+      await findTools({ library: library.slice(0, 1), config, client: { ask }, embeddings: Promise.resolve(store) }, goal);
+      expect(query).not.toHaveBeenCalled();
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -258,6 +262,15 @@ describe('find_tools while the embedding index loads', () => {
     // Only the first call embeds: routing asks again, and the real store has that vector cached.
     expect(startedFor[0]).not.toBe('gone');
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('does not rank for a caller that left during the wait', async () => {
+    const cancel = new AbortController();
+    // Without a client, route() ranks by keywords and never looks at the signal.
+    const search = findTools({ library: [forms, ledger], config, embeddings: pendingIndex().promise }, goal, [], cancel.signal);
+    expect(await settledNow(search)).toBe(false);
+    cancel.abort(new Error('caller left'));
+    await expect(search).rejects.toThrow('caller left');
   });
 
   it('does not wait for a caller that had already gone', async () => {

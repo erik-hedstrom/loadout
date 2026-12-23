@@ -105,13 +105,17 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
   // Only what the agent can use from here: skills it may pick itself, and servers opted into the gateway.
   const library = withTools(deps.library.filter((c) => (c.kind === 'skill' || c.gateway) && !c.disableModelInvocation), deps.toolIndex);
   const hasServers = library.some((c) => c.kind === 'mcp');
+  // A skill can turn manual after the scan. With none left to offer, route() need not read every manifest again.
+  const searchable = deps.embeddings && !library.some(canAutoInvoke) ? [] : library;
   // A search never waits long for the index (e.g. a first-run model download); keywords alone still work. When Jev
   // sees the whole library anyway (see rank()), the index only sets the order.
   const { maxCandidates } = deps.config;
-  const embeddings = deps.embeddings && library.length && maxCandidates
-    ? await embedGoal(deps.embeddings, task, library.length > maxCandidates, signal)
+  const embeddings = deps.embeddings && searchable.length && maxCandidates
+    ? await embedGoal(deps.embeddings, task, searchable.length > maxCandidates, signal)
     : undefined;
-  const d = await route({ surface: 'search', task, repo, library, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
+  // route() notices only after ranking, which reads every manifest.
+  signal?.throwIfAborted();
+  const d = await route({ surface: 'search', task, repo, library: searchable, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
   const best = new Set(d.selected.map((s) => s.capability));
   const lexical = d.router !== 'jev';
   // The agent asked, so the need gate does not hide good matches. But when Jev judges the goal to be
