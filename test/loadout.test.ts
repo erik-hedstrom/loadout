@@ -142,7 +142,9 @@ describe('manual-only skills', () => {
   it.each([
     ['a key that starts with dashes', '---internal: pinned\ndisable-model-invocation: true\n---\n'],
     ['a longer closing line and a later rule', 'disable-model-invocation: true\n----\nFirst step.\n\n---\n'],
-    ['a comment on the closing line', 'disable-model-invocation: true\n--- # end\n'],
+    ['a comment on the closing line and a later rule', 'disable-model-invocation: true\n--- # end\nFirst step.\n\n---\n'],
+    ['a key that starts with dashes and a comment on the closing line', '---internal: pinned\ndisable-model-invocation: true\n--- # end\n'],
+    ['text straight after the closing dashes', 'disable-model-invocation: true\n---\\ '],
     ['Windows line endings and trailing spaces', 'disable-model-invocation: true\r\n---  \r\n'],
   ])('honours the manual flag with %s', async (_, rest) => {
     const { manual, stateDir } = fixture();

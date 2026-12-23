@@ -904,6 +904,39 @@ await new Promise(setImmediate);`;
     expect(readdirSync(join(home, '.loadout', 'library', 'skills', 'build')).sort()).toEqual(['.loadout-source.json', 'SKILL.md']);
   });
 
+  it('withholds a new copy whose manifest cannot be read once it is copied', () => {
+    const source = join(home, 'source', 'changing');
+    const library = join(home, '.loadout', 'library');
+    skill(dirname(source), 'changing');
+    const copy = fs.cpSync;
+    const change = vi.spyOn(fs, 'cpSync').mockImplementation((...args) => {
+      file(join(source, 'SKILL.md'), `---\ndisable-model-invocation: true\n---\n${'x'.repeat(LIMITS.manifestBytes)}`);
+      copy(...args);
+    });
+    syncBuiltinESMExports();
+    try {
+      expect(addSkills(source, library, { adopt: 'visible' })).toMatchObject({ added: [], skipped: [{ path: '.' }] });
+      expect(readdirSync(join(library, 'skills'))).toEqual([]);
+    } finally {
+      change.mockRestore();
+      syncBuiltinESMExports();
+    }
+  });
+
+  it('respects a hidden skill reached through both a linked node_modules and another link to it', async () => {
+    const link = process.platform === 'win32' ? 'junction' : 'dir';
+    const modules = join(home, 'elsewhere', 'node_modules');
+    const root = join(home, 'claude-custom', 'skills');
+    const shared = join(home, '.agents', 'skills');
+    skill(modules, 'hidden');
+    for (const dir of [root, shared]) mkdirSync(dir, { recursive: true });
+    symlinkSync(modules, join(root, 'node_modules'), link);
+    symlinkSync(modules, join(root, 'tools'), link);
+    symlinkSync(join(modules, 'hidden'), join(shared, 'hidden'), link);
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { hidden: 'off' } });
+    expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+  });
+
   it('does not search dependencies through a linked node_modules', async () => {
     const repo = join(home, '.agents', 'skills', 'repo');
     const modules = join(home, 'elsewhere', 'node_modules');
