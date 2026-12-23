@@ -58,7 +58,12 @@ describe('hook latency benchmark', () => {
     expect(readdirSync(dir)).toEqual(['embeddings.bin']);
   });
 
-  it.each([['--trials', '0'], ['--baseline', 'no-such-build'], ['--no-such-option']])('never reads the user\'s config or key when --offline %s fails', (...args) => {
+  const ENV_KEY = 'env-key-canary-0123';
+  it.each([
+    ['--offline', '--trials', '0'], ['--offline', '--trials', ENV_KEY], ['--offline', '--baseline', ENV_KEY],
+    ['--offline', '--no-such-option'], ['--offline', ENV_KEY], ['--offline', `--${ENV_KEY}`], [`--${ENV_KEY}`, '--offline'],
+    ['--offline=true'], [`--offline=${ENV_KEY}`],
+  ])('fails without reading the user\'s config or key, or quoting its arguments: %s %s %s', (...args) => {
     const home = tempHome();
     const key = join(home, 'key'), log = join(home, 'log'), preload = join(home, 'preload.mjs');
     writeFileSync(key, 'KEY-CANARY');
@@ -71,12 +76,13 @@ describe('hook latency benchmark', () => {
       fs.readFileSync = (file, ...rest) => { if (String(file).startsWith(${JSON.stringify(home)})) appendFileSync(${JSON.stringify(log)}, file + '\\n'); return readFileSync(file, ...rest); };
       syncBuiltinESMExports();
     `);
-    const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', pathToFileURL(preload).href, 'bench/hook-latency.ts', '--offline', ...args], {
+    const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', pathToFileURL(preload).href, 'bench/hook-latency.ts', ...args], {
       cwd: join(import.meta.dirname, '..'), encoding: 'utf8', timeout: 20_000,
-      env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: '' },
+      env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: ENV_KEY },
     });
     expect(result.status, result.stderr).toBe(1);
-    expect(result.stderr).not.toBe('');
+    expect(result.stderr).toMatch(/^(usage: |--trials must|build missing)/);
+    expect(result.stdout + result.stderr).not.toContain('canary');
     expect(readFileSync(log, 'utf8')).toBe('');
   });
 });

@@ -194,7 +194,13 @@ async function offline(args: string[]): Promise<void> {
   for (const name of ['TYPESAFE_API_KEY', 'TYPESAFE_BASE_URL', 'LOADOUT_BENCH_JEV_USAGE']) delete process.env[name];
   globalThis.fetch = async () => { throw new Error('offline benchmark blocks network'); };
   try {
-    const { values } = parseArgs({ args, options: { offline: { type: 'boolean' }, baseline: { type: 'string' }, trials: { type: 'string', default: '20' } } });
+    let values: { baseline?: string; trials: string };
+    try {
+      ({ values } = parseArgs({ args, options: { offline: { type: 'boolean' }, baseline: { type: 'string' }, trials: { type: 'string', default: '20' } } }));
+    } catch {
+      // Fixed text: parse errors quote their input, and without the key benchmarkFailure cannot redact it.
+      throw new Error('usage: hook-latency.ts --offline [--baseline <dist folder>] [--trials <n>]');
+    }
     const trials = Number(values.trials);
     if (!Number.isInteger(trials) || trials < 1) throw new Error('--trials must be a positive integer');
     if (!('registerHooks' in module)) throw new Error('--offline needs Node 22.15 or later');
@@ -300,9 +306,10 @@ async function offline(args: string[]): Promise<void> {
   }
 }
 
-if (isEntry(import.meta.url) && process.argv.includes('--offline')) await offline(process.argv.slice(2));
-else if (isEntry(import.meta.url)) {
-  try {
+if (isEntry(import.meta.url)) {
+  // Any spelling, --offline=x too: a rejected one must also fail inside the isolation.
+  if (process.argv.some((arg) => /^--offline(=|$)/.test(arg))) await offline(process.argv.slice(2));
+  else try {
   const { values } = parseArgs({ options: { limit: { type: 'string', default: '10' } } });
   const limit = Number(values.limit);
   const dev = readJsonl<{ id: string; request: string }>(join(DATA, 'requests.jsonl')).filter((r) => splitOf(r.id) === 'dev');
