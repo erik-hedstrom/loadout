@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
-import type { EmbeddingStore } from '../src/embed.js';
+import { EmbeddingStore } from '../src/embed.js';
 import type { SystemOneClient } from '../src/jev.js';
 import { scanLibrary } from '../src/library.js';
 import { createServer, findTools } from '../src/mcp.js';
 import type { Capability } from '../src/types.js';
 
+/** Two entries are more than reach Jev, so retrieval, and with it the index, matters. */
 const config = { ...DEFAULT_CONFIG, maxCandidates: 1 };
 const skill = (name: string, description: string, extra: Partial<Capability> = {}): Capability => ({ id: `skill:${name}`, kind: 'skill', name, source: `/library/skills/${name}`, description, ...extra });
 const ledger = skill('ledger-close', 'Reconcile the monthly ledger');
@@ -48,7 +49,7 @@ describe('find_tools while the embedding index loads', () => {
 
   it.each([
     ['nothing', []],
-    ['manual-only skills', [manual]],
+    ['manual-only skills', [manual, { ...manual }]],
     ['a server outside the gateway', [direct]],
   ])('answers at once, without Jev or an outage note, when the library holds %s', async (_, library) => {
     const ask = offline();
@@ -66,19 +67,90 @@ describe('find_tools while the embedding index loads', () => {
       mkdirSync(dir, { recursive: true });
       const write = (flag: boolean) => writeFileSync(join(dir, 'SKILL.md'), `---\nname: prod-check\ndescription: ${goal}\ndisable-model-invocation: ${flag}\n---\nbody`);
       write(false);
-      const library = scanLibrary(home);
+      const library = [manual, ...scanLibrary(home)];
       if (when === 'before') write(true);
       const ask = offline();
       const index = pendingIndex();
-      const { store, query } = usableIndex();
       const search = findTools({ library, config, client: { ask }, embeddings: index.promise }, goal);
       expect(await settledNow(search)).toBe(when === 'before');
       write(true);
-      index.resolve(store);
+      index.resolve(usableIndex().store);
       expect(await search).toMatch(/^No skill in the library fits this well\. /);
-      expect(query).not.toHaveBeenCalled();
       expect(ask).not.toHaveBeenCalled();
     } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it('does not wait for an index that is still loading when Jev sees the whole library anyway', async () => {
+    const index = pendingIndex();
+    const { store, query } = usableIndex();
+    const ask = offline();
+    const deps = { library: [forms, ledger], config: { ...config, maxCandidates: 2 }, client: { ask }, embeddings: index.promise };
+    const asked = async () => {
+      const search = findTools(deps, wordless);
+      expect(await settledNow(search)).toBe(true);
+      const question = ask.mock.lastCall![1].pick as { criteria: Record<string, unknown> };
+      return Object.keys(question.criteria).slice(0, 2);
+    };
+    expect(await asked()).toEqual(['pdf-forms', 'ledger-close']);
+    expect(query).not.toHaveBeenCalled();
+    // Once loaded it orders the candidates, as before.
+    index.resolve(store);
+    expect(await asked()).toEqual(['ledger-close', 'pdf-forms']);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('waits out a slow load once, then again uses the index when it has loaded', async () => {
+    const index = pendingIndex();
+    const { store } = usableIndex();
+    const ask = offline();
+    const deps = { library: [forms, ledger], config, client: { ask }, embeddings: index.promise };
+    const first = findTools(deps, goal);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await settledNow(first)).toBe(true);
+    const second = findTools(deps, goal);
+    expect(await settledNow(second)).toBe(true);
+    expect(await second).toContain('"ledger-close" (keyword match)');
+    index.resolve(store);
+    await settledNow(index.promise);
+    ask.mockClear();
+    await findTools(deps, wordless);
+    expect(JSON.stringify(ask.mock.lastCall?.[1])).toContain('ledger-close');
+  });
+
+  it('limits and cancels embedding the goal, which can load the model', async () => {
+    const { store, query } = usableIndex();
+    let loaded!: (v: Float32Array<ArrayBuffer>) => void;
+    query.mockImplementation(() => new Promise((r) => (loaded = r)));
+    const ask = offline();
+    const deps = { library: [forms, ledger], config, client: { ask }, embeddings: Promise.resolve(store) };
+    const cancel = new AbortController();
+    const cancelled = findTools(deps, goal, [], cancel.signal);
+    expect(await settledNow(cancelled)).toBe(false);
+    cancel.abort(new Error('caller left'));
+    expect(await settledNow(cancelled)).toBe(true);
+    await expect(cancelled).rejects.toThrow('caller left');
+    const slow = findTools(deps, goal);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await settledNow(slow)).toBe(true);
+    expect(await slow).toContain('"ledger-close" (keyword match)');
+    loaded(new Float32Array([1]));
+  });
+
+  it('embeds the goal once for the wait and the ranking, with the real store', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'loadout-wait-'));
+    try {
+      const store = new EmbeddingStore(join(home, 'embeddings'));
+      const text = `${goal}\nKeywords: ledger`;
+      const extract = vi.fn(async () => ({ data: new Float32Array(384).fill(1) }));
+      vi.doMock('@huggingface/transformers', () => ({ env: {}, LogLevel: { NONE: 0 }, pipeline: async () => extract }));
+      await store.ensure([ledger]);
+      extract.mockClear();
+      await findTools({ library: [forms, ledger], config, client: { ask: offline() }, embeddings: Promise.resolve(store) }, goal, ['ledger']);
+      expect(extract.mock.calls).toEqual([[[expect.stringContaining(text)], expect.anything()]]);
+    } finally {
+      vi.doUnmock('@huggingface/transformers');
       rmSync(home, { recursive: true, force: true });
     }
   });
@@ -150,7 +222,7 @@ describe('find_tools while the embedding index loads', () => {
     const startedFor: string[] = [];
     query.mockImplementation(async () => (startedFor.push(cancel.signal.aborted ? 'gone' : 'waiting'), new Float32Array([1])));
     const ask = offline();
-    const search = findTools({ library: [ledger], config, client: { ask }, embeddings: index.promise }, goal, [], cancel.signal);
+    const search = findTools({ library: [forms, ledger], config, client: { ask }, embeddings: index.promise }, goal, [], cancel.signal);
     expect(await settledNow(search)).toBe(false);
     index.resolve(store);
     for (let i = 0; i < steps; i++) await Promise.resolve();
@@ -162,7 +234,7 @@ describe('find_tools while the embedding index loads', () => {
 
   it('does not wait for a caller that had already gone', async () => {
     const ask = offline();
-    const search = findTools({ library: [ledger], config, client: { ask }, embeddings: pendingIndex().promise }, goal, [], AbortSignal.abort(new Error('gone')));
+    const search = findTools({ library: [forms, ledger], config, client: { ask }, embeddings: pendingIndex().promise }, goal, [], AbortSignal.abort(new Error('gone')));
     expect(await settledNow(search)).toBe(true);
     await expect(search).rejects.toThrow('gone');
     expect(ask).not.toHaveBeenCalled();
@@ -178,7 +250,7 @@ describe('find_tools while the embedding index loads', () => {
   it('cancels the wait over MCP and keeps serving', async () => {
     const ask = offline();
     const index = pendingIndex();
-    const { server } = createServer({ library: [ledger], config, client: { ask }, embeddings: index.promise });
+    const { server } = createServer({ library: [forms, ledger], config, client: { ask }, embeddings: index.promise });
     const host = new Client({ name: 'test', version: '0' });
     const [a, b] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(a), host.connect(b)]);

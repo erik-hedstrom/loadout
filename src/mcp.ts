@@ -69,15 +69,32 @@ const COMPACT_ARGUMENTS = 8;
 const EMBEDDINGS_WAIT_MS = 3000;
 const MAX_HTTP_IN_FLIGHT = 4;
 
-/** The index once loaded, or undefined after EMBEDDINGS_WAIT_MS or when the caller leaves. The load is shared, so only this wait stops. */
-async function loadedInTime(index: Promise<EmbeddingStore | undefined>, signal?: AbortSignal): Promise<EmbeddingStore | undefined> {
+const LOADING = Symbol('loading');
+/** Indexes whose load, or the model load behind the first goal, outlasted a search. Until it ends, no other search waits for it. */
+const late = new WeakSet<Promise<EmbeddingStore | undefined>>();
+
+/**
+ * The index with the goal already embedded, so route() finds that vector cached, or undefined when this takes
+ * longer than EMBEDDINGS_WAIT_MS or the caller leaves. The load is shared, so only this wait stops.
+ */
+async function embedGoal(index: Promise<EmbeddingStore | undefined>, goal: string, signal?: AbortSignal): Promise<EmbeddingStore | undefined> {
   signal?.throwIfAborted();
+  const embedded = index.then(async (store) => {
+    // A failure is left to route(), which then ranks by keywords.
+    if (store?.size && !signal?.aborted) await store.query(goal).catch(() => {});
+    return store;
+  });
   let stop!: () => void;
   const stopped = new Promise<undefined>((resolve) => (stop = () => resolve(undefined)));
-  const timer = setTimeout(stop, EMBEDDINGS_WAIT_MS).unref();
+  const timer = setTimeout(() => {
+    late.add(index);
+    const ended = () => late.delete(index);
+    embedded.then(ended, ended);
+    stop();
+  }, EMBEDDINGS_WAIT_MS).unref();
   signal?.addEventListener('abort', stop);
   try {
-    return await Promise.race([index, stopped]);
+    return await Promise.race([embedded, stopped]);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', stop);
@@ -90,12 +107,13 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
   // Only what the agent can use from here: skills, and servers opted into the gateway.
   const library = withTools(deps.library.filter((c) => c.kind === 'skill' || c.gateway), deps.toolIndex);
   const hasServers = library.some((c) => c.kind === 'mcp');
-  // A search never waits long for the index (e.g. a first-run model download); keywords alone still work.
   // With nothing to offer the index has no use, and an empty library saves route() from reading every manifest again.
   const searchable = deps.embeddings && !library.some(canAutoInvoke) ? [] : library;
-  const embeddings = deps.embeddings && searchable.length ? await loadedInTime(deps.embeddings, signal) : undefined;
-  // Checked here, not in the wait: route() cannot stop embedding the goal once it has started.
-  signal?.throwIfAborted();
+  // A search never waits long for the index (e.g. a first-run model download); keywords alone still work. When Jev
+  // sees the whole library anyway (see rank()), the index only sets the order, so a load in progress is not waited for.
+  const wait = deps.embeddings && searchable.length > 0 && !late.has(deps.embeddings)
+    && (searchable.length > deps.config.maxCandidates || await Promise.race([deps.embeddings, LOADING]) !== LOADING);
+  const embeddings = wait ? await embedGoal(deps.embeddings!, task, signal) : undefined;
   const d = await route({ surface: 'search', task, repo, library: searchable, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
   const best = new Set(d.selected.map((s) => s.capability));
   const lexical = d.router !== 'jev';
