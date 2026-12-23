@@ -1041,10 +1041,14 @@ already retained the flag. The router and mention matcher had ignored it.
 when no candidates survive retrieval. A non-gateway server is eligible
 only in the launcher, which still needs a tier even with no candidates.
 
-**D24 · 2026-12-23 · Local, no PR.** `find_tools` no longer waits up to
-three seconds for the embedding index when nothing in the library can be
-offered, and a cancelled call stops waiting at once. Embedding the goal
-itself still cannot be cancelled (`rank()` in `src/route.ts`).
+**D24 · 2026-12-23 · [#91](https://github.com/erik-hedstrom/loadout/pull/91), in review.**
+`find_tools` waits for the embedding index only when it can change what
+Jev sees: not with nothing to offer, not while it still loads for a
+library that fits in one Jev request, and once per slow load otherwise.
+Embedding the goal shares the three-second limit and stops with its
+caller. Left: the model load in a session's first search. Dropping it for
+small libraries would change the order Jev sees, which needs a paid
+comparison.
 
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
