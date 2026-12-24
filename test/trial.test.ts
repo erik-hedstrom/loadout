@@ -64,8 +64,10 @@ function cli(dir: string, args: string[], input: object | string, opts: { need?:
     env: { ...process.env, LOADOUT_HOME: dir, TYPESAFE_API_KEY: ENV_KEY, TYPESAFE_BASE_URL: '', WSL_DISTRO_NAME: '', ...opts.env },
   });
 }
+let prompts = 0;
+/** Each call is a prompt of its own, so it gets an id of its own, as the host does. */
 const ask = (dir: string, input: object = {}, opts = {}) =>
-  cli(dir, ['hook', 'claude'], { session_id: 'session-1', prompt_id: 'prompt-1', prompt: PROMPT, cwd: join(dir, 'FOLDER-CANARY'), ...input }, opts);
+  cli(dir, ['hook', 'claude'], { session_id: 'session-1', prompt_id: `prompt-${++prompts}`, prompt: PROMPT, cwd: join(dir, 'FOLDER-CANARY'), ...input }, opts);
 const journalText = (dir: string) => readFileSync(join(dir, 'trial/journal.jsonl'), 'utf8');
 const records = (dir: string) => journalText(dir).split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
@@ -81,19 +83,19 @@ describe('trial hook', () => {
   it('shadow records what it would add, prints nothing and keeps no session state', () => {
     const dir = home({ trial: 'shadow' });
     expect(ask(dir)).toMatchObject({ status: 0, stdout: '', stderr: '' });
-    expect(existsSync(join(dir, 'sessions'))).toBe(false);
+    expect(existsSync(join(dir, 'sessions/hook'))).toBe(false);
     expect(ask(dir)).toMatchObject({ status: 0, stdout: '' });
     const [first, second] = records(dir);
     expect(first).toEqual({
       type: 'decision', id: expect.stringMatching(/^[0-9a-f-]{36}$/), at: expect.stringMatching(/^\d{4}-.*Z$/), trial: 'shadow', host: 'claude',
-      session: 'session-1', prompt: 'prompt-1', outcome: 'surfaced', ms: expect.any(Number), need: 1,
+      session: 'session-1', prompt: expect.stringMatching(/^prompt-\d+$/), outcome: 'surfaced', ms: expect.any(Number), need: 1,
       top: expect.arrayContaining([{ skill: 'webapp--acme', fit: 1 }]), offered: expect.any(Array), injected: expect.any(Array),
       model: 'jev-1.2.3', costUsd: expect.any(Number),
     });
     expect(first.offered.length).toBeGreaterThan(0);
     expect(first.costUsd).toBeGreaterThan(0);
     // Nothing was added the first time, so the same prompt is decided the same way again.
-    expect({ ...second, id: 0, at: 0, ms: 0 }).toEqual({ ...first, id: 0, at: 0, ms: 0 });
+    expect({ ...second, id: 0, at: 0, ms: 0, prompt: 0 }).toEqual({ ...first, id: 0, at: 0, ms: 0, prompt: 0 });
   });
 
   it('live answers as when off, and records it', () => {

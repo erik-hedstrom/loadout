@@ -4,5 +4,6 @@
   "author": { "name": "Erik Hedström" },
   "repository": "https://github.com/erik-hedstrom/loadout",
   "license": "Apache-2.0",
+  "hooks": "./hooks/server.json",
   "keywords": ["skills", "routing", "hooks", "claude-code"]
 }

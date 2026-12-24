@@ -8,7 +8,7 @@ export interface Config {
   router: 'jev' | 'lexical';
   /**
    * The trial journal (docs/trial.md). `off`: loadout works and records nothing. `shadow`: the hook decides and
-   * records but adds nothing, and `loadout mcp` has no tools. `live`: loadout works and records.
+   * records but adds nothing, and `loadout mcp` has no tools for the agent. `live`: loadout works and records.
    */
   trial: 'off' | 'shadow' | 'live';
   jev: {

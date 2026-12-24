@@ -47,7 +47,7 @@ loadout add https://github.com/obra/superpowers       # or `loadout audit --adop
 
 # 3. Plugin, for the CLI you use
 claude plugin marketplace add erik-hedstrom/loadout && claude plugin install loadout@loadout
-codex plugin marketplace add erik-hedstrom/loadout && codex plugin add loadout-codex@loadout   # then trust both hooks in /hooks
+codex plugin marketplace add erik-hedstrom/loadout && codex plugin add loadout-codex@loadout   # then trust its hooks in /hooks
 ```
 
 - **After the release,** step 1 is `npm install -g @erik-hedstrom/loadout`.

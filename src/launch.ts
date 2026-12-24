@@ -339,7 +339,7 @@ export function hostSetup(host: Host, windows: boolean): { where: string; snippe
       };
     case 'codex':
       if (!windows) return {
-        where: 'Codex CLI install checked offline with 0.160.1. The plugin-installed hook in a live model turn is untested. Requires loadout on PATH and Node 22.12+. After installing, run /hooks in Codex to trust both hooks. Desktop and T3 Code plugin support is untested.',
+        where: 'Codex CLI install checked offline with 0.160.1. The plugin-installed hook in a live model turn is untested. Requires loadout on PATH and Node 22.12+. After installing, run /hooks in Codex to trust its three hooks. Desktop and T3 Code plugin support is untested.',
         snippet: [
           PRIVACY_NOTICE,
           'codex plugin marketplace add erik-hedstrom/loadout',

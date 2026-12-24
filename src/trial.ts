@@ -30,7 +30,7 @@ export interface Decision extends HostIds {
   id: string;
   /** `keyword`: Jev is off or did not answer, so only a skill the user named can be in `offered`. */
   outcome: 'quiet' | 'surfaced' | 'keyword' | 'error' | 'deadline';
-  /** Age of the hook process, start-up included: what the prompt waited, give or take the shell. */
+  /** What the prompt waited: the hook process's age, start-up included but not the shell, or the running server's time. */
   ms: number;
   need?: number;
   /** Jev's best candidates, surfaced or not. */
@@ -96,8 +96,8 @@ function append(record: Decision | Use | Label): boolean {
   return true;
 }
 
-export function recordDecision(input: HookInput, host: Agent, trial: Mode, result: Routed | 'error' | 'deadline'): void {
-  const record: Decision = { type: 'decision', id: randomUUID(), ...hostIds(input, host, trial), outcome: 'quiet', ms: Math.round(performance.now()) };
+export function recordDecision(input: HookInput, host: Agent, trial: Mode, result: Routed | 'error' | 'deadline', ms: number): void {
+  const record: Decision = { type: 'decision', id: randomUUID(), ...hostIds(input, host, trial), outcome: 'quiet', ms: Math.round(ms) };
   if (typeof result === 'string') record.outcome = result;
   else {
     const { decision: d, offered, injected } = result;

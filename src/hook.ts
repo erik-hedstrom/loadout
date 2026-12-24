@@ -22,6 +22,8 @@ import type { Capability, RepoSignals, RouteDecision } from './types.js';
 export interface HookInput {
   session_id?: string;
   prompt_id?: string;
+  /** Codex's id for what Claude Code calls the prompt. */
+  turn_id?: string;
   prompt?: string;
   cwd?: string;
   hook_event_name?: string;
@@ -51,6 +53,8 @@ export interface HookDeps {
   stateDir: string;
   /** Translate library paths for the agent (identity unless a Windows agent under WSL). */
   toPath?: (p: string) => string;
+  /** The caller gave up: nothing may count as offered after that, because nobody receives it. */
+  signal?: AbortSignal;
   /** Told what was decided for each routed prompt, also when nothing is added. */
   onRouted?: (routed: Routed) => void;
 }
@@ -86,12 +90,16 @@ const STATE_FILE = /^[0-9a-f]{32}\.(json(\.[0-9a-f-]{36}\.tmp|\.\d+\.\d+\.tmp)?|
 
 function writeState(dir: string, file: string, state: SessionState): void {
   writeCacheFile(dir, basename(file), JSON.stringify({ offered: [...state.offered], injected: [...state.injected], updatedAt: new Date().toISOString() }), 'hook state');
+  removeOld(dir, STATE_FILE, STATE_TTL_MS);
+}
+
+function removeOld(dir: string, names: RegExp, ttlMs: number): void {
   try {
     if (!isPlainFolder(dir)) return;
     for (const f of readdirSync(dir)) {
       const p = join(dir, f);
       try {
-        if (STATE_FILE.test(f) && Date.now() - lstatSync(p).mtimeMs > STATE_TTL_MS) rmSync(p, { force: true });
+        if (names.test(f) && Date.now() - lstatSync(p).mtimeMs > ttlMs) rmSync(p, { force: true });
       } catch {
         // Removed by another session meanwhile.
       }
@@ -127,23 +135,44 @@ export const unknownModelWarning = (input: HookInput, stateDir: string) => onceP
 
 function oncePerSession(input: HookInput, stateDir: string, ext: string, warning: string): string | undefined {
   const marker = sessionFile(stateDir, input.session_id, ext);
-  if (marker) {
-    // Any failure other than an existing marker warns anyway: repeating beats never telling the user.
-    // A linked state folder is refused like every other state write.
-    if (!isPlainFolder(stateDir)) return warning;
-    try {
-      mkdirSync(stateDir, { recursive: true });
-    } catch {
-      return warning;
-    }
-    // Exclusive create: of two hooks racing in one session, only one wins the warning.
-    try {
-      writeFileSync(marker, '', { flag: 'wx' });
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === 'EEXIST') return undefined;
-    }
+  // Any failure other than an existing marker warns anyway: repeating beats never telling the user.
+  return marker && createMarker(marker) === false ? undefined : warning;
+}
+
+/** Exclusive create, so of two hooks racing for a marker only one gets true. False: it exists. Undefined: it could not be created. */
+function createMarker(marker: string): boolean | undefined {
+  const dir = dirname(marker);
+  // A linked state folder is refused like every other state write.
+  if (!isPlainFolder(dir)) return undefined;
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch {
+    return undefined;
   }
-  return warning;
+  try {
+    writeFileSync(marker, '', { flag: 'wx' });
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'EEXIST' ? false : undefined;
+  }
+}
+
+/** Both handlers of one prompt start within seconds of each other; an hour also covers a laptop that slept in between. */
+const CLAIM_TTL_MS = 3600 * 1000;
+
+/**
+ * The plugins give every prompt to two handlers at once: the running server, and `loadout hook` in case the server is
+ * missing, still starting or older. The first to claim the prompt answers it.
+ * True: this caller has it. False: the other one does. Undefined: nobody can tell, because the host sent no
+ * ids or the marker cannot be written. The prompt is part of the claim, so an id used for two texts loses neither.
+ */
+export function claimPrompt(input: HookInput, claimsDir: string): boolean | undefined {
+  const id = input.prompt_id || input.turn_id;
+  if (!input.session_id || !id) return undefined;
+  const name = createHash('sha256').update(JSON.stringify([input.session_id, id, input.prompt])).digest('hex');
+  const claimed = createMarker(join(claimsDir, name));
+  if (claimed) removeOld(claimsDir, /^[0-9a-f]{64}$/, CLAIM_TTL_MS);
+  return claimed;
 }
 
 /**
@@ -174,6 +203,7 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
     client: deps.client,
     excerpt: skillExcerpt,
     embeddings: deps.embeddings,
+    signal: deps.signal,
   });
   // Only warn on actual fallback. d.warning can carry names from the prompt.
   if (deps.client && d.router === 'lexical') console.error(JEV_FALLBACK_NOTE);

@@ -1,0 +1,125 @@
+/**
+ * Answers one prompt event of the hosts' prompt hook, for both ways it arrives: a new `loadout hook` process, and
+ * the plugins' `mcp_tool` hook on the running `loadout mcp`. Config, key, library and index are read for every
+ * prompt, so a long-lived server answers as a new process would.
+ */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { jevBaseUrl, loadConfig, paths, resolveApiKey } from './config.js';
+import { cachedEmbeddings } from './embed.js';
+import { claimPrompt, HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, unknownModelWarning, type HookInput, type Routed } from './hook.js';
+import { jevClient, UnknownModelError, type SystemOneClient } from './jev.js';
+import { jevUsageJournal } from './jev-usage.js';
+import type { Agent } from './launch.js';
+import { scanLibrary } from './library.js';
+import { repoSignals } from './repo.js';
+import { recordDecision } from './trial.js';
+
+/** A prompt hook gives up after this long, adding nothing: the host waits for it before every prompt. */
+const HOOK_DEADLINE_MS = 20_000;
+
+export interface HookRun {
+  /** Aborted at the deadline, or when the host cancels the call. */
+  signal: AbortSignal;
+  /** Set once a prompt is to be routed with a trial on; cleared by the first record, so a prompt has only one. */
+  journal?: (result: Routed | 'error' | 'deadline') => void;
+}
+
+/** Any problem, or the deadline, means a fixed note on stderr and no output: a hook must never block a prompt. */
+export async function withinDeadline(work: (run: HookRun) => Promise<string | undefined>, cancelled?: AbortSignal): Promise<string | undefined> {
+  const deadline = new AbortController();
+  const run: HookRun = { signal: cancelled ? AbortSignal.any([deadline.signal, cancelled]) : deadline.signal };
+  let timer: NodeJS.Timeout | undefined;
+  // Raced rather than awaited through the signal: some waits, like loading the embedding model, cannot be cancelled.
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      deadline.abort();
+      reject(new Error('deadline'));
+    }, HOOK_DEADLINE_MS);
+  });
+  try {
+    return await Promise.race([work(run), expired]);
+  } catch {
+    // The user stopped the prompt. A hook process is killed then, and records nothing either.
+    if (cancelled?.aborted) return undefined;
+    const late = deadline.signal.aborted;
+    console.error(late ? HOOK_DEADLINE_NOTE : HOOK_FAILURE_NOTE);
+    run.journal?.(late ? 'deadline' : 'error');
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface PromptOptions {
+  host: Agent;
+  /**
+   * Who asks. The plugins send each prompt to both, and the first to claim it answers. When a claim is
+   * not possible the process answers and the server leaves it: no plugin has the server's handler alone.
+   */
+  by: 'process' | 'server';
+  /** Translate library paths for the agent (identity unless a Windows agent under WSL). */
+  toPath?: (p: string) => string;
+}
+
+/** The hook's JSON output for a prompt, or undefined to add nothing. */
+export async function answerPrompt(input: HookInput, run: HookRun, { host, by, toPath }: PromptOptions): Promise<string | undefined> {
+  // A process's clock starts with it, so its start-up counts as time the prompt waited.
+  const started = by === 'process' ? 0 : performance.now();
+  const prompt = input.prompt?.trim();
+  if (!prompt) return undefined;
+  const claimed = claimPrompt(input, join(paths.sessions(), 'claims'));
+  if (by === 'process' ? claimed === false : !claimed) return undefined;
+  const stateDir = join(paths.sessions(), 'hook');
+  const config = loadConfig();
+  const { trial } = config;
+  const shadow = trial === 'shadow';
+  let routed: Routed | undefined;
+  if (trial !== 'off' && !isFollowUp(prompt)) {
+    run.journal = (result) => {
+      run.journal = undefined;
+      recordDecision(input, host, trial, result, performance.now() - started);
+    };
+  }
+  const apiKey = config.router === 'jev' ? resolveApiKey(config) : undefined;
+  // No retries and a short timeout: two Jev requests must fit well inside the deadline.
+  const jev = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 8_000, retries: 0, onUsage: jevUsageJournal(config.jev.inputPricePerMTok, 'hook') }) : undefined;
+  // route() turns every Jev failure into a keyword fallback; this one lasts until the user acts, so it is noted here.
+  let modelRejected = false;
+  const client: SystemOneClient | undefined = jev && {
+    ask: (...args) => jev.ask(...args).catch((err: unknown) => {
+      modelRejected ||= err instanceof UnknownModelError;
+      throw err;
+    }),
+  };
+  let context: string | undefined;
+  // Follow-ups add no context, so skip the library and embedding startup cost.
+  if (!isFollowUp(prompt)) {
+    const library = scanLibrary(paths.library(), { cache: true });
+    // Embeddings and repository signals only rank skills route() may pick by itself. Without one, skip
+    // loading the embedding package and running git; a manual skill can still be named.
+    const ranked = library.some((c) => c.kind === 'skill' && !c.disableModelInvocation);
+    const embeddings = ranked && client && config.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined;
+    // After that wait, in case the folder comes or goes meanwhile. Not skipped: process.cwd() throws if it is gone.
+    const cwd = input.cwd && existsSync(input.cwd) ? input.cwd : process.cwd();
+    // Shadow keeps no session state: nothing was added, so nothing may count as already added.
+    context = await promptContext(shadow ? { ...input, session_id: undefined } : input, {
+      library,
+      config,
+      client,
+      embeddings,
+      repo: ranked ? repoSignals(cwd) : undefined,
+      stateDir,
+      signal: run.signal,
+      onRouted: (r) => { routed = r; },
+      ...(toPath ? { toPath } : {}),
+    });
+  }
+  // After promptContext, so a throw there cannot use up the once-per-session marker unseen.
+  const warning = modelRejected ? unknownModelWarning(input, stateDir) : noKeyWarning(input, { config, client, stateDir });
+  // Shadow adds nothing for the agent. The warning goes to the user only, and without it a trial could record
+  // nothing but keyword fallbacks unnoticed.
+  const answer = shadow ? undefined : context;
+  if (routed) run.journal?.(routed);
+  return answer || warning ? hookOutput(answer, warning) : undefined;
+}

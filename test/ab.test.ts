@@ -440,6 +440,15 @@ describe('validity', () => {
 });
 
 describe('what a run shows', () => {
+  it('leaves out only the plugin handler whose server --strict-mcp-config dropped', () => {
+    const run = (hook_id: string, stderr: string) => [
+      { type: 'system', subtype: 'hook_started', hook_event: 'UserPromptSubmit', hook_id, hook_name: 'UserPromptSubmit' },
+      { type: 'system', subtype: 'hook_response', hook_event: 'UserPromptSubmit', hook_id, hook_name: 'UserPromptSubmit', stdout: '', stderr, outcome: stderr ? 'error' : 'success' },
+    ];
+    const lines = [...run('server', "MCP server 'plugin:loadout:loadout' not connected"), ...run('command', ''), ...run('broken', 'MCP error -32602')];
+    expect(toolEvents(lines.map((e) => JSON.stringify(e)).join('\n')).hooks.map((h) => h.id)).toEqual(['command', 'broken']);
+  });
+
   it('extracts only the last completed Codex agent message or Claude result text', () => {
     expect(toolEvents(codexStream).finalMessage).toBe('Done.');
     expect(toolEvents(claudeStream).finalMessage).toBe('Done.');

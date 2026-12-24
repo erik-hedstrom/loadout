@@ -46,9 +46,16 @@ async function getExtractor(modelDir: string): Promise<Extractor> {
     // stdout, where hook JSON and MCP stdio travel. Failures surface through loadout's own handling.
     transformers.env.logLevel = transformers.LogLevel.NONE;
     return await transformers.pipeline('feature-extraction', EMBED_MODEL, { dtype: 'q8' });
-  })();
+  })().catch((err: unknown) => {
+    // A long-lived server must not keep one failed load (say, a download while offline) for all later prompts.
+    extractor = undefined;
+    throw err;
+  });
   return extractor;
 }
+
+/** Load the model ahead of the first query. Quiet on failure: the query then fails the same way and keywords rank alone. */
+export const warmEmbeddings = (dir: string): Promise<void> => getExtractor(join(dir, '..', 'models')).then(() => {}, () => {});
 
 export function capabilityText(c: Pick<Capability, 'name' | 'description'>): string {
   return `${c.name.replace(/[-_]/g, ' ')}: ${c.description}`;

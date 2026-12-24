@@ -8,6 +8,7 @@
 
 ### Changed
 
+- The plugins' running server now routes each prompt, so a prompt no longer waits for a new process: a median 0.64 s instead of 1.49 s in Claude Code on one Windows laptop ([D27](bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). `loadout hook` still starts for every prompt and answers when the server cannot ([details](docs/hook.md#two-handlers-per-prompt)). Update loadout together with the plugin. Codex users must trust the new hook in `/hooks`.
 - The default Jev model is the version `jev-1.13.0`, not the alias `jev-latest`, so the version you run is the one loadout was measured with ([C17](bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)). A `jev.model` in your config still wins.
 - When TypeSafe rejects the configured Jev version, the hook tells you once per session and `loadout doctor` names the setting to change.
 - [Manual-only skills](docs/library.md#manual-only-skills) require a unique leading command in the hook or launcher. Search omits them. Direct MCP reads require their exact library key.

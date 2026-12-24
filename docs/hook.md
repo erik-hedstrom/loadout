@@ -57,8 +57,8 @@ as its version ([versions](https://code.claude.com/docs/en/plugins/loading#versi
 **If the server does not start.** The hook is `loadout hook claude` and the
 server is `loadout mcp`, so both run the `loadout` found on PATH. Off PATH,
 neither runs: `/mcp` and `claude mcp list` show `loadout mcp ... Failed to
-connect`, and the hook adds nothing. If only the server fails, the hook still
-adds its context and names `load_skill`, which is then not there. On
+connect`, and the hook adds nothing. If only the server fails, the command still
+adds the hook's context and names `load_skill`, which is then not there. On
 native Windows the `loadout` that `npm link` installs (an npm `.cmd` shim)
 started it: `claude mcp list` showed `plugin:loadout:loadout ... Connected`
 (Claude Code 2.1.308, 2026-11-01). The plugin's effect on session start time
@@ -77,7 +77,7 @@ codex plugin marketplace add erik-hedstrom/loadout
 codex plugin add loadout-codex@loadout
 ```
 
-Then trust both hooks with `/hooks` in Codex. The `loadout-codex` plugin also
+Then trust its three hooks with `/hooks` in Codex. The `loadout-codex` plugin also
 attaches the [library search](mcp.md). For loadout in WSL behind Windows
 Codex, merge the TOML from `loadout setup codex --windows` into Codex's
 config instead: it carries the `wsl.exe` wrapper for the hook and the search
@@ -85,10 +85,11 @@ server, which the plugin's fixed commands cannot.
 
 Codex runs a new or changed hook only after you trust it
 ([hooks](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)). The
-plugin has two, for `UserPromptSubmit` and `SessionStart`: after an update that
-adds one, open `/hooks` again. Without the second, routing works but
+plugin has three: two for `UserPromptSubmit` ([why](#two-handlers-per-prompt)) and one for
+`SessionStart`. After an update that adds one, open `/hooks` again. Without the
+`SessionStart` hook, routing works but
 [skills are not added again](#when-a-skill-is-added-again). `loadout doctor`
-checks the trust of the first only.
+checks the trust of the `loadout hook codex` command on `UserPromptSubmit` only.
 
 What the hook adds, and when: [DESIGN.md](../DESIGN.md#prompt-hook).
 
@@ -96,6 +97,33 @@ When Jev fails, the keyword fallback is reported on stderr. For two causes the
 hook also tells you once per session: no key, and a
 [Jev version](library.md#configuration) that TypeSafe rejects. `loadout doctor`
 shows the fix. Neither plugin changes the agent's model tier.
+
+## Two handlers per prompt
+
+Each plugin's `loadout mcp` server is already running, so the host asks it to route each
+prompt, through an `mcp_tool` hook on its `route_prompt` tool
+([Claude Code](https://code.claude.com/docs/en/hooks#mcp-tool-hook-fields),
+[Codex](https://learn.chatgpt.com/docs/hooks#mcp-tool-hooks)). At the same time the host starts
+`loadout hook claude` or `loadout hook codex`, which answers when the server does not. The
+first of the two to claim a prompt routes it and the other adds nothing, so a prompt is
+routed, recorded and paid for once. The host waits for both. Both read your config, key
+and library again for every prompt.
+
+- **The command answers** when the server failed to start, crashed, is still starting, or
+  belongs to a loadout without this tool. Claude Code then reports a hook error on every
+  prompt: `Tool route_prompt not found` means loadout is older than the plugin, so update it;
+  `not connected` means the server is down, so see `/mcp`. `codex exec` showed no error
+  for the older loadout. How the error looks in an interactive session was not checked.
+  A server that dies while it routes a prompt has already claimed it, so that one prompt gets nothing.
+- **The agent does not see the tool** in Claude Code 2.1.345 and 2.1.357 or Codex 0.179.0, so it
+  adds no tokens. Claude Code 2.1.270 and 2.1.117 list it. There the agent could call it, with your
+  approval, which would spend one routing and mark skills as already listed.
+- **Older hosts:** Claude Code before 2.1.118 has no such hooks, and runs the command alone.
+- **Codex** runs the server's hook only once you trust it. Until then the command answers.
+
+A setup from `loadout setup ... --windows` has the command alone.
+Checked in headless sessions on 2026-12-24
+([RESULTS](../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)).
 
 ## When a skill is added again
 
@@ -126,7 +154,14 @@ If you merged the hook from `loadout setup` by hand, print it again and add the
 
 ## Latency
 
-Each routed prompt waits before the agent starts. On 2026-10-12,
+Each routed prompt waits before the agent starts. Through the Claude Code plugin on
+2026-12-24 the wait was a median 0.64 s after a session's first prompt (p95 0.89 s), against
+1.49 s (1.86 s) when only a new process answered. The first prompt took 0.85 s when it came six
+seconds after the start, against 1.52 s
+([RESULTS](../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)).
+One Windows laptop, 1,204 skills, real Jev, whose two requests are most of what is left.
+
+The command on its own, as WSL setups run it: on 2026-10-12,
 `loadout hook claude` as a new process took a median 1.5 s with the library
 scan cache and 1.8 s without it; how much of that gap is the scan: not shown
 ([RESULTS](../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)).
@@ -187,7 +222,7 @@ the hook out.
 
 Off unless you set `"trial"` in loadout's config. `"shadow"` routes each prompt
 and records the decision, but the agent gets nothing: no context, and `loadout mcp`
-has no tools and no instructions. You still see the two once-per-session warnings, for a
+has no instructions and no tools it can see ([in current hosts](#two-handlers-per-prompt)). You still see the two once-per-session warnings, for a
 missing key and a rejected Jev version, because either makes a trial worthless.
 **Shadow mode still sends every routed prompt to Jev**, as [above](#privacy). `"live"`
 works as today and records too. `"off"` stops only the recording: loadout stays active.
@@ -197,8 +232,8 @@ The journal is `trial/journal.jsonl` in the loadout home, owner-only on Linux an
 macOS, and never uploaded. A record holds:
 
 - **a decision:** time, mode, host, the host's session and prompt ids, the
-  outcome, the hook's time, the need score, the three best skill keys with their
-  fit, the keys it offered and injected, whether you named a skill, Jev's model and
+  outcome, the hook's time (the running server's own time, or the age of the process),
+  the need score, the three best skill keys with their fit, the keys it offered and injected, whether you named a skill, Jev's model and
   cost;
 - **an opened skill** (Claude Code, with the hook that `loadout trial hook` prints):
   time, mode, host, ids, the skill's name, whether it came from the library or the

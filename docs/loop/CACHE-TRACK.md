@@ -63,11 +63,16 @@ The contract covers three things:
     ([D21](BACKLOG.md#d-integrations-and-robustness)).
   - loadout never sends `notifications/tools/list_changed`.
   - Search results, skill bodies and gateway listings arrive as tool results, after the prefix.
+  - The plugins' servers have one tool more, `route_prompt`, for the prompt hook (D27). It is registered at
+    start-up, last, and marked app-only. Claude Code 2.1.357 and Codex 0.179.0 leave it out of the request: 0 tokens and an
+    unchanged prefix ([D27](../../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). Claude Code 2.1.270 lists it, once per process, at the end of loadout's tools (14 tokens in
+    [E25's probe](https://github.com/erik-hedstrom/loadout/pull/106)). Pinned by "puts the prompt hook's tool last and
+    changes nothing else".
   - Pinned by D21's two tests in `test/loadout.test.ts`: byte-identical tool lists across inventories, and after
     discovery and loading. Also pinned by the test that lists the gateway tools only when the library has
     servers opted into it.
 - **Hook output** (Claude Code and Codex). Per-prompt context goes only into `UserPromptSubmit`
-  `additionalContext` (`src/hook.ts`). It is never system text, and never a change to the tool list. Pinned by
+  `additionalContext` (`src/hook.ts`), whether a process or the running server answers. It is never system text, and never a change to the tool list. Pinned by
   the `hookOutput` assertions in "routes each prompt once per session and injects a clear winner"
   (`test/loadout.test.ts`).
 - **Launcher.** `--append-system-prompt` and the per-launch tools and model (`src/launch.ts`) vary with the

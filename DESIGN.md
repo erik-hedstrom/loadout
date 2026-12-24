@@ -366,7 +366,8 @@ library itself, in its own words, through MCP:
   leave an empty `<hash>.warned` (no key) or `<hash>.model-warned` (Jev version
   rejected) file in the hook state folder, created
   exclusively after the same folder check (it needs the `EEXIST` result, which
-  `writeCacheFile` swallows). The trial journal grows in place, so it is appended
+  `writeCacheFile` swallows). So are the prompt claims in `sessions/claims/`, which are
+  removed after an hour. The trial journal grows in place, so it is appended
   to (`appendLine`): after the same folder check it refuses a link, a hard-linked
   file and a FIFO, and writes each record in one call.
   - Scope: the checks refuse links that were there before loadout ran (synced
@@ -440,6 +441,29 @@ the configured Jev version, it also shows the user a one-line warning (a
 It runs before the host sends the prompt, so it has a hard budget. It gives
 up after 20 s with no output, never retries Jev, and only uses the cached
 embedding index. Any error adds nothing.
+
+The plugins send each prompt to two handlers at once: the
+`route_prompt` tool of their running server, which has the embedding model loaded,
+and `loadout hook`. Both call `answerPrompt()` (`src/prompt-hook.ts`),
+which first claims the prompt with an exclusively created file named by a hash of
+the session id, prompt id and prompt (`claimPrompt()`); the loser adds nothing.
+
+- **Why keep the command.** The hosts have no fallback for an `mcp_tool` hook: with
+  the server down, or an older loadout behind a newer plugin, the prompt would go
+  unrouted. The losing process ends long before Jev has answered the other, so it
+  does not lengthen the wait of a routed prompt
+  ([measured](bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)).
+  If a claim cannot be made (no ids, an unwritable folder), the command answers and the
+  server does not.
+- **Nothing is kept between prompts** except the loaded model: config, key, library,
+  index and session state are read each time, as a new process would.
+- **The tool is not for the agent.** It is marked app-only (`_meta.ui.visibility`, from
+  [MCP Apps](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx)),
+  registered last, and only when a plugin's `.mcp.json` sets `LOADOUT_PROMPT_HOOK`, so
+  other hosts and `loadout mcp --http` never have it. A variable rather than an argument:
+  an older loadout ignores it, but would refuse to start on an unknown argument.
+- **Its handler has a hooks file of its own.** Claude Code 2.1.117 dropped every hook in a
+  file that held one `mcp_tool` hook. In Codex it also leaves the command's trust key as it was.
 
 See [SECURITY.md](SECURITY.md#prompt-hook) for data sent to TypeSafe.
 
