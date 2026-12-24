@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { paths, withoutKey } from './config.js';
-import { isLinked, isPlainFolder, leadsToNetwork, writeCacheFile } from './safefs.js';
+import { isLinked, isPlainFolder, isPresent, leadsToNetwork, writeCacheFile } from './safefs.js';
 import type { Capability, McpServerConfig } from './types.js';
 
 const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n-{3,}(?:[ \t]+#[^\r\n]*|[ \t]*)(?=\r?\n|$)/;
@@ -358,7 +358,8 @@ const isInside = (parent: string, child: string) => {
 
 /**
  * Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills.
- * With `skipped`, links that lead `root` or a folder to a network path are listed there and not followed.
+ * With `skipped`, links that lead `root` or a folder to a network path are listed there and not followed, and so
+ * are folders below `root` that cannot be reached. Without it, or if `root` itself cannot be reached, throws.
  */
 export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, skipped?: string[]): string[] {
   const found: string[] = [];
@@ -366,8 +367,7 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
     skipped.push(root);
     return found;
   }
-  // Throws if the root cannot be reached: callers must not take that for an empty folder.
-  if (!statSync(root, { throwIfNoEntry: false }) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
+  if (!isPresent(root) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
   const visited = new Set<string>();
   // Links can reach one folder at several depths. Going breadth first visits it at the shallowest,
   // so the depth limit on a longer route cannot hide what a shorter one still reaches.
@@ -375,14 +375,21 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
   let entries = 0;
   const walk = (dir: string, depth: number) => {
     const name = basename(dir);
-    if (!existsSync(dir)) return;
-    if (followLinks) {
-      dir = realpathSync(dir);
-      if (!lstatSync(dir).isDirectory()) return;
+    let isSkill: boolean;
+    try {
+      if (!isPresent(dir)) return;
+      if (followLinks) {
+        dir = realpathSync(dir);
+        if (!lstatSync(dir).isDirectory()) return;
+      }
+      const manifest = join(dir, 'SKILL.md');
+      // Reading refuses a linked manifest, so one that leads to a network path is reported like any other.
+      isSkill = (isLinked(manifest) && leadsToNetwork(manifest)) || isPresent(manifest);
+    } catch (err) {
+      if (!skipped) throw err;
+      skipped.push(dir);
+      return;
     }
-    const manifest = join(dir, 'SKILL.md');
-    // Reading refuses a linked manifest, so one that leads to a network path is reported like any other.
-    const isSkill = (isLinked(manifest) && leadsToNetwork(manifest)) || existsSync(manifest);
     if (followLinks) {
       // Windows keeps a junction's own casing in realpath; the native call returns the one on disk.
       const folder = realpathSync.native(dir);
