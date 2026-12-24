@@ -196,6 +196,13 @@ mapping, thresholds and caps. Only
 your overrides are stored; everything else follows the defaults in
 [config.ts](../src/config.ts).
 
+`jev.model` defaults to `jev-1.13.0`, the version the thresholds were measured
+with. Another [version](https://docs.typesafe.ai/models) or alias works, but
+scores differ between versions: with these thresholds, 1.16.0 loaded fewer
+useful skills ([C17](../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)).
+When TypeSafe rejects the version, the hook says so once per session and
+`loadout doctor` names this setting.
+
 `skillFolders` defaults to `true`: the hook and `load_skill` show skill
 folders for direct access, including binary assets. For a host whose file
 fence denies the library, set `"skillFolders": false`. These outputs then

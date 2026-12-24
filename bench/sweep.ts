@@ -7,7 +7,7 @@
  * saw the library, so they carry none of its vocabulary: terse seeds from one
  * model, expanded into detailed prompts by another (bench/expand.ts).
  *
- *   npx tsx bench/sweep.ts [--requests bench/data/requests.jsonl] [--limit 50] [--seed]
+ *   npx tsx bench/sweep.ts [--requests bench/data/requests.jsonl] [--limit 50] [--seed] [--model jev-1.16.0]
  */
 import { assertNoSecrets, persistJson, heldSecrets, benchmarkFailure } from './redact.js';
 import { appendFileSync, mkdirSync } from 'node:fs';
@@ -61,6 +61,8 @@ if (isEntry(import.meta.url)) {
       requests: { type: 'string', default: join(DATA, 'requests.jsonl') },
       limit: { type: 'string' },
       concurrency: { type: 'string', default: '4' },
+      /** The Jev version to route with, instead of the configured one. */
+      model: { type: 'string' },
       /** Route the terse seed instead of the expanded prompt (for comparison). */
       seed: { type: 'boolean', default: false },
     },
@@ -72,7 +74,7 @@ if (isEntry(import.meta.url)) {
   const apiKey = resolveApiKey(config);
   const secrets = heldSecrets(apiKey);
   if (!apiKey) throw new Error('needs a TypeSafe key (loadout init)');
-  const client = jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model });
+  const client = jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: values.model ?? config.jev.model });
   const library = scanLibrary(paths.library());
   const repo = { name: 'project', files: [], dependencies: [], languages: {} };
   const embeddings = config.embeddings ? await libraryEmbeddings(library, paths.embeddings(), console.log) : undefined;

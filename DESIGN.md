@@ -362,8 +362,9 @@ library itself, in its own words, through MCP:
   state are written through `src/safefs.ts`; the embedding model folder and
   the session folder get its folder check. Session files (`decision.json`,
   the plugin files, `mcp.json`) are written with plain `writeFileSync`, and
-  only `mcp.json` is owner-only (0600). The hook's once-per-session no-key
-  warning leaves an empty `<hash>.warned` file in the hook state folder, created
+  only `mcp.json` is owner-only (0600). The hook's once-per-session warnings
+  leave an empty `<hash>.warned` (no key) or `<hash>.model-warned` (Jev version
+  rejected) file in the hook state folder, created
   exclusively after the same folder check (it needs the `EEXIST` result, which
   `writeCacheFile` swallows).
   - Scope: the checks refuse links that were there before loadout ran (synced
@@ -430,8 +431,9 @@ definitions are in every request ([cost](docs/mcp.md#cost-and-privacy)).
   and injected ([why](docs/hook.md#when-a-skill-is-added-again)).
 
 Without Jev (no key, `"router": "lexical"`, or Jev down) the hook adds no
-context unless the prompt names a skill. With no key it also shows the user a
-one-line warning (a `systemMessage`), once per session.
+context unless the prompt names a skill. With no key, or when TypeSafe rejects
+the configured Jev version, it also shows the user a one-line warning (a
+`systemMessage`), once per session.
 
 It runs before the host sends the prompt, so it has a hard budget. It gives
 up after 20 s with no output, never retries Jev, and only uses the cached

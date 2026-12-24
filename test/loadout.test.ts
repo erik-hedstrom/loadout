@@ -10,7 +10,7 @@ import { parse as parseToml } from 'smol-toml';
 import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, type Config } from '../src/config.js';
 import { jevClient, JevError, validateResponse, type Question, type SystemOneClient } from '../src/jev.js';
 import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, injectionBlock, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml } from '../src/launch.js';
-import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext, resetSession } from '../src/hook.js';
+import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext, resetSession, UNKNOWN_MODEL_WARNING } from '../src/hook.js';
 import { hookFailure } from '../bench/stream.js';
 import { createServer, findTools, loadSkill, readSkillFile, serveHttp } from '../src/mcp.js';
 import { rememberTools, withTools } from '../src/toolindex.js';
@@ -2041,10 +2041,11 @@ describe('cache and state folders under the loadout home', () => {
     // Left by an earlier version, whose temp names ended in pid and time.
     const legacyTmp = `${'f'.repeat(32)}.json.4242.1700000000000.tmp`;
     const staleWarned = `${'0'.repeat(32)}.warned`;
+    const staleModelWarned = `${'0'.repeat(32)}.model-warned`;
     writeFileSync(join(outside, 'precious.json'), 'precious');
     symlinkSync(join(outside, 'precious.json'), join(stateDir, staleLink));
-    for (const f of [staleState, staleTmp, legacyTmp, staleWarned, 'precious.json', 'notes.txt']) writeFileSync(join(stateDir, f), 'x');
-    for (const f of [staleState, staleTmp, legacyTmp, staleWarned, 'precious.json', 'notes.txt']) utimesSync(join(stateDir, f), old, old);
+    for (const f of [staleState, staleTmp, legacyTmp, staleWarned, staleModelWarned, 'precious.json', 'notes.txt']) writeFileSync(join(stateDir, f), 'x');
+    for (const f of [staleState, staleTmp, legacyTmp, staleWarned, staleModelWarned, 'precious.json', 'notes.txt']) utimesSync(join(stateDir, f), old, old);
     lutimesSync(join(stateDir, staleLink), old, old);
     const { client } = fakeClient({ 'webapp-testing': 0.95 }, { exact: 1 });
     expect(await promptContext({ session_id: 's1', prompt: TASK }, { library, config: DEFAULT_CONFIG, client, stateDir })).toContain('webapp-testing');
@@ -2460,5 +2461,45 @@ describe('claude hook', () => {
       }
       expect(JSON.parse(run('claude', homeWith({ apiKeyFile: missing }), 'm2').stdout)).toEqual({ systemMessage: NO_KEY_WARNING });
     });
+  });
+
+  it('tells the user once per session, in fixed text, that Jev rejected the model, and stays quiet on other bad requests', async () => {
+    const home = tempDir('loadout-model-');
+    fs.cpSync(LIBRARY, join(home, 'library'), { recursive: true });
+    writeFileSync(join(home, 'config.json'), JSON.stringify({ embeddings: false, jev: { model: 'MODEL-CANARY' } }));
+    // The two 400 bodies the API is known to send; only the first is about the model.
+    const bodies: Record<string, unknown> = {
+      unknown: { detail: { error_type: 'api_usage_error', message: 'Unknown model: MODEL-CANARY' } },
+      tooLong: { detail: { error_type: 'max_tokens_exceeded', message: 'BODY-CANARY' } },
+    };
+    let body = bodies.unknown;
+    const server = createHttpServer((req, res) => { req.resume().on('end', () => res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify(body))); });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as { port: number };
+    const run = (host: string, session: string) => new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
+      const child = spawn(process.execPath, ['--import', 'tsx', join(import.meta.dirname, '../src/cli.ts'), 'hook', host], {
+        timeout: 20_000,
+        env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: 'fake-key', TYPESAFE_BASE_URL: `http://127.0.0.1:${port}` },
+      });
+      let stdout = '', stderr = '';
+      child.stdout.on('data', (chunk) => { stdout += chunk; });
+      child.stderr.on('data', (chunk) => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', (code) => resolve({ code, stdout, stderr }));
+      child.stdin.end(JSON.stringify({ session_id: session, prompt: TASK, cwd: home }));
+    });
+    try {
+      for (const host of ['claude', 'codex']) {
+        const first = await run(host, host);
+        expect(first.code, first.stderr).toBe(0);
+        expect(JSON.parse(first.stdout)).toEqual({ systemMessage: UNKNOWN_MODEL_WARNING });
+        expect(first.stderr).toBe(`${JEV_FALLBACK_NOTE}\n`);
+        expect((await run(host, host)).stdout).toBe('');
+      }
+      body = bodies.tooLong;
+      expect(await run('claude', 'other')).toEqual({ code: 0, stdout: '', stderr: `${JEV_FALLBACK_NOTE}\n` });
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });
