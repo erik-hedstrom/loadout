@@ -901,6 +901,22 @@ await new Promise(setImmediate);`;
     }
   });
 
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('fails an add that cannot reach a folder, but not one with a looping manifest link', () => {
+    const pack = join(home, 'pack');
+    const library = join(home, '.loadout', 'library');
+    for (const name of ['good', 'sealed']) skill(pack, name);
+    skill(join(pack, 'loop'), 'nested');
+    symlinkSync('SKILL.md', join(pack, 'loop', 'SKILL.md'));
+    chmodSync(join(pack, 'sealed'), 0);
+    try {
+      expect(() => addSkills(pack, library)).toThrow('EACCES');
+    } finally {
+      chmodSync(join(pack, 'sealed'), 0o700);
+    }
+    rmSync(join(pack, 'sealed'), { recursive: true });
+    expect(addSkills(pack, library).added.sort()).toEqual(['good', 'nested']);
+  });
+
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('warns about a skill folder that cannot be reached, and counts its siblings', async () => {
     const skills = join(home, 'claude-custom', 'skills');
     for (const name of ['sealed', 'visible']) skill(skills, name);

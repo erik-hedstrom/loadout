@@ -27,8 +27,9 @@ export function isPlainFolder(dir: string): boolean {
 }
 
 /**
- * Whether anything is at a path, following links. Throws when that cannot be told, for example because a parent
- * folder cannot be searched; existsSync says false then, which reads as proof that nothing is there.
+ * Whether anything is at a path, following links; a chain that dangles or loops leads to nothing. Throws when that
+ * cannot be told, for example because a parent folder cannot be searched; existsSync says false then, which reads
+ * as proof that nothing is there.
  */
 export function isPresent(path: string): boolean {
   try {
@@ -36,7 +37,7 @@ export function isPresent(path: string): boolean {
     return true;
   } catch (err) {
     const { code } = err as NodeJS.ErrnoException;
-    if (code === 'ENOENT' || code === 'ENOTDIR') return false;
+    if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'ELOOP') return false;
     throw err;
   }
 }

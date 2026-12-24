@@ -69,18 +69,19 @@ skills that host lists and refreshes only existing ones. Local Claude settings
 are the exception in a linked worktree on Linux or macOS: they are not read or
 applied there, so adopt from the main checkout.
 
-To match hidden names to sources discovered by other hosts, the audit
-follows Claude links up to the discovery depth limit. A source matches when
-its `SKILL.md` is the file the Claude entry resolves to, whether the folder or
-only the `SKILL.md` is a link. This check adds no listings or copies. If the
-search stops early or cannot reach a folder, the audit warns and skips new
-copies matching the hidden names. A skill folder disabled in a Codex config also blocks new
-copies of the source its `SKILL.md` links to, unless that source has its own
-Codex entry. If any one Claude or Codex link cannot be checked, the audit warns
-and that link's source may be copied. A link whose target does not exist matches
-nothing and is ignored, usually without a warning. A link from one
-`node_modules` folder to another counts as dependency tooling: skills nested in
-it are not searched for through that link.
+To match hidden names to sources discovered by other hosts, the audit follows
+Claude links up to the discovery depth limit. A source matches when its
+`SKILL.md` is the file the Claude entry resolves to, whether the folder or only
+the `SKILL.md` is a link. This check adds no listings or copies. If the search
+stops early or, on Linux and macOS, cannot reach a folder, the audit warns and
+skips new copies matching the hidden names. A skill folder disabled in a Codex
+config also blocks new copies of the source its `SKILL.md` links to, unless
+that source has its own Codex entry. If a Claude link leads to a network path
+or, on Windows, cannot be inspected, or a Codex link cannot be checked, the
+audit warns and that link's source may be copied. A link whose target does not
+exist matches nothing and is ignored, usually without a warning. A link from
+one `node_modules` folder to another counts as dependency tooling: skills
+nested in it are not searched for through that link.
 
 This is a cautious rule for new copies. It does not mean the host loads linked
 manifests. Hard links and separate copies are not matched, and names are

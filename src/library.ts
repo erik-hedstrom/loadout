@@ -359,7 +359,7 @@ const isInside = (parent: string, child: string) => {
 /**
  * Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills.
  * With `skipped`, links that lead `root` or a folder to a network path are listed there and not followed, and so
- * are folders below `root` that cannot be reached. Throws if `root` itself cannot be.
+ * are folders below `root` that cannot be reached. Without it, or if `root` itself cannot be reached, throws.
  */
 export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, skipped?: string[]): string[] {
   const found: string[] = [];
@@ -385,8 +385,9 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
       const manifest = join(dir, 'SKILL.md');
       // Reading refuses a linked manifest, so one that leads to a network path is reported like any other.
       isSkill = (isLinked(manifest) && leadsToNetwork(manifest)) || isPresent(manifest);
-    } catch {
-      skipped?.push(dir);
+    } catch (err) {
+      if (!skipped) throw err;
+      skipped.push(dir);
       return;
     }
     if (followLinks) {
