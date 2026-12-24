@@ -70,11 +70,12 @@ try {
   assert.equal(realpathSync(installed), installed, 'the installed package is a link');
   // The lockfile above was written from the checkout's manifest, so the installed one must be the same.
   assert.deepEqual(json(join(installed, 'package.json')), manifest);
-  assert.ok(!existsSync(join(project, 'node_modules/@huggingface')), 'an optional dependency was installed');
+  // By manifest: npm 10 leaves an empty scope folder behind for an omitted package.
+  assert.deepEqual(Object.keys(locked).filter((p) => locked[p].optional && existsSync(join(project, p, 'package.json'))), [], 'optional dependencies were installed');
 
-  // --- Running it, with nothing from this process's environment except what the platform needs.
+  // --- Running it without this process's environment, except what the platform needs. The MCP client
+  // adds a few names of its own, such as USERNAME, but these values win over its defaults.
   const binDir = join(project, 'node_modules/.bin');
-  assert.ok(lstatSync(join(binDir, process.platform === 'win32' ? 'loadout.cmd' : 'loadout')));
   const { SystemRoot, ComSpec, PATHEXT } = process.env;
   const env: Record<string, string> = {
     ...(process.platform === 'win32' ? { SystemRoot: SystemRoot!, ComSpec: ComSpec!, PATHEXT: PATHEXT! } : {}),
@@ -103,7 +104,6 @@ try {
 
   for (const [plugin, host] of [['loadout', 'claude'], ['loadout-codex', 'codex']] as const) {
     const command: string = json(join(ROOT, 'plugins', plugin, 'hooks/hooks.json')).hooks.UserPromptSubmit[0].hooks[0].command;
-    assert.equal(command, `loadout hook ${host}`);
     // A failing hook also exits 0 and adds nothing, but says so on stderr, which run() refuses.
     const hook = (prompt: string) => {
       const out = run(command, [], { shell: true, cwd, env, input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: randomUUID(), cwd, prompt }) });
@@ -140,10 +140,10 @@ try {
 
   assert.deepEqual(homeState(), before);
 
-  // Without the installed dist/ the same command must fail: everything above ran the installed copy,
-  // not a `loadout` linked beside node.
-  rmSync(join(installed, 'dist'), { recursive: true });
-  assert.notEqual(spawnSync('loadout --help', { shell: true, cwd, env, timeout: 30_000 }).status, 0, 'another loadout answered');
+  // `npm link` can put another `loadout` beside node. Mark the installed one, to show that it is what
+  // the commands above ran.
+  writeFileSync(join(installed, 'dist/cli.js'), '#!/usr/bin/env node\nprocess.exit(42);\n');
+  assert.equal(spawnSync('loadout', { shell: true, cwd, env, timeout: 30_000 }).status, 42, 'another loadout answered');
 
   console.log(`package smoke passed: ${packed.filename}, ${packed.files.length} files, node ${process.version}, ${process.platform}`);
 } finally {

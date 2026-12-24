@@ -1785,6 +1785,8 @@ Learnings (2026-12-23):
 - `npm ci` with the checkout's lockfile entries works offline from the cached
   tarballs. `npm install -g <tarball> --offline` failed with `ENOTCACHED`: it
   also needs registry metadata, which the cache did not have.
+- npm 10 leaves an empty scope folder for an omitted optional package, so look for
+  the package's own `package.json`.
 - The hook exits 0 when it fails, so the smoke also requires empty stderr.
 
 Left: ship bar item 1's real `npm install -g` (registry resolution, install
