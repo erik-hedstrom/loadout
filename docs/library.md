@@ -63,11 +63,12 @@ paths disabled in Codex, even when another host lists the same source.
 `name-only` remains eligible. Use `loadout add` for a deliberate import.
 
 If a Claude settings file or Codex `config.toml` is there but cannot be parsed
-or read, which includes one that is itself a symlink, the audit cannot tell what
-it hides. It then skips every new copy of the
-skills that host lists and refreshes only existing ones. Local Claude settings
-are the exception in a linked worktree on Linux or macOS: they are not read or
-applied there, so adopt from the main checkout.
+or read, which includes one that is itself a symlink, the audit cannot tell
+what it hides. It then skips every new copy of the skills that host lists and
+refreshes only existing ones. A link that leads to no file counts as no
+settings file; on Windows, one that loops counts as unreadable. Local Claude
+settings are the exception in a linked worktree on Linux or macOS: they are not
+read or applied there, so adopt from the main checkout.
 
 To match hidden names to sources discovered by other hosts, the audit follows
 Claude links up to the discovery depth limit. A source matches when its
