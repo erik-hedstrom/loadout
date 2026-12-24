@@ -1949,7 +1949,7 @@ Learnings (2026-10-09):
 | E20 | P2 | Docs match the evidence: HANDOFF state and the per-prompt scope claim | Codex | cloud | done ([#62](https://github.com/erik-hedstrom/loadout/pull/62)) |
 | E21 | P0 | Protect benchmark artifacts and judge payloads under the [bounded credential model](#e21-bounded-benchmark-credential-threat-model) | Codex | cloud | done ([#77](https://github.com/erik-hedstrom/loadout/pull/77)): acceptance bounded by Erik on 2026-11-04; listed residuals are outside E21 |
 | E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude | local | done ([#92](https://github.com/erik-hedstrom/loadout/pull/92)) |
-| E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | todo |
+| E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | review ([#100](https://github.com/erik-hedstrom/loadout/pull/100)) |
 
 ### E23. Failed hooks in benchmarks
 
@@ -1966,6 +1966,18 @@ Acceptance:
 - The notes are shared constants, so rewording one cannot disable the check.
 - Tests run the real hook with malformed input and a forced deadline.
 - RESULTS says which committed studies could not have detected this.
+
+Learnings (2026-12-24):
+- The checks are `hookFailure` and `hookRoutedByKeyword` in `bench/stream.ts`.
+  A new harness that runs the hook needs the shim's capture, its stderr and
+  both checks.
+- A test forces the deadline with a preload that shortens the hook's long timer
+  while stdin stays open, so the deadline stays unconfigurable.
+- Studies affected:
+  [RESULTS](../../bench/RESULTS.md#e23-2026-12-24-runs-where-a-failed-hook-would-have-gone-unnoticed).
+
+Left: `invoke.ts` does not treat a keyword-tagged `find_tools` result as keyword
+routing, as `ab.ts` does.
 
 ### E22. Package smoke
 
