@@ -1119,6 +1119,102 @@ calls. The rerun passed every guard. Spend: 16 haiku calls with rows (about
 136k input tokens) plus up to 4 probes, on the subscription. No Jev or Codex
 spend.
 
+## C20 results (2026-12-24): Jev loads more useful skills than plain retrieval
+
+By the [rule fixed beforehand](#c20-method-preregistered-2026-12-24-jev-against-plain-retrieval),
+Jev is **better**. On the 84 C1 test requests that need a skill it loaded a useful one
+37 points more often than embeddings, the retrieval arm chosen on dev, even with
+every unrated skill counted against Jev (95% interval 21 to 51), and 55 points more
+often with them counted for it (42 to 65). The low end is above the 10-point line.
+Jev is not shown to be better or worse at staying quiet when nothing is needed.
+
+**C1 test** (201 requests, 84 need a skill; 95% Wilson intervals):
+
+| | Jev 1.13.0 | embeddings (contender) | fusion, cosine cutoff | BM25 | fusion, BM25 cutoff |
+|---|---:|---:|---:|---:|---:|
+| Useful skill loaded, unrated not useful | **71%** (61–80) | 19% (12–29) | 20% (13–30) | 21% (14–31) | 25% (17–35) |
+| Same, unrated useful | **74%** (64–82) | 35% (25–45) | 33% (24–44) | 42% (32–52) | 45% (35–56) |
+| Same, blind lists only | **69%** (59–78) | 19% (12–29) | 20% (13–30) | 20% (13–30) | 26% (18–36) |
+| Nothing loaded when none is needed | 76% (68–83) | 83% (75–89) | 85% (78–91) | 84% (76–89) | 77% (69–84) |
+| Loads | 115 | 113 | 99 | 114 | 132 |
+| useful / neutral / misleading / unrated | 78 / 29 / 2 / 6 | 19 / 2 / 1 / 91 | 22 / 0 / 1 / 76 | 19 / 1 / 0 / 94 | 25 / 3 / 4 / 100 |
+
+**Jev minus retrieval, paired per request** (points, 95% interval; requests won and lost):
+
+| Against | Useful loads, unrated against Jev | Useful loads, unrated for Jev | Quiet when none is needed |
+|---|---|---|---|
+| **embeddings** | **+37** (21 to 51), 42 to 11, p < 0.001 | **+55** (42 to 65), 48 to 2, p < 0.001 | −7 (−16 to +3), 12 to 20, p = 0.215 |
+| fusion, cosine cutoff | +38 (24 to 51), 39 to 7 | +54 (41 to 64), 46 to 1 | −9 (−18 to 0), 9 to 20, p = 0.061 |
+| BM25 | +30 (15 to 43), 34 to 9 | +52 (39 to 63), 46 to 2 | −8 (−16 to +1), 9 to 18, p = 0.122 |
+| fusion, BM25 cutoff | +26 (13 to 38), 28 to 6 | +49 (36 to 60), 43 to 2 | −1 (−11 to +9), 16 to 17, p = 1.000 |
+
+Trying to make Jev lose:
+
+- **Every retrieval arm loses**, not only the contender, with every unrated skill
+  against Jev. Embeddings also lose to each of the four other stored 1.13.0 sweeps
+  (by 36 to 38 points, counted the same way).
+- **It is not the cutoffs.** With none at all, one of retrieval's three best skills is
+  on the blind list for 36–40% of the 84 requests. What Jev loads is on it for
+  69%. Its first choice is on the list for 79%, against 23–30%.
+- **It is not only the ratings Jev's own sweep collected.** On the blind lists alone,
+  written before the judge saw any choice, the gap to embeddings is 50 points
+  (36 to 61).
+- **What is left in Jev's favour:** the judge is also a model that reads names and
+  descriptions, and Jev's thresholds were tuned earlier against the same judge on
+  other requests (v4). Neither can be tested with stored data.
+
+Trying to make Jev win everything:
+
+- **It does not know better when to stay quiet.** The point estimates favour retrieval,
+  and the intervals reach from 18 points worse to 9 better. The need score
+  separates requests that need a skill from the rest with an AUC of 0.79, against
+  0.70–0.72 for retrieval's best score. That difference was not tested.
+- **29 of Jev's 115 loads are neutral and 2 misleading.** Its gain is in choosing the
+  skill, not in avoiding needless ones.
+- **Misleading loads: not shown.** 91 of the 113 embedding loads are unrated.
+
+**What it costs** (recorded in the five stored 1.13.0 sweeps; each retrieval arm is $0):
+
+| | Jev's calls | Everything local, retrieval included |
+|---|---:|---:|
+| Cost per decision | $0.0012 | $0 |
+| Latency, p50 by sweep | 0.5–1.7 s | 0.03–0.3 s |
+| Latency, p95 by sweep | 1.0–4.6 s | 0.05–1.5 s |
+
+Local time bounds what retrieval alone would take, with the embedding model already
+loaded. Jev also needs the prompt, redacted, and the 200 candidates sent to
+TypeSafe; retrieval sends nothing. Over the 201 test requests, $0.24 of Jev bought a
+useful load on 31 to 46 more requests than embeddings, net, which is $0.005 to $0.008
+each. So the money is not the issue. Whether the gain is worth the wait and the
+third party is Erik's call.
+
+**Why it differs from the public benchmark.** There two embedding retrievers did
+slightly better than Jev ([C18's reading](#c18-what-is-already-published)). It
+measured task reward, with one skill per task, other embedding models and another
+library, so the two do not contradict each other. Which difference
+matters is not shown.
+
+**Limits.** This tests the retrieval loadout has: BM25 and a small embedding model
+(`bge-small-en-v1.5`) on the whole prompt. A stronger embedding model, a local
+reranker, or a query shortened to the request's core was not tried. C1's prompts are
+detailed (median 100 words), much of it instructions on how to work, which may pull
+retrieval off topic; short prompts are not tested. One judge, one library, and no evidence
+that a useful load improves the agent's result.
+
+**The judging that remains.** The verdict does not depend on it. Rating the 97
+unrated pairs of Jev and embeddings (46 test requests) would show the
+misleading rate: about 5 adjudication batches by the same judge family (Claude,
+since GPT wrote the requests), or roughly $0.50 of Claude usage at C1's average of
+$3.68 for 42 batches. Not run.
+
+Setup: 1,262 skills, 1,231 without the manual-only ones. Sources, counts and revisions
+match library.sh, no file is newer than 2026-10-08, and none of the 4,784 skills
+Jev reread in two sweeps is missing from the recomputed candidates
+([check](results/2026-12-24-c20-retrieval/library-check.txt)). The skills' embeddings
+were cached; only the requests were embedded (31 s). `judge.ts --offline` gives the same
+per-arm figures. Rankings, arms, full report and latency script:
+[results/2026-12-24-c20-retrieval/](results/2026-12-24-c20-retrieval/). Cost: $0.
+
 ## C20 method (preregistered 2026-12-24): Jev against plain retrieval
 
 Written before any retrieval arm was scored. The question: on realistic

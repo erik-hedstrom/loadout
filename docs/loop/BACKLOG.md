@@ -603,7 +603,7 @@ longer evidence, but as before it can affect the order and complete a mention
 | C17 | P0 | Which Jev version loadout runs: pin one and re-measure | Claude | local | done ([#96](https://github.com/erik-hedstrom/loadout/pull/96)): `jev-1.13.0` pinned; 1.16.0 loads fewer useful skills with today's thresholds ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)) |
 | C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | method done ([#101](https://github.com/erik-hedstrom/loadout/pull/101)): $0 spent; recommendation: do not run it now ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)). Before any run: Erik's decision and a Codex check of the premises |
 | C19 | P1 | Retune the policy for `jev-1.16.0` | Claude | local | todo: offline replay first ($0); the paid part needs Erik's budget |
-| C20 | P1 | Does Jev choose better than plain retrieval? | Claude | local | todo: offline on stored answers ($0) |
+| C20 | P1 | Does Jev choose better than plain retrieval? | Claude | local | done (PRLINK): yes, on C1 test a useful skill loaded 37 to 55 points more often than with embeddings; staying quiet is not shown to be better ([RESULTS](../../bench/RESULTS.md#c20-results-2026-12-24-jev-loads-more-useful-skills-than-plain-retrieval)) |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |
@@ -685,6 +685,22 @@ Acceptance ($0, no Jev, Claude or Codex calls):
   ratings cover only what 1.13.0 loaded, which favours Jev. If the bounds overlap,
   say "not shown" and price the judging that would settle it.
 - The result decides whether more Jev tuning is worth doing. It changes no default.
+
+Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c20-results-2026-12-24-jev-loads-more-useful-skills-than-plain-retrieval)), $0:
+- With the same quiet rate and number of loads on dev, 1.13.0 loaded a useful skill on
+  71% of the C1 test requests that need one, against 19–25% for BM25, embeddings and
+  their fusion. It wins against each even with every unrated skill counted against
+  it, so no further judging is needed for the verdict.
+- **More Jev tuning is worth doing:** replacing Jev with the retrieval loadout has
+  would lose most of the useful loads. This does not show that any tuning will
+  succeed.
+- **C19:** a version to move to when 1.13 is retired matters, because plain retrieval
+  is not an equal fallback. This compared 1.13.0 only.
+- **C4 and the need gate:** Jev's advantage is in which skill it picks. It is not shown
+  to know better than a similarity cutoff when nothing is needed, and 31 of its 115
+  test loads were neutral or misleading. That is where tuning has room.
+- Not tried: a stronger embedding model, a local reranker, shorter queries, and short
+  prompts. Those are the ways this result could still be overturned.
 
 **C18. Outcome study.** HANDOFF's stage 3. The most any router can gain is the
 gap between handing the agent the right skill and leaving a large native library
