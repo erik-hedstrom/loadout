@@ -1119,6 +1119,76 @@ calls. The rerun passed every guard. Spend: 16 haiku calls with rows (about
 136k input tokens) plus up to 4 probes, on the subscription. No Jev or Codex
 spend.
 
+## C19 method (preregistered 2026-12-24): a policy for `jev-1.16.0`
+
+Written before any replay with changed thresholds. The question: with thresholds
+chosen for it, does `jev-1.16.0` recover the useful loads it loses under
+thresholds tuned on 1.13.0? Offline: `decide()` runs again on the answers C17
+stored, at $0. The default model and thresholds do not change here, whatever the
+result.
+
+**Already seen, so this is not a blind choice.** On the same 99 C1 dev requests,
+[C17's diagnosis](#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)
+showed that the need gate was closed on 10 and 9 of the 11 lost loads, that a
+useful skill passed the P(exact) cutoff in only 6 and 5 of those, that 1.16.0's
+need scores have a median of 0.39–0.40 where no skill is needed, and that a useful
+skill's median P(exact) fell from 0.85 to 0.66–0.67. A reviewer had also seen
+that a gate at 0.3 changes 11 rows per sweep, not whether for better. The
+policies below are aimed at those facts. C12 tried other gates on 1.13.0's answers.
+
+**Requests.** C1 dev only (99; 44 need a skill). The script drops C1 test by
+`splitOf()` before it replays or prints anything. The control is C17's 1.13.0
+sweep with today's thresholds, and both 1.16.0 sweeps are replayed.
+
+**Policies.** Today's (need 0.5, P(exact) 0.8) and nine others, in this order:
+
+| P(exact) at least | Need at least |
+|---|---|
+| 0.8, as today: the gate alone | 0.4, 0.3, 0 (no gate) |
+| 0.65, about a useful skill's median on 1.16.0 | 0.4, 0.3, 0 |
+| 0.5, more likely than not | 0.4, 0.3, 0 |
+
+The winner rule, the share cutoff and the limits stay as they are. A lower
+P(exact) with the gate at 0.5 is left out: the gate is what closed most of the
+lost requests.
+
+**Unrated loads** are counted twice, as not useful and as useful, as in C17. The
+choice uses "not useful"; the policy the other counting would choose is reported.
+
+**Choice.** Among policies that load something on no more of the requests that
+need nothing than the control does (12 of 55), in each 1.16.0 run: the one with
+the most requests with a useful load, summed over both runs. A tie goes to the
+earlier one in the order above. Today's policy is always available.
+
+**Recovery.** The chosen policy recovers the loss if all four hold in both runs:
+
+1. Useful loads on at least the control's count less 2 (28 of 44). The margin of
+   2 requests is a judgement, not a measured noise level.
+2. More requests gain a useful load over today's policy on 1.16.0 than lose one,
+   exact sign test p < 0.05. A request counts when both runs agree.
+3. Loads on no more of the no-need requests than the control.
+4. Loaded skills that are useful at or above C17's floor (55.8% with unrated not
+   useful, 62.0% with unrated useful).
+
+Passing under both countings is *recovered*; under one, *unresolved*; under
+neither, **"no policy recovers it"**, whatever a policy that was not chosen
+shows. All ten are reported either way.
+
+**How firm the choice is.** The choice is repeated with each request left out, and
+2,000 times with 20 random requests left out. The policy chosen without those 20
+is scored on them, because the best of ten scored on the requests that chose it
+looks better than it is.
+
+**Limits set in advance.** 44 requests cannot show that 1.16.0 equals 1.13.0.
+"Recovered" would only justify asking Erik to pay for a confirmation on new
+requests; it would not change the default. The ratings cover what 1.13.0 loaded in
+C1, so a policy that loads other skills has more unrated loads. Misleading loads
+cannot be shown.
+
+Computed by [replay.ts](results/2026-12-24-c19-retune/replay.ts), committed with
+this section. Before this commit it ran with today's thresholds only: it
+reproduces the 297 stored loads (99 in each of the three sweeps) and C17's counts.
+
 ## C17 results (2026-12-24): 1.16.0 loads fewer useful skills, so loadout pins 1.13.0
 
 By the [rule fixed beforehand](#c17-method-preregistered-2026-12-24-which-jev-version-loadout-runs),
