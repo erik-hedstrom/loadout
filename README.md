@@ -110,8 +110,8 @@ All numbers, caveats and negative results: [bench/RESULTS.md](bench/RESULTS.md).
   ([RESULTS](bench/RESULTS.md#do-agents-use-what-they-are-given)).
 - **Tokens, on older hosts.** In October 2026, 50 skills added 8,049 input
   tokens to the first request in Claude Code 2.1.308 (Haiku) and 4,484 in Codex
-  0.163.0 (gpt-6-luna), which still listed descriptions. loadout's search tools added 158 in
-  Claude Code, in a setup that is not a matched comparison
+  0.163.0 (gpt-6-luna), which still listed descriptions. loadout's search
+  tools added 158 in Claude Code, in a setup that is not a matched comparison
   ([B12](bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts)).
   In November 2026, with the same 250 skills on Codex 0.163.0 (gpt-6-luna) and
   the hook and server attached by config, not the plugin, loadout used less

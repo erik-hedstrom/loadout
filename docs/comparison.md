@@ -44,7 +44,7 @@ a primary source did not state it; "not verified" means the source could not be
 read from here. Facts about loadout come from its
 source (`src/`), the [README](../README.md), [DESIGN](../DESIGN.md),
 [AGENTS.md](../AGENTS.md), [RESULTS](../bench/RESULTS.md) and
-[hosts.md](hosts.md). B1 and B12 measured first requests on the versions
+[hosts.md](hosts.md). B12 measured first requests on the versions
 listed below. [C15](../bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex)
 compared the same library natively and through loadout on Codex 0.163.0.
 Third-party benchmark results have not been reproduced.
@@ -168,4 +168,4 @@ character or hyphen (`isFollowUp` in `src/hook.ts`)
 - **Untested hosts and parts.** The plugin-installed Codex hook in a live model turn, the desktop
   and IDE hosts, the gateway and the tier ([hosts.md](hosts.md)).
 - **Multi-turn cost in money is not shown**, for loadout or for the native
-  listings (B12 and B1 measured the first request only).
+  listings (B12 measured the first request only).
