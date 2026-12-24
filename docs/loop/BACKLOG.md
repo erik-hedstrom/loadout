@@ -22,8 +22,9 @@ discovery first, measured in stages.
 1. **Now: Erik starts the shadow trial** by following [trial.md](../trial.md),
    once he has agreed its plan and picked the repositories. What it needed is
    merged: C17, D25 and D26, with B15 and C18 alongside.
-2. **Meanwhile, $0 and offline:** C19's replay (can 1.16.0 be tuned at all?) and
-   C20 (does Jev beat plain retrieval?).
+2. **After Erik's decision:** C19's confirmation on new requests, about $8. The
+   offline parts of C19 and C20 are done: 1.16.0 can be tuned on C1 dev, and Jev loads
+   a useful skill more often than plain retrieval does.
 3. **After shadow data:** D27, D28, C4, and any other router tuning.
 4. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
    D15's live check. D11's remainder moves to D27.
@@ -2067,7 +2068,7 @@ Learnings (2026-10-09):
 | E12 | P1 | A tool-less Codex bench backend (codex-cli 0.160.1 keeps unified_exec on) | Codex | local | todo |
 | E13 | P1 | Apply Engineer standards to both review paths, with a blocking necessity pass | Codex + Claude review | cloud | done ([#41](https://github.com/erik-hedstrom/loadout/pull/41)) |
 | E14 | P1 | Redact key-shaped strings before anything goes to Jev (prerequisite for the C2 loadout arm) | Codex | cloud | done ([#53](https://github.com/erik-hedstrom/loadout/pull/53)) |
-| E15 | P1 | Test flakes: WSL-only `bench.test.ts` failure, Windows spawn timeouts | Claude | local | done ([#44](https://github.com/erik-hedstrom/loadout/pull/44)) |
+| E15 | P1 | Test flakes: WSL-only `bench.test.ts` failure, Windows spawn timeouts | Claude | local | done ([#44](https://github.com/erik-hedstrom/loadout/pull/44)). Seen once since, 2026-12-24 in #103's CI (Windows, Node 24), and passed on a rerun: `test/launch.test.ts`, "passes the same metacharacters unchanged to a native .exe", where `afterEach`'s `rmSync` got EPERM on its temp folder |
 | E16 | P2 | Hygiene from #30's audit: control characters, `git ls-files` env, config symlink, echoed arguments | Codex | local | done ([#50](https://github.com/erik-hedstrom/loadout/pull/50)); key inheritance waits on Erik's decision |
 | E17 | P3 | One entry-point guard for bench scripts that survives symlinked paths | Codex + Claude review | cloud | done ([#51](https://github.com/erik-hedstrom/loadout/pull/51)); converting #47's guard follows that PR |
 | E18 | P1 | Patch the Vite advisories in the development lockfile | Codex | cloud | done ([#56](https://github.com/erik-hedstrom/loadout/pull/56)) |
@@ -2745,3 +2746,4 @@ first; change start-up or paths only where the measurement shows a cost.
 | 2026-11-04 | — | [D13 comparison](../../bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03) ([#79](https://github.com/erik-hedstrom/loadout/pull/79)) | $0; no model calls | Erik gates merge |
 | 2026-12-24 | [#88](https://github.com/erik-hedstrom/loadout/pull/88) A7, D22, D23, B14; [#89](https://github.com/erik-hedstrom/loadout/pull/89) D11; [#91](https://github.com/erik-hedstrom/loadout/pull/91) D24; [#92](https://github.com/erik-hedstrom/loadout/pull/92) E22; [#93](https://github.com/erik-hedstrom/loadout/pull/93) C4; [#94](https://github.com/erik-hedstrom/loadout/pull/94) C16 | Goals moved to discovery; new items B15, C17, C18, D25 to D28, E23 | Jev $0 / Claude: subscription, amount not known / Codex: out until 2026-12-28 | Erik: start the shadow trial once D26 merges (it sends real prompts to TypeSafe); C18's cost when its method is ready; the relaunch stays paused |
 | 2026-12-24 (later) | [#95](https://github.com/erik-hedstrom/loadout/pull/95) goals; [#98](https://github.com/erik-hedstrom/loadout/pull/98) B15; [#99](https://github.com/erik-hedstrom/loadout/pull/99) D25; [#101](https://github.com/erik-hedstrom/loadout/pull/101) C18; [#96](https://github.com/erik-hedstrom/loadout/pull/96) C17; [#97](https://github.com/erik-hedstrom/loadout/pull/97) D26; [#100](https://github.com/erik-hedstrom/loadout/pull/100) E23. All on `pr-reviewer`'s approval; Codex reviews owed | New items C19, C20 | Jev $0.83 (C17) / Claude: subscription, amount not known / Codex: none | Erik: the trial's plan, repositories and start ([trial.md](../trial.md)); C19's paid part, once its replay gives an estimate; whether to remove the stored `jev.model`; C18: run it or not |
+| 2026-12-24 (evening) | [#102](https://github.com/erik-hedstrom/loadout/pull/102) status; [#103](https://github.com/erik-hedstrom/loadout/pull/103) C19 offline; [#104](https://github.com/erik-hedstrom/loadout/pull/104) C20. All on `pr-reviewer`'s approval; Codex reviews owed | — | $0 of Jev / Claude: subscription, amount not known / Codex: none | Erik: C19's confirmation, about $8 ($1.50 of Jev and $10 of judging as caps); the trial, the stored `jev.model` and C18 as above |
