@@ -1392,7 +1392,7 @@ describe('launch', () => {
     expect(codex).not.toContain('call_server_tool');
     expect(codex).toMatch(/\[\[hooks\.UserPromptSubmit\]\]\n\[\[hooks\.UserPromptSubmit\.hooks\]\]\ntype = "command"\ncommand = "wsl\.exe .* hook codex --windows-paths"\ntimeout = 30$/m);
     const hooks = (parseToml(codex) as { hooks: Record<string, { hooks: unknown[] }[]> }).hooks;
-    expect(hooks.SessionStart).toEqual([{ matcher: 'clear|compact', hooks: hooks.UserPromptSubmit![0]!.hooks }]);
+    expect(hooks.SessionStart).toEqual([{ matcher: 'compact', hooks: hooks.UserPromptSubmit![0]!.hooks }]);
     expect(JSON.parse(hostSetup('opencode', false).snippet).mcp.loadout).toMatchObject({ type: 'local', enabled: true });
     expect(JSON.parse(hostSetup('claude-desktop', true).snippet).mcpServers.loadout.command).toBe('wsl.exe');
     const claudeCode = hostSetup('claude-code', false).snippet;
@@ -2285,15 +2285,16 @@ describe('claude hook', () => {
   });
 
   it.each([
-    ['compact', true], ['clear', true], ['startup', false], ['resume', false], ['fork', false], [undefined, false],
-  ] as const)('SessionStart %s lets that session add its skills again: %s', async (source, resets) => {
+    [{ source: 'compact' }, true], [{ source: 'compact', agent_id: 'agent-1' }, false],
+    [{ source: 'startup' }, false], [{ source: 'resume' }, false], [{ source: 'fork' }, false], [{}, false],
+  ])('SessionStart with %j lets that session add its skills again: %s', async (input, resets) => {
     const stateDir = tempDir('loadout-hook-');
     const { client } = fakeClient({ 'webapp-testing': 0.95 }, { exact: 1 });
     const deps = { library, config: DEFAULT_CONFIG, client, stateDir };
     const ask = (session_id: string) => promptContext({ session_id, prompt: TASK }, deps);
     const first = await ask('s1');
     await ask('s2');
-    resetSession({ session_id: 's1', hook_event_name: 'SessionStart', source }, stateDir);
+    resetSession({ session_id: 's1', hook_event_name: 'SessionStart', ...input }, stateDir);
     expect(await ask('s1')).toBe(resets ? first : undefined);
     expect(await ask('s1')).toBeUndefined();
     expect(await ask('s2')).toBeUndefined();
@@ -2408,13 +2409,13 @@ describe('claude hook', () => {
       mkdirSync(join(home, 'library/skills/canary'), { recursive: true });
       writeFileSync(join(home, 'library/skills/canary/SKILL.md'), '---\nname: canary\ndescription: Release notes\n---\nCANARY_BODY');
       const prompt = 'write it with the canary skill';
-      const start = (source: string, stdin?: string) => spawnSync(process.execPath, ['--import', 'tsx', join(import.meta.dirname, '../src/cli.ts'), 'hook', 'claude'], {
+      const compact = () => spawnSync(process.execPath, ['--import', 'tsx', join(import.meta.dirname, '../src/cli.ts'), 'hook', 'claude'], {
         encoding: 'utf8', timeout: 10_000, env: { ...process.env, TYPESAFE_API_KEY: '', LOADOUT_HOME: home },
-        input: stdin ?? JSON.stringify({ session_id: 's', hook_event_name: 'SessionStart', source, cwd: home }),
+        input: JSON.stringify({ session_id: 's', hook_event_name: 'SessionStart', source: 'compact', cwd: home }),
       });
       expect(run('claude', home, 's', prompt).stdout).toContain('CANARY_BODY');
       expect(run('claude', home, 's', prompt).stdout).toBe('');
-      expect(start('compact')).toMatchObject({ status: 0, stdout: '', stderr: '' });
+      expect(compact()).toMatchObject({ status: 0, stdout: '', stderr: '' });
       const again = JSON.parse(run('claude', home, 's', prompt).stdout);
       expect(again.hookSpecificOutput.additionalContext).toContain('CANARY_BODY');
       expect(again).not.toHaveProperty('systemMessage');
@@ -2422,7 +2423,7 @@ describe('claude hook', () => {
       const state = join(home, 'sessions/hook', `${createHash('sha256').update('s').digest('hex').slice(0, 32)}.json`);
       rmSync(state);
       mkdirSync(state);
-      expect(start('compact')).toMatchObject({ status: 0, stdout: '', stderr: `${HOOK_FAILURE_NOTE}\n` });
+      expect(compact()).toMatchObject({ status: 0, stdout: '', stderr: `${HOOK_FAILURE_NOTE}\n` });
     }, 60_000);
 
     it('warns when the session opens with a short follow-up-style prompt', () => {

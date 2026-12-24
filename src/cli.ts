@@ -42,7 +42,7 @@ Usage:
   loadout hook claude|codex [--windows-paths]
                                           UserPromptSubmit hook: routes each prompt and adds the skills
                                           that fit as context (reads the hook JSON on stdin).
-                                          SessionStart hook: after /clear or compaction, lets them be added again
+                                          SessionStart hook: after a compaction, lets them be added again
   loadout setup <host> [--windows]        Print plugin, hook and MCP setup instructions for a host:
                                           ${HOSTS.join(', ')}
   loadout doctor                          Check the key (one Jev call), library, index and hosts; read-only

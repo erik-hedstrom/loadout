@@ -8,7 +8,7 @@
 - The hook and `find_tools` skip Jev when there are no eligible candidates. The launcher still requests a tier.
 - Without Jev, `find_tools` no longer returns a match for the repository alone: the goal or keywords must match it or name it ([rule](docs/mcp.md#keyword-ranking)).
 - `find_tools` waits for an embedding index that is still loading only when the index can add candidates. Embedding the goal can still take up to three seconds ([#91](https://github.com/erik-hedstrom/loadout/pull/91)).
-- The prompt hook injects a skill named with `/`, `@` or `$` on every such prompt, and can add every skill again after `/clear` or compaction, through a new `SessionStart` hook ([details](docs/hook.md#when-a-skill-is-added-again)). Codex users must trust the new hook in `/hooks`.
+- The prompt hook injects a skill named with `/`, `@` or `$` on every such prompt, and can add every skill again after a compaction, through a new `SessionStart` hook ([details](docs/hook.md#when-a-skill-is-added-again)). Codex users must trust the new hook in `/hooks`.
 - [Adoption](docs/library.md#adoption) skips new restricted copies across overlapping host inventories and refreshes existing copies after native hiding.
 - The Claude Code plugin also declares the `loadout mcp` server so the hook can point to `load_skill`. [D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03) checked ten headless sessions on Claude Code 2.1.316. Interactive use and the plugin's token cost remain unmeasured. If you already added the server with `claude mcp add`, `loadout doctor` flags the duplicate.
 

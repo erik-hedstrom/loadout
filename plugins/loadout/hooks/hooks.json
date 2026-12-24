@@ -9,7 +9,7 @@
     ],
     "SessionStart": [
       {
-        "matcher": "clear|compact",
+        "matcher": "compact",
         "hooks": [
           { "type": "command", "command": "loadout hook claude", "timeout": 30 }
         ]

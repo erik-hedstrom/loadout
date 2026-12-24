@@ -403,7 +403,7 @@ definitions are in every request ([cost](docs/mcp.md#cost-and-privacy)).
   the context still names `load_skill`;
 - a clear winner or a named skill is injected once per session, except that
   one named with `/`, `@` or `$` is injected on every such prompt;
-- after `/clear` or a compaction, a `SessionStart` hook forgets what was listed
+- after a compaction, a `SessionStart` hook forgets what was listed
   and injected ([why](docs/hook.md#when-a-skill-is-added-again)).
 
 Without Jev (no key, `"router": "lexical"`, or Jev down) the hook adds no

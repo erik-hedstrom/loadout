@@ -26,6 +26,8 @@ export interface HookInput {
   hook_event_name?: string;
   /** SessionStart only: how the session started. */
   source?: string;
+  /** Claude Code sets it when the hook fires inside a subagent. */
+  agent_id?: string;
 }
 
 export interface HookDeps {
@@ -121,11 +123,12 @@ export function noKeyWarning(input: HookInput, deps: Pick<HookDeps, 'config' | '
 }
 
 /**
- * SessionStart: after a compaction or /clear the skills added earlier are no longer in the context, so
- * forget them and let later prompts add them again. A resumed or forked session still has its context.
+ * SessionStart: a compaction can drop the skills added earlier, so forget them and let later prompts add
+ * them again. A resumed or forked session still has its context, /clear starts a session with a new id,
+ * and a subagent's compaction leaves the main conversation as it was.
  */
 export function resetSession(input: HookInput, stateDir: string): void {
-  if (input.source !== 'compact' && input.source !== 'clear') return;
+  if (input.source !== 'compact' || input.agent_id) return;
   const file = sessionFile(stateDir, input.session_id, 'json');
   if (file && isPlainFolder(stateDir)) rmSync(file, { force: true });
 }
