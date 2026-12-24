@@ -7,6 +7,7 @@ import { PassThrough } from 'node:stream';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { modelJson } from '../bench/lib.js';
+import { HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
 
 // Import-driven runs assert internal rejections; subprocess tests cover real diagnostic rendering.
 vi.mock('../bench/redact.js', async (original) => ({ ...await original<typeof import('../bench/redact.js')>(), benchmarkFailure: (error: unknown) => { throw error; } }));
@@ -103,8 +104,25 @@ describe('benchmark backends', () => {
     { mode: 'plugin', windowsAgent: false, problem: 'auth failure' },
     { mode: 'plugin', windowsAgent: false, problem: 'stalled' },
     { mode: 'plugin', windowsAgent: false, problem: 'capped' },
+    { mode: 'plugin', windowsAgent: false, problem: 'hook exit' },
+    { mode: 'plugin', windowsAgent: false, problem: 'hook failed' },
+    { mode: 'hook', windowsAgent: true, problem: 'hook failed' },
+    { mode: 'plugin', windowsAgent: false, problem: 'hook deadline' },
+    { mode: 'plugin', windowsAgent: false, problem: 'no key' },
+    { mode: 'hook', windowsAgent: false, problem: 'Jev fallback' },
   ])('records hook evidence and paid rows in $mode (WSL: $windowsAgent, ambient: $ambient, problem: $problem)', async ({ mode, windowsAgent, ambient, problem }) => {
     const killed = problem === 'stalled' || problem === 'capped';
+    // What the stand-in hook does wrong, and the reason invoke.ts must give for it.
+    const hookProblems: Record<string, { status?: number; stderr?: string; warning?: string; reason: string }> = {
+      'hook exit': { status: 7, reason: 'the loadout hook did not finish successfully (1 started, exits [7]); measurement invalid' },
+      'hook failed': { stderr: HOOK_FAILURE_NOTE, reason: 'the loadout hook failed and added nothing; measurement invalid' },
+      'hook deadline': { stderr: HOOK_DEADLINE_NOTE, reason: 'the loadout hook reached its deadline and added nothing; measurement invalid' },
+      'no key': { warning: NO_KEY_WARNING, reason: 'the loadout hook routed by keyword (no TypeSafe key reached it, or Jev failed); measurement invalid' },
+      'Jev fallback': { stderr: JEV_FALLBACK_NOTE, reason: 'the loadout hook routed by keyword (no TypeSafe key reached it, or Jev failed); measurement invalid' },
+    };
+    const broken = problem ? hookProblems[problem] : undefined;
+    const hookStderr = broken?.stderr ?? 'hook-err';
+    const hookStatus = broken?.status ?? 0;
     const dir = join(temp(), "sweep ' $value"), binDir = temp();
     mkdirSync(dir);
     const repo = join(import.meta.dirname, '..');
@@ -122,7 +140,7 @@ describe('benchmark backends', () => {
     vi.stubEnv('WSLENV', 'KEEP/p:PATH/up');
     vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', 'bench-token-canary');
     const translate = (p: string) => windowsAgent ? `C:\\translated${p.replace(/\\/g, '/')}` : p;
-    vi.doMock('../src/launch.js', async (original) => ({ ...await original<typeof import('../src/launch.js')>(), pathTranslator: () => translate, hookCommand: () => 'printf "%s" "$HOOK_OUT"; printf hook-err >&2; exit 7' }));
+    vi.doMock('../src/launch.js', async (original) => ({ ...await original<typeof import('../src/launch.js')>(), pathTranslator: () => translate, hookCommand: () => 'printf "%s" "$HOOK_OUT"; printf "%s" "$HOOK_ERR" >&2; exit "$HOOK_STATUS"' }));
     vi.mocked(execFileSync).mockImplementation((command, args) => {
       if (command === 'cmd.exe') return 'C:\\Temp\n';
       if (command === 'wslpath') return args?.includes('-w') ? translate(args[1]!) + '\n' : tmpdir() + '\n';
@@ -161,16 +179,22 @@ describe('benchmark backends', () => {
       const marker = join(shimDir, readdirSync(shimDir).find((f) => f.endsWith('.invocations'))!);
       if (mode === 'hook') expect(JSON.parse(args[args.indexOf('--settings') + 1]!).hooks.UserPromptSubmit[0].hooks[0].command).toBe('loadout hook claude');
       // An 'absolute' ambient hook (index hookCounts) bypasses the shim and always adds context.
-      const hasContext = (i: number) => i === hookCounts.at(-1)! || !(problem === 'silent hook' || ambient === 'hook' && i === count - 1);
+      const hasContext = (i: number) => i === hookCounts.at(-1)! || !(problem === 'silent hook' || broken || ambient === 'hook' && i === count - 1);
+      // An earlier run's captured hook output and stderr are gone: they can hold prompt text.
+      expect(readdirSync(shimDir).filter((f) => f.startsWith('a.invocations') && calls.length > 1)).toEqual([]);
       for (let i = 0; i < hookCounts.at(-1)!; i++) {
+        const out = broken?.warning ? JSON.stringify({ systemMessage: broken.warning }) : hasContext(i) ? '<skill_relevance>hook-out' : 'hook-out';
         if (!windowsAgent && process.platform !== 'win32') {
-          const out = hasContext(i) ? '<skill_relevance>hook-out' : 'hook-out';
-          const result = spawnSync('/bin/sh', [shim, 'hook', 'claude'], { encoding: 'utf8', env: { ...process.env, HOOK_OUT: out } });
-          expect(result).toMatchObject({ status: 7, stdout: out, stderr: 'hook-err' });
+          const result = spawnSync('/bin/sh', [shim, 'hook', 'claude'], { encoding: 'utf8', env: { ...process.env, HOOK_OUT: out, HOOK_ERR: hookStderr, HOOK_STATUS: String(hookStatus) } });
+          // The shim keeps the hook's stderr for the validity check, so the host no longer sees it.
+          expect(result).toMatchObject({ status: hookStatus, stdout: out, stderr: '' });
         } else {
           const markerPath = translate(marker).replace(/\\/g, '/');
           expect(readFileSync(shim, 'utf8')).toContain(`>> '${markerPath}'`);
-          appendFileSync(marker, hasContext(i) ? 'invoked\ncontext\n' : 'invoked\n');
+          expect(readFileSync(shim, 'utf8')).toContain(`2>> '${markerPath}.out.err'`);
+          appendFileSync(marker, hasContext(i) ? `invoked\nexit ${hookStatus}\ncontext\n` : `invoked\nexit ${hookStatus}\n`);
+          appendFileSync(`${marker}.out`, `${out}\n`);
+          appendFileSync(`${marker}.out.err`, `${hookStderr}\n`);
         }
       }
       const hooks = Array.from({ length: hookCounts.at(-1)! + (ambient === 'absolute' ? 1 : 0) }, (_, i) => {
@@ -210,7 +234,7 @@ body
       process.argv = [process.execPath, 'bench/invoke.ts', dir, '--agent', 'claude', '--mode', mode, '--ids', 'a,b', ...(killed ? ['--timeout-s', '0.05'] : [])];
       vi.resetModules();
       if (ambient || problem && problem !== 'silent hook' && problem !== 'capped') {
-        const reason = problem === 'auth failure' || problem === 'stalled' ? 'agent failed before the model ran' : problem === 'no init' || problem === 'bad init' || problem === 'plugins not a list' ? 'no startup inventory' : ambient === 'plugin' ? 'ambient loadout plugin; measurement invalid' : problem === 'missing mcp' || problem === 'failed mcp' || problem === 'pending mcp' || ambient === 'mcp' || ambient === 'loadout mcp' ? 'the plugin MCP server is missing or not connected, or another MCP server is present; measurement invalid' : ambient === 'absolute' ? 'uncounted loadout hook context; measurement invalid' : problem === 'missing plugin' ? 'missing loadout plugin; measurement invalid' : mode === 'routed' || mode === 'search' ? 'unexpected loadout UserPromptSubmit hook; measurement invalid' : 'expected exactly one loadout UserPromptSubmit hook; measurement invalid';
+        const reason = broken ? broken.reason : problem === 'auth failure' || problem === 'stalled' ? 'agent failed before the model ran' : problem === 'no init' || problem === 'bad init' || problem === 'plugins not a list' ? 'no startup inventory' : ambient === 'plugin' ? 'ambient loadout plugin; measurement invalid' : problem === 'missing mcp' || problem === 'failed mcp' || problem === 'pending mcp' || ambient === 'mcp' || ambient === 'loadout mcp' ? 'the plugin MCP server is missing or not connected, or another MCP server is present; measurement invalid' : ambient === 'absolute' ? 'uncounted loadout hook context; measurement invalid' : problem === 'missing plugin' ? 'missing loadout plugin; measurement invalid' : mode === 'routed' || mode === 'search' ? 'unexpected loadout UserPromptSubmit hook; measurement invalid' : 'expected exactly one loadout UserPromptSubmit hook; measurement invalid';
         await expect(import('../bench/invoke.js')).rejects.toThrow(reason);
         const rows = readFileSync(join(dir, `invoke-claude-${mode}.jsonl`), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
         expect(rows).toHaveLength(1);
@@ -284,8 +308,14 @@ body
   it.each([
     { name: 'plugin mode without the login token', mode: 'plugin', token: '', existing: false, reason: 'needs CLAUDE_CODE_OAUTH_TOKEN' },
     { name: 'a results file from an earlier run', mode: 'hook', token: 'bench-token-canary', existing: true, reason: 'already exists' },
-  ])('refuses $name before starting anything', async ({ mode, token, existing, reason }) => {
+    { name: 'a shadow trial, where the hook adds nothing', mode: 'hook', token: '', existing: false, reason: '"trial": "shadow"', config: { trial: 'shadow' } },
+  ])('refuses $name before starting anything', async ({ mode, token, existing, reason, config }) => {
     const dir = temp();
+    if (config) {
+      writeFileSync(join(dir, 'config.json'), JSON.stringify(config));
+      writeFileSync(join(dir, 'decisions.jsonl'), '');
+      vi.stubEnv('LOADOUT_HOME', dir);
+    }
     if (existing) writeFileSync(join(dir, `invoke-claude-${mode}.jsonl`), '{"id":"earlier"}\n');
     vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', token);
     const argv = process.argv;

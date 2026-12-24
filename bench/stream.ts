@@ -1,4 +1,5 @@
 /** What invoke.ts and ab.ts read from a headless agent run: its tool calls, hook events and the PATH shim that counts hook invocations. */
+import { HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
 
 /** One tool call; `ok` is false when the call itself failed (a failed call is not an invocation). `result` is an MCP call's result as JSON text, for validity checks only: it is never written to a row. */
 export interface Event { tool: string; detail: string; ok: boolean; id?: string; result?: string }
@@ -87,3 +88,27 @@ export function hookShim(marker: string, command: string, capture?: string): str
   const m = quote(marker);
   return `#!/bin/sh\nprintf 'invoked\\n' >> ${m}\nout=$(/bin/sh -c ${quote(command)}${capture ? ` 2>> ${quote(`${capture}.err`)}` : ''}); status=$?\nprintf 'exit %s\\n' "$status" >> ${m}\ncase $out in *'<skill_relevance>'*) printf 'context\\n' >> ${m};; esac\n${capture ? `printf '%s\\n' "$out" >> ${quote(capture)}\n` : ''}printf '%s' "$out"\nexit $status\n`;
 }
+
+/** One line of the shim's capture per hook invocation: the hook's JSON output (empty when it stayed silent). */
+export const hookOutputs = (captured: string): any[] =>
+  captured.split('\n').filter(Boolean).flatMap((line) => {
+    try { return [JSON.parse(line)]; } catch { return []; } // not a hook output
+  });
+
+/** The exit status the shim recorded for each invocation that finished. */
+export const hookExits = (marks: string[]): number[] => marks.filter((l) => l.startsWith('exit ')).map((l) => Number(l.slice(5)));
+
+/**
+ * Why the loadout hook's own run cannot count, or undefined. The hook exits 0 when it fails or reaches its deadline, so
+ * that it never blocks a prompt: only its note on stderr tells that apart from adding nothing on purpose.
+ */
+export function hookFailure(invocations: number, exits: number[], stderr: string): string | undefined {
+  if (exits.length !== invocations || exits.some((code) => code !== 0)) return `the loadout hook did not finish successfully (${invocations} started, exits ${JSON.stringify(exits)}); measurement invalid`;
+  if (stderr.includes(HOOK_FAILURE_NOTE)) return 'the loadout hook failed and added nothing; measurement invalid';
+  if (stderr.includes(HOOK_DEADLINE_NOTE)) return 'the loadout hook reached its deadline and added nothing; measurement invalid';
+  return undefined;
+}
+
+/** Whether the hook said it routed without Jev: no key (a warning in its output) or a Jev failure (a note on stderr). */
+export const hookRoutedByKeyword = (captured: string, stderr: string): boolean =>
+  hookOutputs(captured).some((o) => o.systemMessage === NO_KEY_WARNING) || stderr.includes(JEV_FALLBACK_NOTE);
