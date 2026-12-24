@@ -11,9 +11,10 @@ once its list is over budget.
 
 loadout is for people who use Claude Code or Codex with a large collection of
 skills. It keeps them in a library of its own. On each substantive prompt, a
-hook adds the skills predicted to fit, or nothing when it predicts none do. The
-agent can also [search the library](docs/mcp.md) itself. You keep starting
-`claude` or `codex` as usual.
+hook points the agent to the skills predicted to fit, with the full text of a
+clear winner, or adds nothing. The agent can also
+[search the library](docs/mcp.md) itself. You keep starting `claude` or `codex`
+as usual.
 
 [Jev](https://typesafe.ai/blog/introducing-system-one-models-and-jev), a model
 from TypeSafe, makes the prediction, so [your prompts go to its API](docs/hook.md#privacy).
@@ -101,18 +102,19 @@ All numbers, caveats and negative results: [bench/RESULTS.md](bench/RESULTS.md).
   the current Claude Code plugin, Claude opened a useful skill in 3 of 10
   sessions (11–60%), and the hook injected a skill's full text in 6 of 10
   (31–83%); whether that text was followed is not shown. An earlier hook-only
-  plugin gave 0 of 10, and a settings hook with search 6 of 10; no difference
-  from either is established
+  plugin gave 0 of 10 (0–28%), and a settings hook with search 6 of 10
+  (31–83%); no difference from either is established
   ([D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03)).
   When the launcher loaded a skill, Claude Code opened one in 9 of 10 sessions
   (60–98%) and Codex (gpt-6.1-sol) in 11 of 11 (74–100%)
   ([RESULTS](bench/RESULTS.md#do-agents-use-what-they-are-given)).
 - **Tokens, on older hosts.** In October 2026, 50 skills added 8,049 input
-  tokens to the first request in Claude Code 2.1.308 and 4,484 in Codex
-  0.163.0, which still listed descriptions. loadout's search tools added 158 in
+  tokens to the first request in Claude Code 2.1.308 (Haiku) and 4,484 in Codex
+  0.163.0 (gpt-6-luna), which still listed descriptions. loadout's search tools added 158 in
   Claude Code, in a setup that is not a matched comparison
   ([B12](bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts)).
-  In November 2026, with the same 250 skills on Codex 0.163.0, loadout used less
+  In November 2026, with the same 250 skills on Codex 0.163.0 (gpt-6-luna) and
+  the hook and server attached by config, not the plugin, loadout used less
   effective input than the native listing in 16 of 20 paired runs (cached input
   weighted 0.1; median 6,225 tokens per run, range −55,897.8 to +33,997) and
   11,030 more output tokens in total. Jev cost was unrecorded. The quality

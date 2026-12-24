@@ -4,13 +4,7 @@ loadout is for getting the skill that fits in front of Claude Code or Codex
 when a prompt calls for it, from a library larger than the CLI lists in full.
 **Better finished work is not shown**
 ([pilot](../bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)), and
-loadout has not been compared head to head with any project below.
-
-- [Skill routers](#skill-routers): the closest alternatives.
-- [Hosts, gateways, model routers and directories](#hosts-gateways-model-routers-and-directories).
-- [What loadout adds](#what-loadout-adds),
-  [what it sends](#what-loadout-sends-to-typesafe) and
-  [what it does not do or show](#what-loadout-does-not-do-or-does-not-show).
+loadout has not been compared head to head with any of the skill routers below.
 
 ## Skill routers
 
@@ -23,10 +17,10 @@ projects' own, on their own data, and have not been reproduced.
 | Project | How it chooses | What the agent sees | Hosts | What it reports |
 |---|---|---|---|---|
 | [TypeSafe's skill-suggestion recipe](https://docs.typesafe.ai/cookbooks/skill_suggestion) (live page) | Two Jev requests per turn: rank every skill, then reread the top three. loadout's router [follows it](../DESIGN.md#router). | Its full index, plus one line naming at most one skill | A recipe, shown on the Hermes agent's skill index | 452 requests, Claude Haiku 4.5, 194 skills with descriptions cut to 60 characters: wrong skill loads fell from 15.7% to 7.9% and needless ones from 14.0% to 5.2% |
-| [hussi9/skill-router](https://github.com/hussi9/skill-router/blob/f82714c0e11eae96303df977dfdfc6cb4776d19c/README.md) | With a TypeSafe key, [Jev over the whole index](https://github.com/hussi9/skill-router/blob/f82714c0e11eae96303df977dfdfc6cb4776d19c/docs/jev.md), acting at confidence 0.8 or more. Without a key, or after 1.2 s, local ranking with an optional small-model tie-break. Learns from past use. | The host's listing, plus a route card. On some routes edits are blocked until the skill is loaded. | Claude Code plugin; an MCP server for Codex and others | First skill shown is right for 55.1% of its public test prompts, with the models off and labels no person has reviewed. Its [Jev evaluation](https://github.com/hussi9/skill-router/blob/f82714c0e11eae96303df977dfdfc6cb4776d19c/docs/jev-eval-2026-09-21/RESULTS.md) says nobody has measured whether loading the skill makes the work better. |
+| [hussi9/skill-router](https://github.com/hussi9/skill-router/blob/f82714c0e11eae96303df977dfdfc6cb4776d19c/README.md) | With a TypeSafe key, [Jev over the whole index](https://github.com/hussi9/skill-router/blob/f82714c0e11eae96303df977dfdfc6cb4776d19c/docs/jev.md), routing at confidence 0.8 or more; below that, its Jev page says it names the top three. Without a key, or after 1.2 s, local ranking with an optional small-model tie-break. Learns from past use. | The host's listing, plus a route card. On some routes edits are blocked until the skill is loaded. | Claude Code plugin; an MCP server for Codex and others | With Jev, 39 of 63 choices matched the skill Claude had picked, and 32 of 34 at 0.8 or more; the author calls these labels noisy. With Jev off, the first skill shown is right for 55.1% of its public test prompts, on labels no person has reviewed. Its [Jev evaluation](https://github.com/hussi9/skill-router/blob/f82714c0e11eae96303df977dfdfc6cb4776d19c/docs/jev-eval-2026-09-21/RESULTS.md) says nobody has measured whether loading the skill makes the work better. |
 | [bestagentkits/jev-skillful](https://github.com/bestagentkits/jev-skillful/blob/bcea00bd12e1686c317f9bcba7f62e52c68017e8/README.md) | A local BM25 shortlist of about 15 skills, MCP servers, subagents and commands, then one Jev request | One suggestion and up to two runners-up, or nothing | Claude Code, Codex, Pi and OMP; its installer edits their config | Shortlist recall 0.600 on 22 holdout prompts, below its 0.90 target. Its outcome benchmark is built but not run, and a live Codex session is not verified. |
 | [shimo4228/jev-skill-router](https://github.com/shimo4228/jev-skill-router/blob/ad3b942b2b332cd3365698cb05bd88d5a53818ce/README.md) | TypeSafe's recipe on the whole descriptions. Logs only, unless switched to add a hint. | The host's listing; in inject mode, one more line | Claude Code | In [a week of logging only](https://github.com/shimo4228/jev-skill-router/blob/ad3b942b2b332cd3365698cb05bd88d5a53818ce/evals/README.md), 28 of 539 suggestions were followed by a call of that skill within 30 minutes. The author removed it, and says the log cannot separate Jev's picks from the agent's own choices. |
-| [jev-skill-suggestion](https://github.com/davila7/claude-code-templates/blob/4db90de4b8d0d853e265bad4395258049dcd5cc0/cli-tool/components/mods/productivity/jev-skill-suggestion/README.md) (a Claude Code mod) | TypeSafe's recipe, or a built-in small model without a key | The host's listing is withheld; the chosen skill's `SKILL.md` is attached to the prompt | Claude Code 2.1.278 or later | Quotes the recipe's numbers; an evaluation of its own: not found |
+| [jev-skill-suggestion](https://github.com/davila7/claude-code-templates/blob/4db90de4b8d0d853e265bad4395258049dcd5cc0/cli-tool/components/mods/productivity/jev-skill-suggestion/README.md) (a Claude Code mod) | TypeSafe's recipe, or a built-in small model without a key | The host's listing is withheld; the chosen skill's `SKILL.md` is attached to the prompt | Claude Code 2.1.278 or later | Quotes figures for the recipe on 182 skills; an evaluation of its own: not found |
 | [skillranker](https://github.com/Dicklesworthstone/skillranker/blob/c8feee9eeeeec708291323ee652c668857aa1d42/README.md) | Two Jev passes over the recent conversation and the visible skills, with a local prefilter above 254 | At most one suggested skill. The hook only logs until the user turns on network access and advice. | A Claude Code hook; Codex only from a transcript file the user names | States the accuracy it requires before promoting a policy, and says these are not benchmark results |
 | [typesafe-mod](https://github.com/BeLazy167/typesafe-mod/blob/a39e04dc28ebd560050c9c18daed3b080b67b018/README.md) | One Jev request over every installed skill; off by default | The host's listing, plus one line | Claude Code, with function hooks turned on | Three example prompts on 194 skills |
 | [hermes-jev-skills](https://github.com/kerpopule/hermes-jev-skills/blob/235aa0dd4b72d93f2e58a03afcc185ff9b7088d4/README.md) | Jev ranks the catalogue in batches, then rereads the top five | One suggested skill per turn, not repeated once loaded | Per turn in Hermes; in Claude Code and Codex, a command the agent runs | Replaying a week with its rules for repeats and declined skills: 395 of 771 suggestions were loaded within five minutes, which [it calls](https://github.com/kerpopule/hermes-jev-skills/blob/235aa0dd4b72d93f2e58a03afcc185ff9b7088d4/skills/jev-skill-select/SKILL.md) correlation |
@@ -151,17 +145,14 @@ character or hyphen (`isFollowUp` in `src/hook.ts`)
     first request of a fresh session, real names and descriptions: 50 skills
     added 8,049 input tokens in Claude Code 2.1.308 (Haiku) and 4,484 in Codex
     0.163.0 (gpt-6-luna); 1,235 added 15,030 and 6,744, and Codex then left 888
-    skills out of its list. loadout's MCP server, which both plugins attach,
-    added 158 in Claude Code. The skill runs had built-in tools removed and the
+    skills out of its list. loadout's MCP server, added from a config
+    rather than through a plugin, added 158 in Claude Code. The skill runs had built-in tools removed and the
     server run did not, so this is not a matched comparison. In Codex the
     server's cost is not measured.
   - The 158 leaves out the Jev calls and the hook's context: about 1.6k
     characters in [one measured run](../bench/RESULTS.md#the-hook-plugin-in-the-claude-code-cli-2026-10-08),
     plus up to 12,000 characters for each `SKILL.md` it injects
     (`src/launch.ts`).
-  - [B1](../bench/RESULTS.md#b1-results-2026-10-07-what-installed-skills-cost-per-request)
-    used generated names on an older Claude Code: loadout's server cost more
-    than a 50-skill listing (+546 against +477).
 - **Jev routing needs a TypeSafe key and two Jev requests per routed
   decision.** Without a key, `find_tools` and the launcher fall back to
   keyword ranking (the launcher with the default medium tier), and the prompt

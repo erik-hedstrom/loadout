@@ -112,8 +112,8 @@ when the copy is refreshed. A matching name alone never authorizes an update.
 The audit prints changes to hide adopted skills still listed natively.
 Copying alone leaves the native listing in place. The agent no longer sees a
 hidden skill in its list: it gets the skill when loadout's hook adds it or when
-it searches with `find_tools`. Without Jev, the hook adds only skills the
-prompt names. The audit never edits host configs, and it refuses a
+it searches with `find_tools`. Without Jev, the hook adds nothing unless the
+prompt names a skill. The audit never edits host configs, and it refuses a
 `LOADOUT_HOME` outside `~/.loadout`.
 
 For Claude Code personal skills, merge the printed JSON into
