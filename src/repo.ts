@@ -10,8 +10,9 @@ const MAX_DEPS = 60;
 
 function gitFiles(cwd: string): string[] {
   try {
-    // core.fsmonitor in the folder's own .git/config names a program that git would run here.
-    return execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: withoutKey() })
+    // The folder's own .git/config can name programs that git would run here: core.fsmonitor, and core.sshCommand
+    // when a partial clone lacks an object. No fetch and no protocol, in case an older git ignores the first.
+    return execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: { ...withoutKey(), GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: 'none' } })
       .split('\n')
       .filter(Boolean);
   } catch {

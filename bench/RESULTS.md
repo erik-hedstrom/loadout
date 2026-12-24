@@ -80,7 +80,7 @@ and any timing or live model turn in Codex.
 Raw rows, without text: [results/2026-12-24-d27-warm-hook/](results/2026-12-24-d27-warm-hook/), from
 [measure.ts](results/2026-12-24-d27-warm-hook/measure.ts). Cost, with an 18-prompt pilot whose
 rows were not kept: Haiku $0.12 at list price ($0.11 in the rows); Jev about $0.27, estimated from one
-routing's $0.0012 and 224 routings (204 in the rows).
+routing's $0.0012 and 224 routings (204 in the rows, 18 in the pilot, two single `loadout route` calls).
 
 ## E23 (2026-12-24): runs where a failed hook would have gone unnoticed
 

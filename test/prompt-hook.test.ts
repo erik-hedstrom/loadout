@@ -1,6 +1,6 @@
 /** The prompt hook on the plugin's running server (D27), against `loadout hook claude` for the same input. Real CLI, fake Jev. */
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import module from 'node:module';
 import { tmpdir } from 'node:os';
@@ -263,13 +263,32 @@ describe('a prompt the server cannot finish', () => {
 });
 
 describe('a hostile or half-set-up environment', () => {
-  it('never runs a program that the folder names in its git config', async () => {
+  const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  it.each<[string, (folder: string, script: string) => void]>([
+    ['as its file monitor', (folder, script) => {
+      git(folder, 'config', 'core.fsmonitor', script);
+    }],
+    // A sparse index makes ls-files read the tree of `out`. It is missing, so git fetches it over ssh.
+    ['as its ssh command', (folder, script) => {
+      for (const dir of ['in', 'out']) {
+        mkdirSync(join(folder, dir));
+        writeFileSync(join(folder, dir, 'file.txt'), dir);
+      }
+      git(folder, 'add', '.');
+      git(folder, 'commit', '-q', '-m', 'files');
+      const tree = git(folder, 'rev-parse', 'HEAD:out');
+      git(folder, 'sparse-checkout', 'set', '--cone', '--sparse-index', 'in');
+      unlinkSync(join(folder, '.git/objects', tree.slice(0, 2), tree.slice(2)));
+      for (const [name, value] of [['core.repositoryformatversion', '1'], ['extensions.partialClone', 'origin'], ['remote.origin.url', 'ssh://host.invalid/x'], ['remote.origin.promisor', 'true'], ['core.sshCommand', script]] as const) git(folder, 'config', name, value);
+    }],
+  ])('never runs a program that the folder names %s', async (_how, attack) => {
     const dir = home();
-    const folder = temp(), ran = join(folder, 'ran');
-    execFileSync('git', ['init', '-q'], { cwd: folder });
-    writeFileSync(join(folder, 'monitor.sh'), `#!/bin/sh\ntouch '${ran.replaceAll('\\', '/')}'\n`, { mode: 0o755 });
-    execFileSync('git', ['config', 'core.fsmonitor', './monitor.sh'], { cwd: folder });
-    execFileSync('git', ['ls-files'], { cwd: folder });
+    const folder = temp(), scripts = temp(), ran = join(scripts, 'ran');
+    const posix = (path: string) => path.replaceAll('\\', '/');
+    writeFileSync(join(scripts, 'attack.sh'), `#!/bin/sh\ntouch '${posix(ran)}'\nexit 1\n`, { mode: 0o755 });
+    git(folder, 'init', '-q');
+    attack(folder, `sh '${posix(join(scripts, 'attack.sh'))}'`);
+    try { git(folder, 'ls-files'); } catch { /* the fetch fails */ }
     // The folder does attack plain git, or the check below would prove nothing.
     expect(existsSync(ran)).toBe(true);
     await rm(ran);

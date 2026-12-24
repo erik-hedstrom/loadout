@@ -48,8 +48,8 @@ hour (`claimPrompt`).
 for the agent: Claude Code 2.1.357 does not offer it and refuses a call to it, and Codex 0.179.0 does not offer it. In a host that lists it anyway,
 an agent that you allow to call it chooses the text sent to Jev, as with `find_tools`, and
 also the local folder whose file and dependency names go with it, and can mark skills as
-already listed for a session. Git runs in that folder with `core.fsmonitor` off, so the folder cannot
-start a program. It returns the same escaped, third-party-framed context.
+already listed for a session. Git lists that folder's files with `core.fsmonitor` and fetching off,
+the two ways known to us for its `.git/config` to start a program there (`gitFiles`). It returns the same escaped, third-party-framed context.
 The `SessionStart` hook only deletes the session's state file (`resetSession`);
 it sends nothing.
 The opt-in trial journal stores ids, skill names and numbers, never prompt text
