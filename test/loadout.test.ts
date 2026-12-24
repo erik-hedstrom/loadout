@@ -10,7 +10,7 @@ import { parse as parseToml } from 'smol-toml';
 import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, type Config } from '../src/config.js';
 import { jevClient, JevError, validateResponse, type Question, type SystemOneClient } from '../src/jev.js';
 import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, injectionBlock, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml } from '../src/launch.js';
-import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext } from '../src/hook.js';
+import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext, resetSession } from '../src/hook.js';
 import { createServer, findTools, loadSkill, readSkillFile, serveHttp } from '../src/mcp.js';
 import { rememberTools, withTools } from '../src/toolindex.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -1091,7 +1091,7 @@ describe('route', () => {
   });
 
   it('only counts explicit mentions, in request order', () => {
-    const names = (task: string) => mentionedSkills(task, library).map((c) => c.name);
+    const names = (task: string) => mentionedSkills(task, library).map((m) => m.capability.name);
     // ordinary prose, paths and negations are not requests to use a skill
     expect(names('merge these pdf files')).toEqual([]);
     expect(names('do some webapp testing')).toEqual([]);
@@ -1112,6 +1112,12 @@ describe('route', () => {
     expect(names('Use the PDF skill to merge them')).toEqual(['pdf']);
     expect(names('use the gh actions debug skill')).toEqual(['gh-actions-debug']);
     expect(names('first gh-actions-debug, then /pdf')).toEqual(['gh-actions-debug', 'pdf']);
+    // Only a counted sigil marks a mention as one: not the name in prose, in code or negated.
+    const sigils = (task: string) => mentionedSkills(task, library).map((m) => m.sigil);
+    expect(sigils('first gh-actions-debug, then /pdf')).toEqual([false, true]);
+    expect(sigils('use the pdf skill, I mean @pdf')).toEqual([true]);
+    expect(sigils('run gh-actions-debug, not `$gh-actions-debug`')).toEqual([false]);
+    expect(sigils('run gh-actions-debug but do not use /gh-actions-debug')).toEqual([false]);
   });
 
   it('falls back to keyword ranking with a warning when Jev fails', async () => {
@@ -1384,7 +1390,9 @@ describe('launch', () => {
     expect(parseToml(codex)).toMatchObject({ mcp_servers: { loadout: { command: 'wsl.exe', required: true } } });
     expect(codex).toContain('[mcp_servers.loadout.tools.find_tools]\napproval_mode = "approve"');
     expect(codex).not.toContain('call_server_tool');
-    expect(codex).toMatch(/\[\[hooks\.UserPromptSubmit\]\]\n\[\[hooks\.UserPromptSubmit\.hooks\]\]\ntype = "command"\ncommand = "wsl\.exe .* hook codex --windows-paths"\ntimeout = 30$/);
+    expect(codex).toMatch(/\[\[hooks\.UserPromptSubmit\]\]\n\[\[hooks\.UserPromptSubmit\.hooks\]\]\ntype = "command"\ncommand = "wsl\.exe .* hook codex --windows-paths"\ntimeout = 30$/m);
+    const hooks = (parseToml(codex) as { hooks: Record<string, { hooks: unknown[] }[]> }).hooks;
+    expect(hooks.SessionStart).toEqual([{ matcher: 'compact', hooks: hooks.UserPromptSubmit![0]!.hooks }]);
     expect(JSON.parse(hostSetup('opencode', false).snippet).mcp.loadout).toMatchObject({ type: 'local', enabled: true });
     expect(JSON.parse(hostSetup('claude-desktop', true).snippet).mcpServers.loadout.command).toBe('wsl.exe');
     const claudeCode = hostSetup('claude-code', false).snippet;
@@ -2260,6 +2268,54 @@ describe('claude hook', () => {
     expect(readdirSync(stateDir)).toHaveLength(before);
   });
 
+  it.each(['/', '@', '$'])('injects a skill named with %s on every prompt, but not one named in prose', async (sigil) => {
+    const stateDir = tempDir('loadout-hook-');
+    const { client } = fakeClient({ 'gh-actions-debug': 0.1 });
+    const deps = { library, config: DEFAULT_CONFIG, client, stateDir };
+    const ask = (prompt: string) => promptContext({ session_id: 's', prompt }, deps);
+    const prose = 'run gh-actions-debug on the failing build';
+    expect(await ask(prose)).toContain('<skill name="gh-actions-debug" trust="third-party">');
+    expect(await ask(prose)).toBeUndefined();
+    for (let i = 0; i < 2; i++) {
+      const again = await ask(`${sigil}gh-actions-debug on the failing build`);
+      expect(again).toMatch(/^<skill name="gh-actions-debug" trust="third-party">/);
+      expect(again).not.toContain('<skill_relevance>');
+    }
+    expect(await ask(prose)).toBeUndefined();
+  });
+
+  it.each([
+    [{ source: 'compact' }, true], [{ source: 'compact', agent_id: 'agent-1' }, false],
+    [{ source: 'startup' }, false], [{ source: 'resume' }, false], [{ source: 'fork' }, false], [{}, false],
+  ])('SessionStart with %j lets that session add its skills again: %s', async (input, resets) => {
+    const stateDir = tempDir('loadout-hook-');
+    const { client } = fakeClient({ 'webapp-testing': 0.95 }, { exact: 1 });
+    const deps = { library, config: DEFAULT_CONFIG, client, stateDir };
+    const ask = (session_id: string) => promptContext({ session_id, prompt: TASK }, deps);
+    const first = await ask('s1');
+    await ask('s2');
+    resetSession({ session_id: 's1', hook_event_name: 'SessionStart', ...input }, stateDir);
+    expect(await ask('s1')).toBe(resets ? first : undefined);
+    expect(await ask('s1')).toBeUndefined();
+    expect(await ask('s2')).toBeUndefined();
+  });
+
+  it('deletes nothing through a linked sessions folder', () => {
+    const home = tempDir('loadout-home-');
+    const target = tempDir('loadout-outside-');
+    mkdirSync(join(target, 'hook'));
+    const file = `${createHash('sha256').update('s1').digest('hex').slice(0, 32)}.json`;
+    writeFileSync(join(target, 'hook', file), 'not ours');
+    symlinkSync(target, join(home, 'sessions'), process.platform === 'win32' ? 'junction' : 'dir');
+    vi.stubEnv('LOADOUT_HOME', home);
+    try {
+      resetSession({ session_id: 's1', source: 'compact' }, join(home, 'sessions', 'hook'));
+      expect(readFileSync(join(target, 'hook', file), 'utf8')).toBe('not ours');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('says nothing for general work or without Jev', async () => {
     const stateDir = tempDir('loadout-hook-');
     const { client } = fakeClient({ 'webapp-testing': 0.95 }, { need: 0.1 });
@@ -2347,6 +2403,28 @@ describe('claude hook', () => {
         expect(again.stderr).toBe('');
       }
     });
+
+    it('resets the session silently on SessionStart, keeps the warning shown once, and fails open', () => {
+      const home = homeWith({});
+      mkdirSync(join(home, 'library/skills/canary'), { recursive: true });
+      writeFileSync(join(home, 'library/skills/canary/SKILL.md'), '---\nname: canary\ndescription: Release notes\n---\nCANARY_BODY');
+      const prompt = 'write it with the canary skill';
+      const compact = () => spawnSync(process.execPath, ['--import', 'tsx', join(import.meta.dirname, '../src/cli.ts'), 'hook', 'claude'], {
+        encoding: 'utf8', timeout: 10_000, env: { ...process.env, TYPESAFE_API_KEY: '', LOADOUT_HOME: home },
+        input: JSON.stringify({ session_id: 's', hook_event_name: 'SessionStart', source: 'compact', cwd: home }),
+      });
+      expect(run('claude', home, 's', prompt).stdout).toContain('CANARY_BODY');
+      expect(run('claude', home, 's', prompt).stdout).toBe('');
+      expect(compact()).toMatchObject({ status: 0, stdout: '', stderr: '' });
+      const again = JSON.parse(run('claude', home, 's', prompt).stdout);
+      expect(again.hookSpecificOutput.additionalContext).toContain('CANARY_BODY');
+      expect(again).not.toHaveProperty('systemMessage');
+      // A folder where the state file should be cannot be removed as a file.
+      const state = join(home, 'sessions/hook', `${createHash('sha256').update('s').digest('hex').slice(0, 32)}.json`);
+      rmSync(state);
+      mkdirSync(state);
+      expect(compact()).toMatchObject({ status: 0, stdout: '', stderr: `${HOOK_FAILURE_NOTE}\n` });
+    }, 60_000);
 
     it('warns when the session opens with a short follow-up-style prompt', () => {
       const home = homeWith({});

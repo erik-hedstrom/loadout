@@ -415,8 +415,9 @@ const NEGATED = /\b(?:do not|don't|dont|never|without|avoid|not|no)\s+(?:use\s+|
  * Not counted: path segments (`/pdf/report.py`), negations ("do not use /pdf"),
  * multi-word names in ordinary prose without "skill", and sigils inside inline
  * code or code blocks (a bot's `/start`, a shell `$var`, a decorator `@x`).
+ * `sigil` marks the skills named with one at least once.
  */
-export function mentionedSkills(task: string, library: Capability[]): Capability[] {
+export function mentionedSkills(task: string, library: Capability[]): { capability: Capability; sigil: boolean }[] {
   const text = task.toLowerCase();
   // Only a standalone leading command can opt in. A folder key that is also
   // another skill's declared name is ambiguous, even if one copy ranks higher.
@@ -430,8 +431,8 @@ export function mentionedSkills(task: string, library: Capability[]): Capability
   );
   const inCode = (i: number) => code.some(([a, b]) => i >= a && i < b);
   const end = '(?![\\w-]|[/.]\\w)'; // not more name, not a path or file extension
-  const hits: { c: Capability; at: number }[] = [];
-  if (manual) hits.push({ c: manual, at: 0 });
+  const hits: { c: Capability; at: number; sigil: boolean }[] = [];
+  if (manual) hits.push({ c: manual, at: 0, sigil: true });
   for (const c of library) {
     if (c.kind !== 'skill' || c.disableModelInvocation) continue;
     const name = c.name.toLowerCase();
@@ -448,19 +449,21 @@ export function mentionedSkills(task: string, library: Capability[]): Capability
       new RegExp(`\\bskill\\s+(?:called\\s+|named\\s+)?["'\`]?${words}${end}`, 'g'),
     ];
     let at = -1;
+    let bySigil = false;
     for (const re of patterns) {
       for (const m of text.matchAll(re)) {
         if (re === sigil && inCode(m.index + 1)) continue;
         if (NEGATED.test(text.slice(Math.max(0, m.index - 30), m.index + (m[0].match(/^\s/) ? 1 : 0)))) continue;
         if (at < 0 || m.index < at) at = m.index;
+        if (re === sigil) bySigil = true;
       }
     }
-    if (at >= 0 && canAutoInvoke(c)) hits.push({ c, at });
+    if (at >= 0 && canAutoInvoke(c)) hits.push({ c, at, sigil: bySigil });
   }
-  return hits.sort((a, b) => a.at - b.at).map((h) => h.c);
+  return hits.sort((a, b) => a.at - b.at).map((h) => ({ capability: h.c, sigil: h.sigil }));
 }
 
-/** At most this many named skills are loaded and injected per session. */
+/** At most this many named skills are loaded and injected per request. */
 const MAX_MENTIONS = 3;
 
 /**
@@ -480,7 +483,7 @@ function lexicalDecision(query: string, input: RouteInput, started: number, warn
   const best = evidence[0]?.score ?? 1;
   const relevance = new Map(evidence.map((r) => [r.capability, r.score / best]));
   // withMentions() rates same-named copies by `p`, so it stays the combined score, also for a name with no searchable word.
-  const named = new Set(search ? mentionedSkills(input.task, combined.map((r) => r.capability).filter((c) => !relevance.has(c))) : []);
+  const named = new Set(search ? mentionedSkills(input.task, combined.map((r) => r.capability).filter((c) => !relevance.has(c))).map((m) => m.capability) : []);
   const ranked = combined.filter((r) => relevance.has(r.capability) || named.has(r.capability));
   const top = ranked[0]?.score ?? 1;
   const scored = ranked.map((r) => ({ capability: r.capability, p: r.score / top }));
@@ -508,20 +511,20 @@ function withMentions(decision: RouteDecision, task: string, library: Capability
   const byCap = new Map([...decision.scored, ...decision.suggested, ...decision.selected].map((s) => [s.capability, s]));
   // Several installed skills can share a name; a mention means one of them: the one the router rated best.
   const rating = (c: Capability) => byCap.get(c)?.share ?? byCap.get(c)?.p ?? -1;
-  const byName = new Map<string, Capability>();
-  for (const c of mentionedSkills(task, library)) {
-    const key = c.name.toLowerCase();
+  const byName = new Map<string, ReturnType<typeof mentionedSkills>[number]>();
+  for (const m of mentionedSkills(task, library)) {
+    const key = m.capability.name.toLowerCase();
     const current = byName.get(key);
-    if (!current || rating(c) > rating(current)) byName.set(key, c);
+    if (!current || rating(m.capability) > rating(current.capability)) byName.set(key, m);
   }
   const all = [...byName.values()];
   const named = all.slice(0, MAX_MENTIONS);
   if (!named.length) return decision;
-  const dropped = all.slice(MAX_MENTIONS).map((c) => c.name);
+  const dropped = all.slice(MAX_MENTIONS).map((m) => m.capability.name);
   const warning = dropped.length ? `${all.length} skills named; injected the first ${MAX_MENTIONS} (not ${dropped.join(', ')})` : undefined;
-  const mentioned = named.map((c) => ({ ...(byCap.get(c) ?? { capability: c, p: 1 }), inject: 'mentioned' as const }));
+  const mentioned = named.map(({ capability: c, sigil }) => ({ ...(byCap.get(c) ?? { capability: c, p: 1 }), inject: 'mentioned' as const, sigil }));
   // A named skill replaces same-named copies from other sources; router picks fill the remaining slots.
-  const namedNames = new Set(named.map((c) => c.name.toLowerCase()));
+  const namedNames = new Set(named.map((m) => m.capability.name.toLowerCase()));
   const isNamed = (s: ScoredCapability) => s.capability.kind === 'skill' && namedNames.has(s.capability.name.toLowerCase());
   const rest = decision.selected.filter((s) => !isNamed(s));
   const restSkills = rest.filter((s) => s.capability.kind === 'skill').slice(0, Math.max(0, maxSkills - mentioned.length));
