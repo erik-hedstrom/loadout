@@ -37,12 +37,18 @@ it is itself the key. An agent can supply that key without a user command.
 
 Without Jev, `find_tools` matches the words of the goal and `keywords`
 against the name and description of each skill and server, and against a
-server's remembered tool text. The repository's name, files, dependencies and languages never
-make a match; they only order matches, after the strongest one. So "diagnose
-rendering in this project" does not find a skill described as "Build React
-components" because the project uses React: the goal or `keywords` must share
-a word with it, such as `react`, or name it. Words match exactly
+server's remembered tool text. It ignores common words such as "use", and
+drops matches that score under half of the best one. Words match exactly
 (`component` does not find `components`).
+
+The repository's name, files, dependencies and languages never make a match.
+They order the matches after the strongest one, and so decide which are left
+out when there are more than the limit (three skills and two servers by
+default). So "diagnose rendering in this project" does not find a skill
+described as "Build React components" because the project uses React: the
+goal or `keywords` must share a word with it, such as `react`, or name it.
+A vague goal can also match by coincidence, as "file" does in "find out why
+this file renders slowly" and "File tax forms".
 
 ## Cost and privacy
 

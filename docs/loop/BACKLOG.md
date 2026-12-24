@@ -538,15 +538,18 @@ Decisions for Erik:
 
 ## C. Skill decision-making (router quality)
 
-**C16 · 2026-12-24 · In review, [#94](https://github.com/erik-hedstrom/loadout/pull/94).** Stop repository metadata from being the
-only reason `find_tools` returns a keyword match. Without Jev, a search now
-qualifies on the goal and keywords; the repository orders what qualifies,
-after the strongest match. The cost: project context alone no longer finds a
-skill, so a vague goal ("diagnose rendering in this project") must share a
-word with it ([rule](../mcp.md#keyword-ranking)). Exempting "this project"
-would have returned the same false matches for unrelated goals. The
+**C16 · 2026-12-24 · In review, [#94](https://github.com/erik-hedstrom/loadout/pull/94).**
+Stop repository metadata from being the only reason `find_tools` returns a
+keyword match. Without Jev, a search now qualifies on the goal and keywords;
+the repository orders what qualifies, after the strongest match. The cost:
+project context alone no longer finds a skill, so a vague goal ("diagnose
+rendering in this project") must share a word with it, and may return only a
+coincidental match ([rule](../mcp.md#keyword-ranking)). Exempting "this
+project" would have returned the same false matches for unrelated goals. The
 launcher's keyword fallback still ranks on both, with the same weakness, and
-is out of scope.
+is out of scope. Left: a mention can match across the `Keywords:` label
+("find a skill" with the keyword `react` can mention a skill named
+`keywords`), which needs the label kept out of the task in `src/mcp.ts`.
 
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
