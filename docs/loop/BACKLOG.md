@@ -1159,7 +1159,7 @@ order Jev sees, which needs a paid comparison.
 | D10 | P0 | In-host first: loadout as a Claude Code plugin (hook), CLI then desktop app | Codex | cloud + local + erik | blocked: desktop app check (Erik). Plugin merged in [#9](https://github.com/erik-hedstrom/loadout/pull/9) |
 | D11 | P0 | Cut the hook's per-prompt start cost | Codex | cloud + local | in progress ([#14](https://github.com/erik-hedstrom/loadout/pull/14), [#24](https://github.com/erik-hedstrom/loadout/pull/24) merged: the hook's new process p50 1,781 → 1,543 ms, scan 136 → 22 ms, [RESULTS](../../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)); [#89](https://github.com/erik-hedstrom/loadout/pull/89) merged: the child's steps timed offline, and libraries with nothing to rank skip the embedding package and git, [RESULTS](../../bench/RESULTS.md#the-hooks-own-steps-timed-in-the-child-d11-2026-12-23); left: real-Jev timing, and the embedding model load (needs a long-lived process: Erik decides) |
 | D25 | P0 | Offer and inject skills again when the session has lost them | Claude | local | todo |
-| D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | todo |
+| D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | in progress |
 | D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | todo (after shadow data) |
 | D28 | P2 | Route at better moments than prompt submission: a subagent's task, a failed command | Claude | local | todo (design from the shadow data, not before) |
 | D1 | P0 | Validate on the new native Linux machine | Claude | local | todo (machine pending) |
