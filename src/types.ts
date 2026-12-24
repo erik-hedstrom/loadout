@@ -10,6 +10,8 @@ export interface Capability {
   description: string;
   /** Skill directory (skills) or the library's mcp.json (MCP servers). */
   source: string;
+  /** Skill manifest opts out of automatic selection. */
+  disableModelInvocation?: boolean;
   /** Where an installed skill came from, e.g. `github.com/obra/superpowers`. */
   origin?: string;
   /** MCP server config as it should be passed to the agent (MCP only). */
@@ -118,7 +120,7 @@ export interface RouteDecision {
   suggested: ScoredCapability[];
   /** Everything the router scored, for explanation and debugging. */
   scored: ScoredCapability[];
-  router: 'jev' | 'lexical';
+  router: 'jev' | 'lexical' | 'none';
   /** 0..1: how strongly the request calls for a specialised skill at all. */
   need?: number;
   /** The router judged that the request needs no skill. */

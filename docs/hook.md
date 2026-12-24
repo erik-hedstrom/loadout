@@ -111,7 +111,9 @@ These commands send text to TypeSafe's Jev API through loadout's router:
   command, `--dry-run` included;
 - [`find_tools`](mcp.md): the agent's goal plus any keywords it passes.
 
-Each routing makes up to two Jev requests, and both carry:
+The hook and `find_tools` skip Jev when no candidates remain, including
+when the library is empty. The launcher and `loadout route` still ask for
+a model tier. Each routing makes up to two Jev requests, and both carry:
 - that text;
 - the name, top-level file names, dependency names and language extensions
   of the folder the command runs in: the session's folder for the hook, the

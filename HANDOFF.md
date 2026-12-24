@@ -1,4 +1,15 @@
-# Handoff: loadout, 2026-11-02
+# Loadout handoff
+
+## Current direction, 2026-12-22
+
+Erik paused the relaunch and requested one local maintenance pass.
+The release and recurring loop instructions below are historical.
+Verified against the [recorded runs](bench/RESULTS.md) and
+[Codex documentation](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
+on 2026-12-22, B12 and C15 predate the change to the default Codex skill
+listing. Current task gains and net savings remain unknown.
+
+## Historical handoff, 2026-11-02 with later study updates
 
 Read this first if you are joining the project, human or agent. Then read
 [AGENTS.md](AGENTS.md) (rules), [docs/loop/ORCHESTRATOR.md](docs/loop/ORCHESTRATOR.md)
@@ -51,7 +62,7 @@ Router steps: [DESIGN.md](DESIGN.md#router).
 All numbers, caveats, raw-result links and recorded costs are in
 [bench/RESULTS.md](bench/RESULTS.md).
 
-- **Measured:** [B12's listing and tool cost on current hosts](bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts),
+- **Measured:** [B12 on Claude Code 2.1.308 and Codex 0.163.0](bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts),
   [B1's fresh-session listing overhead](bench/RESULTS.md#b1-results-2026-10-07-what-installed-skills-cost-per-request) (historical),
   [C1's held-out skill decisions](bench/RESULTS.md#c1-2026-10-08-new-held-out-requests),
   [C13's repeated router baseline](bench/RESULTS.md#c13-2026-10-16-pure-jev-baseline-on-main),

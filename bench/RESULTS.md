@@ -1,10 +1,9 @@
 # Routing benchmark — results
 
-199 generated tasks (169 with a gold skill, 30 needing none) against libraries
-of 1,000 to 20,000 real skills from GitSkills. Method and caveats:
-[README.md](README.md). **All of these are routing results on synthetic tasks**:
-they measure what reaches the agent, not whether the agent then finishes the
-task.
+The [benchmark guide](README.md) distinguishes offline routing tests from
+host measurements and task outcomes. The original synthetic routing suite
+used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
+measure what reaches the agent. Task completion needs a separate check.
 
 ## B12 method: native listing remeasurement
 
@@ -31,7 +30,13 @@ router or model-tier claim is tested.
 
 [Run instructions and limits](README.md#b12-native-listing-remeasurement).
 
-## B12 results (2026-10-28): what installed skills cost per request on current hosts
+<a id="b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts"></a>
+
+## B12 results (2026-10-28) on Claude Code 2.1.308 and Codex 0.163.0
+
+These are historical first-request measurements. Since 0.176.0,
+[Codex CLI lists names and locations by default](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
+and omits descriptions. Neither B12 nor C15 measures the cost of that default.
 
 Raw rows: [Claude](results/2026-10-28T03-49-08Z-b12-listing-claude/rows.jsonl),
 [Codex](results/2026-10-28T04-01-09Z-b12-listing-codex/rows.jsonl). Each
@@ -51,8 +56,8 @@ bd01181, the Codex rows from 376b0a6 (which added the budget-notice parsing).
 | 250 | +9,668 | +6,226 |
 | 1,235 | +15,030 | +6,744 |
 
-- **A native listing is a large cost from the first few dozen real skills.**
-  50 skills added 8,049 input tokens to every request in Claude Code and 4,484
+- **First request in each fresh session.**
+  50 skills added 8,049 input tokens in Claude Code and 4,484
   in Codex. From 250 to 1,235 skills, Claude Code grew by 5,362 tokens (about
   5.4 per added skill) and Codex by 518.
 - **Codex drops skills.** With the 1,235 probe skills installed, Codex
@@ -412,6 +417,38 @@ negative.
   native arm's previous request (loadout's 313-second `c1-business-27` run
   came between them). Its tokens equal repeat 1's (8,177 uncached, 11,392
   cached).
+
+**Exploratory cross-check, 2026-12-22.** Join the ten
+[frozen IDs](data/ab-c15-prompts.jsonl) to the
+[blind C1 judgments](results/2026-10-08T13-13-52-sweep/judge-blind.jsonl)
+by `id`, then to the [primary rows](results/2026-11-04T14-46-50Z-c15-primary/rows.jsonl)
+by `prompt`. Keep both repeats of each prompt, excluding warm-ups.
+All nine hash-selected requests had `need: none`. The remaining request,
+`c1-debug-13`, had `need: helpful` and zero recorded hook context characters
+in both repeats. Both arms passed its hidden tests. The earlier judge saw
+the original requests and a different catalog. C15 [added task instructions](ab.ts#L140)
+and [rebuilt frontmatter](listing.ts#L55) with just name and description.
+This leaves little evidence about replacing useful skills and none about
+manual-only flags. Zero context alone cannot distinguish abstention from a
+failed hook. The preregistered screen above is unchanged.
+
+To reproduce from the repository root with Node, run the following as a module.
+
+```js
+import { readFileSync } from 'node:fs'
+const read = path => readFileSync('bench/' + path + '.jsonl', 'utf8').trim().split('\n').map(s => JSON.parse(s))
+const labels = read('results/2026-10-08T13-13-52-sweep/judge-blind')
+const rows = read('results/2026-11-04T14-46-50Z-c15-primary/rows').filter(r => !r.warmup)
+const one = xs => {
+  if (xs.length !== 1) throw Error('unexpected join count')
+  return xs[0]
+}
+for (const { id } of read('data/ab-c15-prompts')) {
+  const need = one(labels.filter(r => r.id === id)).need
+  const runs = rows.filter(r => r.prompt === id && r.arm === 'loadout')
+  console.log(id, need, [1, 2].map(n => one(runs.filter(r => r.repeat === n)).hook.contextChars))
+}
+```
 
 **Sensitivity without `c1-debug-13`** (18 pairs; the fixture was selected
 earlier using Jev and judge results): median +6,225, range −55,897.8 to

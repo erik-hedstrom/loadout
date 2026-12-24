@@ -135,7 +135,7 @@ export function injectionBlock(
   name = c.name,
   maxChars = INJECT_MAX_CHARS,
 ): string | undefined {
-  const body = skillBody(c);
+  const body = skillBody(c, reason === 'requested' || (reason === 'mentioned' && c.disableModelInvocation === true));
   if (!body) return undefined;
   const why = { mentioned: 'the user named it', clear: 'it closely matches this request', requested: 'you loaded it' }[reason];
   const safe = escapeSkillTags(body);
@@ -217,7 +217,8 @@ export function materialize(
     }
     session.skillsDir = join(session.pluginDir ?? dir, 'skills');
     for (const skill of skills) {
-      copySkillConfined(skill.source, join(session.skillsDir, basename(skill.source)));
+      const manual = skill.disableModelInvocation && decision.selected.some(s => s.capability === skill && s.inject === 'mentioned');
+      copySkillConfined(skill.source, join(session.skillsDir, basename(skill.source)), manual);
     }
   }
 
@@ -325,7 +326,7 @@ export function hostSetup(host: Host, windows: boolean): { where: string; snippe
       };
     case 'codex':
       if (!windows) return {
-        where: 'Codex CLI: install checked offline with 0.160.1; live hook untested (D2); requires loadout on PATH and Node 22.12+; after installing, run /hooks in Codex to trust the hook; desktop and T3 Code plugin support: not yet tested',
+        where: 'Codex CLI install checked offline with 0.160.1. The plugin-installed hook in a live model turn is untested. Requires loadout on PATH and Node 22.12+. After installing, run /hooks in Codex to trust the hook. Desktop and T3 Code plugin support is untested.',
         snippet: [
           PRIVACY_NOTICE,
           'codex plugin marketplace add erik-hedstrom/loadout',

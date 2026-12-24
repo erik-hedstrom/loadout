@@ -198,7 +198,9 @@ literal, atomic questions; every decision rule is code (`decide()` in
      one). These rows reuse tasks at multiple library sizes.
      On [v4 realistic requests](bench/RESULTS.md#v4-2026-10-06-realistic-requests-on-the-real-library-judged),
      84% (67–93, 95% Wilson interval) of injected skills are useful on test.
-5. **Mentions override.** A skill in the whole library, not only the
+5. **Mentions override.** [Manual-only skills](docs/library.md#manual-only-skills)
+   bypass ranking and require a unique leading command in a hook or launcher
+   task. For ordinary skills, a skill in the whole library, not only the
    candidates, that the user explicitly names is loaded and injected (unless
    injection is off) whatever the router or gate said, in request order, at
    most 3 (more gives a warning).
@@ -273,7 +275,8 @@ session turns into "now write the release notes"), the agent can search the
 library itself, in its own words, through MCP:
 
 - **`find_tools(goal, keywords?)`** runs the same two Jev requests on the
-  agent's goal, over the library's skills and its gateway MCP servers. It
+  agent's goal when there are candidates among the library's automatically
+  eligible skills and its gateway MCP servers. It
   returns at most 5 matches with fit ≥ 0.5, one line each (key, fit, a
   180-character description; "MCP server" and its tool count for a server),
   with the exact next call: `load_skill` for a skill, `server_tools` then

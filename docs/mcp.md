@@ -26,6 +26,12 @@ know-how when the work drifts away from what the session started with:
   long tool list shows argument names instead of full schemas (`server_tools`
   with `tool` returns one in full).
 
+[Manual-only skills](library.md#manual-only-skills) never appear in
+`find_tools`, even when the goal or keywords contain a command.
+`load_skill` accepts their exact, case-sensitive library folder key for
+both the manifest and supporting files. A declared name works only when
+it is itself the key. An agent can supply that key without a user command.
+
 ## Cost and privacy
 
 The tool definitions cost input tokens, and both plugins attach this server,

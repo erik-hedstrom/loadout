@@ -24,10 +24,13 @@ import { tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { paths, withoutKey } from './config.js';
-import { isPlainFolder, writeCacheFile } from './safefs.js';
+import { isLinked, isPlainFolder, isPresent, leadsToNetwork, writeCacheFile } from './safefs.js';
 import type { Capability, McpServerConfig } from './types.js';
 
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
+const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n-{3,}(?:[ \t]+#[^\r\n]*|[ \t]*)(?=\r?\n|$)/;
+// Used only when no line closes the block properly: text straight after the dashes must not lose a manual flag.
+const LOOSE_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
+const matchFrontmatter = (text: string) => FRONTMATTER.exec(text) ?? LOOSE_FRONTMATTER.exec(text);
 /** Provenance written next to each installed skill: where it came from, so re-adding updates in place. */
 const SOURCE_FILE = '.loadout-source.json';
 /** Budgets against hostile or accidental giant repositories. */
@@ -43,14 +46,19 @@ export const LIMITS = {
 
 /**
  * Read a regular file inside `root` through a single descriptor. The last path
- * component is never a symlink (O_NOFOLLOW), and what was actually opened is
- * checked to lie inside `root`: through /proc on Linux, elsewhere by matching
+ * component is never a symlink (O_NOFOLLOW, or a check first on Windows, which
+ * lacks it), and what was actually opened is checked to lie inside `root`:
+ * through /proc on Linux, elsewhere by matching
  * the descriptor's inode with the resolved path's. Swapping a path component
  * between a check and the read therefore cannot redirect it. Throws otherwise.
  * Multi-file copies pin `realRoot` so later reads cannot reset confinement.
  */
 export function readConfined(root: string, rel: string, maxBytes: number, realRoot = realpathSync(root)): Buffer {
   if (isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) throw new Error('give a path relative to the skill folder');
+  // Opening a link on Windows would already contact the machine it names.
+  if (constants.O_NOFOLLOW === undefined && ((/[\\/]/.test(rel) && leadsToNetwork(join(realRoot, rel), realRoot)) || isLinked(join(root, rel)))) {
+    throw new Error('no such file in the skill');
+  }
   let fd: number;
   try {
     // Reject FIFOs through fstat without waiting for a writer to open them.
@@ -78,11 +86,12 @@ export function readConfined(root: string, rel: string, maxBytes: number, realRo
   }
 }
 
-export function copySkillConfined(source: string, destination: string): void {
+export function copySkillConfined(source: string, destination: string, allowManual = false): void {
   if (lstatSync(source).isSymbolicLink()) throw new Error('skill contains a link');
   const root = realpathSync(source);
   let files = 0;
   let bytes = 0;
+  let manifest = 'SKILL.md';
   const walk = (rel: string, depth: number): void => {
     const path = join(root, rel);
     const st = lstatSync(path);
@@ -90,11 +99,18 @@ export function copySkillConfined(source: string, destination: string): void {
     if (st.isDirectory()) {
       if (depth > LIMITS.skillDepth) throw new Error(`skill nested deeper than ${LIMITS.skillDepth} folders`);
       mkdirSync(join(destination, rel), { recursive: true });
-      for (const entry of readdirSync(path)) walk(join(rel, entry), depth + 1);
+      const entries = readdirSync(path);
+      // On a case-sensitive volume a separate skill.md can be an ordinary supporting file.
+      if (!rel && !entries.includes(manifest)) manifest = entries.find(e => e.toLowerCase() === 'skill.md') ?? manifest;
+      for (const entry of entries) walk(join(rel, entry), depth + 1);
     } else if (st.isFile()) {
       if (++files > LIMITS.skillFiles) throw new Error(`skill has more than ${LIMITS.skillFiles} files`);
-      const maxBytes = Math.min(LIMITS.skillBytes - bytes, rel === 'SKILL.md' ? LIMITS.manifestBytes : LIMITS.skillBytes);
+      const maxBytes = Math.min(LIMITS.skillBytes - bytes, rel === manifest ? LIMITS.manifestBytes : LIMITS.skillBytes);
       const body = readConfined(root, rel, maxBytes, root);
+      // Check the bytes about to enter the session, even if the decision predates an update.
+      if (rel === manifest && !allowManual && manualOnly(parseFrontmatter(body.toString('utf8')))) {
+        throw new Error('skill became manual-only during launch, retry with the updated library');
+      }
       bytes += body.length;
       writeFileSync(join(destination, rel), body, { mode: st.mode });
     } else throw new Error('not a regular skill file');
@@ -124,38 +140,52 @@ interface SkillSource {
 }
 
 function readSource(dir: string): SkillSource | undefined {
+  const file = join(dir, SOURCE_FILE);
+  if (isLinked(file)) return undefined;
   try {
-    return JSON.parse(readFileSync(join(dir, SOURCE_FILE), 'utf8')) as SkillSource;
+    return JSON.parse(readFileSync(file, 'utf8')) as SkillSource;
   } catch {
     return undefined;
   }
 }
 
 export function parseFrontmatter(text: string): Record<string, unknown> {
-  const match = FRONTMATTER.exec(text);
+  const match = matchFrontmatter(text);
   if (!match?.[1]) return {};
   try {
     const meta: unknown = parseYaml(match[1], { logLevel: 'error' });
     return meta !== null && typeof meta === 'object' && !Array.isArray(meta) ? meta as Record<string, unknown> : {};
   } catch {
+    // A malformed description or duplicate key must not erase a visible opt-out.
+    for (const [, value] of match[1].matchAll(/^[ \t]*["']?disable-model-invocation["']?[ \t]*:(.*)$/gm)) {
+      if (!/^\s*(["']?)(?:false|no|off|0)\1\s*(?:#.*)?$/i.test(value!)) return { 'disable-model-invocation': true };
+    }
     return {};
   }
 }
 
-export function parseSkill(dir: string): (Capability & { disableModelInvocation?: boolean }) | undefined {
+// Claude Code accepts these boolean spellings even when the YAML parser returns a string.
+export function manualOnly(meta: Record<string, unknown>): boolean {
+  const flag = meta['disable-model-invocation'];
+  return flag === true || flag === 1 || (typeof flag === 'string' && /^(?:true|yes|on|1)$/i.test(flag.trim()));
+}
+
+export function parseSkill(dir: string): Capability | undefined {
   // Never follow a symlinked manifest, and never read an outsized one whole.
   const text = readManifest(dir);
   if (text === undefined) return undefined;
   const meta = parseFrontmatter(text);
   const name = typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : basename(dir);
   const description = typeof meta.description === 'string' ? meta.description.trim() : '';
-  return skillCapability(dir, { name, description, ...(meta['disable-model-invocation'] === true ? { disableModelInvocation: true } : {}) });
+  return skillCapability(dir, { name, description, ...(manualOnly(meta) ? { disableModelInvocation: true } : {}) });
 }
 
-function skillCapability(dir: string, metadata: Pick<Capability, 'name' | 'description'> & { disableModelInvocation?: boolean }): Capability & { disableModelInvocation?: boolean } {
+function skillCapability(dir: string, metadata: Pick<Capability, 'name' | 'description' | 'disableModelInvocation'>): Capability {
   const origin = readSource(dir)?.origin;
   // The id is the library folder, which is unique; the name is what the skill calls itself.
-  return { id: `skill:${basename(dir)}`, kind: 'skill', ...metadata, source: dir, ...(origin ? { origin } : {}) };
+  const skill: Capability = { id: `skill:${basename(dir)}`, kind: 'skill', ...metadata, source: dir, ...(origin ? { origin } : {}) };
+  scannedStamps.set(skill, undefined);
+  return skill;
 }
 
 function subdirs(dir: string): string[] {
@@ -187,7 +217,7 @@ const SCAN_CACHE_FILE = 'library-scan.json';
 const SCAN_CACHE_BYTES = 32 * 1024 * 1024;
 const RACY_WINDOW_MS = 2_000;
 // Bump when parsing or cacheability changes: file fingerprints cannot detect changes to the code.
-const SCAN_CACHE_VERSION = 2;
+const SCAN_CACHE_VERSION = 5;
 type CachedSkill = [folder: string, stamp: string, name: string, description: string, disableModelInvocation: boolean];
 interface ScanCache {
   version: typeof SCAN_CACHE_VERSION;
@@ -223,6 +253,19 @@ function readScanCache(dir: string, root: string): ScanCache | undefined {
   }
 }
 
+// File-backed skills can change between Jev requests or during a long-lived MCP session.
+// In-memory benchmark candidates have no manifest to check.
+const scannedStamps = new WeakMap<Capability, string | undefined>();
+
+export function canAutoInvoke(skill: Capability): boolean {
+  if (skill.disableModelInvocation) return false;
+  if (!scannedStamps.has(skill)) return true;
+  const stamp = scannedStamps.get(skill);
+  if (stamp && stamp === manifestStamp(skill.source, BigInt(Date.now() - RACY_WINDOW_MS) * 1_000_000n)) return true;
+  const text = readManifest(skill.source);
+  return text !== undefined && !manualOnly(parseFrontmatter(text));
+}
+
 export function scanLibrary(libraryDir: string, options: { cache?: boolean; skipped?: string[] } = {}): Capability[] {
   const dirs = subdirs(join(libraryDir, 'skills'));
   // Routing opts in; audit, doctor and other read-only callers must neither create nor refresh the cache.
@@ -247,6 +290,7 @@ export function scanLibrary(libraryDir: string, options: { cache?: boolean; skip
     if (skill) capabilities.push(skill);
     const cacheable = cacheDir && skill && stamp !== undefined && (hit || manifestStamp(dir, cutoffNs) === stamp);
     if (cacheable) {
+      scannedStamps.set(skill, stamp);
       skills.push([basename(dir), stamp, skill.name, skill.description, skill.disableModelInvocation === true]);
     }
     if (!hit && (cached || cacheable)) changed = true;
@@ -312,30 +356,65 @@ const isInside = (parent: string, child: string) => {
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
 };
 
-/** Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills. */
-export function findSkillDirs(root: string, maxDepth = 8, followLinks = false): string[] {
+/**
+ * Skill folders under `root` at any depth. A skill's own subfolders are its resources, not more skills.
+ * With `skipped`, links that lead `root` or a folder to a network path are listed there and not followed, and so
+ * are folders below `root` that cannot be reached. Without it, or if `root` itself cannot be reached, throws.
+ */
+export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, skipped?: string[]): string[] {
   const found: string[] = [];
-  if (!existsSync(root) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
+  if (skipped && leadsToNetwork(root)) {
+    skipped.push(root);
+    return found;
+  }
+  if (!isPresent(root) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
   const visited = new Set<string>();
+  // Links can reach one folder at several depths. Going breadth first visits it at the shallowest,
+  // so the depth limit on a longer route cannot hide what a shorter one still reaches.
+  const queue: [dir: string, depth: number][] = [];
   let entries = 0;
   const walk = (dir: string, depth: number) => {
-    if (!existsSync(dir)) return;
-    if (followLinks) {
-      dir = realpathSync(dir);
-      if (visited.has(dir) || !lstatSync(dir).isDirectory()) return;
-      visited.add(dir);
+    const name = basename(dir);
+    let isSkill: boolean;
+    try {
+      if (!isPresent(dir)) return;
+      if (followLinks) {
+        dir = realpathSync(dir);
+        if (!lstatSync(dir).isDirectory()) return;
+      }
+      const manifest = join(dir, 'SKILL.md');
+      // Reading refuses a linked manifest, so one that leads to a network path is reported like any other.
+      isSkill = (isLinked(manifest) && leadsToNetwork(manifest)) || isPresent(manifest);
+    } catch (err) {
+      if (!skipped) throw err;
+      skipped.push(dir);
+      return;
     }
-    if (existsSync(join(dir, 'SKILL.md'))) {
+    if (followLinks) {
+      // Windows keeps a junction's own casing in realpath; the native call returns the one on disk.
+      const folder = realpathSync.native(dir);
+      // A link named `build` can lead to skills, but one to another node_modules is still tooling. It does not
+      // count as visited, so a link with another name still searches the folder.
+      const target = process.platform === 'win32' ? basename(folder).toLowerCase() : basename(folder);
+      if (!isSkill && depth && name === 'node_modules' && target === name) return;
+      if (visited.has(folder)) return;
+      visited.add(folder);
+    }
+    if (isSkill) {
       found.push(dir);
       return;
     }
     if (depth >= maxDepth) return;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (++entries > LIMITS.discoveryEntries) throw new Error(`more than ${LIMITS.discoveryEntries} entries to search; point at a subfolder`);
-      if ((entry.isDirectory() || (followLinks && entry.isSymbolicLink())) && !SKIP_DIRS.has(entry.name)) walk(join(dir, entry.name), depth + 1);
+      if (SKIP_DIRS.has(entry.name) && !(followLinks && entry.isSymbolicLink())) continue;
+      if (skipped && followLinks && entry.isSymbolicLink() && leadsToNetwork(join(dir, entry.name))) skipped.push(join(dir, entry.name));
+      else if (followLinks && (entry.isDirectory() || entry.isSymbolicLink())) queue.push([join(dir, entry.name), depth + 1]);
+      else if (entry.isDirectory()) walk(join(dir, entry.name), depth + 1);
     }
   };
   walk(root, 0);
+  for (const [dir, depth] of queue) walk(dir, depth);
   return found;
 }
 
@@ -401,31 +480,51 @@ function withLock<T>(target: string, fn: () => T): T {
 export function addSkills(
   from: string,
   libraryDir: string,
-  opts: { origin?: string; base?: string; revision?: string } = {},
+  opts: { origin?: string; base?: string; revision?: string; adopt?: 'visible' | 'restricted' } = {},
 ): AddResult {
   const root = resolve(from);
-  const base = resolve(opts.base ?? root);
-  const origin = opts.origin ?? base;
   mkdirSync(resolve(libraryDir, 'skills'), { recursive: true });
   // Containment is checked against the real location, so a symlinked library folder cannot redirect writes.
   const target = realpathSync(resolve(libraryDir, 'skills'));
 
   return withLock(target, () => {
     const installed = new Map<string, string>();
+    const adopting = opts.adopt && realpathSync(root);
+    const prior: SkillSource[] = [];
     for (const dir of subdirs(target)) {
       const s = readSource(dir);
-      if (s) installed.set(`${s.origin}#${s.path}`, basename(dir));
+      if (!s || typeof s.origin !== 'string' || typeof s.path !== 'string') continue;
+      installed.set(JSON.stringify([s.origin, s.path]), basename(dir));
+      // An explicit add of the parent records the same folder as origin + relative path.
+      if (!adopting || !isAbsolute(s.origin) || isAbsolute(s.path)) continue;
+      const recorded = resolve(s.origin, s.path);
+      // Only a parent can be linked on a local add. Avoid probing unrelated paths or UNC shares.
+      if (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(recorded)) continue;
+      if (basename(recorded).toLowerCase() !== basename(adopting).toLowerCase()) continue;
+      // The recorded folder can since have been replaced by a link.
+      if (leadsToNetwork(recorded)) continue;
+      if (existsSync(recorded) && !lstatSync(recorded).isSymbolicLink() && relative(realpathSync(recorded), adopting) === '') prior.push(s);
     }
 
+    const base = resolve(opts.base ?? root);
+    const origin = opts.origin ?? base;
     const result: AddResult = { added: [], updated: [], renamed: [], skipped: [] };
     const owner = slug(origin.replace(/^github\.com\//, '').split('/')[0] ?? 'local');
-    const dirs = findSkillDirs(root);
+    const dirs = findSkillDirs(root, opts.adopt ? 0 : undefined);
     if (dirs.length > LIMITS.skillsPerAdd) throw new Error(`${dirs.length} skills found (limit ${LIMITS.skillsPerAdd}); point at a subfolder`);
-    for (const dir of dirs) {
-      const path = relative(base, dir).split('\\').join('/') || '.';
+    const sources = prior.length && dirs.length
+      ? prior.map(({ origin, path }) => ({ dir: root, origin, path }))
+      : dirs.map(dir => ({ dir, origin, path: relative(base, dir).split('\\').join('/') || '.' }));
+    for (const { dir, origin, path } of sources) {
       const skill = parseSkill(dir);
       if (!skill) {
         result.skipped.push({ path, reason: `SKILL.md is a symlink or larger than ${LIMITS.manifestBytes / 1024} KB` });
+        continue;
+      }
+      const identity = JSON.stringify([origin, path]);
+      let folder = installed.get(identity);
+      if (!folder && opts.adopt && (opts.adopt === 'restricted' || skill.disableModelInvocation)) {
+        result.skipped.push({ path, reason: 'restricted' });
         continue;
       }
       const tooBig = overBudget(dir);
@@ -433,7 +532,6 @@ export function addSkills(
         result.skipped.push({ path, reason: tooBig });
         continue;
       }
-      let folder = installed.get(`${origin}#${path}`);
       const update = folder !== undefined;
       if (!folder) {
         folder = slug(skill.name);
@@ -443,7 +541,7 @@ export function addSkills(
           for (let i = 2; existsSync(join(target, folder)); i++) folder = `${stem}-${i}`;
           result.renamed.push({ name: skill.name, folder });
         }
-        installed.set(`${origin}#${path}`, folder);
+        installed.set(identity, folder);
       }
       const dest = join(target, folder);
       if (!isInside(target, dest)) {
@@ -455,8 +553,17 @@ export function addSkills(
       rmSync(staging, { recursive: true, force: true });
       cpSync(dir, staging, {
         recursive: true,
-        filter: (src) => !lstatSync(src).isSymbolicLink() && !SKIP_DIRS.has(basename(src)),
+        filter: (src) => !lstatSync(src).isSymbolicLink() && (src === dir || !SKIP_DIRS.has(basename(src))),
       });
+      // Check the bytes about to be installed: the source can have changed since it was parsed.
+      if (!update && opts.adopt) {
+        const staged = parseSkill(staging);
+        if (!staged || staged.disableModelInvocation) {
+          rmSync(staging, { recursive: true, force: true });
+          result.skipped.push({ path, reason: staged ? 'restricted' : 'the copied SKILL.md could not be read' });
+          continue;
+        }
+      }
       const source: SkillSource = { origin, path, ...(opts.revision ? { revision: opts.revision } : {}), addedAt: new Date().toISOString() };
       writeFileSync(join(staging, SOURCE_FILE), JSON.stringify(source, null, 2) + '\n');
       // Keep the previous version until the new one is in place.
@@ -512,12 +619,15 @@ export function addFromGitHub(spec: string, libraryDir: string): AddResult {
 
 /** The opening of a skill's instructions (SKILL.md body after the frontmatter), for the close reread. */
 export function skillExcerpt(c: Capability, chars = 700): string | undefined {
-  const body = skillBody(c);
+  // The manifest may have changed while the wide question was in flight.
+  const body = skillBody(c, false);
   return body ? body.replace(/\s+/g, ' ').trim().slice(0, chars) : undefined;
 }
 
 /** The full SKILL.md body after the frontmatter. */
-export function skillBody(c: Capability): string | undefined {
+export function skillBody(c: Capability, allowManual: boolean): string | undefined {
   if (c.kind !== 'skill') return undefined;
-  return readManifest(c.source)?.replace(FRONTMATTER, '').trim() || undefined;
+  const text = readManifest(c.source);
+  if (!text || (!allowManual && manualOnly(parseFrontmatter(text)))) return undefined;
+  return text.slice(matchFrontmatter(text)?.[0].length ?? 0).trim() || undefined;
 }

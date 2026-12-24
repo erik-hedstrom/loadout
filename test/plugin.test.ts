@@ -99,7 +99,7 @@ describe('Codex plugin', () => {
     expect(where).toContain('loadout on PATH and Node 22.12+');
     expect(where).toContain('/hooks');
     expect(where).toContain('install checked offline with 0.160.1');
-    expect(where).toContain('live hook untested (D2)');
+    expect(where).toContain('plugin-installed hook in a live model turn is untested');
     expect(snippet).toContain('codex plugin marketplace add erik-hedstrom/loadout\ncodex plugin add loadout-codex@loadout');
     expect(snippet).toContain('every project (user scope)');
     expect(snippet).toContain("each routed prompt, with the repository's top-level file names and dependency names, to TypeSafe's Jev API");

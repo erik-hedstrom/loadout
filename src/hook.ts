@@ -127,6 +127,7 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
   const toPath = deps.toPath ?? ((p: string) => p);
 
   const d = await route({
+    surface: 'hook',
     task: prompt,
     repo: deps.repo ?? { name: 'project', files: [], dependencies: [], languages: {} },
     library: deps.library.filter((c) => c.kind === 'skill'),
@@ -135,9 +136,8 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
     excerpt: skillExcerpt,
     embeddings: deps.embeddings,
   });
-  // With a client, route() leaves Jev only when Jev failed. Say so on stderr (never the prompt), in fixed
-  // text: d.warning can carry skill names from the prompt. `loadout route` shows the detailed warning.
-  if (deps.client && d.router !== 'jev') console.error(JEV_FALLBACK_NOTE);
+  // Only warn on actual fallback. d.warning can carry names from the prompt.
+  if (deps.client && d.router === 'lexical') console.error(JEV_FALLBACK_NOTE);
   // Keyword-only routing (no key, Jev down) is too noisy to push into every prompt.
   if (d.router !== 'jev' && !d.selected.some((s) => s.inject === 'mentioned')) return undefined;
 

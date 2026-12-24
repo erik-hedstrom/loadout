@@ -4,7 +4,10 @@
 
 ### Changed
 
-- The Claude Code plugin also declares the `loadout mcp` server, because the hook's context points to its `load_skill` (D13). Its two tools are now in every Claude Code request (158 input tokens in B12's measurement, which added the server from a config; through the plugin: not measured) and Claude Code asks before first using them (`loadout setup claude-code` prints `permissions.allow` rules). If you added the server earlier with `claude mcp add`, run `claude mcp remove loadout --scope user`, or its tools are attached twice; `loadout doctor` flags the pair. `find_tools` sends the agent's goal and keywords to Jev, as the hook does with prompts. A live session through the plugin and the plugin arm's re-run are pending.
+- [Manual-only skills](docs/library.md#manual-only-skills) require a unique leading command in the hook or launcher. Search omits them. Direct MCP reads require their exact library key.
+- The hook and `find_tools` skip Jev when there are no eligible candidates. The launcher still requests a tier.
+- [Adoption](docs/library.md#adoption) skips new restricted copies across overlapping host inventories and refreshes existing copies after native hiding.
+- The Claude Code plugin also declares the `loadout mcp` server so the hook can point to `load_skill`. [D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03) checked ten headless sessions on Claude Code 2.1.316. Interactive use and the plugin's token cost remain unmeasured. If you already added the server with `claude mcp add`, `loadout doctor` flags the duplicate.
 
 ## 0.1.0
 
@@ -19,7 +22,7 @@
 - Jev-routed selection: skills, MCP servers and model tier per session that
   `loadout claude` or `loadout codex` launches (`loadout route` prints the same
   decision without launching), skills per prompt except short follow-ups (a
-  prompt hook for Claude Code; the Codex hook has not run live, backlog D2),
+  prompt hook for Claude Code and Codex, with [host-specific verification](docs/hosts.md)),
   skill search and loading (`loadout mcp`; over HTTP too, skills only, with a
   token required beyond localhost) plus an opt-in gateway to library MCP
   servers over stdio, `loadout setup <host>` config printing, and
@@ -34,11 +37,11 @@
 - Apache-2.0 license, NOTICE, CONTRIBUTING, SECURITY, and issue and PR templates ([#1](https://github.com/erik-hedstrom/loadout/pull/1)).
 - GitHub Actions CI on Ubuntu, macOS and Windows, Node 22 and 24 ([#2](https://github.com/erik-hedstrom/loadout/pull/2)).
 - Measurements, all with their scope and limits in [bench/RESULTS.md](https://github.com/erik-hedstrom/loadout/blob/main/bench/RESULTS.md):
-  - [B12](https://github.com/erik-hedstrom/loadout/blob/main/bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts): the cost of installed skill listings per request on current Claude Code and Codex, and of loadout's search tools. These are single requests in fresh sessions; whole sessions are not measured ([#67](https://github.com/erik-hedstrom/loadout/pull/67)).
+  - [B12](https://github.com/erik-hedstrom/loadout/blob/main/bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts): the cost of installed skill listings per request on Claude Code 2.1.308 and Codex 0.163.0, and of loadout's search tools. These are single requests in fresh sessions; whole sessions are not measured ([#67](https://github.com/erik-hedstrom/loadout/pull/67)).
   - [C13](https://github.com/erik-hedstrom/loadout/blob/main/bench/RESULTS.md#c13-2026-10-16-pure-jev-baseline-on-main): the routing baseline on main ([#45](https://github.com/erik-hedstrom/loadout/pull/45)).
   - [C14 rerun](https://github.com/erik-hedstrom/loadout/blob/main/bench/RESULTS.md#c14-rerun-2026-10-26-codex-luna-with-the-fixes): three prompts on Codex, with and without loadout. Loadout added uncached input tokens on all three; better work is not shown ([#64](https://github.com/erik-hedstrom/loadout/pull/64), [#65](https://github.com/erik-hedstrom/loadout/pull/65)).
   - [B11 replacement pilot](https://github.com/erik-hedstrom/loadout/blob/main/bench/RESULTS.md#b11-replacement-pilot-2026-10-23-completed-2026-10-26): it does not establish retained quality or size break-even; the full study has not run ([#57](https://github.com/erik-hedstrom/loadout/pull/57), [#63](https://github.com/erik-hedstrom/loadout/pull/63)).
-  - [C15 harness and preregistration](https://github.com/erik-hedstrom/loadout/blob/main/bench/RESULTS.md#c15-method-preregistered), native library against loadout: the study has not run ([#69](https://github.com/erik-hedstrom/loadout/pull/69)).
+  - [C15](bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex) compared a native library with loadout on Codex 0.163.0 using explicit hook and MCP configuration. The screen passed on ten prompts. General quality retention and net savings remain unmeasured.
 
 ### Changed
 
