@@ -903,6 +903,92 @@ Rows: `results/2026-10-16T17-39-02-sweep/`, `18-07-05`, `18-19-29` (v4);
 burn and the scoring); the gold numbers are in each gold run's `summary.md`. Cost: Jev $2.21 for the sweeps and about
 $0.57 per gold run; scoring $0.
 
+## C4 (2026-12-23): where irrelevant loads come from, C1 dev
+
+C12 showed that the need gate's verdict is not the final load. This audit
+replays `decide()` on the same stored answers (C1's 99 dev requests, four
+sweeps) and splits the loads themselves. [selection-audit.ts](selection-audit.ts);
+no model calls, $0. The replay reproduces the loads, their order, the offers
+and the injection flags in 396 of 396 rows. C1 test was not scored.
+
+Ratings are the 2026-10-08 judge's. A rating it gave with run 1's loads in
+view overrides its blind list, as in `judge.ts --offline`, so the share of
+useful loads here (70%) is higher than C12's blind-list figure (54%,
+142/263). A load is "unrated" when it is neither on the blind list nor rated
+afterwards; that does not make it harmful. This describes those stored
+decisions, not the router's current quality.
+
+**Loads by the rule they passed** (four runs pooled, which repeats each
+request, so pooled intervals are optimistic; the last two columns count each
+request and skill once per rule):
+
+| Rule passed | Loads | Helpful / neutral / misleading / unrated | On none requests | Injected | Distinct pairs | Rated neutral or misleading |
+|---|---:|---|---:|---:|---:|---|
+| P(exact) only | 104 | 78 / 19 / 0 / 7 | 14 | 0 | 33 | 5 (15%, 7–31%) |
+| Close winner only | 70 | 36 / 28 / 4 / 2 | 32 | 0 | 22 | 9 (41%, 23–61%) |
+| Both | 89 | 69 / 20 / 0 / 0 | 20 | 26 | 26 | 5 (19%, 9–38%) |
+
+- **None requests:** 53 of 220 rows load something (24%, 19–30%), mostly the
+  same requests: 12 of 55 in every run, 3 in some. Two of the 55 load a skill
+  the judge later rated helpful (`c1-integrations-04`, `c1-devops-14`).
+- **Close-winner-only loads** are the largest share of known irrelevant loads,
+  but the intervals overlap, and the comparison was made after seeing the data.
+- **Injected:** 26 loads, 22 helpful and 4 neutral.
+- **Misleading:** one pair, in every run (`collect-user-input` on
+  `c1-web-22`). Dev cannot show a change in misleading loads.
+- **Business:** 7 requests, 1 needing a skill. None of the 11 loads is known
+  to be useful (10 neutral, 1 unrated), and 11 of 24 none rows load something.
+  **Web:** 8 requests, 7 needing a skill; of 41 loads, 28 are helpful,
+  8 neutral, 4 misleading (that one pair) and 1 unrated.
+- **Misses:** 58 of 176 needed rows load no known-useful skill; 14 of 44
+  requests in every run, 2 in some. In 30 rows the gate was quiet, in 21 the
+  useful skill was offered but not loaded, in 7 it was shortlisted below both
+  rules. One of the 8 essential requests misses in every run; its skill is
+  offered.
+- **Stability:** the loaded set is the same in all four runs for 84 of 99
+  requests (85%, 76–91%).
+
+**One specificity rule: no gain.** Jev already answers, per candidate, whether
+the skill is specifically about something the request names (`specific`). The
+rule: a selected skill also needs `specific` ≥ 0.5, the midpoint of a yes/no
+answer. Rule and conditions were written down and committed before the first
+run on real rows; this audit tried no other value.
+
+| Four runs pooled | Current | With the rule |
+|---|---|---|
+| Needed requests with a useful load | 67% (118/176) | 67% (118/176) |
+| None requests with a load | 24% (53/220) | 24% (53/220) |
+| Useful loads, unrated not useful / useful | 183 / 192 of 263 | 182 / 191 of 262 |
+
+- It removes 1 of 263 loads, and that one is helpful (`systematic-debugging`
+  on `c1-debug-02`, one run). No request gains or loses, so it fails two of
+  its four conditions: more requests helped than harmed (sign test p < 0.05),
+  and higher load precision.
+- **Why:** Jev calls nearly every skill it selects specific, irrelevant ones
+  included. The median answer is 0.91 for helpful pairs and 0.88 for neutral
+  or misleading ones; AUC 0.61 (49 against 19 pairs, no interval computed).
+- **No-go:** this rule does not earn a fresh evaluation, and nothing in the
+  policy, prompts or defaults changed.
+
+Not shown:
+- Another cutoff, or a rule on the winner alone. C1 dev has now been used
+  for C12 and C4, so a new rule needs new requests, written by a model that
+  never saw the library and judged blind.
+- Whether a differently worded question would separate the loads. That needs
+  new Jev answers.
+- Anything on C1 test, another library, or agents' results.
+
+Raw: [report-dev.md](results/2026-12-23T00-55-00-c4-selection-audit/report-dev.md),
+which names every load not known to be useful. The stored answers are the four
+sweeps' `decisions.jsonl`; labels and ratings are in the 2026-10-08 sweep.
+From the repo root, judged sweep first:
+
+```
+npx tsx bench/selection-audit.ts --out bench/results/2026-12-23T00-55-00-c4-selection-audit/report-dev.md \
+  bench/results/2026-10-08T13-13-52-sweep bench/results/2026-10-16T17-54-45-sweep \
+  bench/results/2026-10-16T18-15-07-sweep bench/results/2026-10-16T18-22-14-sweep
+```
+
 ## C12 (2026-10-19): the need gate on C1 dev
 
 A local Codex run (2026-10-13) got no skill on a task where one plainly
