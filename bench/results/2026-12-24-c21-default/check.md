@@ -32,6 +32,8 @@ jev-1.13.0 at gate 0.5 against jev-1.16.0 at gate 0.3. Gained / lost: exact sign
 | Full-length, dev, skill needed: useful skill loaded or offered, unrated counted | 44 | 37 (71–92%) | 34 (63–87%); 34 (63–87%) | 0 / 3, p = 0.250 | 0 / 3, p = 0.250; 0 / 3, p = 0.250 |
 | Full-length, dev, skill needed: injects | 44 | 4 (4–21%) | 3 (2–18%); 1 (0–12%) | 0 / 2, p = 0.500 | 1 / 2, p = 1.000; 0 / 3, p = 0.250 |
 | Full-length, dev, none needed: loads | 55 | 12 (13–34%) | 10 (10–30%); 10 (10–30%) | 2 / 4, p = 0.688 | 2 / 4, p = 0.688; 3 / 5, p = 0.727 |
+| E25 C prompts, skill needed: useful skill loaded or offered | 20 | 15 (53–89%) | 13 (43–82%); 13 (43–82%) | 0 / 2, p = 0.500 | 0 / 2, p = 0.500; 0 / 2, p = 0.500 |
+| E25 C prompts, skill needed: injects | 20 | 4 (8–42%) | 1 (1–24%); 1 (1–24%) | 0 / 3, p = 0.250 | 0 / 3, p = 0.250; 0 / 3, p = 0.250 |
 
 What a config gets that sets only one of the two values (loads; 1.16.0 as run 1, run 2):
 

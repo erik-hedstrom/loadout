@@ -86,6 +86,11 @@ for (const split of ['test', 'dev'] as const) for (const [name, runs] of [['Shor
   line(`${at}, none needed: loads`, runs, none, loads);
 }
 
+// E25 C gave these prompts to agents, on the old defaults. This is only what the router would hand them.
+const agents = readJsonl<{ id: string }>(join(RESULTS, '2026-12-24-e25-evaluation', 'rows-c-haiku-loadout.jsonl')).map((r) => r.id).filter((id) => blind.get(id)!.need !== 'none');
+line('E25 C prompts, skill needed: useful skill loaded or offered', full, agents, usefulShown);
+line('E25 C prompts, skill needed: injects', full, agents, injects);
+
 console.log('\nWhat a config gets that sets only one of the two values (loads; 1.16.0 as run 1, run 2):\n');
 console.log('| Version, gate | Everyday: loads, of 90 | Everyday: loads or offers | Short, test, skill needed: useful load, of 84 | Full-length, test, skill needed: useful load, of 84 |');
 console.log('|---|---|---|---|---|');

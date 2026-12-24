@@ -20,7 +20,7 @@ import type { SweepRow } from './sweep.js';
 interface Label { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
 
 /** What the sweeps stored before C21 were decided with. The default gate moved to 0.3 with jev-1.16.0, and replaying
- * them with it would not reproduce their loads. */
+ * them with it would not reproduce their loads. A later sweep needs the policy it ran with. */
 export const storedPolicy = policyFrom({ ...DEFAULT_CONFIG, needThreshold: 0.5 });
 
 const THRESHOLDS = [0, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6];

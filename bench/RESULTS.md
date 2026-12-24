@@ -1300,7 +1300,8 @@ The arms and the comparison are computed by
 [E25 A](#e25-a-jev-1160-on-short-prompts) found this policy safe on short prompts by a rule fixed
 beforehand. C21 tried to refute that from the same stored answers before changing the default. It
 holds, with one cost that E25 did not report: **on full-length requests, 1.16.0 injects and offers
-less.** Nothing was tuned.
+less.** No threshold was tuned here, but this is **not a confirmation on fresh requests**: gate 0.3 was the
+one that passed of the candidates E25 scored on these same test and everyday requests.
 
 1.13.0 with the gate at 0.5 (the old defaults) against 1.16.0 with the gate at 0.3. Gained and lost
 count the requests on which both 1.16.0 runs agree; Wilson intervals are in the
@@ -1309,6 +1310,7 @@ count the requests on which both 1.16.0 runs agree; Wilson intervals are in the
 | C1 test split and everyday requests | 1.13.0 | 1.16.0, two runs | Gained / lost |
 |---|---:|---:|---|
 | Everyday, none needed: something loaded, of 90 | 26 | 26, 26 | 6 / 6 |
+| Everyday, none needed: something loaded or offered, of 90 | 32 | 37, 38 | 10 / 5, p = 0.302 |
 | Short, skill needed: useful skill loaded, of 84 | 50 | 50, 49 | 3 / 3 |
 | Short, none needed: something loaded, of 117 | 25 | 32, 32 | 10 / 3, p = 0.092 |
 | Full-length, skill needed: useful skill loaded, of 84 | 60 | 57, 56 | 2 / 5, p = 0.453 |
@@ -1327,11 +1329,14 @@ count the requests on which both 1.16.0 runs agree; Wilson intervals are in the
 - **Fewer useful skills shown** on full-length requests. With unrated skills counted as useful it
   is 73 against 68 and 67 (2 / 7, p = 0.180), and the labels favour 1.13.0
   ([C17](#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)). These two
-  comparisons were chosen after the main ones and are among 28, so the p-values are only a guide.
-- **Setting only one of the two values** is worse than either pair: 1.13.0 with the gate at 0.3 loads
-  something on 40 of 90 everyday requests, and 1.16.0 with the gate at 0.5 a useful skill on 40
-  and 38 of 84 short requests.
-- **Not measured:** `find_tools` with the new gate, 1.14.0 (`jev-latest`) on short prompts, and
+  comparisons were chosen after the main ones and are among 30, so the p-values are only a guide.
+- **Setting only one of the two values** trades one problem for another: 1.13.0 with the gate at 0.3
+  loads something on 40 of 90 everyday requests, and 1.16.0 with the gate at 0.5 loads a useful skill
+  on only 40 and 38 of 84 short requests.
+- **Not measured:** whether agents still get a useful skill as often as in
+  [E25 C](#e25-c-which-skills-reach-the-agent), which ran on the old defaults. For its 20 Haiku prompts
+  that need a skill, the router loads or offers a useful one on 13 and 13, against 15, and
+  injects on 1 and 1, against 4. Also not measured: `find_tools` with the new gate, 1.14.0 (`jev-latest`) on short prompts, and
   whether the finished work changes.
 
 **Why move at all.** TypeSafe guarantees 1.16.0 until at least 2028-12-16 and
@@ -1340,9 +1345,7 @@ next month"; it gives no retirement date. Price is not a reason: 1.16.0 is
 [half price](https://docs.typesafe.ai/models) only through 2026-12-31 UTC, then $0.042 per million
 input tokens like the others (both read 2026-12-24). loadout reports costs at $0.042 throughout.
 
-The table comes from [check.ts](results/2026-12-24-c21-default/check.ts): stored answers, $0. A live check of the new
-defaults routed two prompts for $0.002 at the list price; the first had a need score of 0.43, so only
-the new gate lets it load a skill.
+The table comes from [check.ts](results/2026-12-24-c21-default/check.ts): stored answers, $0.
 
 ## C19 results (2026-12-24): without the need gate, 1.16.0 recovers the useful loads on C1 dev
 
