@@ -649,7 +649,7 @@ Acceptance ($0, no model run):
 
 Learnings ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)):
 - Tasks differ so much in how far a skill helps that 83 tasks with three runs would
-  show "no router can matter" only about half the time, even with no gap.
+  show "no router can matter" at best about half the time, even with no gap.
 - The run would cost $76 to $3,031 depending on the model, and needs an exception to
   rule 5 and a rented VM. Erik's decision is open; the recommendation is to wait for
   the shadow trial (D26).

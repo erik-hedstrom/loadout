@@ -224,7 +224,7 @@ enough for any router to matter?
 
 Why not now:
 - It would probably not settle the question: with no gap at all, it would show that
-  only about half the time ([power](#c18-power)).
+  at best about half the time ([power](#c18-power)).
 - Every SkillsBench task comes with skills written for it. Of C1's requests, 43%
   needed a skill, so a gap here would overstate the gap in ordinary use.
 - The shadow trial is nearly free and asks about the prompts that matter.
@@ -280,8 +280,8 @@ any run passes (my reading of the paper's estimator). The last is mean reward.
   so it has no clean arm A or B. That leaves 83. Before any model run, each task's
   reference solution must pass its own test 3 times out of 3 under the network rule
   the agent gets ([feasibility](#c18-feasibility)); tasks that fail are dropped and
-  listed. At least 12 reference solutions download something, so about 70 tasks may
-  remain. No task is dropped later.
+  listed. By reading, at least 10 reference solutions download something, so about 70
+  tasks may remain. No task is dropped later.
 - **Outcome.** A run passes if the task's test script gives full reward. A
   timeout is a failure. A run that dies before the agent's first request, or on an
   API error, is repeated, at most twice, in every arm alike. Also recorded, but not
@@ -301,7 +301,7 @@ Read top down; the first match applies.
 |---|---|
 | D − A interval not wholly above 0 | These skills do not measurably help this model, so the study says nothing about routers |
 | D − B interval below 5 points | No router can matter on tasks like these: work on which skills are in the library |
-| D − B interval above 0 | Room for a router: preregister and run arm L |
+| D − B interval above 0 | Room for a router: preregister arm L, and run it if it could detect loadout's share of the gap |
 | Anything else | Inconclusive. Arm L is not run |
 
 5 points is my choice. loadout loaded a useful skill in 73% of the requests that
@@ -335,7 +335,7 @@ arm: Opus 4.7 (73 tasks) and Haiku 4.5 (87), in
   tasks treated as a sample of similar tasks. No public run has both B and D, so the
   true spread is unknown.
 - **Consequence.** Even with no gap at all, the study would show "no router can
-  matter" only about half the time. With the 2.7-point difference seen for Opus 4.6,
+  matter" at best about half the time. With the 2.7-point difference seen for Opus 4.6,
   it would most likely end inconclusive.
 - D − A is detectable in 82–95% of cases with one run per arm.
 - If the reference check leaves 60 tasks, power at 10 points falls to 49–81%, and the
