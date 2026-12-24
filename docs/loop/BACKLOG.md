@@ -19,11 +19,12 @@ launcher-only work is P2.
 Follows the [current direction](../../HANDOFF.md#current-direction-2026-12-24):
 discovery first, measured in stages.
 
-1. **Before a live trial:** C17 (which Jev version), D25 (skills lost after
-   compaction), D26 (shadow mode and the trial journal).
-2. **In parallel:** E23 (benchmarks must reject failed hooks), B15 (public text
-   that still sells token savings), C18 (outcome study: method and cost only).
-3. **After shadow data:** D27, D28, C4, and any router tuning.
+1. **Now: Erik starts the shadow trial** by following [trial.md](../trial.md),
+   once he has agreed its plan and picked the repositories. What it needed is
+   merged: C17, D25 and D26, with B15 and C18 alongside.
+2. **Meanwhile, $0 and offline:** C19's replay (can 1.16.0 be tuned at all?) and
+   C20 (does Jev beat plain retrieval?).
+3. **After shadow data:** D27, D28, C4, and any other router tuning.
 4. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
    D15's live check. D11's remainder moves to D27.
 
@@ -243,7 +244,7 @@ and host input shapes before a future study.
 | B7 | P1 | MCP overhead study: what configured MCP servers cost per request, natively and through loadout | Claude | cloud (harness, done) + local (runs) | in progress: harness merged in [#38](https://github.com/erik-hedstrom/loadout/pull/38), with no ambient Claude plugins (2026-10-15 decision); live runs wait for Erik's approval of the estimate |
 | B8 | P0 | Backlog items from the launch-readiness review, 2026-10-13, MCP token cost first | Claude | local + erik | todo (the review is private, on Erik's machine) |
 | B9 | P1 | Savings from an adopted library: what a user saves after moving skills and MCP servers into loadout | Claude | local | todo (after B7) |
-| B15 | P1 | Public text leads with finding the right skill, not with token savings | Claude | cloud | review ([PR #98](https://github.com/erik-hedstrom/loadout/pull/98)) |
+| B15 | P1 | Public text leads with finding the right skill, not with token savings | Claude | cloud | done ([#98](https://github.com/erik-hedstrom/loadout/pull/98)) |
 | B13 | P3 | `test/b11-runner.test.ts` fails 16 tests on Linux when `TMPDIR` is a symlink | Codex | local | todo (not exercised by CI; see the item) |
 | B10 | P1 | B7: Claude 2.1.281's init lists `@builtin` plugins even with `--setting-sources ""` and a fresh config dir, so `plugins.length !== 0` (`bench/mcp-overhead.ts`, the "Claude init plugins must be empty" check) would refuse every B7 Claude run; ignore `@builtin` plugins as the A/B harness does (`isBuiltin` in `bench/ab.ts`) | Claude | cloud | todo. Seen on 2.1.281 by C14 in a free probe (`claude -p` with HTTPS_PROXY pointed at a closed port prints the init event and makes no model call); not reproduced by review, so confirm with the same probe first |
 
@@ -599,8 +600,10 @@ longer evidence, but as before it can affect the order and complete a mention
 | C2 | P1 | Outcome eval on the small tier with fixed fixtures | Claude (design) | cloud (fixtures) + local (runs) | in progress (fixtures and protocol merged in [#37](https://github.com/erik-hedstrom/loadout/pull/37), decisions made 2026-10-19; Console and Jev key open before the run (E14 done, #53); runs local) |
 | C3 | P2 | Does Jev pick a sensible model tier? | Claude | cloud | todo (launcher only: the hook and search keep the user's model) |
 | C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | open; offline diagnostic ([#93](https://github.com/erik-hedstrom/loadout/pull/93)): a cutoff on the stored `specific` answer is a no-go ([RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)) |
-| C17 | P0 | Which Jev version loadout runs: pin one and re-measure | Claude | local | review ([#96](https://github.com/erik-hedstrom/loadout/pull/96)): `jev-1.13.0` pinned; 1.16.0 loads fewer useful skills with today's thresholds ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)) |
-| C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | in review ([#101](https://github.com/erik-hedstrom/loadout/pull/101)): method and cost written, $0 spent; recommendation: do not run it now ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)). Codex check of the premises owed |
+| C17 | P0 | Which Jev version loadout runs: pin one and re-measure | Claude | local | done ([#96](https://github.com/erik-hedstrom/loadout/pull/96)): `jev-1.13.0` pinned; 1.16.0 loads fewer useful skills with today's thresholds ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)) |
+| C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | method done ([#101](https://github.com/erik-hedstrom/loadout/pull/101)): $0 spent; recommendation: do not run it now ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)). Before any run: Erik's decision and a Codex check of the premises |
+| C19 | P1 | Retune the policy for `jev-1.16.0` | Claude | local | todo: offline replay first ($0); the paid part needs Erik's budget |
+| C20 | P1 | Does Jev choose better than plain retrieval? | Claude | local | todo: offline on stored answers ($0) |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |
@@ -641,11 +644,47 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1
   retune starts there. Whether one would recover them is not shown.
 - A threshold belongs to a version: changing `jev.model` means re-measuring.
 - 1.13.0 on main is within C13's intervals. Jev spent: $0.83.
-- Not done, needs Erik: retuning for 1.16.0 before 1.13 is retired (no date
-  published). That is a new item with its own Jev budget.
+- Retuning for 1.16.0 before 1.13 is retired (no date published): C19.
 - Not done, needs Erik: a `jev.model` stored in `config.json` still wins. A prompt
   routed on the development machine after the change answered as 1.14.0, so check
   that setting before a live trial.
+
+**C19. Retune for `jev-1.16.0`.** loadout pins 1.13.0, which TypeSafe expects to
+put on a deprecation notice soon ([C17](../../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)).
+Without a policy for 1.16.0, loadout has no version to move to.
+
+Acceptance:
+- First, $0: replay `decide()` over C17's stored 1.16.0 answers on C1 dev, the need
+  gate before the other thresholds. The candidate policies and the rule for
+  choosing among them are written in RESULTS before the replay. C1 test is not
+  opened: C17 has already reported it once.
+- Report whether any policy recovers 1.13.0's useful loads without more loads on
+  requests that need none, with intervals, and how much the choice moves when
+  requests are left out, and with unrated loads counted both ways, as in C17. "No
+  policy recovers it" is a result.
+- Only if one does: estimate the cost of confirming it on new requests, written by a
+  model that never saw the library (writing them, the sweeps, and the judging, which
+  took $3.68 of Claude usage for C1's 300), and ask Erik. The default changes only
+  after that confirmation.
+
+**C20. Jev against plain retrieval.** On one public benchmark two embedding
+retrievers did slightly better than Jev on held-out tasks
+([C18's reading](../../bench/RESULTS.md#c18-method-preregistered-not-run)). In our
+own [2026-10 runs](../../bench/RESULTS.md#headline-20000-skill-library-test-split)
+Jev ranked the right skill first more often than BM25 with embeddings, but on
+synthetic tasks. Whether Jev earns its cost, its latency and sending the prompt to
+a third party on realistic requests is not shown.
+
+Acceptance ($0, no Jev, Claude or Codex calls):
+- On C1's requests and stored ratings, compare the stored 1.13.0 decisions with
+  BM25, embeddings and their fusion, each with a cutoff chosen on dev for the same
+  rate of loads on requests that need none, and reported on test. The fusion's own
+  scores come from ranks, so its cutoff uses the BM25 or cosine score. The method is
+  written in RESULTS first.
+- Report unrated skills apart, with bounds: beyond the judge's blind lists, the
+  ratings cover only what 1.13.0 loaded, which favours Jev. If the bounds overlap,
+  say "not shown" and price the judging that would settle it.
+- The result decides whether more Jev tuning is worth doing. It changes no default.
 
 **C18. Outcome study.** HANDOFF's stage 3. The most any router can gain is the
 gap between handing the agent the right skill and leaving a large native library
@@ -1183,7 +1222,7 @@ order Jev sees, which needs a paid comparison.
 | D10 | P0 | In-host first: loadout as a Claude Code plugin (hook), CLI then desktop app | Codex | cloud + local + erik | blocked: desktop app check (Erik). Plugin merged in [#9](https://github.com/erik-hedstrom/loadout/pull/9) |
 | D11 | P0 | Cut the hook's per-prompt start cost | Codex | cloud + local | in progress ([#14](https://github.com/erik-hedstrom/loadout/pull/14), [#24](https://github.com/erik-hedstrom/loadout/pull/24) merged: the hook's new process p50 1,781 → 1,543 ms, scan 136 → 22 ms, [RESULTS](../../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)); [#89](https://github.com/erik-hedstrom/loadout/pull/89) merged: the child's steps timed offline, and libraries with nothing to rank skip the embedding package and git, [RESULTS](../../bench/RESULTS.md#the-hooks-own-steps-timed-in-the-child-d11-2026-12-23); left: real-Jev timing, and the embedding model load (needs a long-lived process: Erik decides) |
 | D25 | P0 | Offer and inject skills again when the session has lost them | Claude | local | done ([#99](https://github.com/erik-hedstrom/loadout/pull/99)): `/`, `@` and `$` mentions repeat, and a `SessionStart` hook resets after a compaction; not yet seen in a live session |
-| D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | in review ([#97](https://github.com/erik-hedstrom/loadout/pull/97)): `"trial"` setting, journal, `loadout trial` and `loadout trial label`; [steps to start](../trial.md). Left: Erik's plan and start, a Codex review, one live check that the use hook gets the skill's name |
+| D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | done ([#97](https://github.com/erik-hedstrom/loadout/pull/97)): `"trial"` setting, journal, `loadout trial` and `loadout trial label`; [steps to start](../trial.md). Left: Erik's plan and start, a Codex review, one live check that the use hook gets the skill's name |
 | D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | todo (after shadow data) |
 | D28 | P2 | Route at better moments than prompt submission: a subagent's task, a failed command | Claude | local | todo (design from the shadow data, not before) |
 | D1 | P0 | Validate on the new native Linux machine | Claude | local | todo (machine pending) |
@@ -1269,6 +1308,18 @@ library skill only if the host has it too, so the opened share is a baseline, no
 sees the warnings for a missing key and a rejected Jev version. On Windows, Claude
 Code reads `.claude/settings.local.json` per working folder, so a git worktree is a
 separate trial setup.
+
+Shadow trial plan, **proposed 2026-12-24; Erik has not decided it**. It becomes fixed
+when he agrees, before any data exists:
+- Run for 14 days and at least 200 decisions that can be labelled. Stop at 21 days with
+  what there is, or at $5 of Jev (checked by hand in `loadout trial`).
+- Then label 100, drawn at random. The number that decides is `live could help`:
+  labelled helped, and the agent opened none of the surfaced skills in that session.
+- 4 or fewer of 100: stop. 10 or more: go live. Between: label 100 more; at 16 or more
+  of 200 go live, else stop. Fewer than 100 to label, or fewer than 200 when the second
+  round is needed: inconclusive, and Erik decides.
+- If prompts were independent, this goes live 6% of the time at a true rate of 5%, 56%
+  at 8% and 86% at 10%. Prompts in one session are related, so it is less certain.
 
 **D27. Route through the running server.** Both hosts document hooks that call a
 tool on a connected MCP server
@@ -1995,7 +2046,7 @@ Learnings (2026-10-09):
 | E20 | P2 | Docs match the evidence: HANDOFF state and the per-prompt scope claim | Codex | cloud | done ([#62](https://github.com/erik-hedstrom/loadout/pull/62)) |
 | E21 | P0 | Protect benchmark artifacts and judge payloads under the [bounded credential model](#e21-bounded-benchmark-credential-threat-model) | Codex | cloud | done ([#77](https://github.com/erik-hedstrom/loadout/pull/77)): acceptance bounded by Erik on 2026-11-04; listed residuals are outside E21 |
 | E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude | local | done ([#92](https://github.com/erik-hedstrom/loadout/pull/92)) |
-| E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | review ([#100](https://github.com/erik-hedstrom/loadout/pull/100)) |
+| E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | done ([#100](https://github.com/erik-hedstrom/loadout/pull/100)) |
 
 ### E23. Failed hooks in benchmarks
 
@@ -2026,8 +2077,12 @@ Learnings (2026-12-24):
 - Studies affected:
   [RESULTS](../../bench/RESULTS.md#e23-2026-12-24-runs-where-a-failed-hook-would-have-gone-unnoticed).
 
-Left: `invoke.ts` does not treat a keyword-tagged `find_tools` result as keyword
-routing, as `ab.ts` does.
+Left:
+- `invoke.ts` does not treat a keyword-tagged `find_tools` result as keyword
+  routing, as `ab.ts` does.
+- With `"trial": "live"`, C14 and `invoke.ts` runs record their decisions in the
+  user's own trial journal and would skew D26's stage 2. Fix it before that stage,
+  or run no benchmarks from that loadout home during it.
 
 ### E22. Package smoke
 
@@ -2660,3 +2715,4 @@ first; change start-up or paths only where the measurement shows a cost.
 | 2026-10-30 | A6 [#66](https://github.com/erik-hedstrom/loadout/pull/66), B12 [#67](https://github.com/erik-hedstrom/loadout/pull/67) | Local follow-ups ([#68](https://github.com/erik-hedstrom/loadout/pull/68)): audit guidance and scope note, listing diagnostics and validity-gate tests, gateway tool-search docs | $0; offline checks only | No new decisions |
 | 2026-11-04 | — | [D13 comparison](../../bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03) ([#79](https://github.com/erik-hedstrom/loadout/pull/79)) | $0; no model calls | Erik gates merge |
 | 2026-12-24 | [#88](https://github.com/erik-hedstrom/loadout/pull/88) A7, D22, D23, B14; [#89](https://github.com/erik-hedstrom/loadout/pull/89) D11; [#91](https://github.com/erik-hedstrom/loadout/pull/91) D24; [#92](https://github.com/erik-hedstrom/loadout/pull/92) E22; [#93](https://github.com/erik-hedstrom/loadout/pull/93) C4; [#94](https://github.com/erik-hedstrom/loadout/pull/94) C16 | Goals moved to discovery; new items B15, C17, C18, D25 to D28, E23 | Jev $0 / Claude: subscription, amount not known / Codex: out until 2026-12-28 | Erik: start the shadow trial once D26 merges (it sends real prompts to TypeSafe); C18's cost when its method is ready; the relaunch stays paused |
+| 2026-12-24 (later) | [#95](https://github.com/erik-hedstrom/loadout/pull/95) goals; [#98](https://github.com/erik-hedstrom/loadout/pull/98) B15; [#99](https://github.com/erik-hedstrom/loadout/pull/99) D25; [#101](https://github.com/erik-hedstrom/loadout/pull/101) C18; [#96](https://github.com/erik-hedstrom/loadout/pull/96) C17; [#97](https://github.com/erik-hedstrom/loadout/pull/97) D26; [#100](https://github.com/erik-hedstrom/loadout/pull/100) E23. All on `pr-reviewer`'s approval; Codex reviews owed | New items C19, C20 | Jev $0.83 (C17) / Claude: subscription, amount not known / Codex: none | Erik: the trial's plan, repositories and start ([trial.md](../trial.md)); C19's paid part, once its replay gives an estimate; whether to remove the stored `jev.model`; C18: run it or not |
