@@ -63,6 +63,12 @@ describe('need gate audit', () => {
     expect(() => needAudit(labels, [dir], 'dev')).toThrow(/no judge label/);
   });
 
+  it('refuses a sweep that lists a request twice', () => {
+    const { dir, labels, rows } = fixture();
+    jsonl(join(dir, 'decisions.jsonl'), [...rows, rows[0]!]);
+    expect(() => needAudit(labels, [dir], 'dev')).toThrow(/duplicate request ID/);
+  });
+
   it('refuses sweeps that routed different request text', () => {
     const { dir, labels, rows } = fixture();
     const other = temp();
