@@ -66,7 +66,9 @@ export const DEFAULT_CONFIG: Config = {
   trial: 'off',
   jev: {
     baseUrl: 'https://api.typesafe.ai',
-    model: 'jev-latest',
+    // A version, not an alias: the policy below fits this version's scores, and 1.16.0 loads fewer useful
+    // skills under it (bench/RESULTS.md, C17). Re-measure before changing it.
+    model: 'jev-1.13.0',
     inputPricePerMTok: 0.042,
   },
   maxCandidates: 200,

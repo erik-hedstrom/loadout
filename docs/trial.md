@@ -32,8 +32,8 @@ Windows side, so a loadout in WSL is not affected.
    `loadout add` also builds the embedding index on the CPU, and downloads its model
    from Hugging Face the first time.
 
-3. In `$HOME\.loadout\config.json`, add `"trial": "shadow"`. Jev must stay on one version for
-   the whole trial; [C17](loop/BACKLOG.md#c-skill-decision-making-router-quality) settles which one before it starts.
+3. In `$HOME\.loadout\config.json`, add `"trial": "shadow"`. Leave `jev.model` out, so the trial runs on
+   the [version loadout pins](library.md#configuration).
    `loadout trial` must now begin with `trial: shadow`. `loadout doctor` checks the key
    and the library with one Jev call; it reads user settings only, so it reports a plugin
    installed as in step 4 as not set up.

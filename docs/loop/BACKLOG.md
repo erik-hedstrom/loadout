@@ -599,8 +599,8 @@ longer evidence, but as before it can affect the order and complete a mention
 | C2 | P1 | Outcome eval on the small tier with fixed fixtures | Claude (design) | cloud (fixtures) + local (runs) | in progress (fixtures and protocol merged in [#37](https://github.com/erik-hedstrom/loadout/pull/37), decisions made 2026-10-19; Console and Jev key open before the run (E14 done, #53); runs local) |
 | C3 | P2 | Does Jev pick a sensible model tier? | Claude | cloud | todo (launcher only: the hook and search keep the user's model) |
 | C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | open; offline diagnostic ([#93](https://github.com/erik-hedstrom/loadout/pull/93)): a cutoff on the stored `specific` answer is a no-go ([RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)) |
-| C17 | P0 | Which Jev version loadout runs: pin one and re-measure | Claude | local | todo (Jev at most $1) |
-| C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | todo ($0; the run needs Erik's approval) |
+| C17 | P0 | Which Jev version loadout runs: pin one and re-measure | Claude | local | review ([#96](https://github.com/erik-hedstrom/loadout/pull/96)): `jev-1.13.0` pinned; 1.16.0 loads fewer useful skills with today's thresholds ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)) |
+| C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | in review ([#101](https://github.com/erik-hedstrom/loadout/pull/101)): method and cost written, $0 spent; recommendation: do not run it now ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)). Codex check of the premises owed |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |
@@ -613,8 +613,8 @@ longer evidence, but as before it can affect the order and complete a mention
 | C15 | P0 | Same library natively versus through loadout: task tokens, caching and retained quality | Codex (harness) + coordinator (runs) | local | done on Codex: harness ([#69](https://github.com/erik-hedstrom/loadout/pull/69)), hook-trust notice ([#83](https://github.com/erik-hedstrom/loadout/pull/83)), results ([#85](https://github.com/erik-hedstrom/loadout/pull/85)): quality screen passed, median 6,225 effective input tokens saved per run at 250 skills ([RESULTS](../../bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex)); README headline ([#87](https://github.com/erik-hedstrom/loadout/pull/87)); the Claude arm waits on E12 |
 | C14 | P1 | A/B pilot: three prompts with and without loadout in the stock CLIs, tokens (cached apart from uncached) and quality | Claude (harness) + Erik (runs) | cloud (harness) + local (runs) | Codex done: harness ([#47](https://github.com/erik-hedstrom/loadout/pull/47)), first pilot and measurement fixes ([#64](https://github.com/erik-hedstrom/loadout/pull/64)), rerun recorded (2026-10-26): loadout added uncached input tokens against a bare setup; the Claude arm waits on E12 |
 
-**C17. Which Jev version loadout runs.** `jev-latest` is the default
-(`src/config.ts`). Every committed answer that names its model came from
+**C17. Which Jev version loadout runs.** `jev-latest` was the default. Every
+committed answer that named its model came from
 `jev-1.13.0`; the alias now means 1.14.0, 1.16.0 is the long-term version, and
 TypeSafe advises checking tuned thresholds before switching
 ([models](https://docs.typesafe.ai/models), read 2026-12-24).
@@ -633,6 +633,20 @@ Acceptance:
   tells the user once per session, as for a missing key, and `loadout doctor` names
   the setting to change.
 
+Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)):
+- 1.16.0 loaded a useful skill on 45% of the C1 dev requests that need one, against
+  68% for 1.13.0 on the same commit; test agrees (52–54% against 71%). The rule
+  chose 1.13.0.
+- The need gate stopped most of the lost loads (10 of 11 and 9 of 11 on dev), so a
+  retune starts there. Whether one would recover them is not shown.
+- A threshold belongs to a version: changing `jev.model` means re-measuring.
+- 1.13.0 on main is within C13's intervals. Jev spent: $0.83.
+- Not done, needs Erik: retuning for 1.16.0 before 1.13 is retired (no date
+  published). That is a new item with its own Jev budget.
+- Not done, needs Erik: a `jev.model` stored in `config.json` still wins. A prompt
+  routed on the development machine after the change answered as 1.14.0, so check
+  that setting before a live trial.
+
 **C18. Outcome study.** HANDOFF's stage 3. The most any router can gain is the
 gap between handing the agent the right skill and leaving a large native library
 to it. Measure that gap before measuring loadout.
@@ -649,6 +663,13 @@ Acceptance ($0, no model run):
   and on API, and the exception to AGENTS.md rule 5 it would need, with the sandbox
   for it (the tasks bring their own images, test scripts and skill scripts). No
   harness code before he decides.
+
+Learnings ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)):
+- Tasks differ so much in how far a skill helps that 83 tasks with three runs would
+  show "no router can matter" at best about half the time, even with no gap.
+- The run would cost $76 to $3,031 depending on the model, and needs an exception to
+  rule 5 and a rented VM. Erik's decision is open; the recommendation is to wait for
+  the shadow trial (D26).
 
 **C13. Pure-Jev baseline without more model spend.**
 

@@ -1,0 +1,19 @@
+floor | useful loaded when needed | unrated not useful | 53.4%
+floor | quiet when none needed | unrated not useful | 61.7%
+floor | loads that are useful | unrated not useful | 55.8%
+floor | useful loaded when needed | unrated useful | 53.4%
+floor | quiet when none needed | unrated useful | 61.7%
+floor | loads that are useful | unrated useful | 62.0%
+dev | useful loaded when needed | unrated not useful | control 68.2% (30/44) | 1.16.0 45.5% (20/44) / 45.5% (20/44)
+dev | quiet when none needed | unrated not useful | control 78.2% (43/55) | 1.16.0 85.5% (47/55) / 87.3% (48/55)
+dev | loads that are useful | unrated not useful | control 70.8% (46/65) | 1.16.0 64.9% (24/37) / 65.7% (23/35)
+paired | useful loaded when needed | unrated not useful | for 1.16.0 1, against 9, p = 0.021
+paired | quiet when none needed | unrated not useful | for 1.16.0 6, against 2, p = 0.289
+dev | useful loaded when needed | unrated useful | control 68.2% (30/44) | 1.16.0 50.0% (22/44) / 45.5% (20/44)
+dev | quiet when none needed | unrated useful | control 78.2% (43/55) | 1.16.0 85.5% (47/55) / 87.3% (48/55)
+dev | loads that are useful | unrated useful | control 73.8% (48/65) | 1.16.0 78.4% (29/37) / 77.1% (27/35)
+paired | useful loaded when needed | unrated useful | for 1.16.0 1, against 8, p = 0.039
+paired | quiet when none needed | unrated useful | for 1.16.0 6, against 2, p = 0.289
+worse on: useful loaded when needed, run 1, below the floor; useful loaded when needed, run 2, below the floor; useful loaded when needed, loses to the control
+unresolved: nothing
+default: jev-1.13.0
