@@ -1,0 +1,13 @@
+ticket_id,text,label
+1,I was charged twice this month,billing
+2,please refund the extra payment on Pro plan,billing
+3,why is my invoice higher than usual,billing
+4,login keeps failing with an error,technical
+5,the export button produces an empty file (Team plan),technical
+6,the app crashes when I open settings,technical
+7,I want to close my account today,cancel_request
+8,please cancel my subscription effective now,cancel_request
+9,I was charged after I cancelled and want to terminate,cancel_request
+10,sync stopped working after the update,technical
+11,update the card on file for billing,billing
+12,how do I stop my plan from renewing,cancel_request

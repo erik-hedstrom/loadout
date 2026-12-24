@@ -1,0 +1,16 @@
+I made the cover as an SVG at `$WORK\lighthouse-cover.svg`. It's a 2:3 vertical layout (1200×1800 units) with no physical print size, since you haven't given specs.
+
+**Composition**
+- **Title zone:** the top third (roughly 0–600 units) is a near-black sky gradient with no detail, so title text will read cleanly.
+- **Focal point:** a pale, tapered lighthouse with dark bands sits right of center, with its glowing lantern at about the top third line. The bright lamp against the dark sky should still read at thumbnail size.
+- **Atmosphere:** a soft beam sweeps low across the water toward the left edge, with a glow around the lamp and its reflection on the sea. Mist bands drift along the horizon and across the rocks.
+- **Landscape:** a dark rocky headland holds the tower's base. A dead tree silhouettes a cliff on the left, and a faint moon sits behind cloud.
+- **No text:** there's no lettering and no invented title.
+
+**Choices I made**
+- I didn't use the hosted image generator from the book-cover skill. It needs a belt login and a service call, and this session has no image tool. A hand-built SVG also scales to any print size without quality loss.
+- I couldn't render the file here (no shell, and I can't view SVGs as images), so I checked the geometry by hand but haven't seen the result. Please open it in a browser or editor and tell me if anything looks off.
+
+**Next steps**
+- Once you send trim size, bleed, and spine specs, I can adjust the canvas, and I can export a PNG at a chosen resolution if you can tell me how you'd like it rendered.
+- If the top needs more empty space or the lighthouse needs to sit lower or further right, those are quick edits.

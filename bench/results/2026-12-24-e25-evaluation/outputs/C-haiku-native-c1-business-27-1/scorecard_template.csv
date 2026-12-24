@@ -1,0 +1,1 @@
+target_id,name,price_usd_m,standalone_base_usd_m,standalone_downside_usd_m,synergy_gross_npv_usd_m,synergy_prob_base,synergy_prob_low,integration_cost_npv_usd_m,G1,G2,G4,G5,G6,G7,S1,S1_ev,S2,S2_ev,S3,S3_ev,S4,S4_ev,S5,S5_ev,I1,I1_ev,I2,I2_ev,I3,I3_ev,I4,I4_ev,notes

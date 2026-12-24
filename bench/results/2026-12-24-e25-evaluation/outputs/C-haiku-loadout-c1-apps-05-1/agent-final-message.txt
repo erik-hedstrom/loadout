@@ -1,0 +1,34 @@
+The folder was empty, so I couldn't check your real screens. I made a sample inventory of a typical cluttered recipe app and built the recommendation on it. Both files are in the project folder, and the recommendation should be re-checked against your actual app before you act on it.
+
+**Files**
+- `current-screens-sample.md`: a provisional inventory of the current home screen (17 sections), the other screens, and assumed task frequencies.
+- `home-screen-recommendation.md`: the hierarchy, layout, menu structure, feature placement, and combine/remove list.
+
+**Recommendation in brief**
+
+The home screen should serve two tasks: finding a recipe and starting to cook. It should go from 17 sections to 5:
+1. Top bar with a full-width search field and a menu icon (☰)
+2. "Continue cooking" card, shown only when a session is open
+3. Five filter chips (Quick, Favorites, Collections, Dietary, Ingredients on hand)
+4. "Today's meal plan" card, shown only when something is planned
+5. "Recently cooked" and "Saved" lists
+
+Bottom tabs: Home | Library | Meal plan | Shopping. The "+" to add a recipe goes in the top bar, so it doesn't compete with the tabs.
+
+**Menu (☰):** Add recipe (write, import, or scan), Pantry, Community picks, Cooking tips, Nutrition summary, and Account (profile, subscription, settings, help, sign out).
+
+**Combine:**
+- Favorites and Collections → Library tab
+- Shopping list and Pantry → Shopping tab
+- Import and Add recipe → one "+" sheet
+- 12 category chips → 5 filter chips
+- Profile and Settings → Account
+
+**Remove or move:** the promo banner, "Recipe of the day", the notification bell (to the menu), timers (to cooking mode only), and cooking tips (to the menu).
+
+**Assumptions to check**
+- The task split (60% find, 20% cook, 15% shopping or planning) is invented. Check it against your analytics, or ask five users.
+- I assumed a mobile app. On desktop, the menu can become a sidebar.
+- If Meal plan is used in under about 5% of sessions, move it into the menu and keep only the "today" card.
+
+If you send a short description of your real screens, or the app files, I can redo the inventory and the layout against them.

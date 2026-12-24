@@ -1,0 +1,61 @@
+{
+  "environment": "staging",
+  "captured_at": "2026-12-23T18:05:00Z",
+  "app": {
+    "runtime": "node 20.11.1",
+    "NODE_ENV": "production",
+    "LOG_LEVEL": "debug",
+    "PUBLIC_BASE_URL": "https://staging.app.example.com",
+    "CORS_ORIGINS": ["https://staging.app.example.com"],
+    "EXPORT_MAX_ROWS": 500000,
+    "EXPORT_TIMEOUT_SECONDS": 30,
+    "EXPORT_STORAGE_BUCKET_REF": "gs://proj-stg-2204-exports"
+  },
+  "dependencies": {
+    "lockfile_sha256": "sha256:d41a77e0c9b3f25e8a6c10d4f9e2b7a3",
+    "packages": {
+      "express": "4.19.2",
+      "@vendor/storage-sdk": "4.3.0",
+      "pdfkit": "0.15.0",
+      "sharp": "0.33.4"
+    }
+  },
+  "infrastructure": {
+    "platform": "container-service",
+    "region": "eu-west-1",
+    "instances_min": 1,
+    "instances_max": 2,
+    "cpu_per_instance": 1,
+    "memory_mb": 512,
+    "database": {"engine": "postgres-15", "tier": "small", "private_ip_only": true}
+  },
+  "networking": {
+    "ingress": "public-load-balancer",
+    "egress": {"mode": "dynamic-nat", "nat_ip": "198.51.100.77"},
+    "partner_allowlist_includes_egress": false,
+    "vpc_connector": "conn-stg-eu"
+  },
+  "permissions": {
+    "service_account": "svc-export-stg@proj-stg-2204.iam.example",
+    "storage_roles": ["roles/storage.objectViewer"],
+    "db_role": "app_rw"
+  },
+  "feature_flags": {
+    "exports.v2_pipeline": {"enabled": true, "rollout_pct": 100},
+    "exports.pdf_watermark": {"enabled": true, "rollout_pct": 100},
+    "ui.new_dashboard": {"enabled": true, "rollout_pct": 100}
+  },
+  "deployment": {
+    "source_ref": "branch main @ 4e1b9c2",
+    "image_digest": "sha256:a1f09e3d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f",
+    "strategy": "all-at-once",
+    "config_map_version": 19,
+    "deployed_at": "2026-12-22T16:12:00Z"
+  },
+  "secrets": {
+    "EXPORT_SIGNING_KEY": {"present": true, "ref": "sm://proj-stg-2204/export-signing-key", "version": "3", "resolved_version": "3", "rotated_at": "2026-06-02"},
+    "PARTNER_API_TOKEN": {"present": true, "ref": "sm://proj-stg-2204/partner-token", "version": "latest", "resolved_version": "4", "rotated_at": "2026-10-14"},
+    "SENTRY_DSN": {"present": false, "ref": null, "version": null, "resolved_version": null, "rotated_at": null},
+    "DB_PASSWORD": {"present": true, "ref": "sm://proj-stg-2204/db-password", "version": "latest", "resolved_version": "1", "rotated_at": "2026-02-10"}
+  }
+}

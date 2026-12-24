@@ -1,0 +1,18 @@
+I haven't rendered the MP4. This session has no shell, so ffmpeg can't run, and the file tools can't write binary video. `ocean_montage_60s.mp4` does not exist yet.
+
+The `work\none` folder was empty, so there were no clips to choose from. I didn't write sample video: I can't produce binary MP4s here. The build script generates synthetic test clips itself, so you can check the pipeline before using real footage.
+
+**What's in the folder:**
+- `make_montage.sh`: the build script. It uses the clips in `clips\` (or six generated 12 s test clips if that folder is empty), makes 60.0 s of landscape 1920x1080 video, and checks the duration after rendering.
+- `MONTAGE_PLAN.md`: the edit decisions and the steps still needed with real footage.
+
+**The edit as scripted:**
+- Six segments of 11, 11, 10, 11, 11, 10 s, joined with 0.8 s dissolves. That totals 60 s.
+- The original clip audio only, with matching crossfades and no music. Loudness is normalised to −16 LUFS without ducking, so the waves stay audible under the transitions.
+- Fade in and out at the start and end.
+
+**Still open:**
+- Choosing the strongest moments and trimming shaky footage needs the real clips. Set the in-points and lengths in the `START` and `LEN` arrays.
+- Portrait or mixed-aspect clips would be letterboxed, not cropped. I assumed the footage is landscape, as you described.
+
+To render, run `bash make_montage.sh` from this folder (ffmpeg 5.0 or later on PATH), or pass your clips folder as the first argument. If you can give me a session with a shell, I'll render it and check the output.

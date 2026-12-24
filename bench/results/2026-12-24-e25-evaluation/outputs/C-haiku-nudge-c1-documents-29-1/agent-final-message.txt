@@ -1,0 +1,18 @@
+The program is drafted as an editable HTML file, but I haven't produced the print-ready PDF. This session has no shell, so I couldn't run a converter or render the layout to check it. The HTML is set up to print to Letter; the steps are in `program/flags.md`.
+
+**Files in `$WORK`:**
+- `program/program.html`: the editable program. It has a cover, a welcome note, an at-a-glance page with links, a Friday schedule table, session details, speaker bios, and a venue page. Page breaks fall between sections, and the schedule header repeats if the table runs over a page.
+- `program/flags.md`: the gaps, the conflict, the assumptions, and the print steps.
+- `inputs/schedule.csv`, `inputs/speakers.csv`, `inputs/event_details.md`: sample inputs, since the folder was empty. Replace them with your real material.
+
+**Flags (highlighted in yellow in the program so they can't print unnoticed):**
+- **Conflict:** Priya Raman is listed for Session 1A and Session 1C at the same time (10:15–11:00). Please confirm which one she presents.
+- **Gaps:** Session 2 has no speaker. Session 3B has no room. Marcus Lindqvist has no supplied bio, so his entry is a placeholder and I didn't invent credentials. The host name, venue address, time zone, and accessibility/Wi-Fi/contact details are also missing.
+
+**Choices I made that you can redirect:**
+- US Letter with 0.75 in margins.
+- Audience: design, product, research, and content professionals, plus general attendees. The welcome note is professional and welcoming.
+- Branding: none was supplied, so I used a neutral navy accent.
+- Date and venue (Friday 12 March 2027, Riverside Convention Center) are sample values.
+
+I didn't produce a DOCX. The docx skill assumes a shell for building and checking the file, and I don't have one here. Opening the HTML in Word will give you an editable copy.

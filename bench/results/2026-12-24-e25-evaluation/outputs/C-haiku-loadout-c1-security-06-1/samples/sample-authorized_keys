@@ -1,0 +1,2 @@
+# SAMPLE ONLY - placeholder public key, not a real key. Public keys are not secret; private keys never go here.
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEXAMPLEEXAMPLEEXAMPLEEXAMPLEEXAMPLE sample@workstation

@@ -1,0 +1,15 @@
+I wrote the draft agreement to `sales-support-operating-agreement.md`. It covers all six stages, three severity levels with response targets, coordinator and tie-break rules, a fictional customer-risk scenario, preventable-churn classes, shared metrics and a review cadence.
+
+**Assumptions to confirm first**
+- **Renewals:** Sales owns the forecast, the commercial conversation and the signature. Support owns service health evidence and service recovery. Owning the renewal doesn't make Sales solely at fault if an account is lost.
+- **Onboarding:** I assumed you have no Customer Success team, so Support leads it.
+- **Business model and hours:** I assumed mostly annual B2B subscriptions and Monday–Friday, 09:00–17:00 coverage.
+
+**Choices aimed at the blame problem**
+- **Churn record:** the Support lead runs the churn review and both leads sign it, so the renewal owner isn't also writing the record.
+- **Four churn classes:** besides "preventable by Sales/Support" and "not preventable", there is "preventable by the company" (product gaps, pricing, billing) and "undetermined". This keeps the two teams from arguing over losses that neither of them controls.
+- **Total churn stays visible:** revenue retention includes every lost account, so reclassifying one can't improve the number.
+
+**For the meeting with both leads**, start with the questions in section 9. The response times and metric targets are my proposals, not benchmarks or figures from your data, so check that both teams can staff them. You also need to name an executive to decide unresolved disputes and agree who covers urgent issues after hours.
+
+The customer, dates and dollar value in the scenario are made up, since I had no real account data.

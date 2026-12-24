@@ -1,0 +1,34 @@
+I could not run the tests. This session has no shell, and the folder held no importer, input file, or logs, so I built a small reconstruction and fixed that. The root cause is confirmed only against this reconstruction.
+
+**Root cause (in the reconstruction)**
+1. **Decoding:** the upstream file is UTF-8, but the importer decoded it as `cp1252`. That never raises on these bytes, so `é` (`C3 A9`) silently became `Ã©`. Names were mangled without any error.
+2. **Validation:** the name regex was ASCII-only (`^[A-Za-z]...`). It rejected the mojibake, so every accented row was counted as "invalid" and skipped with no log line. That is the silent skip.
+
+Persistence and CSV parsing were fine once the text was correct.
+
+**Changes (`nightly_import/importer.py`)**
+- Decode as `utf-8-sig`, which is correct for UTF-8 and tolerates a BOM. It is strict, so undecodable bytes fail loudly rather than being replaced.
+- The name validator accepts Unicode letters (`[^\W\d_]`), so `José`, `Zoë`, `Élodie` pass.
+- Names are NFC-normalised, so a decomposed `e` + combining accent is accepted and stored as the precomposed form.
+- Genuinely invalid rows (digits in names, missing first name) are still skipped and counted, as before.
+
+**Regression test (`tests/test_accented_names.py`)**
+- Accented names are stored unchanged, and the invalid rows are still skipped (expected `(4, 2)`).
+- A UTF-8 BOM does not corrupt the header or the first row.
+- Decomposed input is stored as NFC.
+- The sample file imports as expected.
+
+Before the fix, the first, second, and sample tests would fail: the buggy code gives `(0, 6)` for the sample. I checked this by reading the code, not by running it.
+
+**Verification:** not executed. Run `python -m unittest discover -s tests -v` from the `loadout` folder. I re-read the final importer for syntax and logic only.
+
+**Choices I made that you should check**
+- Strict UTF-8 means one bad byte fails the whole nightly job. That is my choice for accuracy; per-row handling is the alternative.
+- I added no per-row logging for skipped rows, because that changes existing behaviour. It is a worthwhile follow-up.
+
+**What I need to confirm the root cause against your real system**
+1. The raw bytes of one affected row (for example `xxd` output of that line). This tells us the upstream's real encoding. If it is cp1252 or latin-1 rather than UTF-8, the fix must choose decoding per source.
+2. The actual importer source, especially the decode call and the name validator.
+3. A sample of the import logs, to confirm the skips show no error.
+
+Files are in `loadout/`: `nightly_import/importer.py`, `tests/test_accented_names.py`, `samples/nightly_names_sample.csv`, and `NOTES.md`.

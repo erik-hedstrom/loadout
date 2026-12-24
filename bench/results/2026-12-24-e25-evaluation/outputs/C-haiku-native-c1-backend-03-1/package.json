@@ -1,0 +1,18 @@
+{
+  "name": "user-preferences-sample",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sample: per-user preferences stored in PostgreSQL and loaded at sign-in",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "migrate:up": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f migrations/001_create_user_preferences.sql",
+    "migrate:down": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f migrations/001_create_user_preferences.down.sql"
+  },
+  "dependencies": {
+    "pg": "^8.11.3"
+  }
+}

@@ -1,0 +1,13 @@
+I wrote the explanation to `lists_vs_tuples.md` in your folder. It covers the syntax, what lists and tuples have in common, mutable versus immutable, when to choose each, and a short self-quiz.
+
+**The rule of thumb:** if you'll want to add, remove or replace items, use a **list**. If it's a fixed bundle of values that belong together, such as a width and height, use a **tuple**.
+
+**The misunderstanding to watch for:** "immutable" doesn't mean everything inside a tuple is frozen. A list stored in a tuple can still change:
+
+```python
+student = ("Sam", [80, 90])
+student[1].append(100)
+print(student)   # ('Sam', [80, 90, 100])
+```
+
+I couldn't run code here, so I checked the examples and their expected output by hand only. The line `birthday[0] = 15` is meant to raise a `TypeError`. If you paste it into a script, the script will stop there.

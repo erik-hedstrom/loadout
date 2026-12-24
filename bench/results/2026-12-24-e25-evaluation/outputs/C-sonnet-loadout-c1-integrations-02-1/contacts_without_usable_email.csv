@@ -1,0 +1,4 @@
+Source Line,Reason,First Name,Last Name,Email,Phone Number,Mobile Phone Number,Company Name,Job Title,City,Country/Region
+11,No email,Priya,Shah,,0044 20 7946 0123 x12,,Harbour Ltd,Analyst,London,United Kingdom
+12,No email,Priya,Shah,,,07700 900321,Harbour Ltd,,,
+13,Invalid email (no domain ending),Lars,Berg,lars.berg@example,0012 345 678,,Fjord AS,,Oslo,Norway

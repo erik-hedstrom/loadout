@@ -69,3 +69,33 @@ say what that does on short, everyday prompts.
   tool list, and how long does the hook take. Feasibility only.
 
 Nothing is tuned here. No default changes in this pull request.
+
+## Changes after the smoke runs, before any measured run (2026-12-24)
+
+- Parts B and C deny the shell, web and subagent tools instead of listing the allowed ones. A
+  short `--tools` list left nothing else to defer, so Claude Code's own tool-search definition
+  (about 700 tokens) counted as loadout's. [prefix-probe.ts](prefix-probe.ts) measures the difference.
+- The 31 manual-only skills are left out of both arms: rebuilding a SKILL.md drops the flag, and
+  they would have turned automatic. That leaves 1,204 skills.
+- Part C's native skills sit in a folder given with `--add-dir`, outside the working folder. Inside
+  it, the agent's own `Glob` and `Grep` walked the 1,204 skill folders. Writing in the working
+  folder is allowed explicitly. Four smoke rows made before this were discarded.
+- Part C runs the two arms side by side, one process each, in the same prompt order, instead of alternating.
+
+## Correction during the runs (2026-12-24)
+
+- Five of the twelve native Sonnet runs ended on the subscription's 5-hour limit (HTTP 429), and the
+  first version of `session.ts` did not count an API error as invalid. They are marked in the rows
+  and were repeated once, as the method says, about two hours after the loadout runs they pair with.
+- Added a positive control: whether the native arm can open a skill at all in this setup
+  ([native-control.ts](native-control.ts)).
+- Added an **exploratory** arm, `nudge`, after seeing that the native arm opened no skill in any run
+  while it opens one when told to: the native listing plus one appended instruction ("check whether
+  an installed skill fits it. If one does, open it ... first"), Haiku, the same 28 prompts, three lanes
+  at once. loadout's hook context carries a similar instruction, so without this arm the wording and
+  the routing cannot be told apart. It was not preregistered and ran two hours after the others.
+- The check added for the 429 runs also caught a run that ended at the 15-turn limit (`nudge`,
+  c1-web-13), which is a finished run. The check and that row's label were corrected; no other arm
+  had one.
+- Part D ran only inside Claude Code ([warm-hook.ts](warm-hook.ts), four sessions per arm on Windows, on
+  mains power). `hook-latency.ts` on WSL and Windows was not run.

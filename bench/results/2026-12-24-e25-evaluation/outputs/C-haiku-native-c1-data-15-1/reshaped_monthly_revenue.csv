@@ -1,0 +1,21 @@
+Customer,Month,Revenue
+Acme Corp,Jan,1200
+Acme Corp,Feb,1350
+Acme Corp,Mar,
+Acme Corp,Apr,1100
+Globex,Jan,0
+Globex,Feb,500
+Globex,Mar,600
+Globex,Apr,
+Acme Corp,Jan,300
+Acme Corp,Feb,
+Acme Corp,Mar,250
+Acme Corp,Apr,275
+Initech,Jan,900
+Initech,Feb,900
+Initech,Mar,900
+Initech,Apr,900
+,Jan,
+,Feb,2100
+,Mar,2050
+,Apr,1980
