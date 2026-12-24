@@ -605,7 +605,8 @@ export function formatAuditJson(value: object): string {
 }
 
 function formatCost({ cost, hosts, loadout }: AuditReport): string[] {
-  const usd = (value: number) => `$${value.toPrecision(2)}`;
+  // toPrecision turns to exponent notation below a millionth, which one or two skills can reach.
+  const usd = (value: number) => value >= 1e-6 ? `$${value.toPrecision(2)}` : value ? 'under $0.000001' : '$0';
   const count = (value: number) => value.toLocaleString('en-US');
   const about = (value: number) => `about ${count(Number(value.toPrecision(2)))}`;
   const listing = count(hosts.find((h) => h.host === 'Claude Code')!.estimatedTokens);

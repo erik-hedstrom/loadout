@@ -1563,6 +1563,10 @@ await new Promise(setImmediate);`;
     expect(output).toContain(`Claude Code input cost at Anthropic list prices of ${CLAUDE_PRICES.date}`);
     expect(output).toContain('A subscription does not bill these amounts within its included usage.');
     expect(output).toContain('loadout costs more at every session length.');
+    // At $1 a Jev call, no listing that fits in a short Haiku prompt makes loadout cheaper at every length.
+    expect(output).toContain('Over that: less only in short sessions.');
+    // A listing this small costs less than a millionth of a dollar to read.
+    expect(output).toContain('then under $0.000001 a request');
     expect(output).toContain('Cost for Codex, OpenCode, Cursor: not shown.');
   });
 });
