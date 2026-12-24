@@ -4,10 +4,11 @@ A trial records what loadout decides on your real prompts, so you can see whethe
 it finds skills the agent would have missed. What the journal stores:
 [hook.md](hook.md#trial-journal).
 
-**What leaves the machine, in shadow mode too:** every prompt event of three words
-or more in the repositories you pick, with the folder, dependency and skill data
-listed under [Privacy](hook.md#privacy), goes to TypeSafe. That includes messages from
-other sessions and subagents' reports. Key-shaped strings are replaced first; any
+**What leaves the machine, in shadow mode too:** in the repositories you pick, the text
+of every prompt event goes to TypeSafe, with the folder, dependency and skill data
+listed under [Privacy](hook.md#privacy). That includes messages from
+other sessions and subagents' reports. Only short
+follow-ups such as "go on" stay ([rule](hook.md#privacy)). Key-shaped strings are replaced first; any
 other secret goes as typed. The journal itself stays local.
 
 ## Start in shadow mode (Claude Code on Windows)
@@ -43,12 +44,11 @@ Windows side, so a loadout in WSL is not affected.
    ```powershell
    claude plugin marketplace add erik-hedstrom/loadout   # once
    claude plugin install loadout@loadout --scope local
-   loadout setup claude-code
+   loadout trial hook
    ```
 
-   The last command prints a `PostToolUse` hook at the end. Merge it into that
-   repository's `.claude\settings.local.json`, next to `enabledPlugins`. Do not run the
-   install lines it prints first: without `--scope local` they cover every project.
+   Without `--scope local` the plugin covers every project. Merge what the last command
+   prints into that repository's `.claude\settings.local.json`, next to `enabledPlugins`.
    On Windows, Claude Code keeps this file
    [per working folder](https://code.claude.com/docs/en/settings#where-claude-code-keeps-the-local-file-in-a-git-repository),
    so a git worktree needs step 4 of its own.
@@ -60,7 +60,8 @@ Windows side, so a loadout in WSL is not affected.
      observed`, and there must be no `without a name` row.
 
    Until both hold, the trial measures nothing. The second check matters because no live
-   session has confirmed yet that the hook receives the skill's name.
+   session has confirmed yet that the hook receives the skill's name. Then
+   [delete](#delete) the test records, and the trial starts with the next prompt.
 
 Each prompt waits for the routing although nothing is added ([latency](hook.md#latency)).
 
@@ -72,7 +73,9 @@ Run this in each repository, then restart its sessions:
 claude plugin disable loadout@loadout --scope local   # `enable` resumes
 ```
 
-Setting `"trial": "off"` is not a pause: loadout then adds skills to your sessions, unrecorded.
+No prompt is routed or sent while it is disabled. The separate hook still records opened
+skills; `loadout trial` ignores those from sessions without a routed prompt. Setting
+`"trial": "off"` is not a pause: loadout then adds skills to your sessions, unrecorded.
 
 ## Read it
 
@@ -81,6 +84,10 @@ surfaced skill when it is in the same session and has the same key or name.
 
 - In shadow, an open is always the agent's own pick, and it can only open skills the host
   has too. A skill that is only in the library therefore always counts as not opened.
+- Live lists a skill once per session. Shadow adds nothing and so finds it again on each
+  fitting prompt; those `repeats` are left out of the rows below them and of the labels.
+- "Live could help" counts a decision as opened if any of its surfaced skills was, even when
+  you found another of them the useful one, so it can be too low.
 - In live, opens through `load_skill` after loadout surfaced the skill have their own row.
 - Not seen: a skill you type as `/name`, one the agent reads as a file, and whether the
   agent followed injected text.

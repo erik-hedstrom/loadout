@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { paths, type Config } from './config.js';
 import type { HookInput, Routed } from './hook.js';
-import { LOAD_TOOLS, SKILL_TOOL, type Agent } from './launch.js';
-import { capabilityKey, readConfined } from './library.js';
+import { LOAD_TOOLS, printable, SKILL_TOOL, type Agent } from './launch.js';
+import { capabilityKey, readConfined, resolveSkill } from './library.js';
 import { appendLine, isPlainFolder, writeCacheFile } from './safefs.js';
 import type { Capability } from './types.js';
 
@@ -45,6 +45,7 @@ export interface Decision extends HostIds {
 
 export interface Use extends HostIds {
   type: 'use';
+  /** UNNAMED when the host sent no usable name. */
   skill: string;
   source: 'library' | 'host';
   /** Library skills with the same name as this host skill. */
@@ -68,6 +69,7 @@ export interface Journal {
 }
 
 const FILE = 'journal.jsonl';
+const UNNAMED = 'unknown';
 /** Far more than a trial writes (a decision is under 1 KB). */
 const JOURNAL_MAX_BYTES = 64 * 1024 * 1024;
 const TOP = 3;
@@ -118,19 +120,17 @@ export function recordUse(input: HookInput, host: Agent, trial: Mode, library: C
   const raw = typeof input.tool_input?.skill === 'string' ? input.tool_input.skill : '';
   const loads = LOAD_TOOLS.includes(input.tool_name ?? '');
   if (!loads && input.tool_name !== SKILL_TOOL) return;
-  const skills = library.filter((c) => c.kind === 'skill');
   const common = { type: 'use' as const, ...hostIds(input, host, trial) };
   if (loads) {
-    const name = raw.replace(/^loadout:/, '');
-    const opened = skills.find((c) => capabilityKey(c) === name) ?? skills.find((c) => c.name === name);
-    append({ ...common, skill: opened ? capabilityKey(opened) : 'unknown', source: 'library' });
+    const opened = resolveSkill(library, raw);
+    append({ ...common, skill: opened ? capabilityKey(opened) : UNNAMED, source: 'library' });
     return;
   }
   // Claude Code prefixes a skill with its plugin or, for a nested one, its folder. Neither belongs in the journal.
   const name = raw.slice(raw.lastIndexOf(':') + 1);
   const same = (text: string) => text.toLowerCase() === name.toLowerCase();
-  const sameAs = skills.filter((c) => same(capabilityKey(c)) || same(c.name)).map(capabilityKey);
-  append({ ...common, skill: shaped(name, NAME) ?? 'unknown', source: 'host', ...(sameAs.length ? { sameAs } : {}) });
+  const sameAs = library.filter((c) => c.kind === 'skill' && (same(capabilityKey(c)) || same(c.name))).map(capabilityKey);
+  append({ ...common, skill: shaped(name, NAME) ?? UNNAMED, source: 'host', ...(sameAs.length ? { sameAs } : {}) });
 }
 
 export function readJournal(): Journal {
@@ -168,13 +168,25 @@ function ofMode({ decisions, uses, labels }: Journal, mode: Mode) {
   for (const r of [...decisions, ...uses]) if (r.session) modes.set(r.session, (modes.get(r.session) ?? new Set()).add(r.trial));
   const mixed = (r: HostIds) => r.session !== undefined && modes.get(r.session)!.size > 1;
   const all = decisions.filter((d) => d.trial === mode);
-  const kept = all.filter((d) => !mixed(d));
+  const kept = all.filter((d) => !mixed(d)).sort((a, b) => a.at.localeCompare(b.at));
+  // Without a decision the plugin was off in that session, although the separate use hook still ran.
+  const sessions = new Set(kept.map((d) => d.session));
+  const seen = uses.filter((u) => u.trial === mode && u.session !== undefined && sessions.has(u.session));
+  // Live lists a skill once per session. Shadow surfaces it each time, so later times are found here.
+  const shown = new Set<string>();
+  const repeats = new Set(kept.filter((d) => {
+    const fresh = surfacedKeys(d).filter((k) => !shown.has(JSON.stringify([d.session, k])));
+    for (const k of fresh) shown.add(JSON.stringify([d.session, k]));
+    return d.outcome === 'surfaced' && !fresh.length;
+  }));
   return {
     kept,
     mixed: all.length - kept.length,
-    uses: uses.filter((u) => u.trial === mode && !mixed(u)),
+    repeats: repeats.size,
+    uses: seen.filter((u) => u.skill !== UNNAMED),
+    unnamed: seen.filter((u) => u.skill === UNNAMED).length,
     // Only Claude Code reports opened skills. What the user named is not the agent's pick, and without Jev there is nothing to judge.
-    judged: kept.filter((d) => d.host === 'claude' && d.session && !d.named && d.need !== undefined),
+    judged: kept.filter((d) => d.host === 'claude' && d.session && !d.named && d.need !== undefined && !repeats.has(d)),
     labels: new Map(labels.map((l) => [l.decision, l.label])),
   };
 }
@@ -190,18 +202,18 @@ const share = (k: number, n: number) => `${k} of ${n}${n ? ` (${Math.round((100 
 export function summary(journal: Journal, trial: Config['trial']): string {
   const lines = [EFFECT[trial]];
   for (const mode of ['shadow', 'live'] as const) {
-    const { kept, mixed, uses, judged, labels } = ofMode(journal, mode);
+    const { kept, mixed, repeats, uses, unnamed, judged, labels } = ofMode(journal, mode);
     if (!kept.length && !mixed) continue;
     const count = (outcome: Decision['outcome']) => kept.filter((d) => d.outcome === outcome).length;
     const row = (name: string, text: string) => lines.push(`  ${name.padEnd(22)}${text}`);
     const inSession = (d: Decision) => uses.filter((u) => u.session === d.session);
     const opened = (d: Decision) => inSession(d).some((u) => opens(u, surfacedKeys(d)));
     const surfaced = judged.filter((d) => d.outcome === 'surfaced');
-    const span = [...kept].sort((a, b) => a.at.localeCompare(b.at));
 
-    lines.push('', `${mode}${span.length ? `, ${span[0]!.at.slice(0, 10)} to ${span.at(-1)!.at.slice(0, 10)}` : ''}`);
+    lines.push('', `${mode}${kept.length ? `, ${kept[0]!.at.slice(0, 10)} to ${kept.at(-1)!.at.slice(0, 10)}` : ''}`);
     row('decisions', `${kept.length}: ${(['surfaced', 'quiet', 'keyword', 'error', 'deadline'] as const).map((o) => `${count(o)} ${o}`).join(', ')}`);
     if (mixed) row('left out', `${mixed} more, from sessions that ran in both modes`);
+    if (repeats) row('repeats', `${repeats} surfaced only skills from earlier in the session; live would add nothing, so the rows below leave them out`);
     row('surfaced', `${share(surfaced.length, judged.length)} that Jev answered in Claude Code, without those where you named a skill`);
     if (!uses.length) row('opened', 'not observed: no opened skill was recorded. Is the use hook set up? See docs/trial.md');
     else {
@@ -214,16 +226,15 @@ export function summary(journal: Journal, trial: Config['trial']): string {
       const shown = (u: Use) => kept.some((d) => d.session === u.session && opens(u, surfacedKeys(d)));
       const own = new Set(uses.filter((u) => !shown(u)).map((u) => JSON.stringify([u.session, u.source, u.skill])));
       row('opened, not surfaced', `${own.size}, one per skill and session`);
-      const nameless = uses.filter((u) => u.skill === 'unknown').length;
-      if (nameless) row('without a name', `${nameless} opened skills came without a usable name and match nothing above`);
     }
+    if (unnamed) row('without a name', `${unnamed} opened skills came without a usable name, so more may have been opened than the rows here say`);
     const labelled = judged.flatMap((d) => (labels.has(d.id) ? [{ d, label: labels.get(d.id)! }] : []));
     if (labelled.length) {
       const valid = labelled.filter(({ label }) => label !== 'left out');
       const by = (label: Label['label']) => labelled.filter((l) => l.label === label);
       row('labels', Object.values(LABELS).map((l) => `${by(l).length} ${l}`).join(', '));
       if (mode === 'shadow') {
-        row('live could help', uses.length ? `${share(by('helped').filter(({ d }) => !opened(d)).length, valid.length)}: labelled helped, and the agent did not open the skill` : 'not known without opened skills');
+        row('live could help', uses.length ? `${share(by('helped').filter(({ d }) => !opened(d)).length, valid.length)}: labelled helped, and the agent opened none of the surfaced skills in that session` : 'not known without opened skills');
         row('router missed', `${share(by('missed').length, valid.length)}: labelled missed; going live would not change these`);
       }
     }
@@ -237,9 +248,6 @@ export function summary(journal: Journal, trial: Config['trial']): string {
   return lines.join('\n');
 }
 
-/** Library folder names can hold terminal control characters. */
-const printable = (text: string) => text.replace(/[\x00-\x1f\x7f-\x9f]/g, '');
-
 const QUESTION = {
   shadow: 'h helped: a surfaced skill would have helped',
   live: 'h helped: a surfaced skill helped',
@@ -249,18 +257,18 @@ const QUESTION = {
  * Show decisions in random order, quiet ones included, and record the user's answers until they quit. The order
  * is drawn over everything unlabelled, so label after collection has ended.
  */
-export async function labelDecisions(input: NodeJS.ReadableStream, output: NodeJS.WritableStream, journal: Journal, mode: Mode, random = Math.random): Promise<void> {
+export async function labelDecisions(input: NodeJS.ReadableStream, output: NodeJS.WritableStream, journal: Journal, mode: Mode): Promise<void> {
   const { judged, uses, labels } = ofMode(journal, mode);
   const left = judged.filter((d) => !labels.has(d.id));
   let done = judged.length - left.length;
   const say = (text: string) => output.write(`${printable(text)}\n`);
   if (!left.length) return void say(`no unlabelled ${mode} decisions`);
-  say('Find each prompt in Claude Code by its session and time (`claude --resume <session>`).');
+  say('Find each prompt in Claude Code by its session and time: `claude --resume <session>`.');
   for (const line of [QUESTION[mode], 'n noise: the surfaced skills did not fit', 'm missed: a library skill that was not surfaced would have helped, and the agent had nothing as good open', 'u not needed: no skill was needed, or the agent already had one as good', 'x left out: not a prompt you wrote, or you cannot find it', 'q quit']) say(`  ${line}`);
 
   const lines = createInterface({ input, crlfDelay: Infinity })[Symbol.asyncIterator]();
   while (left.length) {
-    const [d] = left.splice(Math.floor(random() * left.length), 1) as [Decision];
+    const [d] = left.splice(Math.floor(Math.random() * left.length), 1) as [Decision];
     const time = (at: string) => new Date(at).toLocaleString('sv-SE');
     const fits = new Map((d.top ?? []).map((t) => [t.skill, t.fit]));
     const names = (keys: string[]) => keys.map((k) => (fits.has(k) ? `${k} (fit ${fits.get(k)})` : k)).join(', ') || 'nothing';

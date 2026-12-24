@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey, writeDefaultConfig, type Config } from './config.js';
 import { jevClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
-import { BATCH_REFUSAL, claudeArgs, claudeUseHook, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, which, windowsPath, type Agent, type Host } from './launch.js';
+import { BATCH_REFUSAL, claudeArgs, CLAUDE_USE_HOOK, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, printable, which, windowsPath, type Agent, type Host } from './launch.js';
 import { addFromGitHub, addSkills, librarySources, parseGitHub, scanLibrary, skillExcerpt, type AddResult } from './library.js';
 import { repoSignals } from './repo.js';
 import { route } from './route.js';
@@ -16,8 +16,6 @@ import { HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext,
 import { reportJson, type Capability, type RouteDecision } from './types.js';
 import { systemError } from './system-error.js';
 import { labelDecisions, readJournal, recordDecision, recordUse, summary } from './trial.js';
-
-const TERMINAL_CONTROLS = /[\x00-\x1f\x7f-\x9f]/g;
 
 const USAGE = `loadout — pick the model, skills and MCP servers for each agent session
 
@@ -45,8 +43,9 @@ Usage:
                                           that fit as context (reads the hook JSON on stdin)
   loadout setup <host> [--windows]        Print plugin, hook and MCP setup instructions for a host:
                                           ${HOSTS.join(', ')}
-  loadout trial [label]                   Summarise the opt-in trial journal (docs/trial.md); label asks you to
-                                          judge decisions drawn at random
+  loadout trial                           Summarise the opt-in trial journal (docs/trial.md)
+  loadout trial label                     Judge its decisions, drawn at random
+  loadout trial hook                      Print the Claude Code hook that records which skills the agent opens
   loadout doctor                          Check the key (one Jev call), library, index and hosts; read-only
 
 The library lives in ~/.loadout/library (override with LOADOUT_HOME):
@@ -95,22 +94,19 @@ function addSources(specs: string[]): number {
     }
     const total = r.added.length + r.updated.length;
     console.log(`${spec}: ${total ? `${r.added.length} added, ${r.updated.length} updated` : 'no skills found'}`);
-    for (const { name, folder } of r.renamed) console.log(`  "${name.replace(TERMINAL_CONTROLS, '')}" already exists from another source; installed as ${folder}`);
-    for (const { path, reason } of r.skipped) console.log(`  skipped ${path.replace(TERMINAL_CONTROLS, '')}: ${reason}`);
+    for (const { name, folder } of r.renamed) console.log(`  "${printable(name)}" already exists from another source; installed as ${folder}`);
+    for (const { path, reason } of r.skipped) console.log(`  skipped ${printable(path)}: ${reason}`);
   }
   return failed;
 }
 
-/** `loadout setup <host>`'s output. With a trial on, also the hook that records which skills the agent opens. */
-function setupText(host: Host, windowsFlag?: boolean, trial: Config['trial'] = 'off'): string {
+/** `loadout setup <host>`'s output. */
+function setupText(host: Host, windowsFlag?: boolean): string {
   // Desktop apps on a WSL machine are Windows apps; the CLIs follow where they are installed.
   const desktop = host === 'claude-desktop' || host === 'cursor';
   const windows = windowsFlag ?? (Boolean(process.env.WSL_DISTRO_NAME) && (desktop || pathTranslator(onPath(host === 'claude-code' ? 'claude' : host))('/') !== '/'));
   const { where, snippet } = hostSetup(host, windows);
-  const useHook = host === 'claude-code' && trial !== 'off'
-    ? `\n\n# Trial: merge this into .claude/settings.local.json in each trial repository, not into ~/.claude/settings.json (docs/trial.md)\n${JSON.stringify(claudeUseHook(windows), null, 2)}`
-    : '';
-  return `# ${where}\n${snippet}${useHook}`;
+  return `# ${where}\n${snippet}`;
 }
 
 const note = (message: string) => console.error(`loadout: ${message}`);
@@ -440,20 +436,18 @@ async function main(): Promise<number> {
       const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { windows: { type: 'boolean' } } });
       const host = positionals[0] as Host;
       if (!HOSTS.includes(host)) fail(`setup needs a host: ${HOSTS.join(', ')}`);
-      console.log(setupText(host, values.windows, config.trial));
+      console.log(setupText(host, values.windows));
       return 0;
     }
 
     case 'trial': {
       const { positionals } = parseArgs({ args: rest, allowPositionals: true });
-      const [action, extra] = positionals;
-      if ((action !== undefined && action !== 'label') || extra !== undefined) fail('usage: loadout trial [label]');
-      if (!action) {
-        console.log(summary(readJournal(), config.trial));
-        return 0;
-      }
-      if (config.trial === 'off') fail('set "trial" in the config to the mode whose decisions you want to label');
-      await labelDecisions(process.stdin, process.stdout, readJournal(), config.trial);
+      const action = positionals.join(' ');
+      if (action === '') console.log(summary(readJournal(), config.trial));
+      else if (action === 'hook') console.log(`# Merge into .claude/settings.local.json in each trial repository, not into ~/.claude/settings.json\n${JSON.stringify(CLAUDE_USE_HOOK, null, 2)}`);
+      else if (action !== 'label') fail('usage: loadout trial [label|hook]');
+      else if (config.trial === 'off') fail('set "trial" in the config to the mode whose decisions you want to label');
+      else await labelDecisions(process.stdin, process.stdout, readJournal(), config.trial);
       return 0;
     }
 

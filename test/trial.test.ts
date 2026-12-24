@@ -10,7 +10,6 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG, loadConfig, type Config } from '../src/config.js';
 import { HOOK_FAILURE_NOTE } from '../src/hook.js';
-import { claudeUseHook } from '../src/launch.js';
 import { scanLibrary } from '../src/library.js';
 import { createServer } from '../src/mcp.js';
 import { appendLine } from '../src/safefs.js';
@@ -184,18 +183,14 @@ describe('opened skills', () => {
     expect(use('mcp__other__load_skill', 'zeta')).toEqual([]);
   });
 
-  it('setup prints the use hook only during a trial, for one project, and no plugin ships it', () => {
-    const dir = home();
-    expect(cli(dir, ['setup', 'claude-code'], '').stdout).not.toContain('PostToolUse');
-    writeFileSync(join(dir, 'config.json'), '{"trial":"shadow"}');
-    const { stdout } = cli(dir, ['setup', 'claude-code'], '');
-    expect(stdout).toContain('merge this into .claude/settings.local.json in each trial repository, not into ~/.claude/settings.json');
+  it('gets its hook from `loadout trial hook`, with no install line beside it, and no plugin ships it', () => {
+    const { stdout } = cli(home({ trial: 'shadow' }), ['trial', 'hook'], '');
+    expect(stdout).toContain('Merge into .claude/settings.local.json in each trial repository, not into ~/.claude/settings.json');
+    expect(stdout).not.toContain('install');
     expect(JSON.parse(stdout.slice(stdout.indexOf('\n{')))).toEqual({ hooks: { PostToolUse: [{
       matcher: 'Skill|mcp__plugin_loadout_loadout__load_skill|mcp__loadout__load_skill',
       hooks: [{ type: 'command', command: 'loadout hook claude', async: true }],
     }] } });
-    expect(JSON.stringify(claudeUseHook(true))).toMatch(/wsl\.exe .* hook claude/);
-    expect(cli(dir, ['setup', 'codex'], '').stdout).not.toContain('PostToolUse');
     for (const plugin of ['loadout', 'loadout-codex']) {
       expect(readFileSync(join(import.meta.dirname, '../plugins', plugin, 'hooks/hooks.json'), 'utf8')).not.toContain('PostToolUse');
     }
@@ -362,8 +357,25 @@ describe('summary and labels', () => {
   });
 
   it('says when the host stops naming the opened skills', () => {
-    const output = summary(journal({ decisions: [surfaced('a')], uses: [use('a', { skill: 'unknown', sameAs: undefined })] }), 'shadow');
+    const d = surfaced('a');
+    const output = summary(journal({ decisions: [d], uses: [use('a', { skill: 'unknown', sameAs: undefined })], labels: [{ type: 'label', at: '', decision: d.id, label: 'helped' }] }), 'shadow');
     expect(row(output, 'without a name')).toContain('1 opened skills');
+    expect(row(output, 'opened')).toContain('not observed');
+    expect(row(output, 'live could help')).toContain('not known');
+  });
+
+  it('counts a skill once per session in shadow, as live would list it', () => {
+    const again = { at: '2026-12-24T11:00:00.000Z' };
+    const [first, repeat, more] = [surfaced('a'), surfaced('a', again), surfaced('a', { ...again, offered: ['pdf', 'docx'] })];
+    const label = (of: Decision) => ({ type: 'label' as const, at: '', decision: of.id, label: 'helped' as const });
+    const output = summary(journal({ decisions: [repeat, first, more], uses: [use('a', { skill: 'other', sameAs: undefined })], labels: [first, repeat, more].map(label) }), 'shadow');
+    expect(row(output, 'repeats')).toContain('1 surfaced only');
+    expect(row(output, 'live could help')).toContain('2 of 2');
+  });
+
+  it('ignores skills opened in sessions without a decision, where the plugin was off', () => {
+    const output = summary(journal({ decisions: [surfaced('a')], uses: [use('a'), use('paused', { sameAs: undefined }), use('paused2', { sameAs: undefined })] }), 'shadow');
+    expect(row(output, 'opened, not')).toContain('0, one per skill');
   });
 
   it('does not report unopened skills when no use was ever recorded', () => {
@@ -399,7 +411,8 @@ describe('summary and labels', () => {
     const input = new PassThrough(), output = new PassThrough();
     input.end('?\nm\nn\n');
     const shown = text(output);
-    await labelDecisions(input, output, journal({ decisions: [a, b, done, named], uses: [use('sess-a')], labels: [{ type: 'label', at: '', decision: done.id, label: 'helped' }] }), 'shadow', () => 0.99);
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    await labelDecisions(input, output, journal({ decisions: [a, b, done, named], uses: [use('sess-a')], labels: [{ type: 'label', at: '', decision: done.id, label: 'helped' }] }), 'shadow');
     output.end();
     expect(readJournal().labels.map((l) => [l.decision, l.label])).toEqual([[b.id, 'missed'], [a.id, 'noise']]);
     const printed = await shown;
@@ -428,6 +441,6 @@ describe('summary and labels', () => {
     expect(cli(dir, ['trial', 'label'], 'x\n').stdout).toContain('all labelled');
     expect(journalText(dir).startsWith(before)).toBe(true);
     expect(records(dir).at(-1)).toMatchObject({ type: 'label', label: 'left out' });
-    expect(cli(dir, ['trial', 'delete'], '')).toMatchObject({ status: 1, stderr: 'loadout: usage: loadout trial [label]\n' });
+    expect(cli(dir, ['trial', 'delete'], '')).toMatchObject({ status: 1, stderr: 'loadout: usage: loadout trial [label|hook]\n' });
   });
 });

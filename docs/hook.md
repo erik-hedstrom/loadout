@@ -144,6 +144,9 @@ but only when Jev routing is on and a key is found.
 The API destination and custom-home rules: [configuration](library.md#configuration).
 Code-level detail: [SECURITY.md](../SECURITY.md#prompt-hook).
 
+To keep prompts local, set `"router": "lexical"` in loadout's config. Or leave
+the hook out.
+
 ## Trial journal
 
 Off unless you set `"trial"` in loadout's config. `"shadow"` routes each prompt
@@ -160,15 +163,12 @@ macOS, and never uploaded. A record holds:
   outcome, the hook's time, the need score, the three best skill keys with their
   fit, the keys it offered and injected, whether you named a skill, Jev's model and
   cost;
-- **an opened skill** (Claude Code, with the hook that `loadout setup claude-code`
-  prints during a trial): time, mode, host, ids, the skill's name, whether it came from
-  the library or the host, and the library skills of the same name;
+- **an opened skill** (Claude Code, with the hook that `loadout trial hook` prints):
+  time, mode, host, ids, the skill's name, whether it came from the library or the
+  host, and the library skills of the same name;
 - **your label:** time, the decision's id and one of five fixed words.
 
-It holds no prompt text, file names, skill text, tool arguments beyond the skill's name, or error messages. A
-library skill's key is the name of its folder. Skill names still hint at what you
-worked on, and the session ids lead to the host's own transcripts, so treat the
-file as private. It stays until you [delete it](trial.md#delete).
-
-To keep prompts local, set `"router": "lexical"` in loadout's config. Or leave
-the hook out.
+It holds no prompt text, file names, skill text, error messages or tool arguments
+other than the skill's name. Skill names, which in the library are folder names, still
+hint at what you worked on, and the session ids lead to the host's own transcripts, so
+treat the file as private. It stays until you [delete it](trial.md#delete).
