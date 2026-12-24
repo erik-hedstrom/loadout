@@ -1770,7 +1770,7 @@ Learnings (2026-10-09):
 | E19 | P1 | Patch the production dependency advisories (zod, body-parser, fast-uri, ip-address) | Codex | cloud | done ([#61](https://github.com/erik-hedstrom/loadout/pull/61)) |
 | E20 | P2 | Docs match the evidence: HANDOFF state and the per-prompt scope claim | Codex | cloud | review ([#62](https://github.com/erik-hedstrom/loadout/pull/62)) |
 | E21 | P0 | Protect benchmark artifacts and judge payloads under the [bounded credential model](#e21-bounded-benchmark-credential-threat-model) | Codex | cloud | review ([#77](https://github.com/erik-hedstrom/loadout/pull/77)): acceptance bounded by Erik on 2026-11-04; listed residuals are outside E21 |
-| E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude + Codex review | local | Local 2026-12-23, no PR |
+| E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude + Codex review | local | in review ([#92](https://github.com/erik-hedstrom/loadout/pull/92)) |
 
 ### E22. Package smoke
 
@@ -1789,7 +1789,6 @@ Learnings (2026-12-23):
 
 Left: ship bar item 1's real `npm install -g` (registry resolution, install
 scripts, time and size), marketplace installs, hook trust and live model turns.
-The CI step has not run on GitHub yet; macOS and Node 22 are untested.
 
 ### E21. Bounded benchmark credential threat model
 
