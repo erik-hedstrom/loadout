@@ -1053,7 +1053,7 @@ already retained the flag. The router and mention matcher had ignored it.
 when no candidates survive retrieval. A non-gateway server is eligible
 only in the launcher, which still needs a tier even with no candidates.
 
-**D24 · 2026-12-23 · [#91](https://github.com/erik-hedstrom/loadout/pull/91), in review.**
+**D24 · 2026-12-23 · Done, [#91](https://github.com/erik-hedstrom/loadout/pull/91).**
 `find_tools` waits for a loading embedding index only when it can bring in
 candidates: more than `maxCandidates` skills and servers the agent may
 pick, as counted by the start-up scan. After one search has waited three seconds for a load, later ones do
@@ -1066,7 +1066,7 @@ order Jev sees, which needs a paid comparison.
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
 | D10 | P0 | In-host first: loadout as a Claude Code plugin (hook), CLI then desktop app | Codex | cloud + local + erik | blocked: desktop app check (Erik). Plugin merged in [#9](https://github.com/erik-hedstrom/loadout/pull/9) |
-| D11 | P0 | Cut the hook's per-prompt start cost | Codex | cloud + local | in progress ([#14](https://github.com/erik-hedstrom/loadout/pull/14), [#24](https://github.com/erik-hedstrom/loadout/pull/24) merged: the hook's new process p50 1,781 → 1,543 ms, scan 136 → 22 ms, [RESULTS](../../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)); left: time the new process's own Jev steps, and the embedding model load (needs a long-lived process: Erik decides) |
+| D11 | P0 | Cut the hook's per-prompt start cost | Codex | cloud + local | in progress ([#14](https://github.com/erik-hedstrom/loadout/pull/14), [#24](https://github.com/erik-hedstrom/loadout/pull/24) merged: the hook's new process p50 1,781 → 1,543 ms, scan 136 → 22 ms, [RESULTS](../../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)); [#89](https://github.com/erik-hedstrom/loadout/pull/89) merged: the child's steps timed offline, and libraries with nothing to rank skip the embedding package and git, [RESULTS](../../bench/RESULTS.md#the-hooks-own-steps-timed-in-the-child-d11-2026-12-23); left: real-Jev timing, and the embedding model load (needs a long-lived process: Erik decides) |
 | D1 | P0 | Validate on the new native Linux machine | Claude | local | todo (machine pending) |
 | D7 | P1 | `loadout doctor` | Claude | cloud | done ([#20](https://github.com/erik-hedstrom/loadout/pull/20)) |
 | D2 | P0 | Live Codex hook test | Claude | local + erik | partial ([#78](https://github.com/erik-hedstrom/loadout/pull/78)): README walk 2026-11-03 in a throwaway WSL home; the plugin's hook injected a skill into `codex exec` before the model call; the live model turn needs a Codex login in that home (Erik). Doctor review Lows: [#82](https://github.com/erik-hedstrom/loadout/pull/82) |
@@ -1330,6 +1330,17 @@ Learnings (2026-10-12, [#24](https://github.com/erik-hedstrom/loadout/pull/24),
 - Real Jev, 20 prompts: scanLibrary p50 136 → 22 ms; the new process 1,781 →
   1,543 ms. Cutting the model load per process would need a long-lived
   process.
+
+Learnings (2026-12-23, [#89](https://github.com/erik-hedstrom/loadout/pull/89),
+[RESULTS](../../bench/RESULTS.md#the-hooks-own-steps-timed-in-the-child-d11-2026-12-23)):
+- Done: `hook-latency.ts --offline` times the compiled child from outside. A
+  library with no automatic skill skips the embedding package and git.
+- `process.cwd()` stays unconditional: it throws when the folder is gone, and
+  skipping it would have changed the hook's answer. Two reviewers caught it.
+- Left, follow-ups: about 60 ms of imports. Avoiding them means loading `yaml` on
+  first use in `src/library.ts`, or splitting `src/cli.ts`.
+- Left, 1,262 skills: name matching, `mentionedSkills` in `src/route.ts`, which
+  compiles up to four patterns per skill.
 
 **D1. Native Linux validation.**
 
