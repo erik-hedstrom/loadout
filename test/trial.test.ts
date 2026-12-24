@@ -9,7 +9,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG, loadConfig, type Config } from '../src/config.js';
-import { HOOK_FAILURE_NOTE } from '../src/hook.js';
+import { HOOK_FAILURE_NOTE, NO_KEY_WARNING, UNKNOWN_MODEL_WARNING } from '../src/hook.js';
 import { scanLibrary } from '../src/library.js';
 import { createServer } from '../src/mcp.js';
 import { appendLine } from '../src/safefs.js';
@@ -127,11 +127,21 @@ describe('trial hook', () => {
     ask(quiet, {}, { need: 0 });
     expect(records(quiet)).toMatchObject([{ outcome: 'quiet', need: 0, offered: [], injected: [] }]);
     const keyword = home({ trial: 'shadow' });
-    // No warning about the missing key either: shadow adds nothing at all.
-    expect(ask(keyword, { prompt: '/zeta the login page' }, { env: { TYPESAFE_API_KEY: '' } })).toMatchObject({ status: 0, stdout: '' });
-    expect(existsSync(join(keyword, 'sessions'))).toBe(false);
+    ask(keyword, { prompt: '/zeta the login page' }, { env: { TYPESAFE_API_KEY: '' } });
     expect(records(keyword)).toMatchObject([{ outcome: 'keyword', named: true, injected: ['zeta'] }]);
     expect(records(keyword)[0]).not.toHaveProperty('top');
+  });
+
+  it.each([
+    ['the key is missing', NO_KEY_WARNING, { env: { TYPESAFE_API_KEY: '' } }],
+    ['TypeSafe rejects the model', UNKNOWN_MODEL_WARNING, { preload: 'globalThis.fetch = async () => Response.json({ detail: { message: "Unknown model: x" } }, { status: 400 });' }],
+  ])('shadow tells the user, not the agent, once per session when %s', (_why, systemMessage, opts) => {
+    const dir = home({ trial: 'shadow' });
+    // Named, so live would inject it even without Jev.
+    const run = () => ask(dir, { prompt: '/zeta the login page' }, opts).stdout;
+    expect(JSON.parse(run())).toEqual({ systemMessage });
+    expect(run()).toBe('');
+    expect(records(dir).map((r) => r.outcome)).toEqual(['keyword', 'keyword']);
   });
 
   it.each([
@@ -398,6 +408,12 @@ describe('summary and labels', () => {
   it('ignores skills opened in sessions without a decision, where the plugin was off', () => {
     const output = summary(journal({ decisions: [surfaced('a')], uses: [use('a'), use('paused', { sameAs: undefined }), use('paused2', { sameAs: undefined })] }), 'shadow');
     expect(row(output, 'opened, not')).toContain('0, one per skill');
+  });
+
+  it('names the Jev version, and warns when there were several', () => {
+    const of = (...models: string[]) => row(summary(journal({ decisions: models.map((model) => decision({ model })) }), 'shadow'), 'model');
+    expect(of('jev-1.13.0', 'jev-1.13.0')).toBe('model                 jev-1.13.0');
+    expect(of('jev-1.13.0', 'jev-1.16.0')).toContain('jev-1.13.0, jev-1.16.0. MIXED');
   });
 
   it('does not report unopened skills when no use was ever recorded', () => {

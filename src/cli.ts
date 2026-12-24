@@ -245,11 +245,12 @@ async function runHook(rest: string[]): Promise<number> {
         ...(values['windows-paths'] ? { toPath: windowsPath } : {}),
       });
     }
-    if (!shadow) {
-      // After promptContext, so a throw there cannot use up the once-per-session marker unseen.
-      const warning = modelRejected ? unknownModelWarning(input, stateDir) : noKeyWarning(input, { config, client, stateDir });
-      if (context || warning) console.log(hookOutput(context, warning));
-    }
+    // After promptContext, so a throw there cannot use up the once-per-session marker unseen.
+    const warning = modelRejected ? unknownModelWarning(input, stateDir) : noKeyWarning(input, { config, client, stateDir });
+    // Shadow adds nothing for the agent. The warning goes to the user only, and without it a trial could record
+    // nothing but keyword fallbacks unnoticed.
+    const answer = shadow ? undefined : context;
+    if (answer || warning) console.log(hookOutput(answer, warning));
     if (routed) journal?.(routed);
   } catch {
     console.error(HOOK_FAILURE_NOTE);

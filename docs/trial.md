@@ -32,8 +32,9 @@ Windows side, so a loadout in WSL is not affected.
    `loadout add` also builds the embedding index on the CPU, and downloads its model
    from Hugging Face the first time.
 
-3. In `$HOME\.loadout\config.json`, add `"trial": "shadow"`. Leave `jev.model` out, so the trial runs on
-   the [version loadout pins](library.md#configuration).
+3. In `$HOME\.loadout\config.json`, add `"trial": "shadow"`. If the file has a `model`
+   inside `jev`, for example the alias `jev-latest`, remove it: it overrides the
+   [version loadout pins](library.md#configuration), which the thresholds were measured with.
    `loadout trial` must now begin with `trial: shadow`. `loadout doctor` checks the key
    and the library with one Jev call; it reads user settings only, so it reports a plugin
    installed as in step 4 as not set up.
@@ -55,8 +56,8 @@ Windows side, so a loadout in WSL is not affected.
 
 5. Start **new** sessions; open ones keep what they loaded. Then check both records in one
    repository or worktree at a time, because the totals cannot show that one of them lacks the hook:
-   - Send a normal prompt. `loadout trial` must count it as `surfaced` or `quiet`. `keyword`
-     means Jev did not answer.
+   - Send a normal prompt. `loadout trial` must count it as `surfaced` or `quiet`; `keyword`
+     means Jev did not answer. The `model` row must name the pinned version.
    - Ask Claude to use one of its own skills. The `opened` row must stop saying `not
      observed`, and there must be no `without a name` row.
 
@@ -97,6 +98,9 @@ or name.
 - In live, opens through `load_skill` after loadout surfaced the skill have their own row.
 - Not seen: a skill you type as `/name`, one the agent reads as a file, and whether the
   agent followed injected text.
+
+Your labels decide, not the opened share: an agent can leave a fitting skill closed and
+still do the work well.
 
 `loadout trial label` shows decisions in random order, quiet ones included, and stores your
 answer. Label after the last decision is recorded, so that each has the same chance, and

@@ -186,11 +186,12 @@ the hook out.
 ## Trial journal
 
 Off unless you set `"trial"` in loadout's config. `"shadow"` routes each prompt
-and records the decision, but adds nothing: no context, no warning, and
-`loadout mcp` has no tools and no instructions. **Shadow mode still sends every
-routed prompt to Jev**, as [above](#privacy). `"live"` works as today and records
-too. `"off"` stops only the recording: loadout stays active. How to run a trial:
-[trial.md](trial.md).
+and records the decision, but the agent gets nothing: no context, and `loadout mcp`
+has no tools and no instructions. You still see the two once-per-session warnings, for a
+missing key and a rejected Jev version, because either makes a trial worthless.
+**Shadow mode still sends every routed prompt to Jev**, as [above](#privacy). `"live"`
+works as today and records too. `"off"` stops only the recording: loadout stays active.
+How to run a trial: [trial.md](trial.md).
 
 The journal is `trial/journal.jsonl` in the loadout home, owner-only on Linux and
 macOS, and never uploaded. A record holds:
