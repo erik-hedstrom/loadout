@@ -15,7 +15,7 @@ that any hook failed.
 
 | Committed study | What the harness checked about the hook | Loadout rows with the hook's context |
 |---|---|---|
-| [Search tool + prompt hook](#do-agents-use-what-they-are-given), 6 of 10 (2026-10-07) | nothing; rows have no hook record | not recorded |
+| [Search tool + prompt hook](#do-agents-use-what-they-are-given) (2026-10-07) | nothing; rows have no hook record | not recorded |
 | C8, hook-only plugin (2026-10-12) | invocation count, not its success | 10 of 10 |
 | [D13](#the-plugin-with-its-mcp-server-d13-2026-11-03), plugin with MCP server (2026-11-03) | invocation count, not its success | 10 of 10 |
 | [C14 pilot](#c14-results-2026-10-26-codex-luna-pilot-inconclusive) (2026-10-26) | exit status and keyword notes, not the failure or deadline note | 4 of 6 measured |
@@ -23,9 +23,10 @@ that any hook failed.
 | [C15 primary](#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex) (2026-11-04) | the same | 6 of 20 measured |
 | C15 secondary (2026-11-04) | the same | 4 of 10 measured |
 
-- A row with context had a hook that neither failed nor hit its deadline: at
-  the commits these runs used, `runHook` prints its context as its last step,
-  and the failure and deadline paths print nothing to stdout.
+- A row with context had a hook that neither failed nor hit its deadline:
+  `runHook` prints its context as its last step, and the failure and deadline
+  paths print nothing to stdout. C8's commit is not recorded; `main` before and
+  after that run behaves this way.
 - A row without context cannot be told apart: the hook adds nothing on purpose
   too. The harnesses did not keep its stderr.
 - `invoke.ts` did not look for the no-key or keyword-fallback note either.

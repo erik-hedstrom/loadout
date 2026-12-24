@@ -1,5 +1,4 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
 import * as childProcess from 'node:child_process';
 import * as benchLib from '../bench/lib.js';
 import * as overhead from '../bench/overhead.js';
@@ -14,7 +13,7 @@ import { deliverables, JUDGE_MAX_BYTES, judgePair } from '../bench/pairwise.js';
 import { AB_MODELS, blockers, buildCommand, checkRun, copyOutputs, hiddenResult, hookFacts, main, openedSkills, planLines, promptText, provenance, redactNames, refuseOtherSettings, refuseStopped, routedByKeyword, runEnv, schedule, scrub, type Ctx, type Evidence, type Job, type Options } from '../bench/ab.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
 import { HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
-import { hookFailure, hookRoutedByKeyword, hookShim, toolEvents } from '../bench/stream.js';
+import { hookShim, toolEvents } from '../bench/stream.js';
 import { claudeUsage, codexUsage, effectiveInput } from '../bench/usage.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -392,44 +391,6 @@ describe('validity', () => {
       expect(checkRun({ host, arm: 'loadout' }, { ...e, hookStderr: '(node) ExperimentalWarning: example\n' })).toBeUndefined();
     }
   });
-
-  /** The real `loadout hook claude` in a synthetic home. `input: null` leaves stdin open, as for a hook that hangs. */
-  const realHook = (config: object, input: string | null, preload?: string) => {
-    const home = temp('loadout-ab-realhook-');
-    writeFileSync(join(home, 'config.json'), JSON.stringify(config));
-    const imports = ['tsx'];
-    if (preload) {
-      writeFileSync(join(home, 'preload.mjs'), preload);
-      imports.push(pathToFileURL(join(home, 'preload.mjs')).href);
-    }
-    const child = spawn(process.execPath, [...imports.flatMap((i) => ['--import', i]), join(repo, 'src', 'cli.ts'), 'hook', 'claude'], {
-      cwd: repo, env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: '' }, timeout: 20_000,
-    });
-    let stdout = '', stderr = '';
-    child.stdout.on('data', (d) => { stdout += d; });
-    child.stderr.on('data', (d) => { stderr += d; });
-    if (input !== null) child.stdin.end(input);
-    return new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => child.on('close', (status) => done({ status, stdout, stderr })));
-  };
-
-  it('rejects the real hook on malformed input and at a forced deadline, and accepts its deliberate silence', async () => {
-    const lexical = { router: 'lexical' };
-    const malformed = await realHook(lexical, 'not json');
-    expect([malformed.status, malformed.stdout]).toEqual([0, '']);
-    expect(hookFailure(1, [malformed.status!], malformed.stderr)).toContain('hook failed');
-    // The deadline is not configurable: fire the hook's long timer at once, while it still waits for its input.
-    const late = await realHook(lexical, null, 'const real = globalThis.setTimeout;\nglobalThis.setTimeout = (fn, ms, ...rest) => real(fn, ms >= 10_000 ? 50 : ms, ...rest);\n');
-    expect([late.status, late.stdout]).toEqual([0, '']);
-    expect(hookFailure(1, [late.status!], late.stderr)).toContain('deadline');
-    // A follow-up adds nothing on purpose.
-    const quiet = await realHook(lexical, JSON.stringify({ prompt: 'yes' }));
-    expect([quiet.status, quiet.stdout, quiet.stderr]).toEqual([0, '', '']);
-    expect(hookFailure(1, [quiet.status!], quiet.stderr)).toBeUndefined();
-    expect(hookRoutedByKeyword(quiet.stdout, quiet.stderr)).toBe(false);
-    const keyless = await realHook({ router: 'jev' }, JSON.stringify({ prompt: 'yes' }));
-    expect(hookFailure(1, [keyless.status!], keyless.stderr)).toBeUndefined();
-    expect(hookRoutedByKeyword(keyless.stdout, keyless.stderr)).toBe(true);
-  }, 120_000);
 
   it('stops the batch on a loadout arm that routed by keyword, on either host', () => {
     const e = evidence();

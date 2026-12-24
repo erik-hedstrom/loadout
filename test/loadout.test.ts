@@ -11,6 +11,7 @@ import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, type Config } from '../src/con
 import { jevClient, JevError, validateResponse, type Question, type SystemOneClient } from '../src/jev.js';
 import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, injectionBlock, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml } from '../src/launch.js';
 import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext } from '../src/hook.js';
+import { hookFailure } from '../bench/stream.js';
 import { createServer, findTools, loadSkill, readSkillFile, serveHttp } from '../src/mcp.js';
 import { rememberTools, withTools } from '../src/toolindex.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -2075,6 +2076,8 @@ describe('claude hook', () => {
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toBe('');
     expect(result.stderr).toBe(stderr);
+    // The benchmarks keep a deliberate silence and reject a failure.
+    expect(hookFailure(1, [result.status!], result.stderr) === undefined).toBe(stderr === '');
   });
 
   const outage = "globalThis.fetch = async () => { throw new Error('upstream credential canary\\nsecond line'); };";
@@ -2146,6 +2149,8 @@ describe('claude hook', () => {
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toBe('');
     expect(result.stderr).toBe(`${HOOK_FAILURE_NOTE}\n`);
+    // Exit 0 all the same, so the benchmarks reject the run by its note.
+    expect(hookFailure(1, [result.status!], result.stderr)).toContain('hook failed');
   });
 
   // Windows cannot run a script as `wslpath` without a shell; the path is WSL-only anyway.
