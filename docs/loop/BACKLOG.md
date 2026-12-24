@@ -538,6 +538,19 @@ Decisions for Erik:
 
 ## C. Skill decision-making (router quality)
 
+**C16 · 2026-12-24 · Done, [#94](https://github.com/erik-hedstrom/loadout/pull/94).**
+Stop repository metadata from being the only reason `find_tools` returns a
+keyword match. Without Jev, a search now qualifies on the goal and keywords;
+the repository orders what qualifies, after the strongest match. The cost:
+project context alone no longer finds a skill, so a vague goal ("diagnose
+rendering in this project") must share a word with it, and may return only a
+coincidental match ([rule](../mcp.md#keyword-ranking)). Exempting "this
+project" would have returned the same false matches for unrelated goals. The
+launcher's keyword fallback still ranks on both, with the same weakness, and
+is out of scope. Left: the `Keywords:` label that `find_tools` adds is no
+longer evidence, but as before it can affect the order and complete a mention
+("find a skill" with the keyword `react` mentions a skill named `keywords`).
+
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
 | C1 | P0 | New held-out request set + re-measure v4 | Codex (seeds, expand) + Claude (judge) | local | done ([#16](https://github.com/erik-hedstrom/loadout/pull/16)): precision falls on new requests (64% vs 82%); judged through local `claude -p`, not the API (see Learnings) |
