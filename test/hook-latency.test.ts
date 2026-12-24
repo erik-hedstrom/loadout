@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hookFailure, hookRoutedByKeyword } from '../bench/stream.js';
 import { percentile, replayPreload, syntheticEmbeddings, syntheticLibrary } from '../bench/hook-latency.js';
 import { hasTransformers } from '../src/embed.js';
 import { HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
@@ -167,6 +168,7 @@ describe('hook process start-up', async () => {
     const first = await hook({ skills: { deploy: MANUAL }, key: '' });
     expect(first).toMatchObject({ status: 0, stderr: '', log: [], state: [] });
     expect(JSON.parse(first.stdout)).toEqual({ systemMessage: NO_KEY_WARNING });
+    expect(hookRoutedByKeyword(first.stdout, first.stderr)).toBe(true);
     expect(first.run().stdout).toBe('');
   });
 
@@ -247,6 +249,7 @@ describe('hook process start-up', async () => {
       };
     ` });
     expect(run).toMatchObject({ ...SILENT, stderr: 'loadout: hook: deadline reached; added nothing\n' });
+    expect(hookFailure(1, [run.status!], run.stderr)).toContain('deadline');
     expect(run.log.filter((line) => /deadline|jev/.test(line))).toEqual(['deadline', ...stages.slice(0, request).map(() => 'jev')]);
   });
 });

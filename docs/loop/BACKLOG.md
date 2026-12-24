@@ -2046,7 +2046,7 @@ Learnings (2026-10-09):
 | E20 | P2 | Docs match the evidence: HANDOFF state and the per-prompt scope claim | Codex | cloud | done ([#62](https://github.com/erik-hedstrom/loadout/pull/62)) |
 | E21 | P0 | Protect benchmark artifacts and judge payloads under the [bounded credential model](#e21-bounded-benchmark-credential-threat-model) | Codex | cloud | done ([#77](https://github.com/erik-hedstrom/loadout/pull/77)): acceptance bounded by Erik on 2026-11-04; listed residuals are outside E21 |
 | E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude | local | done ([#92](https://github.com/erik-hedstrom/loadout/pull/92)) |
-| E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | todo |
+| E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | review ([#100](https://github.com/erik-hedstrom/loadout/pull/100)) |
 
 ### E23. Failed hooks in benchmarks
 
@@ -2063,6 +2063,22 @@ Acceptance:
 - The notes are shared constants, so rewording one cannot disable the check.
 - Tests run the real hook with malformed input and a forced deadline.
 - RESULTS says which committed studies could not have detected this.
+
+Learnings (2026-12-24):
+- The checks are `hookFailure` and `hookRoutedByKeyword` in `bench/stream.ts`.
+  A new harness that runs the hook needs the shim's capture, its stderr and
+  both checks.
+- A config setting can switch loadout off without any note: with D26's
+  `"trial": "shadow"` the hook adds nothing on purpose and `loadout mcp` has no
+  tools. Both harnesses refuse to start with it.
+- The deadline test in `test/hook-latency.test.ts` fires the hook's 20 s timer
+  from a preload while a Jev request hangs, so the deadline stays
+  unconfigurable.
+- Studies affected:
+  [RESULTS](../../bench/RESULTS.md#e23-2026-12-24-runs-where-a-failed-hook-would-have-gone-unnoticed).
+
+Left: `invoke.ts` does not treat a keyword-tagged `find_tools` result as keyword
+routing, as `ab.ts` does.
 
 ### E22. Package smoke
 

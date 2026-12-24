@@ -12,7 +12,7 @@ import { route } from './route.js';
 import { cachedEmbeddings, libraryEmbeddings } from './embed.js';
 import { doctor, formatDoctor, onPath } from './doctor.js';
 import { detectHosts, interactive, PACKS, packSources, wizard } from './init.js';
-import { HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, resetSession, unknownModelWarning, type HookInput, type Routed } from './hook.js';
+import { HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, resetSession, unknownModelWarning, type HookInput, type Routed } from './hook.js';
 import { reportJson, type Capability, type RouteDecision } from './types.js';
 import { systemError } from './system-error.js';
 import { labelDecisions, readJournal, recordDecision, recordUse, summary } from './trial.js';
@@ -174,7 +174,7 @@ async function runHook(rest: string[]): Promise<number> {
   // Set once a prompt is to be routed with a trial on; cleared by the first record, so a prompt has only one.
   let journal: ((result: Routed | 'error' | 'deadline') => void) | undefined;
   const deadline = setTimeout(() => {
-    note('hook: deadline reached; added nothing');
+    console.error(HOOK_DEADLINE_NOTE);
     journal?.('deadline');
     process.exit(0);
   }, HOOK_DEADLINE_MS);

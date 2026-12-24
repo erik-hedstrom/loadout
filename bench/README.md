@@ -290,6 +290,10 @@ are then routed and judged as above, with `--requests bench/data/requests-c1.jso
   cached: about $0.10 per 20-request batch instead of $0.90.
 - `invoke.ts` runs the real agents headless, which takes minutes per request
   and uses your subscriptions.
+- `invoke.ts` and `ab.ts` do not start with `"trial": "shadow"`, and reject a
+  run whose loadout hook failed, reached its deadline, routed by keyword or did
+  not exit 0
+  ([E23](RESULTS.md#e23-2026-12-24-runs-where-a-failed-hook-would-have-gone-unnoticed)).
 
 ## Native library comparison (C15)
 
