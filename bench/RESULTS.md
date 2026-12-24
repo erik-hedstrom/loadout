@@ -1159,9 +1159,10 @@ not useful / unrated useful; three of the nine changed policies, the rest in
 **Why no gate may fail outside C1.** The gate was added for tasks that need no skill.
 On the [gold tasks](#the-need-gate-is-the-main-lever-test-pooled), under an earlier
 policy and earlier questions, needless loads were 5% with the gate at 0.5,
-68% at 0.4 and 72% without, so a lower gate may fail the same way. C1's requests run 65–218 words. No stored 1.16.0 answers cover short, everyday
-requests, so what this policy does there is unknown. It is also at the
-edge of the values tried, so these data show no best threshold inside the range.
+68% at 0.4 and 72% without, so a lower gate may fail the same way. C1's requests run
+65–218 words. No stored 1.16.0 answers cover short, everyday requests, so what this
+policy does there is unknown. It is also at the edge of the values tried, so these
+data show no best threshold inside the range.
 
 **Looked at after the choice** (descriptive):
 - 1.13.0 gains from removing the gate too: 32 of 44 with the gate alone removed, against
@@ -1174,8 +1175,8 @@ edge of the values tried, so these data show no best threshold inside the range.
   today's; 24 for the control), and loads 0.72–0.74 skills per request (0.35–0.37;
   0.66).
 
-**Not shown:** misleading loads; the quality of the 13 distinct unrated loads (12 per run); C1 test, which no
-changed policy was run on; any other library; agents' results.
+**Not shown:** misleading loads; the quality of the 13 distinct unrated loads (12 per
+run); C1 test, which no changed policy was run on; any other library; agents' results.
 
 **What a confirmation would cost** (an estimate; nothing spent, Erik decides). New
 requests are needed: C1 dev chose this policy and C1 test has been reported in C1, C13 and C17.
