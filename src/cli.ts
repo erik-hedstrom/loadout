@@ -189,16 +189,26 @@ async function runHook(rest: string[]): Promise<number> {
     // No retries and a short timeout: two Jev requests must fit well inside the deadline.
     const client = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 8_000, retries: 0, onUsage: jevUsageJournal(config.jev.inputPricePerMTok, 'hook') }) : undefined;
     const stateDir = join(paths.sessions(), 'hook');
+    let context: string | undefined;
     // Follow-ups add no context, so skip the library and embedding startup cost.
-    const context = isFollowUp(prompt) ? undefined : await promptContext(input, {
-      library: scanLibrary(paths.library(), { cache: true }),
-      config,
-      client,
-      embeddings: client && config.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined,
-      repo: repoSignals(input.cwd && existsSync(input.cwd) ? input.cwd : process.cwd()),
-      stateDir,
-      ...(values['windows-paths'] ? { toPath: windowsPath } : {}),
-    });
+    if (!isFollowUp(prompt)) {
+      const library = scanLibrary(paths.library(), { cache: true });
+      // Embeddings and repository signals only rank skills route() may pick by itself. Without one, skip
+      // loading the embedding package and running git; a manual skill can still be named.
+      const ranked = library.some((c) => c.kind === 'skill' && !c.disableModelInvocation);
+      const embeddings = ranked && client && config.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined;
+      // After that wait, in case the folder comes or goes meanwhile. Not skipped: process.cwd() throws if it is gone.
+      const cwd = input.cwd && existsSync(input.cwd) ? input.cwd : process.cwd();
+      context = await promptContext(input, {
+        library,
+        config,
+        client,
+        embeddings,
+        repo: ranked ? repoSignals(cwd) : undefined,
+        stateDir,
+        ...(values['windows-paths'] ? { toPath: windowsPath } : {}),
+      });
+    }
     // After promptContext, so a throw there cannot use up the once-per-session marker unseen.
     const warning = noKeyWarning(input, { config, client, stateDir });
     if (context || warning) console.log(hookOutput(context, warning));
