@@ -95,12 +95,19 @@ export function hookCommand(agent: Agent, windowsAgent: boolean): string {
 }
 
 /**
- * A Claude Code hooks block that runs `command` on every prompt. The plugin's
+ * Runs for these SessionStart sources only, so a normal start does not wait for a process. An exact list
+ * in Claude Code and a regular expression in Codex; no other source contains either word.
+ */
+const RESET_SOURCES = 'clear|compact';
+
+/**
+ * A Claude Code hooks block that runs `command` on every prompt, and when the context was emptied. The plugin's
  * plugins/loadout/hooks/hooks.json is this block with `loadout hook claude`
  * (test/plugin.test.ts enforces it), so change both together.
  */
 export function claudeHookBlock(command: string): object {
-  return { hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command, timeout: 30 }] }] } };
+  const hooks = [{ type: 'command', command, timeout: 30 }];
+  return { hooks: { UserPromptSubmit: [{ hooks }], SessionStart: [{ matcher: RESET_SOURCES, hooks }] } };
 }
 
 /** The settings.json hook for this checkout's loadout (setup's WSL snippet). */
@@ -352,6 +359,14 @@ export function hostSetup(host: Host, windows: boolean): { where: string; snippe
           '# Route every prompt (optional). Codex runs a new or changed hook only after you trust it with /hooks.',
           '[[hooks.UserPromptSubmit]]',
           '[[hooks.UserPromptSubmit.hooks]]',
+          'type = "command"',
+          `command = ${toToml(hookCommand('codex', windows))}`,
+          'timeout = 30',
+          '',
+          '# After /clear or compaction, let the skills added before be added again.',
+          '[[hooks.SessionStart]]',
+          `matcher = ${toToml(RESET_SOURCES)}`,
+          '[[hooks.SessionStart.hooks]]',
           'type = "command"',
           `command = ${toToml(hookCommand('codex', windows))}`,
           'timeout = 30',

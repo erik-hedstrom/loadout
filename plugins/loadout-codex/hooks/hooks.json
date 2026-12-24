@@ -6,6 +6,14 @@
           { "type": "command", "command": "loadout hook codex", "timeout": 30 }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "clear|compact",
+        "hooks": [
+          { "type": "command", "command": "loadout hook codex", "timeout": 30 }
+        ]
+      }
     ]
   }
 }

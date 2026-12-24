@@ -83,10 +83,41 @@ Codex, merge the TOML from `loadout setup codex --windows` into Codex's
 config instead: it carries the `wsl.exe` wrapper for the hook and the search
 server, which the plugin's fixed commands cannot.
 
+Codex runs a new or changed hook only after you trust it
+([hooks](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)). The
+plugin has two, for `UserPromptSubmit` and `SessionStart`: after an update that
+adds one, open `/hooks` again. Without the second, routing works but
+[skills are not added again](#when-a-skill-is-added-again). `loadout doctor`
+checks the trust of the first only.
+
 What the hook adds, and when: [DESIGN.md](../DESIGN.md#prompt-hook).
 
 When Jev fails, the keyword fallback is reported on stderr. Neither plugin
 changes the agent's model tier.
+
+## When a skill is added again
+
+The hook lists a skill once per session and injects its instructions once.
+Exceptions:
+
+- **You name it with `/`, `@` or `$`:** its instructions are injected on that
+  prompt, every time. A name in prose is not repeated.
+- **After `/clear` or a compaction:** every skill can be listed and injected
+  again. Claude Code [summarizes context that hooks added](https://code.claude.com/docs/en/context-window#what-survives-compaction)
+  with the rest of the conversation, so the instructions may be gone. The
+  plugins run the same command on `SessionStart` for the sources `clear` and
+  `compact`, which both hosts document
+  ([Claude Code](https://code.claude.com/docs/en/hooks#sessionstart),
+  [Codex](https://learn.chatgpt.com/docs/hooks#sessionstart)). It deletes the
+  session's state file, prints nothing and calls no API. Not yet run in a live
+  session of either host.
+
+Resuming or forking keeps the conversation, so neither resets anything. Rewinding
+past a prompt is not covered: skills added there still count as added, and only
+naming one with `/`, `@` or `$` brings it back.
+
+If you merged the hook from `loadout setup` by hand, print it again and add the
+`SessionStart` part.
 
 ## Latency
 

@@ -40,6 +40,8 @@ Do not install the `UserPromptSubmit` hook, or remove its entry from your host
 configuration, to avoid automatic per-prompt routing. Setting `router` to
 `"lexical"` in loadout's config prevents Jev calls (`runHook`, `route`).
 Hook state stores offered/injected skill IDs, not prompt text (`writeState`).
+The `SessionStart` hook only deletes the session's state file (`resetSession`);
+it sends nothing.
 
 ### HTTP MCP
 
