@@ -55,8 +55,11 @@ codex plugin marketplace add erik-hedstrom/loadout && codex plugin add loadout-c
   as before. `npx` does not put it on `PATH`, so a hook cannot use it.
 - **Before step 2,** `loadout audit` estimates the size of each host's skill
   inventory before listing limits, at four characters per token. Actual
-  prompts may omit descriptions or whole entries. It also lists configured
-  MCP servers without counting their schemas. It only reads.
+  prompts may omit descriptions or whole entries. For Claude Code it also
+  prices that inventory, cached, against loadout with its Jev calls; depending
+  on the model, the listing's size and the session's length, loadout can cost
+  more. It also lists configured MCP servers without counting their schemas.
+  It only reads.
 - **After step 3,** `loadout doctor` checks the key (one Jev call when Jev
   routing is on and a key is found), library, index and hosts, and prints a
   fix for each gap.

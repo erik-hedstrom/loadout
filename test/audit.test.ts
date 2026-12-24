@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse as parseToml } from 'smol-toml';
-import { audit, claudeSettingsScopes, formatAudit } from '../src/audit.js';
+import { audit, claudeListingCost, claudeSettingsScopes, formatAudit } from '../src/audit.js';
 import { addSkills, findSkillDirs, LIMITS, parseFrontmatter, parseSkill, readConfined } from '../src/library.js';
 import { repoSignals } from '../src/repo.js';
 import { leadsToNetwork } from '../src/safefs.js';
@@ -1549,4 +1549,60 @@ await new Promise(setImmediate);`;
     expect((await audit(project)).hosts.find((h) => h.host === 'Codex')!.skills).toHaveLength(0);
   });
 
+  it('prices the Claude listing against loadout with Jev at the configured price, and no other host', async () => {
+    skill(join(home, 'claude-custom', 'skills'), 'small');
+    skill(join(home, 'codex-custom', 'skills'), 'other');
+    json(join(home, '.loadout', 'config.json'), { jev: { inputPricePerMTok: 1 } });
+    const result = await audit(project);
+    expect(result.cost.jevUsdPerPrompt).toBeCloseTo(0.028, 10);
+    expect(result.cost.claude).toEqual(claudeListingCost(result.hosts[0]!.estimatedTokens, result.loadout.estimatedTokens, result.cost.jevUsdPerPrompt));
+    expect(result.cost.notShown).toEqual(['Codex', 'OpenCode', 'Cursor']);
+    const output = formatAudit(result);
+    expect(output).toContain('Claude Code input cost at Anthropic list prices of 2026-12-24');
+    expect(output).toContain('A subscription does not bill these amounts.');
+    expect(output).toContain('At this size loadout costs more at every session length.');
+    expect(output).toContain('Cost for Codex, OpenCode, Cursor: not shown.');
+  });
+});
+
+describe('Claude listing cost', () => {
+  const jev = 0.001176;
+  const of = (model: string, listing: number, loadout = 158) => claudeListingCost(listing, loadout, jev).find((m) => m.model === model)!;
+
+  it('writes the listing on the first request, reads it later and adds Jev to loadout only', () => {
+    const sonnet = of('Sonnet 5.6', 10_000, 1_000);
+    expect(sonnet.listing.first5m).toBeCloseTo(0.025, 10);
+    expect(sonnet.listing.first1h).toBeCloseTo(0.04, 10);
+    expect(sonnet.listing.later).toBeCloseTo(0.001, 10);
+    expect(sonnet.loadout.first5m).toBeCloseTo(0.0025 + jev, 10);
+    expect(sonnet.loadout.later).toBeCloseTo(0.0001 + jev, 10);
+  });
+
+  // 12,933 is E25's measured listing with 1,204 skills, 158 its measured loadout tools.
+  it('says for how long a session loadout costs less', () => {
+    expect(of('Haiku 5.5', 12_933).cheaperPrompts).toBe(1);
+    expect(of('Sonnet 5.6', 12_933).cheaperPrompts).toBeNull();
+    expect(of('Haiku 5.5', 100).cheaperPrompts).toBe(0);
+    const bounded = of('Sonnet 5.6', 5_000);
+    const n = bounded.cheaperPrompts!;
+    const session = (c: { first5m: number; later: number }, prompts: number) => c.first5m + (prompts - 1) * c.later;
+    expect(n).toBeGreaterThan(1);
+    expect(session(bounded.loadout, n)).toBeLessThan(session(bounded.listing, n));
+    expect(session(bounded.loadout, n + 1)).toBeGreaterThanOrEqual(session(bounded.listing, n + 1));
+  });
+
+  it('gives the listing size above which loadout costs less on later requests too', () => {
+    const over = of('Opus 5.6', 1).alwaysCheaperOver;
+    expect(of('Opus 5.6', over + 1).cheaperPrompts).toBeNull();
+    expect(of('Opus 5.6', over - 1).cheaperPrompts).not.toBeNull();
+  });
+
+  it('charges Haiku five times as much once the listing alone is over 100,000 tokens', () => {
+    expect(of('Haiku 5.5', 100_000).listing.later).toBeCloseTo(0.001, 10);
+    expect(of('Haiku 5.5', 100_001).listing.later).toBeCloseTo(100_001 * 0.05 / 1e6, 10);
+    expect(of('Haiku 5.5', 100_001).listing.first5m).toBeCloseTo(100_001 * 0.625 / 1e6, 10);
+    expect(of('Sonnet 5.6', 100_001).listing.later).toBeCloseTo(100_001 * 0.1 / 1e6, 10);
+    // The step, not the base price, is what puts Haiku's break-even here.
+    expect(of('Haiku 5.5', 1).alwaysCheaperOver).toBe(100_000);
+  });
 });

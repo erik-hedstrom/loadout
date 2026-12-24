@@ -4,7 +4,7 @@ import { basename, dirname, isAbsolute, join, posix, relative, resolve, win32 } 
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { DEFAULT_CONFIG, paths } from './config.js';
+import { DEFAULT_CONFIG, loadConfig, paths } from './config.js';
 import { addSkills, findSkillDirs, manualOnly, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
 import { createServer } from './mcp.js';
 import { isLinked, isPresent, leadsToNetwork } from './safefs.js';
@@ -22,6 +22,59 @@ const escapeControls = (text: string, toml = false) => text.replace(/[\p{Cf}\p{Z
   : c.split('').map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`).join(''));
 const tokens = (text: string) => Math.ceil(text.length / 4);
 const object = (value: unknown): Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+/**
+ * Anthropic list prices in USD per million input tokens. Update them together with the date.
+ * `write5m` and `write1h` are multiples of the input price: 5 minutes with an API key, 1 hour on a subscription.
+ * `long` applies to a request whose whole prompt, cached tokens included, is over that size.
+ */
+export const CLAUDE_PRICES = {
+  date: '2026-12-24',
+  source: 'https://platform.claude.com/docs/en/about-claude/pricing',
+  write5m: 1.25,
+  write1h: 2,
+  models: [
+    { model: 'Haiku 5.5', input: 0.1, read: 0.01, long: { over: 100_000, input: 0.5, read: 0.05 } },
+    { model: 'Sonnet 5.6', input: 2, read: 0.1 },
+    { model: 'Opus 5.6', input: 4, read: 0.2 },
+  ],
+};
+/** Both Jev requests of one routed prompt, measured with 1,262 skills (bench/RESULTS.md, E25 A). */
+const JEV_TOKENS_PER_PROMPT = 28_000;
+const EVIDENCE = 'https://github.com/erik-hedstrom/loadout/blob/main/bench/RESULTS.md#e25-b-six-cached-turns-on-claude-code-f1';
+
+interface InputCost { first5m: number; first1h: number; later: number }
+
+/**
+ * Input cost of a skill listing against loadout's tokens plus Jev, taking one model request per prompt.
+ * `cheaperPrompts` is the longest session, at the 5-minute price, in which loadout costs less; null is any length.
+ * `alwaysCheaperOver` is the listing size from which it costs less on later requests too, so at any length.
+ */
+export function claudeListingCost(listingTokens: number, loadoutTokens: number, jevUsdPerPrompt: number) {
+  return CLAUDE_PRICES.models.map(({ model, long, ...short }) => {
+    // The listing alone is the least the prompt holds, so only a listing over the step is sure to pay the higher price.
+    const cost = (tokens: number, jev: number): InputCost => {
+      const { input, read } = long && tokens > long.over ? long : short;
+      return {
+        first5m: tokens * input * CLAUDE_PRICES.write5m / 1e6 + jev,
+        first1h: tokens * input * CLAUDE_PRICES.write1h / 1e6 + jev,
+        later: tokens * read / 1e6 + jev,
+      };
+    };
+    const listing = cost(listingTokens, 0);
+    const loadout = cost(loadoutTokens, jevUsdPerPrompt);
+    const saved = listing.first5m - loadout.first5m;
+    const lost = loadout.later - listing.later;
+    const shortPrice = loadout.later * 1e6 / short.read;
+    return {
+      model,
+      listing,
+      loadout,
+      cheaperPrompts: saved <= 0 ? 0 : lost <= 0 ? null : Math.ceil(saved / lost),
+      alwaysCheaperOver: Math.ceil(long ? Math.min(shortPrice, Math.max(long.over, loadout.later * 1e6 / long.read)) : shortPrice),
+    };
+  });
+}
 
 interface Listing {
   name: string;
@@ -48,6 +101,15 @@ export interface AuditReport {
   method: string;
   hosts: HostAudit[];
   loadout: { toolTokens: number; pickedSkills: number; skillTokens: number; estimatedTokens: number };
+  /** Claude Code only: no other host's cached sessions have been priced. */
+  cost: {
+    pricesDate: string;
+    pricesSource: string;
+    evidence: string;
+    jevUsdPerPrompt: number;
+    claude: ReturnType<typeof claudeListingCost>;
+    notShown: string[];
+  };
   summary: string;
   caveats: string[];
   adopted?: { added: number; updated: number; skipped: number };
@@ -471,10 +533,19 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
   const picks = [...descriptions.values()].map((s) => listing(s.name, s.description).tokens).sort((a, b) => b - a).slice(0, Math.min(3, DEFAULT_CONFIG.maxSkills));
   const toolBudget = await toolTokens(library);
   const skillBudget = picks.reduce((a, b) => a + b, 0);
+  const jevUsdPerPrompt = JEV_TOKENS_PER_PROMPT * loadConfig().jev.inputPricePerMTok / 1e6;
   const report: AuditReport = {
     method: 'Inventory estimate: "name: description" (or name alone for name-only overrides) at 4 characters per token, before host listing caps or truncation.',
     hosts,
     loadout: { toolTokens: toolBudget, pickedSkills: picks.length, skillTokens: skillBudget, estimatedTokens: toolBudget + skillBudget },
+    cost: {
+      pricesDate: CLAUDE_PRICES.date,
+      pricesSource: CLAUDE_PRICES.source,
+      evidence: EVIDENCE,
+      jevUsdPerPrompt,
+      claude: claudeListingCost(claude.estimatedTokens, toolBudget + skillBudget, jevUsdPerPrompt),
+      notShown: hosts.filter((h) => h !== claude).map((h) => h.host),
+    },
     summary: '',
     caveats: [
       'Codex CLI 0.176.0 and later lists names and locations by default. This inventory counts descriptions and omits locations, so it cannot predict prompt size.',
@@ -542,8 +613,29 @@ export function formatAuditJson(value: object): string {
   return escapeControls(JSON.stringify(value, null, 2));
 }
 
+function formatCost({ cost, hosts, loadout }: AuditReport): string[] {
+  const usd = (value: number) => `$${value.toPrecision(2)}`;
+  const count = (value: number) => value.toLocaleString('en-US');
+  const listing = count(hosts.find((h) => h.host === 'Claude Code')!.estimatedTokens);
+  return [
+    `\nClaude Code input cost at Anthropic list prices of ${cost.pricesDate} (${cost.pricesSource}). A subscription does not bill these amounts.`,
+    `Listing: the ~${listing}-token skill inventory, as if Claude Code sent all of it. It drops descriptions from a long listing (/context shows the size it sends), and a shorter one favours loadout less.`,
+    `loadout in its place: ~${count(loadout.estimatedTokens)} tokens, plus Jev at about ${usd(cost.jevUsdPerPrompt)} a prompt.`,
+    ...cost.claude.flatMap(({ model, listing: native, loadout: routed, cheaperPrompts, alwaysCheaperOver }) => [
+      `  ${model}: listing ${usd(native.first5m)} on the first request (1-hour cache: ${usd(native.first1h)}), ${usd(native.later)} on each later one; loadout ${usd(routed.first5m)} (${usd(routed.first1h)}) and ${usd(routed.later)}.`,
+      `    At this size loadout costs ${cheaperPrompts === null ? 'less at every session length'
+        : cheaperPrompts === 0 ? 'more at every session length'
+          : `less in sessions of up to ${count(cheaperPrompts)} ${cheaperPrompts === 1 ? 'prompt' : 'prompts'} and more in longer ones`}. Less at every length takes a sent listing over about ${count(Number(alwaysCheaperOver.toPrecision(2)))} tokens.`,
+    ]),
+    'The first request writes the listing to the cache: for 5 minutes with an API key, 1 hour on a subscription. Session lengths use the 5-minute price and assume one model request per prompt, no pause that expires the cache and no cache left by an earlier session. A prompt that takes more requests pays the listing on each and Jev once.',
+    'Not counted: skill text that loadout injects or the agent opens, and Haiku 5.5 charging five times as much once a whole prompt, not the listing alone, passes 100,000 tokens.',
+    `Jev: ${count(JEV_TOKENS_PER_PROMPT)} tokens a prompt, measured with 1,262 skills, at your configured price. On Haiku 5.5 with 1,204 skills, Claude Code's first request was 12,933 tokens larger than with none: ${cost.evidence}`,
+    `Cost for ${cost.notShown.join(', ')}: not shown.`,
+  ];
+}
+
 export function formatAudit(report: AuditReport): string {
-  const lines = [report.summary, `loadout comparison: ~${report.loadout.estimatedTokens} tokens (${report.loadout.toolTokens} tokens for real tool definitions + ${report.loadout.skillTokens} for up to ${report.loadout.pickedSkills} descriptions).`, report.method];
+  const lines = [report.summary, `loadout comparison: ~${report.loadout.estimatedTokens} tokens (${report.loadout.toolTokens} tokens for real tool definitions + ${report.loadout.skillTokens} for up to ${report.loadout.pickedSkills} descriptions).`, report.method, ...formatCost(report)];
   for (const host of report.hosts) {
     lines.push(`\n${host.host}: ${host.skills.length} skills, ${host.descriptionCharacters} description characters, ~${host.estimatedTokens} inventory tokens; ${host.servers.length} MCP servers configured`);
     if (host.listings.length) lines.push(`  Separate command/agent inventory: ${host.listings.length} descriptions, ${host.listings.reduce((sum, s) => sum + s.characters, 0)} characters.`);
