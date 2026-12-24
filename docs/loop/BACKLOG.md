@@ -24,8 +24,8 @@ discovery first, measured in stages.
 2. **In parallel:** E23 (benchmarks must reject failed hooks), B15 (public text
    that still sells token savings), C18 (outcome study: method and cost only).
 3. **After shadow data:** D27, D28, C4, and any router tuning.
-4. **Waiting on Erik or a machine, as before:** D1, D2, D10, D15's live check.
-   D11's remainder moves to D27.
+4. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
+   D15's live check. D11's remainder moves to D27.
 
 **Frozen** until the shadow trial reports: A5, B2, B5, B7 with B10, B8, B9, B11's
 792-session study, C2, C3, C5, C6, C7, C9, D4, D5, F1 to F6. Most of them measure
@@ -618,8 +618,10 @@ TypeSafe advises checking tuned thresholds before switching
 
 Acceptance:
 - On one commit and library, sweep C1's 300 requests: 1.16.0 twice, 1.13.0 once as
-  the control, and 1.14.0 once on the dev split only. That is about $0.82 (C13
-  paid $0.35 a sweep; 1.16.0 is half price until 2026-12-31). Cap: $1 of Jev.
+  the control, and 1.14.0 once on the dev split only, for information: it cannot be
+  chosen. That is about $0.82 (C13
+  paid $0.35 a sweep; 1.16.0 is half price until 2026-12-31). `bench/sweep.ts` prints the list price, so log
+  what was charged. Cap: $1 of Jev.
 - The rule for choosing the default is written in RESULTS before the first sweep
   and uses C1 dev only. C1 test reports the result. No threshold is retuned.
 - Scored offline with C13's tools: useful loads, quiet on no-need requests, unrated
@@ -1201,9 +1203,9 @@ Acceptance:
 - One config setting: off (the default: loadout works as today and records
   nothing), shadow (decide and record, change nothing) or live (as today, and
   record). In shadow mode the session is as it would be without loadout: the hook
-  adds nothing and `loadout mcp` offers the agent no skills.
+  adds nothing and `loadout mcp` lists no tools.
 - An append-only file under the loadout home. A decision record holds time,
-  hashed session, the host's prompt id, outcome (quiet, surfaced, keyword
+  the host's session and prompt ids, outcome (quiet, surfaced, keyword
   fallback, error, deadline), need, the top skill keys with their fit, what was
   offered and injected, Jev's reported model, time and cost. A use record holds
   the skill the agent opened, from official hook events, and says whether it is a
