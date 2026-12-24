@@ -538,7 +538,7 @@ Decisions for Erik:
 
 ## C. Skill decision-making (router quality)
 
-**C16 · 2026-12-24 · In review, [#94](https://github.com/erik-hedstrom/loadout/pull/94).**
+**C16 · 2026-12-24 · Done, [#94](https://github.com/erik-hedstrom/loadout/pull/94).**
 Stop repository metadata from being the only reason `find_tools` returns a
 keyword match. Without Jev, a search now qualifies on the goal and keywords;
 the repository orders what qualifies, after the strongest match. The cost:
