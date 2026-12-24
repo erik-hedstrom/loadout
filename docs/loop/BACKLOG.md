@@ -1158,7 +1158,7 @@ order Jev sees, which needs a paid comparison.
 |---|---|---|---|---|---|
 | D10 | P0 | In-host first: loadout as a Claude Code plugin (hook), CLI then desktop app | Codex | cloud + local + erik | blocked: desktop app check (Erik). Plugin merged in [#9](https://github.com/erik-hedstrom/loadout/pull/9) |
 | D11 | P0 | Cut the hook's per-prompt start cost | Codex | cloud + local | in progress ([#14](https://github.com/erik-hedstrom/loadout/pull/14), [#24](https://github.com/erik-hedstrom/loadout/pull/24) merged: the hook's new process p50 1,781 → 1,543 ms, scan 136 → 22 ms, [RESULTS](../../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)); [#89](https://github.com/erik-hedstrom/loadout/pull/89) merged: the child's steps timed offline, and libraries with nothing to rank skip the embedding package and git, [RESULTS](../../bench/RESULTS.md#the-hooks-own-steps-timed-in-the-child-d11-2026-12-23); left: real-Jev timing, and the embedding model load (needs a long-lived process: Erik decides) |
-| D25 | P0 | Offer and inject skills again when the session has lost them | Claude | local | todo |
+| D25 | P0 | Offer and inject skills again when the session has lost them | Claude | local | done ([#99](https://github.com/erik-hedstrom/loadout/pull/99)): `/`, `@` and `$` mentions repeat, and a `SessionStart` hook resets after `/clear` or compaction; not yet seen in a live session |
 | D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | todo |
 | D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | todo (after shadow data) |
 | D28 | P2 | Route at better moments than prompt submission: a subagent's task, a failed command | Claude | local | todo (design from the shadow data, not before) |
@@ -1195,6 +1195,15 @@ Acceptance:
   it, so `docs/hook.md` says to.
 - Automatic picks are otherwise still not repeated. Tests cover each case, and
   the PR states the cache effect.
+
+Learnings (host docs read 2026-12-24):
+- Both hosts document `SessionStart` with the sources `startup`, `resume`,
+  `clear`, `compact` and `fork`. Only `clear` and `compact` empty the context,
+  so only they reset ([rules](../hook.md#when-a-skill-is-added-again)).
+- Neither host's hook page says whether `/clear` changes `session_id`. The reset
+  is right either way.
+- Left: a live compaction in each host, and `loadout doctor` does not check the
+  Codex trust of the new hook (Codex warns at start-up about unreviewed hooks).
 
 **D26. Shadow mode and trial journal.** HANDOFF's stages 1 and 2 need a record of
 what loadout would do, did, and what the agent then opened.
