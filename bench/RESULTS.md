@@ -5,6 +5,36 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## E23 (2026-12-24): runs where a failed hook would have gone unnoticed
+
+`loadout hook` exits 0 when it fails or reaches its 20 s deadline, and says so
+only on stderr. Until E23 neither [ab.ts](ab.ts) nor [invoke.ts](invoke.ts)
+read those notes, so such a run would have counted as a loadout run. Both now
+reject it. The table describes what each harness could detect; it does not show
+that any hook failed.
+
+| Committed study | What the harness checked about the hook | Loadout rows with the hook's context |
+|---|---|---|
+| [Search tool + prompt hook](#do-agents-use-what-they-are-given), 6 of 10 (2026-10-07) | nothing; rows have no hook record | not recorded |
+| C8, hook-only plugin (2026-10-12) | invocation count, not its success | 10 of 10 |
+| [D13](#the-plugin-with-its-mcp-server-d13-2026-11-03), plugin with MCP server (2026-11-03) | invocation count, not its success | 10 of 10 |
+| [C14 pilot](#c14-results-2026-10-26-codex-luna-pilot-inconclusive) (2026-10-26) | exit status and keyword notes, not the failure or deadline note | 4 of 6 measured |
+| [C14 rerun](#c14-rerun-2026-10-26-codex-luna-with-the-fixes) (2026-10-26) | the same | 3 of 6 measured |
+| [C15 primary](#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex) (2026-11-04) | the same | 6 of 20 measured |
+| C15 secondary (2026-11-04) | the same | 4 of 10 measured |
+
+- A row with context had a hook that neither failed nor hit its deadline: at
+  the commits these runs used, `runHook` prints its context as its last step,
+  and the failure and deadline paths print nothing to stdout.
+- A row without context cannot be told apart: the hook adds nothing on purpose
+  too. The harnesses did not keep its stderr.
+- `invoke.ts` did not look for the no-key or keyword-fallback note either.
+- The D11 follow-up timings of 2026-10-08 (`followup-*.txt` in
+  [results/2026-10-08-hook-phases/](results/2026-10-08-hook-phases/)) record
+  durations only, so a failing hook would have been timed as a success. The
+  [hook-latency.ts](hook-latency.ts) runs could detect one: it requires exit 0
+  and empty stderr.
+
 ## B12 method: native listing remeasurement
 
 Harness added 2026-10-28; [results](#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts). B1's generated-name
@@ -593,7 +623,9 @@ The Codex pilot command is in [bench/README.md](README.md#ab-pilot-c14).
   binaries, stderr and hook captures are not checked. Codex's login token is
   never read. A loadout hook that exited non-zero or never finished also stops
   the batch (the shim records each exit status; the Claude stream's hook response
-  is checked too), as do the plugin, hook, server or model checks.
+  is checked too), as do the plugin, hook, server or model checks. Since
+  [E23](#e23-2026-12-24-runs-where-a-failed-hook-would-have-gone-unnoticed)
+  the hook's failure and deadline notes stop it as well.
   Preflight also refuses libraries with token-shaped capability names, and judging
   refuses a pair whose saved skill names contain `<credential>`: in both cases the
   judge could not be blinded to the original names.

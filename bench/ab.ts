@@ -21,7 +21,6 @@ import { delimiter, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey } from '../src/config.js';
-import { JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
 import { hookCommand, SEARCH_SERVER, SEARCH_TOOLS, searchServer, toToml } from '../src/launch.js';
 import { capabilityKey, LIMITS, readConfined, readManifest, scanLibrary } from '../src/library.js';
 import { C15_IDS, report, type Leak, type RunRow, type Verdict } from './ab-report.js';
@@ -30,7 +29,7 @@ import { readListingLibrary, stripCodexSkillsBudget, writeSkillFile } from './li
 import { CLAUDE_MANAGED_PRECONDITION, CLAUDE_SCRUB_PRECONDITION, CLAUDE_SETTINGS, CLAUDE_SWITCH_PRECONDITION, CODEX_CLOUD_PRECONDITION, childEnv, claudeEnv, envAllowlist, hostWrites, redacted, refusedFiles, resetWork } from './mcp-overhead.js';
 import { assertTemporary, claudeIsolation, cli, execute, inspectCodex, validateFeatures, type Command, type DiscoveredSkill, type Host } from './overhead.js';
 import { deliverableFiles, deliverables, JUDGE_MAX_BYTES, judgePair, JUDGE_SYSTEM, NOTE, PrefSchema, type Arm } from './pairwise.js';
-import { hookShim, toolEvents, type Event, type HookExecution, type Inventory } from './stream.js';
+import { hookExits, hookFailure, hookOutputs, hookRoutedByKeyword, hookShim, toolEvents, type Event, type HookExecution, type Inventory } from './stream.js';
 import { claudeUsage, codexUsage, codexEffectiveInput, effectiveInput, events, sumUsage, type RunUsage } from './usage.js';
 import { readJevUsage } from './jev-usage.js';
 import { JEV_USAGE_MARKER, JEV_USAGE_MARKER_TEXT } from '../src/jev-usage.js';
@@ -216,12 +215,6 @@ const normalize = (p: string) => {
   return real.replace(/\\/g, '/').replace(/\/$/, '');
 };
 
-/** One line of the shim's capture per hook invocation: the hook's JSON output (empty when it stayed silent). */
-const hookOutputs = (captured: string): any[] =>
-  captured.split('\n').filter(Boolean).flatMap((line) => {
-    try { return [JSON.parse(line)]; } catch { return []; } // not a hook output
-  });
-
 export function hookFacts(captured: string): { contextChars: number; listed: string[]; injected: string[] } {
   const text = hookOutputs(captured).map((o) => o.hookSpecificOutput?.additionalContext ?? '').join('');
   return { contextChars: text.length, listed: [...text.matchAll(/^- "([^"]+)" \(fit/gm)].map((m) => m[1]!), injected: [...text.matchAll(/<skill name="([^"]*)"/g)].map((m) => m[1]!) };
@@ -232,7 +225,7 @@ export function hookFacts(captured: string): { contextChars: number; listed: str
  * result is tagged as a keyword match. Such a run measures a setup nobody installs, so it cannot count.
  */
 export function routedByKeyword(captured: string, hookStderr: string, events: Event[]): boolean {
-  return hookOutputs(captured).some((o) => o.systemMessage === NO_KEY_WARNING) || hookStderr.includes(JEV_FALLBACK_NOTE)
+  return hookRoutedByKeyword(captured, hookStderr)
     || events.some((e) => e.ok && e.tool.startsWith(`mcp__${SEARCH_SERVER}__`) && /\(keyword match[,)]|used keyword ranking\)/.test(e.result ?? ''));
 }
 
@@ -249,14 +242,15 @@ export function openedSkills(events: Event[]): string[] {
   return [...names];
 }
 
-export interface Evidence { usage: RunUsage | null; hooks: HookExecution[]; inventory?: Inventory; failedBeforeModel: boolean; hookInvocations: number; /** Exit status the shim recorded for each invocation that finished. */ hookExits: number[]; uncountedContext: number; keywordRouted: boolean; pluginDir: string; codexHook: boolean; requestedModel: string }
+export interface Evidence { usage: RunUsage | null; hooks: HookExecution[]; inventory?: Inventory; failedBeforeModel: boolean; hookInvocations: number; /** Exit status the shim recorded for each invocation that finished. */ hookExits: number[]; /** Prompt and skill text can be in it: never written to a row. */ hookStderr: string; uncountedContext: number; keywordRouted: boolean; pluginDir: string; codexHook: boolean; requestedModel: string }
 
 /** The reason this run cannot count, or undefined. A hard failure stops the batch: the arms did not differ the way the study says. */
 export function checkRun(job: Pick<Job, 'host' | 'arm'>, e: Evidence): string | undefined {
   const expected = job.arm === 'loadout' && (job.host === 'claude' || e.codexHook) ? 1 : 0;
   if (e.hookInvocations !== expected) return `expected ${expected} loadout hook invocation(s), saw ${e.hookInvocations}; measurement invalid`;
-  // A hook that succeeds with no context is fine (exit 0); one that failed or never finished is not, on either host.
-  if (e.hookExits.length !== e.hookInvocations || e.hookExits.some((code) => code !== 0)) return `the loadout hook did not finish successfully (${e.hookInvocations} started, exits ${JSON.stringify(e.hookExits)}); measurement invalid`;
+  // A hook that succeeds with no context is fine; one that failed, gave up or never finished is not, on either host.
+  const failure = hookFailure(e.hookInvocations, e.hookExits, e.hookStderr);
+  if (failure) return failure;
   if (e.uncountedContext > 0) return 'uncounted loadout hook context; measurement invalid';
   if (job.arm === 'loadout' && e.keywordRouted) return 'the loadout arm routed by keyword (no TypeSafe key reached it, or Jev failed); measurement invalid';
   if (e.failedBeforeModel) return 'agent failed before the model ran';
@@ -543,7 +537,7 @@ async function execute1(job: Job, prompt: string, spec: PromptSpec | undefined, 
   const marks = readFileSync(marker, 'utf8').split('\n');
   const hook = { invocations: marks.filter((l) => l === 'invoked').length, ...hookFacts(capturedRaw) };
   const failedBeforeModel = job.host === 'claude' ? stream.failedBeforeModel : usage === null && !proc.timedOut;
-  const broken = codexProblem ?? checkRun(job, { usage, hooks: stream.hooks, inventory: stream.inventory, failedBeforeModel, hookInvocations: hook.invocations, hookExits: marks.filter((l) => l.startsWith('exit ')).map((l) => Number(l.slice(5))), keywordRouted: routedByKeyword(capturedRaw, hookStderr, stream.events),
+  const broken = codexProblem ?? checkRun(job, { usage, hooks: stream.hooks, inventory: stream.inventory, failedBeforeModel, hookInvocations: hook.invocations, hookExits: hookExits(marks), hookStderr, keywordRouted: routedByKeyword(capturedRaw, hookStderr, stream.events),
     uncountedContext: stream.hooks.filter((h) => h.context).length - marks.filter((l) => l === 'context').length, pluginDir: join(REPO, 'plugins', 'loadout'), codexHook: o.codexHook, requestedModel: o.models[job.host] });
 
   // Match the previous main request and its timestamp from the same row. The

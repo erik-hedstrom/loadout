@@ -20,6 +20,8 @@
  *           server and is connected.
  * Ambient hooks that call loadout by absolute path bypass PATH; only their context
  * shows, so a silent one is not detected.
+ * A run whose loadout hook failed, reached its deadline, routed by keyword or did
+ * not exit 0 is invalid: the hook exits 0 in the first two cases too.
  *
  * Each run is capped (Claude --max-turns, a timeout), since only the agent's
  * first moves matter here. It starts in an empty folder where the agent may
@@ -43,7 +45,7 @@ import { claudeArgs, claudeHookBlock, codexArgs, hookCommand, materialize, pathT
 import { capabilityKey, scanLibrary } from '../src/library.js';
 import { assertNoSecrets, persistJson, redact, heldSecrets, benchmarkFailure } from './redact.js';
 import { decisionFor, readJsonl, run } from './lib.js';
-import { hookShim, toolEvents, type Inventory } from './stream.js';
+import { hookExits, hookFailure, hookRoutedByKeyword, hookShim, toolEvents, type Inventory } from './stream.js';
 import type { SweepRow } from './sweep.js';
 
 try {
@@ -162,10 +164,12 @@ for (const id of values.ids.split(',')) {
   const cwd = mkdtempSync(join(workRoot, 'loadout-work-'));
   // Outside cwd: the agent is told its folder is empty, and the hook routes on cwd's file names.
   const marker = shimDir ? join(shimDir, `${id}.invocations`) : '';
+  // The invocation marks, the hook's output and its stderr, as the shim writes them.
+  const shimFiles = shimDir ? [marker, `${marker}.out`, `${marker}.out.err`] : [];
   if (shimDir) {
-    writeFileSync(marker, '');
-    const markerPath = windowsAgent || process.platform === 'win32' ? toPath(marker).replace(/\\/g, '/') : marker;
-    writeFileSync(join(shimDir, 'loadout'), hookShim(markerPath, hookCommand('claude', windowsAgent)), { mode: 0o700 });
+    for (const file of shimFiles) writeFileSync(file, '');
+    const shellPath = (p: string) => (windowsAgent || process.platform === 'win32' ? toPath(p).replace(/\\/g, '/') : p);
+    writeFileSync(join(shimDir, 'loadout'), hookShim(shellPath(marker), hookCommand('claude', windowsAgent), shellPath(`${marker}.out`)), { mode: 0o700 });
   }
   const task = row.request + NOTE;
   const args =
@@ -175,11 +179,15 @@ for (const id of values.ids.split(',')) {
   const started = Date.now();
   const proc = await run(bin, args, cwd, Number(values['timeout-s']) * 1000, childEnv);
   const { events, hooks, costUsd, inventory, failedBeforeModel, result: outcome } = toolEvents(proc.stdout);
-  const marks = shimDir ? readFileSync(marker, 'utf8').split('\n') : [];
-  if (shimDir) rmSync(marker);
+  const [markText = '', hookOutput = '', hookStderr = ''] = shimFiles.map((file) => readFileSync(file, 'utf8'));
+  // The output and stderr can hold prompt and skill text: only the checks below see them, and they go now.
+  for (const file of shimFiles) rmSync(file);
+  const marks = markText.split('\n');
   const hookInvocations = marks.filter((l) => l === 'invoked').length;
   const contextResponses = hooks.filter((h) => h.context).length;
-  const invalid = agent !== 'claude' ? undefined : failedBeforeModel ? 'agent failed before the model ran' : checkInventory(inventory, hookInvocations, contextResponses - marks.filter((l) => l === 'context').length, session.pluginDir);
+  const invalid = agent !== 'claude' ? undefined : failedBeforeModel ? 'agent failed before the model ran' : checkInventory(inventory, hookInvocations, contextResponses - marks.filter((l) => l === 'context').length, session.pluginDir)
+    ?? hookFailure(hookInvocations, hookExits(marks), hookStderr)
+    ?? (hookRoutedByKeyword(hookOutput, hookStderr) ? 'the loadout hook routed by keyword (no TypeSafe key reached it, or Jev failed); measurement invalid' : undefined);
 
   // Which library skills did the agent actually open?
   const folders = new Set(session.skills.map((c) => basename(c.source)));

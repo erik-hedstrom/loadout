@@ -1,4 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import * as childProcess from 'node:child_process';
 import * as benchLib from '../bench/lib.js';
 import * as overhead from '../bench/overhead.js';
@@ -12,8 +13,8 @@ import { CREDENTIAL_SHAPE, persistJson, redact } from '../bench/redact.js';
 import { deliverables, JUDGE_MAX_BYTES, judgePair } from '../bench/pairwise.js';
 import { AB_MODELS, blockers, buildCommand, checkRun, copyOutputs, hiddenResult, hookFacts, main, openedSkills, planLines, promptText, provenance, redactNames, refuseOtherSettings, refuseStopped, routedByKeyword, runEnv, schedule, scrub, type Ctx, type Evidence, type Job, type Options } from '../bench/ab.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
-import { JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
-import { hookShim, toolEvents } from '../bench/stream.js';
+import { HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
+import { hookFailure, hookRoutedByKeyword, hookShim, toolEvents } from '../bench/stream.js';
 import { claudeUsage, codexUsage, effectiveInput } from '../bench/usage.js';
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -342,7 +343,7 @@ describe('plan', () => {
 
 const evidence = (over: Partial<Evidence> = {}): Evidence => {
   const stream = toolEvents(claudeStream);
-  return { usage: claudeUsage(claudeStream), hooks: stream.hooks, inventory: stream.inventory, failedBeforeModel: false, hookInvocations: 1, hookExits: [0], uncountedContext: 0, keywordRouted: false, pluginDir: '/opt/loadout/plugins/loadout', codexHook: true, requestedModel: 'sonnet', ...over };
+  return { usage: claudeUsage(claudeStream), hooks: stream.hooks, inventory: stream.inventory, failedBeforeModel: false, hookInvocations: 1, hookExits: [0], hookStderr: '', uncountedContext: 0, keywordRouted: false, pluginDir: '/opt/loadout/plugins/loadout', codexHook: true, requestedModel: 'sonnet', ...over };
 };
 
 describe('validity', () => {
@@ -381,6 +382,54 @@ describe('validity', () => {
     expect(checkRun({ host: 'codex', arm: 'loadout' }, { ...codex, hookExits: [] })).toContain('did not finish successfully');
     expect(checkRun({ host: 'codex', arm: 'loadout' }, { ...codex, hookExits: [0] })).toBeUndefined();
   });
+
+  it('rejects a loadout hook that exited 0 after failing or reaching its deadline, on either host', () => {
+    const codex = evidence({ usage: codexUsage(codexStream), hooks: [], inventory: undefined });
+    for (const [host, e] of [['claude', evidence()], ['codex', codex]] as const) {
+      expect(checkRun({ host, arm: 'loadout' }, { ...e, hookStderr: `${HOOK_FAILURE_NOTE}\n` })).toContain('hook failed');
+      expect(checkRun({ host, arm: 'loadout' }, { ...e, hookStderr: `${HOOK_DEADLINE_NOTE}\n` })).toContain('deadline');
+      // Other diagnostics, such as a Node warning, do not mean the hook added nothing.
+      expect(checkRun({ host, arm: 'loadout' }, { ...e, hookStderr: '(node) ExperimentalWarning: example\n' })).toBeUndefined();
+    }
+  });
+
+  /** The real `loadout hook claude` in a synthetic home. `input: null` leaves stdin open, as for a hook that hangs. */
+  const realHook = (config: object, input: string | null, preload?: string) => {
+    const home = temp('loadout-ab-realhook-');
+    writeFileSync(join(home, 'config.json'), JSON.stringify(config));
+    const imports = ['tsx'];
+    if (preload) {
+      writeFileSync(join(home, 'preload.mjs'), preload);
+      imports.push(pathToFileURL(join(home, 'preload.mjs')).href);
+    }
+    const child = spawn(process.execPath, [...imports.flatMap((i) => ['--import', i]), join(repo, 'src', 'cli.ts'), 'hook', 'claude'], {
+      cwd: repo, env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: '' }, timeout: 20_000,
+    });
+    let stdout = '', stderr = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    if (input !== null) child.stdin.end(input);
+    return new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => child.on('close', (status) => done({ status, stdout, stderr })));
+  };
+
+  it('rejects the real hook on malformed input and at a forced deadline, and accepts its deliberate silence', async () => {
+    const lexical = { router: 'lexical' };
+    const malformed = await realHook(lexical, 'not json');
+    expect([malformed.status, malformed.stdout]).toEqual([0, '']);
+    expect(hookFailure(1, [malformed.status!], malformed.stderr)).toContain('hook failed');
+    // The deadline is not configurable: fire the hook's long timer at once, while it still waits for its input.
+    const late = await realHook(lexical, null, 'const real = globalThis.setTimeout;\nglobalThis.setTimeout = (fn, ms, ...rest) => real(fn, ms >= 10_000 ? 50 : ms, ...rest);\n');
+    expect([late.status, late.stdout]).toEqual([0, '']);
+    expect(hookFailure(1, [late.status!], late.stderr)).toContain('deadline');
+    // A follow-up adds nothing on purpose.
+    const quiet = await realHook(lexical, JSON.stringify({ prompt: 'yes' }));
+    expect([quiet.status, quiet.stdout, quiet.stderr]).toEqual([0, '', '']);
+    expect(hookFailure(1, [quiet.status!], quiet.stderr)).toBeUndefined();
+    expect(hookRoutedByKeyword(quiet.stdout, quiet.stderr)).toBe(false);
+    const keyless = await realHook({ router: 'jev' }, JSON.stringify({ prompt: 'yes' }));
+    expect(hookFailure(1, [keyless.status!], keyless.stderr)).toBeUndefined();
+    expect(hookRoutedByKeyword(keyless.stdout, keyless.stderr)).toBe(true);
+  }, 120_000);
 
   it('stops the batch on a loadout arm that routed by keyword, on either host', () => {
     const e = evidence();
@@ -1115,7 +1164,7 @@ describe.skipIf(process.platform === 'win32')('bench/ab.ts --run against stand-i
   const wrapper = (script: string) => `#!/bin/sh\nexec "${NODE}" "${script}" "$@"\n`;
 
   // `leak`: the loadout arm's agent writes the TypeSafe key it was given into a deliverable.
-  const claudeScript = (log: string, leak = false, writes = true) => `
+  const claudeScript = (log: string, leak = false, writes = true, hookInput?: string) => `
 import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const args = process.argv.slice(2);
@@ -1129,7 +1178,7 @@ if (args.includes('--json-schema')) {
   const mcp = Object.keys(JSON.parse(args[args.indexOf('--mcp-config') + 1]).mcpServers);
   appendFileSync(${JSON.stringify(log)}, JSON.stringify({ host: 'claude', args, env: Object.keys(process.env).sort(), cwd: process.cwd() }) + '\\n');
   if (plugin) {
-    const r = spawnSync('loadout', ['hook', 'claude'], { input: JSON.stringify({ session_id: 'fake-' + process.pid, prompt: 'Please use $ux-copy for this', cwd: process.cwd() }), encoding: 'utf8' });
+    const r = spawnSync('loadout', ['hook', 'claude'], { input: ${hookInput === undefined ? "JSON.stringify({ session_id: 'fake-' + process.pid, prompt: 'Please use $ux-copy for this', cwd: process.cwd() })" : JSON.stringify(hookInput)}, encoding: 'utf8' });
     ev({ type: 'system', subtype: 'hook_started', hook_id: 'h1', hook_name: 'UserPromptSubmit', hook_event: 'UserPromptSubmit' });
     ev({ type: 'system', subtype: 'hook_response', hook_id: 'h1', hook_name: 'UserPromptSubmit', hook_event: 'UserPromptSubmit', stdout: r.stdout, exit_code: 0, outcome: 'success' });
   }
@@ -1188,7 +1237,7 @@ if (args.includes('--output-schema')) {
   });
 
   /** Stand-in CLIs on PATH, a loadout home with one skill, and a way to start bench/ab.ts against them. */
-  const stage = (leak = false, unifiedExec = false, writes = true) => {
+  const stage = (leak = false, unifiedExec = false, writes = true, hookInput?: string) => {
     const dir = temp('loadout-ab-smoke-');
     const bin = join(dir, 'bin');
     const home = join(dir, 'home');
@@ -1198,7 +1247,7 @@ if (args.includes('--output-schema')) {
     for (const d of [bin, home, join(loadoutHome, 'library', 'skills', 'ux-copy')]) mkdirSync(d, { recursive: true });
     writeFileSync(join(loadoutHome, 'config.json'), JSON.stringify({ router: 'lexical', embeddings: false }));
     writeFileSync(join(loadoutHome, 'library', 'skills', 'ux-copy', 'SKILL.md'), '---\nname: ux-copy\ndescription: Write interface copy such as error pages and button labels.\n---\nKeep it short.\n');
-    writeFileSync(join(dir, 'claude.mjs'), claudeScript(log, leak, writes));
+    writeFileSync(join(dir, 'claude.mjs'), claudeScript(log, leak, writes, hookInput));
     writeFileSync(join(dir, 'codex.mjs'), codexScript(log, unifiedExec, writes));
     writeFileSync(join(bin, 'claude'), wrapper(join(dir, 'claude.mjs')), { mode: 0o755 });
     writeFileSync(join(bin, 'codex'), wrapper(join(dir, 'codex.mjs')), { mode: 0o755 });
@@ -1245,6 +1294,13 @@ if (args.includes('--output-schema')) {
     expect(measured.coldCacheRisk).toBe(risk);
     expect(measured.requests[0]!.gapMs).toBeGreaterThanOrEqual(gap);
     expect(measured.requestCount).toBe(2); expect(measured.jev).toBeNull();
+  });
+
+  it('stops the batch when the real hook fails on malformed input, although it exits 0', async () => {
+    const { start, rowsOf } = stage(false, false, true, 'not json');
+    const { code, text } = await start(['--hosts', 'claude', '--repeats', '1', '--ids', 'c1-web-14']);
+    expect(code, text).not.toBe(0);
+    expect(rowsOf().map((r) => [r.arm, r.invalid])).toEqual([['bare', undefined], ['loadout', 'the loadout hook failed and added nothing; measurement invalid']]);
   });
 
   it.each([false, true])('retains execute1 host usage with malformed Jev capture=%s', async (malformed) => {

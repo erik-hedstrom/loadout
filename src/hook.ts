@@ -87,6 +87,7 @@ function writeState(dir: string, file: string, state: SessionState): void {
 export const JEV_FALLBACK_NOTE = 'loadout: Jev unavailable; fell back to keyword ranking (`loadout route "<prompt>"` shows why)';
 /** Fixed text: parse errors quote their input, which can be the prompt or a config file's credentials. */
 export const HOOK_FAILURE_NOTE = 'loadout: hook failed; added nothing (`loadout route "<prompt>"` runs the same steps and shows the error)';
+export const HOOK_DEADLINE_NOTE = 'loadout: hook: deadline reached; added nothing';
 
 /** Fixed text: it must never carry the key file's path or any config content. */
 export const NO_KEY_WARNING = 'loadout: no TypeSafe API key, so prompts are routed by keyword only and skills are rarely suggested. Run `loadout doctor` to fix this.';

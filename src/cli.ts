@@ -12,7 +12,7 @@ import { route } from './route.js';
 import { cachedEmbeddings, libraryEmbeddings } from './embed.js';
 import { doctor, formatDoctor, onPath } from './doctor.js';
 import { detectHosts, interactive, PACKS, packSources, wizard } from './init.js';
-import { HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, type HookInput } from './hook.js';
+import { HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, type HookInput } from './hook.js';
 import { reportJson, type Capability, type RouteDecision } from './types.js';
 import { systemError } from './system-error.js';
 
@@ -169,7 +169,7 @@ const HOOK_DEADLINE_MS = 20_000;
  */
 async function runHook(rest: string[]): Promise<number> {
   const deadline = setTimeout(() => {
-    note('hook: deadline reached; added nothing');
+    console.error(HOOK_DEADLINE_NOTE);
     process.exit(0);
   }, HOOK_DEADLINE_MS);
   try {
