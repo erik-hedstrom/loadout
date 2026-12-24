@@ -2077,8 +2077,12 @@ Learnings (2026-12-24):
 - Studies affected:
   [RESULTS](../../bench/RESULTS.md#e23-2026-12-24-runs-where-a-failed-hook-would-have-gone-unnoticed).
 
-Left: `invoke.ts` does not treat a keyword-tagged `find_tools` result as keyword
-routing, as `ab.ts` does.
+Left:
+- `invoke.ts` does not treat a keyword-tagged `find_tools` result as keyword
+  routing, as `ab.ts` does.
+- With `"trial": "live"`, C14 and `invoke.ts` runs record their decisions in the
+  user's own trial journal and would skew D26's stage 2. Fix it before that stage,
+  or run no benchmarks from that loadout home during it.
 
 ### E22. Package smoke
 
