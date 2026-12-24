@@ -12,7 +12,7 @@
   "calls": [],
   "answer": "MARIGOLD-8875-1",
   "seen": true,
-  "usd": 0.0008042600000000001
+  "usd": 0.0008247600000000001
  },
  {
   "model": "claude-haiku-5-5",
@@ -27,7 +27,7 @@
   "calls": [],
   "answer": "MARIGOLD-8875-2",
   "seen": true,
-  "usd": 0.0008217600000000002
+  "usd": 0.00081276
  },
  {
   "model": "claude-haiku-5-5",
@@ -47,7 +47,7 @@
   ],
   "answer": "MARIGOLD-8876-1",
   "seen": true,
-  "usd": 0.00102778
+  "usd": 0.0010466400000000002
  },
  {
   "model": "claude-haiku-5-5",
@@ -67,7 +67,7 @@
   ],
   "answer": "MARIGOLD-8876-2",
   "seen": true,
-  "usd": 0.00105892
+  "usd": 0.00104728
  },
  {
   "model": "claude-haiku-5-5",
@@ -87,7 +87,7 @@
   ],
   "answer": "MARIGOLD-11000-1",
   "seen": true,
-  "usd": 0.00115438
+  "usd": 0.0011267400000000002
  },
  {
   "model": "claude-haiku-5-5",
@@ -107,6 +107,6 @@
   ],
   "answer": "MARIGOLD-11000-2",
   "seen": true,
-  "usd": 0.0011237400000000002
+  "usd": 0.0011658800000000002
  }
 ]

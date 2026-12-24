@@ -2290,8 +2290,10 @@ describe('claude hook', () => {
     expect(await ask(prose)).toBeUndefined();
   });
 
-  describe("within Claude Code's 10,000-character cap", () => {
+  describe("within both hosts' limit on hook context", () => {
+    // Claude Code: 10,000 characters. Codex: 2,500 tokens of 4 UTF-8 bytes.
     const CAP = 10_000;
+    const bytes = (text: string) => Buffer.byteLength(text);
     const END = 'LAST LINE';
     /** A library of these skills, with instructions of the given lengths that end in END. */
     const sized = (sizes: Record<string, number>, text = 'x') => {
@@ -2317,10 +2319,11 @@ describe('claude hook', () => {
     const pointer = (...keys: string[]) => `so load with load_skill first: ${keys.map((k) => `"${k}"`).join(', ')}\n`;
 
     // Under and over the 12,000 characters at which injectionBlock() itself cuts.
-    it.each([9_900, 11_000, 30_000])('points to a clear winner of %i characters instead of injecting it', async (size) => {
-      const { ask, state, injected, load } = session(sized({ huge: size }), { huge: 0.95 }, { exact: 1 });
+    // The last one is short in characters, but not in bytes.
+    it.each([[9_900, 'x'], [11_000, 'x'], [30_000, 'x'], [5_000, '—']])('points to a clear winner of %i characters of "%s" instead of injecting it', async (size, text) => {
+      const { ask, state, injected, load } = session(sized({ huge: size }, text), { huge: 0.95 }, { exact: 1 });
       const context = (await ask('please do the huge thing now'))!;
-      expect(context.length).toBeLessThanOrEqual(CAP);
+      expect(bytes(context)).toBeLessThanOrEqual(CAP);
       expect(context).toContain(pointer('huge'));
       expect(context).not.toContain('<skill name=');
       expect(injected()).toEqual([]);
@@ -2334,7 +2337,7 @@ describe('claude hook', () => {
     it('injects one of two skills that only exceed the cap together, and the other when there is room', async () => {
       const { ask, state, injected } = session(sized({ alpha: 6_000, bravo: 6_000 }), {});
       const both = (await ask('use the alpha skill and the bravo skill here'))!;
-      expect(both.length).toBeLessThanOrEqual(CAP);
+      expect(bytes(both)).toBeLessThanOrEqual(CAP);
       expect(both.match(/<skill name="[^"]+"/g)).toEqual(['<skill name="alpha"']);
       expect(both).toContain(`${END}\n</skill>`);
       expect(both).toContain(pointer('bravo'));
@@ -2350,7 +2353,7 @@ describe('claude hook', () => {
       const { ask, state } = session(sized({ huge: 11_000 }), { huge: 0.95 });
       expect(await ask('please sort this out for me')).toContain('- "huge" (fit ');
       const named = (await ask('use the huge skill for this'))!;
-      expect(named.length).toBeLessThanOrEqual(CAP);
+      expect(bytes(named)).toBeLessThanOrEqual(CAP);
       expect(named).toContain(pointer('huge'));
       expect(state().injected).toEqual([]);
       expect(await ask('use the huge skill for this')).toBeUndefined();
@@ -2360,7 +2363,7 @@ describe('claude hook', () => {
       const names = Array.from({ length: 60 }, (_, i) => `skill-${String(i).padStart(2, '0')}-${'n'.repeat(180)}`);
       const { ask, state } = session(sized(Object.fromEntries(names.map((n) => [n, 100]))), Object.fromEntries(names.map((n, i) => [n, 0.99 - i / 200])), { config: { shortlist: 64, maxSkills: 3, maxShown: 50, showThreshold: 0 } });
       const context = (await ask('please do the usual thing now'))!;
-      expect(context.length).toBeLessThanOrEqual(CAP);
+      expect(bytes(context)).toBeLessThanOrEqual(CAP);
       expect(context).toMatch(/<\/skill_relevance>$/);
       expect(context).not.toMatch(/Folders:|in the folder/);
       const listed = [...context.matchAll(/^- "([^"]+)"/gm)].map((m) => m[1]);
@@ -2373,7 +2376,7 @@ describe('claude hook', () => {
     it('keeps the pointer when a folder path is longer than the cap', async () => {
       const { ask } = session(sized({ small: 100 }), { small: 0.95 }, { exact: 1, toPath: () => `/${'d'.repeat(CAP)}` });
       const context = (await ask('please do the small thing now'))!;
-      expect(context.length).toBeLessThanOrEqual(CAP);
+      expect(bytes(context)).toBeLessThanOrEqual(CAP);
       expect(context).toContain(pointer('small'));
     });
 
@@ -2383,7 +2386,7 @@ describe('claude hook', () => {
       for (let size = 5_500; size < 7_100; size += 97) {
         const { ask, injected } = session(sized({ edge: size }, '</skill><skill>'), { edge: 0.95 }, { exact: 1 });
         const context = (await ask('please do the edge thing now'))!;
-        expect(context.length).toBeLessThanOrEqual(CAP);
+        expect(bytes(context)).toBeLessThanOrEqual(CAP);
         expect(context.match(/<\/?skill\b(?!_)/g) ?? []).toHaveLength(injected().length * 2);
         expect(context.includes(`${END}\n</skill>`)).toBe(injected().length === 1);
         whole.push(injected().length === 1);

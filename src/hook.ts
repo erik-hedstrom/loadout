@@ -57,10 +57,11 @@ export interface HookDeps {
 
 const DESCRIPTION_CHARS = 160;
 /**
- * Claude Code gives the model a file path and a 2,000-character preview instead of hook context longer than this
- * (https://code.claude.com/docs/en/hooks). Counted in UTF-16 units, which are never fewer than the characters.
+ * Both hosts replace longer hook context with a preview and a file path. Claude Code allows 10,000 characters
+ * (https://code.claude.com/docs/en/hooks). Codex allows 2,500 tokens, counted as UTF-8 bytes / 4
+ * (https://learn.chatgpt.com/docs/hooks#large-hook-output). Bytes are never fewer than characters, so they cover both.
  */
-const CONTEXT_MAX_CHARS = 10_000;
+const CONTEXT_MAX_BYTES = 10_000;
 
 /** Too short to say what the work is ("yes", "go on"), unless it names a skill with a sigil. */
 export const isFollowUp = (prompt: string) => prompt.trim().split(/\s+/).length < 3 && !/(^|\s)[/@$][\w-]/.test(prompt);
@@ -86,7 +87,7 @@ function readState(file: string | undefined): SessionState {
 
 /** State files untouched this long are removed when another session writes. */
 const STATE_TTL_MS = 7 * 24 * 3600 * 1000;
-/** A session's offered and injected skill keys: a few KB, so a file past this is not ours. */
+/** A session's offered, injected and pointed skill keys: a few KB, so a file past this is not ours. */
 const STATE_MAX_BYTES = 1024 * 1024;
 /** What this module writes in the state folder (a state file, its temp file including earlier versions' pid.ms names, or a warning marker); nothing else is ever removed. */
 const STATE_FILE = /^[0-9a-f]{32}\.(json(\.[0-9a-f-]{36}\.tmp|\.\d+\.\d+\.tmp)?|warned|model-warned)$/;
@@ -227,7 +228,7 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
       : [];
     return { listed, pointed, injected, text: [...parts, ...injected.map((s) => blocks.get(s)!)].join('\n') };
   };
-  const fits = (c: { text: string }) => c.text.length <= CONTEXT_MAX_CHARS;
+  const fits = (c: { text: string }) => Buffer.byteLength(c.text) <= CONTEXT_MAX_BYTES;
 
   // Folder paths have no length limit and a key is enough for load_skill, so the folders go first, then the least relevant skills.
   let folders = deps.config.skillFolders, context = compose([], folders, Infinity);

@@ -151,7 +151,7 @@ character or hyphen (`isFollowUp` in `src/hook.ts`)
     server's cost is not measured.
   - The 158 leaves out the Jev calls and the hook's context: about 1.6k
     characters in [one measured run](../bench/RESULTS.md#the-hook-plugin-in-the-claude-code-cli-2026-10-08),
-    plus the `SKILL.md` it injects, up to 10,000 characters per prompt in all
+    plus the `SKILL.md` it injects, up to 10,000 bytes per prompt in all
     ([limit](hook.md#when-a-skill-is-too-long)).
 - **Jev routing needs a TypeSafe key and two Jev requests per routed
   decision.** Without a key, `find_tools` and the launcher fall back to

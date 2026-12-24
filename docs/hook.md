@@ -99,18 +99,19 @@ shows the fix. Neither plugin changes the agent's model tier.
 
 ## When a skill is too long
 
-Claude Code gives the model a 2,000-character preview instead of hook context
-[over 10,000 characters](https://code.claude.com/docs/en/hooks). The hook keeps
-each prompt's context within that, for both hosts; whether Codex has such a
-limit is not known. A named skill or clear winner that does not fit whole is not
+Both hosts give the model a preview instead of long hook context: Claude Code
+[over 10,000 characters](https://code.claude.com/docs/en/hooks), Codex
+[over about 2,500 tokens](https://learn.chatgpt.com/docs/hooks#large-hook-output),
+which it counts as [UTF-8 bytes divided by 4](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/utils/string/src/truncate.rs).
+The hook keeps each prompt's context within 10,000 bytes, which covers both. A named skill or clear winner that does not fit whole is not
 injected. The context tells the agent to load it with `load_skill`, once per
 session, or on every prompt that names it with `/`, `@` or `$`. If it was only
 crowded out by another skill, a later prompt can still inject it. A list that is
 too long by itself loses its folders first, then its least relevant skills.
 
-[Checked live](../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-claude-codes-hook-cap):
+[Checked live in Claude Code](../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-the-hosts-hook-cap):
 a context of exactly 10,000 characters arrived whole, and both models tested
-loaded the skill they were pointed to.
+loaded the skill they were pointed to. Not run live in Codex.
 
 ## When a skill is added again
 

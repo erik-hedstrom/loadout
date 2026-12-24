@@ -66,7 +66,7 @@
 
 ### Fixed
 
-- The prompt hook's context stays within Claude Code's 10,000-character limit. Longer skills used to reach the model as a 2,000-character preview and still count as injected; the hook now points the agent to `load_skill` for them ([details](docs/hook.md#when-a-skill-is-too-long)).
+- The prompt hook's context stays within the hosts' limits. In Claude Code, skills that took it over 10,000 characters reached the model as a 2,000-character preview and still counted as injected; the hook now points the agent to `load_skill` for them ([details](docs/hook.md#when-a-skill-is-too-long)).
 - A disconnected MCP client cancels its Jev calls ([#19](https://github.com/erik-hedstrom/loadout/pull/19)).
 - The build works without the optional `@huggingface/transformers` package ([#8](https://github.com/erik-hedstrom/loadout/pull/8)).
 - On Windows, a host installed only as `claude.exe` or `codex.exe` is found ([#52](https://github.com/erik-hedstrom/loadout/pull/52)).
