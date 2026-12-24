@@ -463,20 +463,38 @@ export function mentionedSkills(task: string, library: Capability[]): Capability
 /** At most this many named skills are loaded and injected per session. */
 const MAX_MENTIONS = 3;
 
+/**
+ * Keyword ranking over the task and the repository. In a search, the
+ * repository only orders matches: a capability qualifies on the agent's own
+ * words (or a mention), and the best match on those words goes first, so
+ * neither the cutoff nor a cap can drop it for one that merely suits the repository.
+ */
 function lexicalDecision(query: string, input: RouteInput, started: number, warning?: string): RouteDecision {
   const { config } = input;
   const library = input.library.filter(canAutoInvoke);
+  const search = input.surface === 'search';
+  const combined = bm25(query, library);
+  // findTools() puts this label before the agent's keywords; it is not one of the agent's words.
+  const evidence = search ? bm25(input.task.replace('\nKeywords: ', ' '), library) : combined;
   // Raw BM25 magnitude, normalised to the best match, so 0.5 means "half as relevant as the top hit".
-  const ranked = bm25(query, library);
+  const best = evidence[0]?.score ?? 1;
+  const relevance = new Map(evidence.map((r) => [r.capability, r.score / best]));
+  // withMentions() rates same-named copies by `p`, so it stays the combined score, also for a name with no searchable word.
+  const named = new Set(search ? mentionedSkills(input.task, library) : []);
+  const ranked = combined.filter((r) => relevance.has(r.capability) || named.has(r.capability));
   const top = ranked[0]?.score ?? 1;
   const scored = ranked.map((r) => ({ capability: r.capability, p: r.score / top }));
-  const passing = scored.filter((s) => s.p >= 0.5);
+  const passing = scored.filter((s) => (relevance.get(s.capability) ?? 0) >= 0.5);
+  const lead = passing.find((s) => relevance.get(s.capability) === 1);
+  passing.sort((a, b) => Number(b === lead) - Number(a === lead));
+  const kept = [
+    ...passing.filter((s) => s.capability.kind === 'skill').slice(0, config.maxSkills),
+    ...passing.filter((s) => s.capability.kind === 'mcp').slice(0, config.maxMcp),
+  ];
   return {
     tier: config.defaultTier,
-    selected: [
-      ...passing.filter((s) => s.capability.kind === 'skill').slice(0, config.maxSkills),
-      ...passing.filter((s) => s.capability.kind === 'mcp').slice(0, config.maxMcp),
-    ],
+    // findTools() shows only the first few, so there a server keeps its rank among the skills.
+    selected: search ? passing.filter((s) => kept.includes(s)) : kept,
     suggested: [],
     scored,
     router: 'lexical',

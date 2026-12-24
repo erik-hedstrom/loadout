@@ -7,7 +7,8 @@ know-how when the work drifts away from what the session started with:
   servers, predicted to fit, with their fit; "nothing fits" when nothing
   does. A server match says it is an MCP server (with its tool count once
   `server_tools` has listed it) and gives the next call. Jev ranks them;
-  without a key, with `--lexical` or when Jev fails, keyword ranking does.
+  without a key, with `--lexical` or when Jev fails, keyword ranking does
+  ([what counts as a match](#keyword-ranking)).
   It was called `find_skills` before D15 ([DESIGN](../DESIGN.md#search-server-loadout-mcp));
 - `load_skill(skill, file?)`: the skill's instructions as attributed
   third-party reference material (past 40,000 characters, cut with a pointer
@@ -31,6 +32,17 @@ know-how when the work drifts away from what the session started with:
 `load_skill` accepts their exact, case-sensitive library folder key for
 both the manifest and supporting files. A declared name works only when
 it is itself the key. An agent can supply that key without a user command.
+
+## Keyword ranking
+
+Without Jev, `find_tools` matches the words of the goal and `keywords`
+against the name and description of each skill and server, and against a
+server's remembered tool text. The repository's name, files, dependencies and languages never
+make a match; they only order matches, after the strongest one. So "diagnose
+rendering in this project" does not find a skill described as "Build React
+components" because the project uses React: the goal or `keywords` must share
+a word with it, such as `react`, or name it. Words match exactly
+(`component` does not find `components`).
 
 ## Cost and privacy
 
