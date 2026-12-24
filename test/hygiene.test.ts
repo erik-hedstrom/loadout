@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadConfig, paths, writeDefaultConfig } from '../src/config.js';
+import { DEFAULT_CONFIG, loadConfig, paths, writeDefaultConfig } from '../src/config.js';
 import { repoSignals } from '../src/repo.js';
 import { isPlainFolder } from '../src/safefs.js';
 
@@ -31,6 +31,10 @@ function cli(args: string[], preload?: string) {
     env: { ...process.env, HOME: root, USERPROFILE: root },
   });
 }
+
+it('defaults to a Jev version, never an alias that can move to scores the thresholds were not tuned on', () => {
+  expect(DEFAULT_CONFIG.jev.model).toMatch(/^jev-\d+\.\d+\.\d+$/);
+});
 
 describe('E16 hygiene', () => {
   it('strips every C0/C1 control from a colliding skill name printed by add', () => {

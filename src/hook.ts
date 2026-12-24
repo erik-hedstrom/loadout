@@ -68,8 +68,8 @@ function readState(file: string | undefined): SessionState {
 const STATE_TTL_MS = 7 * 24 * 3600 * 1000;
 /** A session's offered and injected skill keys: a few KB, so a file past this is not ours. */
 const STATE_MAX_BYTES = 1024 * 1024;
-/** What this module writes in the state folder (a state file, its temp file including earlier versions' pid.ms names, or a no-key warning marker); nothing else is ever removed. */
-const STATE_FILE = /^[0-9a-f]{32}\.(json(\.[0-9a-f-]{36}\.tmp|\.\d+\.\d+\.tmp)?|warned)$/;
+/** What this module writes in the state folder (a state file, its temp file including earlier versions' pid.ms names, or a warning marker); nothing else is ever removed. */
+const STATE_FILE = /^[0-9a-f]{32}\.(json(\.[0-9a-f-]{36}\.tmp|\.\d+\.\d+\.tmp)?|warned|model-warned)$/;
 
 function writeState(dir: string, file: string, state: SessionState): void {
   writeCacheFile(dir, basename(file), JSON.stringify({ offered: [...state.offered], injected: [...state.injected], updatedAt: new Date().toISOString() }), 'hook state');
@@ -95,6 +95,9 @@ export const HOOK_FAILURE_NOTE = 'loadout: hook failed; added nothing (`loadout 
 /** Fixed text: it must never carry the key file's path or any config content. */
 export const NO_KEY_WARNING = 'loadout: no TypeSafe API key, so prompts are routed by keyword only and skills are rarely suggested. Run `loadout doctor` to fix this.';
 
+/** Fixed text, like NO_KEY_WARNING: doctor names the setting and the config file. */
+export const UNKNOWN_MODEL_WARNING = 'loadout: TypeSafe rejected the configured Jev model, so prompts are routed by keyword only and skills are rarely suggested. Run `loadout doctor` to fix this.';
+
 // Hashed, so ids that differ only in punctuation never share state; no id means no state at all.
 const sessionFile = (stateDir: string, sessionId: string | undefined, ext: string) =>
   sessionId ? join(stateDir, `${createHash('sha256').update(sessionId).digest('hex').slice(0, 32)}.${ext}`) : undefined;
@@ -102,15 +105,22 @@ const sessionFile = (stateDir: string, sessionId: string | undefined, ext: strin
 /** The warning for the user when the Jev router is configured but no client exists (no key), once per session. */
 export function noKeyWarning(input: HookInput, deps: Pick<HookDeps, 'config' | 'client' | 'stateDir'>): string | undefined {
   if (deps.config.router !== 'jev' || deps.client) return undefined;
-  const marker = sessionFile(deps.stateDir, input.session_id, 'warned');
+  return oncePerSession(input, deps.stateDir, 'warned', NO_KEY_WARNING);
+}
+
+/** The warning for the user when Jev has no model by the configured name, once per session. */
+export const unknownModelWarning = (input: HookInput, stateDir: string) => oncePerSession(input, stateDir, 'model-warned', UNKNOWN_MODEL_WARNING);
+
+function oncePerSession(input: HookInput, stateDir: string, ext: string, warning: string): string | undefined {
+  const marker = sessionFile(stateDir, input.session_id, ext);
   if (marker) {
     // Any failure other than an existing marker warns anyway: repeating beats never telling the user.
     // A linked state folder is refused like every other state write.
-    if (!isPlainFolder(deps.stateDir)) return NO_KEY_WARNING;
+    if (!isPlainFolder(stateDir)) return warning;
     try {
-      mkdirSync(deps.stateDir, { recursive: true });
+      mkdirSync(stateDir, { recursive: true });
     } catch {
-      return NO_KEY_WARNING;
+      return warning;
     }
     // Exclusive create: of two hooks racing in one session, only one wins the warning.
     try {
@@ -119,7 +129,7 @@ export function noKeyWarning(input: HookInput, deps: Pick<HookDeps, 'config' | '
       if ((e as NodeJS.ErrnoException).code === 'EEXIST') return undefined;
     }
   }
-  return NO_KEY_WARNING;
+  return warning;
 }
 
 /**

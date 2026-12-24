@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey, writeDefaultConfig, type Config } from './config.js';
-import { jevClient } from './jev.js';
+import { jevClient, UnknownModelError, type SystemOneClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
 import { BATCH_REFUSAL, claudeArgs, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, which, windowsPath, type Agent, type Host } from './launch.js';
 import { addFromGitHub, addSkills, librarySources, parseGitHub, scanLibrary, skillExcerpt, type AddResult } from './library.js';
@@ -12,7 +12,7 @@ import { route } from './route.js';
 import { cachedEmbeddings, libraryEmbeddings } from './embed.js';
 import { doctor, formatDoctor, onPath } from './doctor.js';
 import { detectHosts, interactive, PACKS, packSources, wizard } from './init.js';
-import { HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, resetSession, type HookInput } from './hook.js';
+import { HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, resetSession, unknownModelWarning, type HookInput } from './hook.js';
 import { reportJson, type Capability, type RouteDecision } from './types.js';
 import { systemError } from './system-error.js';
 
@@ -194,7 +194,15 @@ async function runHook(rest: string[]): Promise<number> {
     const config = loadConfig();
     const apiKey = config.router === 'jev' ? resolveApiKey(config) : undefined;
     // No retries and a short timeout: two Jev requests must fit well inside the deadline.
-    const client = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 8_000, retries: 0, onUsage: jevUsageJournal(config.jev.inputPricePerMTok, 'hook') }) : undefined;
+    const jev = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 8_000, retries: 0, onUsage: jevUsageJournal(config.jev.inputPricePerMTok, 'hook') }) : undefined;
+    // route() turns every Jev failure into a keyword fallback; this one lasts until the user acts, so it is noted here.
+    let modelRejected = false;
+    const client: SystemOneClient | undefined = jev && {
+      ask: (...args) => jev.ask(...args).catch((err: unknown) => {
+        modelRejected ||= err instanceof UnknownModelError;
+        throw err;
+      }),
+    };
     let context: string | undefined;
     // Follow-ups add no context, so skip the library and embedding startup cost.
     if (!isFollowUp(prompt)) {
@@ -216,7 +224,7 @@ async function runHook(rest: string[]): Promise<number> {
       });
     }
     // After promptContext, so a throw there cannot use up the once-per-session marker unseen.
-    const warning = noKeyWarning(input, { config, client, stateDir });
+    const warning = modelRejected ? unknownModelWarning(input, stateDir) : noKeyWarning(input, { config, client, stateDir });
     if (context || warning) console.log(hookOutput(context, warning));
   } catch {
     console.error(HOOK_FAILURE_NOTE);
