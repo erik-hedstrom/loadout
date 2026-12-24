@@ -644,8 +644,7 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1
   retune starts there. Whether one would recover them is not shown.
 - A threshold belongs to a version: changing `jev.model` means re-measuring.
 - 1.13.0 on main is within C13's intervals. Jev spent: $0.83.
-- Not done, needs Erik: retuning for 1.16.0 before 1.13 is retired (no date
-  published). That is a new item with its own Jev budget.
+- Retuning for 1.16.0 before 1.13 is retired (no date published): C19.
 - Not done, needs Erik: a `jev.model` stored in `config.json` still wins. A prompt
   routed on the development machine after the change answered as 1.14.0, so check
   that setting before a live trial.
@@ -661,9 +660,12 @@ Acceptance:
   opened: C17 has already reported it once.
 - Report whether any policy recovers 1.13.0's useful loads without more loads on
   requests that need none, with intervals, and how much the choice moves when
-  requests are left out. "No policy recovers it" is a result.
-- Only if one does, and with a Jev budget from Erik: confirm it on new requests,
-  written by a model that never saw the library. The default changes only then.
+  requests are left out, and with unrated loads counted both ways, as in C17. "No
+  policy recovers it" is a result.
+- Only if one does: estimate the cost of confirming it on new requests, written by a
+  model that never saw the library (writing them, the sweeps, and the judging, which
+  took $3.68 of Claude usage for C1's 300), and ask Erik. The default changes only
+  after that confirmation.
 
 **C20. Jev against plain retrieval.** On one public benchmark two embedding
 retrievers did slightly better than Jev on held-out tasks
@@ -676,10 +678,12 @@ a third party on realistic requests is not shown.
 Acceptance ($0, no Jev, Claude or Codex calls):
 - On C1's requests and stored ratings, compare the stored 1.13.0 decisions with
   BM25, embeddings and their fusion, each with a cutoff chosen on dev for the same
-  rate of loads on requests that need none. The method is written in RESULTS first.
-- Report unrated skills apart, with bounds: the ratings cover what earlier routers
-  surfaced, which favours Jev. If the bounds overlap, say "not shown" and price the
-  judging that would settle it.
+  rate of loads on requests that need none, and reported on test. The fusion's own
+  scores come from ranks, so its cutoff uses the BM25 or cosine score. The method is
+  written in RESULTS first.
+- Report unrated skills apart, with bounds: beyond the judge's blind lists, the
+  ratings cover only what 1.13.0 loaded, which favours Jev. If the bounds overlap,
+  say "not shown" and price the judging that would settle it.
 - The result decides whether more Jev tuning is worth doing. It changes no default.
 
 **C18. Outcome study.** HANDOFF's stage 3. The most any router can gain is the
@@ -1305,14 +1309,15 @@ sees the warnings for a missing key and a rejected Jev version. On Windows, Clau
 Code reads `.claude/settings.local.json` per working folder, so a git worktree is a
 separate trial setup.
 
-Shadow trial plan, **proposed 2026-12-24; Erik has not decided it**. It is fixed here
-before any data exists:
+Shadow trial plan, **proposed 2026-12-24; Erik has not decided it**. It becomes fixed
+when he agrees, before any data exists:
 - Run for 14 days and at least 200 decisions that can be labelled. Stop at 21 days with
   what there is, or at $5 of Jev (checked by hand in `loadout trial`).
 - Then label 100, drawn at random. The number that decides is `live could help`:
   labelled helped, and the agent opened none of the surfaced skills in that session.
-- 4 or fewer of 100: stop. 10 or more: go live. Between: label 100 more, and go live at
-  16 or more of 200. Fewer than 100 to label: inconclusive.
+- 4 or fewer of 100: stop. 10 or more: go live. Between: label 100 more; at 16 or more
+  of 200 go live, else stop. Fewer than 100 to label, or fewer than 200 when the second
+  round is needed: inconclusive, and Erik decides.
 - If prompts were independent, this goes live 6% of the time at a true rate of 5%, 56%
   at 8% and 86% at 10%. Prompts in one session are related, so it is less certain.
 
@@ -2690,4 +2695,4 @@ first; change start-up or paths only where the measurement shows a cost.
 | 2026-10-30 | A6 [#66](https://github.com/erik-hedstrom/loadout/pull/66), B12 [#67](https://github.com/erik-hedstrom/loadout/pull/67) | Local follow-ups ([#68](https://github.com/erik-hedstrom/loadout/pull/68)): audit guidance and scope note, listing diagnostics and validity-gate tests, gateway tool-search docs | $0; offline checks only | No new decisions |
 | 2026-11-04 | — | [D13 comparison](../../bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03) ([#79](https://github.com/erik-hedstrom/loadout/pull/79)) | $0; no model calls | Erik gates merge |
 | 2026-12-24 | [#88](https://github.com/erik-hedstrom/loadout/pull/88) A7, D22, D23, B14; [#89](https://github.com/erik-hedstrom/loadout/pull/89) D11; [#91](https://github.com/erik-hedstrom/loadout/pull/91) D24; [#92](https://github.com/erik-hedstrom/loadout/pull/92) E22; [#93](https://github.com/erik-hedstrom/loadout/pull/93) C4; [#94](https://github.com/erik-hedstrom/loadout/pull/94) C16 | Goals moved to discovery; new items B15, C17, C18, D25 to D28, E23 | Jev $0 / Claude: subscription, amount not known / Codex: out until 2026-12-28 | Erik: start the shadow trial once D26 merges (it sends real prompts to TypeSafe); C18's cost when its method is ready; the relaunch stays paused |
-| 2026-12-24 (later) | [#95](https://github.com/erik-hedstrom/loadout/pull/95) goals; [#98](https://github.com/erik-hedstrom/loadout/pull/98) B15; [#99](https://github.com/erik-hedstrom/loadout/pull/99) D25; [#101](https://github.com/erik-hedstrom/loadout/pull/101) C18; [#96](https://github.com/erik-hedstrom/loadout/pull/96) C17; [#97](https://github.com/erik-hedstrom/loadout/pull/97) D26; [#100](https://github.com/erik-hedstrom/loadout/pull/100) E23. All on `pr-reviewer`'s approval; Codex reviews owed | New items C19, C20 | Jev $0.83 (C17) / Claude: subscription, amount not known / Codex: none | Erik: the trial's plan, repositories and start ([trial.md](../trial.md)); up to $0.50 of Jev for C19 if its replay is promising (1.16.0 is half price until 2026-12-31); whether to remove the stored `jev.model`; C18: run it or not |
+| 2026-12-24 (later) | [#95](https://github.com/erik-hedstrom/loadout/pull/95) goals; [#98](https://github.com/erik-hedstrom/loadout/pull/98) B15; [#99](https://github.com/erik-hedstrom/loadout/pull/99) D25; [#101](https://github.com/erik-hedstrom/loadout/pull/101) C18; [#96](https://github.com/erik-hedstrom/loadout/pull/96) C17; [#97](https://github.com/erik-hedstrom/loadout/pull/97) D26; [#100](https://github.com/erik-hedstrom/loadout/pull/100) E23. All on `pr-reviewer`'s approval; Codex reviews owed | New items C19, C20 | Jev $0.83 (C17) / Claude: subscription, amount not known / Codex: none | Erik: the trial's plan, repositories and start ([trial.md](../trial.md)); C19's paid part, once its replay gives an estimate; whether to remove the stored `jev.model`; C18: run it or not |
