@@ -243,7 +243,7 @@ and host input shapes before a future study.
 | B7 | P1 | MCP overhead study: what configured MCP servers cost per request, natively and through loadout | Claude | cloud (harness, done) + local (runs) | in progress: harness merged in [#38](https://github.com/erik-hedstrom/loadout/pull/38), with no ambient Claude plugins (2026-10-15 decision); live runs wait for Erik's approval of the estimate |
 | B8 | P0 | Backlog items from the launch-readiness review, 2026-10-13, MCP token cost first | Claude | local + erik | todo (the review is private, on Erik's machine) |
 | B9 | P1 | Savings from an adopted library: what a user saves after moving skills and MCP servers into loadout | Claude | local | todo (after B7) |
-| B15 | P1 | Public text leads with finding the right skill, not with token savings | Claude | cloud | review ([PR #PRNUM](https://github.com/erik-hedstrom/loadout/pull/PRNUM)) |
+| B15 | P1 | Public text leads with finding the right skill, not with token savings | Claude | cloud | review ([PR #98](https://github.com/erik-hedstrom/loadout/pull/98)) |
 | B13 | P3 | `test/b11-runner.test.ts` fails 16 tests on Linux when `TMPDIR` is a symlink | Codex | local | todo (not exercised by CI; see the item) |
 | B10 | P1 | B7: Claude 2.1.281's init lists `@builtin` plugins even with `--setting-sources ""` and a fresh config dir, so `plugins.length !== 0` (`bench/mcp-overhead.ts`, the "Claude init plugins must be empty" check) would refuse every B7 Claude run; ignore `@builtin` plugins as the A/B harness does (`isBuiltin` in `bench/ab.ts`) | Claude | cloud | todo. Seen on 2.1.281 by C14 in a free probe (`claude -p` with HTTPS_PROXY pointed at a closed port prints the init event and makes no model call); not reproduced by review, so confirm with the same probe first |
 
@@ -258,6 +258,9 @@ Acceptance:
 - The comparison covers the per-prompt skill routers that exist now, read at a
   pinned commit, with no "first" or "only" claims.
 - External research is cited as other people's results on other setups.
+
+Learnings (2026-12-24): hussi9/skill-router now asks Jev first and falls back to
+local ranking. No router read reports better finished work.
 
 **B12. Native listing remeasurement.** B1 and the README headline describe
 generated names on an older host. Current hosts budget skill listings, and
