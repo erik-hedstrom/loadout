@@ -82,7 +82,8 @@ skills; `loadout trial` ignores those from sessions without a routed prompt. Set
 ## Read it
 
 `loadout trial` prints the totals per mode and changes nothing. An open counts for a
-surfaced skill when it is in the same session and has the same key or name.
+surfaced skill when it is in the same session, a subagent's included, and has the same key
+or name.
 
 - In shadow, the agent opens a skill on its own or because you asked for it in words, never
   because of loadout, and it can only open skills the host has too. A skill that is only in

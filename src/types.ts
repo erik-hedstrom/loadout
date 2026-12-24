@@ -88,6 +88,8 @@ export interface ScoredCapability {
   share?: number;
   /** Put the full SKILL.md into the session: the user named it, or Jev found a clear winner. */
   inject?: 'mentioned' | 'clear';
+  /** The user named it with `/`, `@` or `$`: the prompt hook injects it again even if it already did in this session. */
+  sigil?: boolean;
 }
 
 /** Raw Jev answers behind a decision, kept so policies can be replayed offline. */

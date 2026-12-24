@@ -227,7 +227,7 @@ export function summary(journal: Journal, trial: Config['trial']): string {
     row('decisions', `${kept.length}: ${(['surfaced', 'quiet', 'keyword', 'error', 'deadline'] as const).map((o) => `${count(o)} ${o}`).join(', ')}`);
     if (mixed) row('left out', `${mixed} more, from sessions that ran in both modes`);
     const repeats = (mode === 'shadow' ? kept : surfaced).filter((d) => added.get(d)!.repeat).length;
-    if (repeats) row('repeats', `${repeats} surfaced only what the session had already been given; ${mode === 'shadow' ? 'live would add nothing, so the rows below leave them out' : 'the skills were added again, for example after a compaction, and the rows below count them'}`);
+    if (repeats) row('repeats', `${repeats} surfaced only skills that had surfaced earlier in the session; ${mode === 'shadow' ? 'live would add nothing, so the rows below leave them out' : 'the skills were added again, for example after a compaction, and the rows below count them'}`);
     row('surfaced', `${share(surfaced.length, judged.length)} that Jev answered in Claude Code, without those where you named a skill`);
     if (!uses.length) row('opened', 'not observed: no opened skill was recorded. Is the use hook set up? See docs/trial.md');
     else {

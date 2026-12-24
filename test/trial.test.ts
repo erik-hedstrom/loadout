@@ -370,7 +370,7 @@ describe('summary and labels', () => {
     const [first, repeat, more] = [surfaced('a'), surfaced('a', again), surfaced('a', { ...again, offered: ['pdf', 'docx'] })];
     // Opened, but surfaced by the first decision only: the later one would have added docx, which stayed closed.
     const output = summary(journal({ decisions: [repeat, first, more], uses: [use('a')] }), 'shadow');
-    expect(row(output, 'repeats')).toContain('1 surfaced nothing');
+    expect(row(output, 'repeats')).toContain('1 surfaced only skills that had surfaced earlier');
     expect(row(output, 'surfaced')).toContain('2 of 2');
     expect(row(output, 'opened  ')).toContain('1 of 2');
   });
@@ -383,8 +383,9 @@ describe('summary and labels', () => {
       expect(row(output, 'surfaced')).toContain('2 of 2');
     }
     // After a compaction live adds a skill again: counted, and said.
-    const compacted = summary(journal({ decisions: [surfaced('b', { trial: 'live' }), surfaced('b', { trial: 'live', ...again })] }), 'live');
+    const compacted = summary(journal({ decisions: [surfaced('b', { trial: 'live' }), surfaced('b', { trial: 'live', ...again })], uses: [use('b', { trial: 'live' })] }), 'live');
     expect(row(compacted, 'surfaced')).toContain('2 of 2');
+    expect(row(compacted, 'opened  ')).toContain('2 of 2');
     expect(row(compacted, 'repeats')).toMatch(/^repeats +1 .*added again, for example after a compaction/);
   });
 
