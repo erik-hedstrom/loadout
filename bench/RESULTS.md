@@ -23,10 +23,10 @@ that any hook failed.
 | [C15 primary](#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex) (2026-11-04) | the same | 6 of 20 measured |
 | C15 secondary (2026-11-04) | the same | 4 of 10 measured |
 
-- A row with context had a hook that neither failed nor hit its deadline:
-  `runHook` prints its context as its last step, and the failure and deadline
-  paths print nothing to stdout. C8's commit is not recorded; `main` before and
-  after that run behaves this way.
+- A row with context had a hook that neither failed nor hit its deadline: at
+  these runs' commits, `runHook` printed its context as its last step, and the
+  failure and deadline paths printed nothing to stdout. C8's commit is not
+  recorded; `main` before and after that run behaved this way.
 - A row without context cannot be told apart: the hook adds nothing on purpose
   too. The harnesses did not keep its stderr.
 - `invoke.ts` did not look for the no-key or keyword-fallback note either.

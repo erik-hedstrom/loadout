@@ -2017,6 +2017,9 @@ Learnings (2026-12-24):
 - The checks are `hookFailure` and `hookRoutedByKeyword` in `bench/stream.ts`.
   A new harness that runs the hook needs the shim's capture, its stderr and
   both checks.
+- A config setting can switch loadout off without any note: with D26's
+  `"trial": "shadow"` the hook adds nothing on purpose and `loadout mcp` has no
+  tools. Both harnesses refuse to start with it.
 - The deadline test in `test/hook-latency.test.ts` fires the hook's 20 s timer
   from a preload while a Jev request hangs, so the deadline stays
   unconfigurable.

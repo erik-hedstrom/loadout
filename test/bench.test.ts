@@ -308,8 +308,14 @@ body
   it.each([
     { name: 'plugin mode without the login token', mode: 'plugin', token: '', existing: false, reason: 'needs CLAUDE_CODE_OAUTH_TOKEN' },
     { name: 'a results file from an earlier run', mode: 'hook', token: 'bench-token-canary', existing: true, reason: 'already exists' },
-  ])('refuses $name before starting anything', async ({ mode, token, existing, reason }) => {
+    { name: 'a shadow trial, where the hook adds nothing', mode: 'hook', token: '', existing: false, reason: '"trial": "shadow"', config: { trial: 'shadow' } },
+  ])('refuses $name before starting anything', async ({ mode, token, existing, reason, config }) => {
     const dir = temp();
+    if (config) {
+      writeFileSync(join(dir, 'config.json'), JSON.stringify(config));
+      writeFileSync(join(dir, 'decisions.jsonl'), '');
+      vi.stubEnv('LOADOUT_HOME', dir);
+    }
     if (existing) writeFileSync(join(dir, `invoke-claude-${mode}.jsonl`), '{"id":"earlier"}\n');
     vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', token);
     const argv = process.argv;

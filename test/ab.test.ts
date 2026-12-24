@@ -319,6 +319,16 @@ describe('plan', () => {
     }
   });
 
+  it('refuses a shadow trial, where the loadout arm would get nothing from loadout', () => {
+    const home = temp('loadout-ab-home-');
+    vi.stubEnv('LOADOUT_HOME', home);
+    const shadow = () => blockers({ ...options, hosts: ['codex'] }, {}).some((b) => b.includes('"trial": "shadow"'));
+    writeFileSync(join(home, 'config.json'), JSON.stringify({ trial: 'shadow' }));
+    expect(shadow()).toBe(true);
+    writeFileSync(join(home, 'config.json'), JSON.stringify({ trial: 'live' }));
+    expect(shadow()).toBe(false);
+  });
+
   it('refuses lexical routing for every host, even with a key, since the loadout arm would not route with Jev', () => {
     const home = temp('loadout-ab-home-');
     const keyFile = join(home, 'key');

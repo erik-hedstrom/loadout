@@ -392,6 +392,8 @@ export function blockers(o: Options, env: NodeJS.ProcessEnv = process.env): stri
   // look valid while measuring next to nothing: the study is a Jev study or it does not run. The one exception
   // is this harness's own stand-in test (test/ab.test.ts), which runs the real hook and must not reach Jev's network.
   if (config && config.router !== 'jev' && env[SELF_TEST] !== 'lexical') out.push(`the loadout config sets "router": "${config.router}": the loadout arm would not route with Jev. Set "router": "jev" for the study`);
+  // Both studies read this setting (C15 copies the config). In shadow the hook adds nothing and `loadout mcp` has no tools.
+  if (config?.trial === 'shadow') out.push('the loadout config sets "trial": "shadow": the loadout arm would get nothing from loadout. Change "trial" for the study');
   if (o.studyLibrary) {
     if (o.studyLibrary.skills.some((s) => TOKEN_ANYWHERE.test(s.name))) out.push('library capability names requiring redaction; blind judging is not possible');
   } else if (config) {
