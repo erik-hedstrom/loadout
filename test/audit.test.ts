@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import fs, { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -853,6 +853,27 @@ await new Promise(setImmediate);`;
     const result = await audit(project, true);
     expect(result.hosts[0]!.skills.map((s) => s.name)).toEqual(['pack:from-plugin']);
     expect(result.adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+  });
+
+  // Root can search any folder, so the case does not exist there.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0).each([
+    { folder: '.codex', restrict: () => file(join(project, '.codex', 'config.toml'), '[[skills.config]]\npath = "../.agents/skills/shared"\nenabled = false\n') },
+    { folder: '.claude', restrict: () => {
+      json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { shared: 'off' } });
+      mkdirSync(join(project, '.claude', 'skills'), { recursive: true });
+      symlinkSync(join(project, '.agents', 'skills', 'shared'), join(project, '.claude', 'skills', 'shared'));
+    } },
+  ])('withholds new copies when the project\'s $folder folder cannot be searched', async ({ folder, restrict }) => {
+    skill(join(project, '.agents', 'skills'), 'shared');
+    restrict();
+    chmodSync(join(project, folder), 0);
+    try {
+      const result = await audit(project, true);
+      expect(result.adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+      expect(result.hosts[1]!.skills.map((s) => s.name)).toEqual(['shared']);
+    } finally {
+      chmodSync(join(project, folder), 0o700);
+    }
   });
 
   it('withholds the source of a disabled Codex manifest link when the Codex scan is cut short', async () => {
