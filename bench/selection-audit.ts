@@ -4,7 +4,7 @@
  * that was fixed before its effect was seen: a selected skill loads only if its own stored `specific` answer
  * is at least 0.5. No model calls.
  *
- *   npx tsx bench/selection-audit.ts [--out report.md] <judged sweep dir> <sweep dir> ...
+ *   npx tsx bench/selection-audit.ts [--out <results dir>/report-dev.md] <judged sweep dir> <sweep dir> ...
  *
  * The first directory supplies the blind labels and adjudicated ratings. There is no split option: C4 may tune
  * on dev, and test rows are not scored until there is a change to report (AGENTS.md).
@@ -60,11 +60,9 @@ function replay(row: SweepRow, rate: (key: string) => Rating) {
   });
   // Filter before the skill cap, as decide() would, and never edit the answers: the need gate reads them too.
   const kept = run({ maxSkills: keys.size }).selected.filter((s) => specific(s.capability) >= SPECIFIC).slice(0, policy.maxSkills);
-  const isKept = new Set(kept.map((s) => s.capability));
-  const offered = now.quiet ? [] : now.scored.filter((s) => !isKept.has(s.capability) && s.p >= policy.show).slice(0, policy.maxShown);
   return {
     quiet: now.quiet, shortlist: [...keys.values()].map(capabilityKey), offered: row.offered.map((p) => p.key),
-    before: now.selected.map(load), after: kept.map(load), offeredAfter: offered.map((s) => capabilityKey(s.capability)),
+    before: now.selected.map(load), after: kept.map(load),
   };
 }
 
@@ -154,7 +152,7 @@ export function selectionAudit(judged: string, others: string[]): string {
   lines.push(
     '', '## Stability across runs', '',
     `- Same loaded set in every run: ${pct(sameSet, requests.length)}.`,
-    `- None requests with a load: ${tally(none, (row) => row.before.length > 0)}.`,
+    `- None requests with a load: ${tally(none, (row) => row.before.length > 0)}. With a load the judge later rated helpful: ${none.filter((r) => covered(loadsOf([r]))).map((r) => r.id).join(', ') || 'none'}.`,
     `- Needed requests without a useful load: ${tally(needed, (row) => !covered(row.before))}.`,
     `- Distinct request and skill pairs: ${pairs.length} (${RATINGS.map((s) => `${pairs.filter((p) => p.rating === s).length} ${s}`).join(', ')}); loaded in every run: ${pairs.filter((p) => p.runs === dirs.length).length}.`,
   );
@@ -168,7 +166,7 @@ export function selectionAudit(judged: string, others: string[]): string {
   const lostUseful = (r: Request) => usefulRuns(r, 'before') - usefulRuns(r, 'after'), lostLoad = (r: Request) => loadedRuns(r, 'before') - loadedRuns(r, 'after');
   const harm = requests.filter((r) => lostUseful(r) > 0);
   const benefit = none.filter((r) => lostLoad(r) > 0 && !harm.includes(r));
-  const dropped = (r: Request) => r.rows.flatMap((row) => row.before.filter((l) => !row.after.some((k) => k.key === l.key)).map((l) => ({ ...l, id: r.id, offered: row.offeredAfter.includes(l.key) })));
+  const dropped = (r: Request) => r.rows.flatMap((row) => row.before.filter((l) => !row.after.some((k) => k.key === l.key)).map((l) => ({ ...l, id: r.id })));
   const removed = requests.flatMap(dropped);
   const essentialLost = requests.filter((r) => r.need === 'essential').flatMap(dropped).filter((l) => l.rating === 'helpful');
   const names = (xs: string[]) => (xs.length ? ` (${[...new Set(xs)].join(', ')})` : '');
@@ -197,11 +195,10 @@ export function selectionAudit(judged: string, others: string[]): string {
     `| Loads removed | ${removed.length} of ${all.length} |`,
     `| … by rating | ${RATINGS.map((s) => `${count(removed, s)} ${s}`).join(', ')} |`,
     `| … by rule passed | ${['exact only', 'winner only', 'both'].map((path) => `${removed.filter((l) => l.path === path).length} ${path}`).join(', ')} |`,
-    `| … still offered to the agent | ${removed.filter((l) => l.offered).length} |`,
     '', 'Per request, over the runs (the fraction is how many runs changed):', '',
     `- Benefit: ${signs(benefit, lostLoad)}. A none request loads nothing in more runs and loses no known-useful load.`,
     `- Harm: ${signs(harm, lostUseful)}. A request keeps no known-useful load in more runs.`,
-    `- On the blind need label alone (the first version of these conditions): benefit ${none.filter((r) => lostLoad(r) > 0).length}, harm ${needed.filter((r) => lostUseful(r) > 0).length}.`,
+    `- Without the precedence of harm, on the blind need label alone: benefit ${none.filter((r) => lostLoad(r) > 0).length}, harm ${needed.filter((r) => lostUseful(r) > 0).length}.`,
     `- Useful loads removed from essential requests: ${essentialLost.length}${names(essentialLost.map((l) => `${l.id} ${l.key}`))}.`,
     `- Known-useful pairs removed in some run: ${names(removed.filter((l) => l.rating === 'helpful').map((l) => `${l.id} ${l.key}`)).trim() || 'none'}.`,
     `- AUC of \`specific\` for known-useful against neutral or misleading loads, one mean per request and skill: ${auc(good, bad).toFixed(3)} (${good.length} against ${bad.length}; medians ${median(good).toFixed(2)} and ${median(bad).toFixed(2)}).`,

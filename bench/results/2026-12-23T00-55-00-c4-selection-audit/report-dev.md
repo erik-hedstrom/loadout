@@ -49,7 +49,7 @@ Injected loads: 26 (22 helpful, 4 neutral, 0 misleading, 0 unrated); on none req
 ## Stability across runs
 
 - Same loaded set in every run: 85% (84/99, 76–91%).
-- None requests with a load: 12 in every run, 3 in some, of 55.
+- None requests with a load: 12 in every run, 3 in some, of 55. With a load the judge later rated helpful: c1-integrations-04, c1-devops-14.
 - Needed requests without a useful load: 14 in every run, 2 in some, of 44.
 - Distinct request and skill pairs: 75 (49 helpful, 18 neutral, 1 misleading, 7 unrated); loaded in every run: 58.
 
@@ -101,13 +101,12 @@ Rule and criteria were fixed before this table was computed; this audit tries no
 | Loads removed | 1 of 263 |
 | … by rating | 1 helpful, 0 neutral, 0 misleading, 0 unrated |
 | … by rule passed | 1 exact only, 0 winner only, 0 both |
-| … still offered to the agent | 1 |
 
 Per request, over the runs (the fraction is how many runs changed):
 
 - Benefit: 0 requests. A none request loads nothing in more runs and loses no known-useful load.
 - Harm: 0 requests. A request keeps no known-useful load in more runs.
-- On the blind need label alone (the first version of these conditions): benefit 0, harm 0.
+- Without the precedence of harm, on the blind need label alone: benefit 0, harm 0.
 - Useful loads removed from essential requests: 0.
 - Known-useful pairs removed in some run: (c1-debug-02 systematic-debugging).
 - AUC of `specific` for known-useful against neutral or misleading loads, one mean per request and skill: 0.611 (49 against 19; medians 0.91 and 0.88).

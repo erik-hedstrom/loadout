@@ -535,7 +535,7 @@ Decisions for Erik:
 | C1 | P0 | New held-out request set + re-measure v4 | Codex (seeds, expand) + Claude (judge) | local | done ([#16](https://github.com/erik-hedstrom/loadout/pull/16)): precision falls on new requests (64% vs 82%); judged through local `claude -p`, not the API (see Learnings) |
 | C2 | P1 | Outcome eval on the small tier with fixed fixtures | Claude (design) | cloud (fixtures) + local (runs) | in progress (fixtures and protocol merged in [#37](https://github.com/erik-hedstrom/loadout/pull/37), decisions made 2026-10-19; Console and Jev key open before the run (E14 done, #53); runs local) |
 | C3 | P2 | Does Jev pick a sensible model tier? | Claude | cloud | todo (launcher only: the hook and search keep the user's model) |
-| C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | open; offline diagnostic in review ([#93](https://github.com/erik-hedstrom/loadout/pull/93)): a cutoff on the stored `specific` answer is a no-go ([RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)) |
+| C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | open; offline diagnostic ([#93](https://github.com/erik-hedstrom/loadout/pull/93)): a cutoff on the stored `specific` answer is a no-go ([RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)) |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |

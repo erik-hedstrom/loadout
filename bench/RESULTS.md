@@ -919,7 +919,8 @@ afterwards; that does not make it harmful. This describes those stored
 decisions, not the router's current quality.
 
 **Loads by the rule they passed** (four runs pooled, which repeats each
-request; the last two columns count each request and skill once per rule):
+request, so pooled intervals are optimistic; the last two columns count each
+request and skill once per rule):
 
 | Rule passed | Loads | Helpful / neutral / misleading / unrated | On none requests | Injected | Distinct pairs | Rated neutral or misleading |
 |---|---:|---|---:|---:|---:|---|

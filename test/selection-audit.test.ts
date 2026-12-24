@@ -113,11 +113,12 @@ describe('selection audit', () => {
     expect(report).toContain('| exact only | 4 | 2 | 2 | 0 | 0 | 0 | 0 | 1 / 1 / 0 / 0 |');
     expect(report).toContain('Known-useful / all loads: 57% (8/14, 33–79%) with unrated counted not useful, 71% (10/14, 45–88%) counted useful.');
     expect(report).toContain(`| ${e} | helpful | q | unrated | winner only | 2/2 |`);
+    expect(report).toContain(`With a load the judge later rated helpful: ${b}.`);
     expect(report).toContain('| Loads removed | 9 of 14 |');
     expect(report).toContain('| … by rating | 6 helpful, 1 neutral, 0 misleading, 2 unrated |');
     expect(report).toContain(`- Benefit: 1 request (${a} 1/2).`);
     expect(report).toContain(`- Harm: 2 requests (${b} 2/2, ${c} 2/2).`);
-    expect(report).toContain('- On the blind need label alone (the first version of these conditions): benefit 2, harm 1.');
+    expect(report).toContain('- Without the precedence of harm, on the blind need label alone: benefit 2, harm 1.');
     expect(report).toContain(`- Useful loads removed from essential requests: 2 (${d} u).`);
     expect(report).toContain('**NO-GO**');
   });
