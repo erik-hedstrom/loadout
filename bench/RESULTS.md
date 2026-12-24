@@ -205,6 +205,208 @@ backlog, B7).
   so both remain listed conservatively. Codex's database writes and API-key
   alternative remain Erik's decision (backlog, B7).
 
+## C18 method (preregistered, not run)
+
+Written 2026-12-24. No model ran, nothing from SkillsBench was executed, and
+nothing was spent. **Recommendation: do not run it now**
+([decision](#c18-decision-for-erik)).
+
+**Question.** A router can gain at most the difference between handing the agent
+the right skill (D) and leaving a large native library to it (B). Is D − B large
+enough for any router to matter?
+
+### C18: what is already published
+
+Read in the papers' text on 2026-12-24. All use
+[SkillsBench](https://arxiv.org/abs/2602.12670): 87 tasks, each with skills
+written for it and a test script.
+
+| Source | Agent | Only the task's skills | Large library, agent chooses | Large library, a router chooses |
+|---|---|---:|---:|---:|
+| [2610.18522](https://arxiv.org/abs/2610.18522), 1,000 skills added, 82 tasks | three open-weight models, the authors' own agent loop | 51.6% | 38.6% | 51.6% (LLM), 52.8% (retrieval, then LLM) |
+| Same, 37 tasks | Claude Opus 4.6 | 64.9% | 62.2% | not run |
+| Same, 37 tasks | GPT-5.4 | 54.1% | 43.2% | not run |
+| Same, 37 tasks | Gemini 3.1 Pro | 59.5% | 51.4% | not run |
+| [2612.33864](https://arxiv.org/abs/2612.33864), 10,000 skills, one skill per task | Qwen3.6-35B, OpenHands, reasoning off | not reported | 0.232 | 0.275 with Jev |
+
+The first four rows are Pass@3, which at three runs counts a task as solved if
+any run passes (my reading of the paper's estimator). The last is mean reward.
+
+- **The gap is large for open-weight models and small for Claude in the only
+  Claude figure:** 24 against 23 tasks of 37, although Opus 4.6 opened 30.9% of
+  the skills instead of 81.3%. That is too few tasks to rule out a real gap.
+- **Jev has been tested as the router**, with a gain of 18% over the agent's own
+  search. On the 61 tasks not used to set its thresholds, the gain is 8% (0.242 to
+  0.261). The paper gives no intervals. When methods could hand over several
+  skills, plain embedding retrieval scored higher than Jev (0.325 against 0.303).
+- **Not shown anywhere I found:** the gap in stock Claude Code, which now
+  [lists every skill name but drops descriptions](https://code.claude.com/docs/en/skills)
+  past 1% of the context window. The first paper's agent saw every description.
+
+### C18: design
+
+- **Arms.** One pinned stock `claude -p`, model, effort and sandbox for all.
+  - **A, none:** no skills beyond the built-in ones.
+  - **B, native:** the task's skills plus the 1,235-skill library in
+    `.claude/skills`. A library skill with the same name as a task's skill is
+    left out. Library skills are rebuilt as in
+    [C15](#c15-method-preregistered) (name, description and escaped body only).
+  - **D, direct:** only the task's skills installed, and their `SKILL.md` text
+    added to the prompt.
+  - **L, loadout:** only if the gap passes the rule below, and only after its own
+    preregistration.
+- **Tasks, fixed now.** The 87 in `tasks/` at
+  [`c4fd665`](https://github.com/benchflow-ai/skillsbench/tree/c4fd665ad7221c9071263668fd77adf6ad3703d7/tasks),
+  minus four: `fix-visual-stability`, `multilingual-video-dubbing` and
+  `python-scala-translation`, which 2610.18522 could not run reliably, and
+  `radar-vital-signs`, whose image already contains its skills
+  ([Dockerfile:24](https://github.com/benchflow-ai/skillsbench/blob/c4fd665ad7221c9071263668fd77adf6ad3703d7/tasks/radar-vital-signs/environment/Dockerfile#L24)),
+  so it has no clean arm A or B. That leaves 83. Before any model run, each task's
+  reference solution must pass its own test 3 times out of 3 in the study's
+  sandbox; tasks that fail are dropped and listed. No task is dropped later.
+- **Outcome.** A run passes if the task's test script gives full reward. A
+  timeout is a failure. A run that dies before the agent's first request, or on an
+  API error, is repeated, at most twice, in every arm alike. Also recorded, but not
+  decisive: whether the agent opened a task skill, tokens, cost and time.
+- **Runs.** B and D three times per task, A once: 581 runs. Arm order rotates by
+  task. CPU and memory are the task's own values in every arm: Anthropic found
+  [6 points](https://www.anthropic.com/engineering/infrastructure-noise) between
+  its most and least resourced setups on Terminal-Bench 2.0.
+- **Analysis.** Per task, the pass rate in D minus that in B; the estimate is the
+  mean over tasks with a paired 95% t interval. The task is the unit: repeats are
+  not independent samples. The Tango interval in [c2-score.ts](c2-score.ts) does
+  not fit, because it needs one win, tie or loss per task.
+
+| Result | Meaning for loadout |
+|---|---|
+| D − A interval includes 0 | These skills do not measurably help this model, so the study says nothing about routers |
+| D − B interval below 5 points | No router can matter on tasks like these: work on which skills are in the library |
+| D − B interval above 0, estimate at least 10 points | Room for a router: preregister and run arm L |
+| Anything else | Inconclusive. Arm L is not run |
+
+5 points is my choice. loadout loaded a useful skill in 73% of the requests that
+needed one ([C1](#c1-2026-10-08-new-held-out-requests)), so of a 5-point gap it
+might recover 3 to 4, which this benchmark cannot detect.
+
+- **Stop rules.** Stop when the approved budget is spent; when the sandbox
+  self-check fails; when more than 5% of runs need repeating; or after the first
+  run of every task and arm if D − B is 0 or less. A true 10-point gap would be
+  stopped there 1–4% of the time. An early stop reports what was measured and makes
+  no claim beyond the table.
+
+### C18: power
+
+`npx tsx bench/c18-power.ts` prints these for 83 tasks. The spread between tasks
+comes from public runs of Claude Code with and without skills, three per task and
+arm: Opus 4.7 (73 tasks) and Haiku 4.5 (87), in
+[skillsbench-passes.jsonl](data/skillsbench-passes.jsonl).
+
+| True D − B | 1 run per arm | 3 runs | 5 runs |
+|---|---:|---:|---:|
+| 5 points, interval above 0 | 17–22% | 28–51% | 34–69% |
+| 10 points, interval above 0 | 43–61% | **63–92%** | 68–97% |
+| 15 points, interval above 0 | 69–86% | 85–99% | 89–100% |
+| 0 points, interval below 5 | 22–23% | **53–57%** | 75–78% |
+| 2 points, interval below 5 | 10–11% | 17–24% | 22–36% |
+
+- **Assumptions.** Each range covers the two models and two extremes: B loses all
+  of a task's skill gain on some tasks, or the same share on every task. Normal
+  approximation; run-to-run noise as in the public runs; tasks treated as a sample
+  of similar tasks. No public run has both B and D, so the true spread is unknown.
+- **Consequence.** Even with no gap at all, the study would show "no router can
+  matter" only about half the time. With the 2.7-point difference seen for Opus 4.6,
+  it would most likely end inconclusive.
+- D − A is detectable in 82–95% of cases with one run per arm.
+- If the reference check leaves 60 tasks, power at 10 points falls to 49–81%.
+
+### C18: feasibility
+
+By reading only, at `c4fd665` (2026-12-09).
+
+- **Licence:** [Apache-2.0](https://github.com/benchflow-ai/skillsbench/blob/c4fd665ad7221c9071263668fd77adf6ad3703d7/LICENSE).
+  The pass counts above are derived from its
+  [results archive](https://huggingface.co/datasets/benchflow/skillsbench-leaderboard)
+  (`f104580`, also Apache-2.0): the `claude-code-{no,with}-skills` submissions
+  `anthropic-claude-opus-4-7` and `anthropic-claude-haiku-4-5-20251001-src-paper-v1`.
+  Only full reward counts as a pass, and a missing reward counts as a failure.
+- **Stock `claude`: yes, with a small runner of our own.** A task is a prompt, a
+  Dockerfile and a test script that writes `reward.txt`
+  ([example](https://github.com/benchflow-ai/skillsbench/blob/c4fd665ad7221c9071263668fd77adf6ad3703d7/tasks/3d-scan-calc/verifier/test.sh)).
+  SkillsBench's own runner drives Claude through an adapter, `claude-agent-acp`
+  ([AGENTS.md:13](https://github.com/benchflow-ai/skillsbench/blob/c4fd665ad7221c9071263668fd77adf6ad3703d7/AGENTS.md#L13)),
+  and is not needed.
+- **Platform:** Linux containers, no GPU; 6 tasks need amd64. 64 of 87 ask for
+  4 GB or more, and `fix-druid-loophole-cve` for
+  [16 GB](https://github.com/benchflow-ai/skillsbench/blob/c4fd665ad7221c9071263668fd77adf6ad3703d7/tasks/fix-druid-loophole-cve/task.md?plain=1#L44),
+  more than the laptop has. Runpod does not fit:
+  [a pod cannot start its own Docker containers](https://docs.runpod.io/pods/overview).
+  A rented Linux VM does.
+- **Network:** 76 of 87 test scripts download packages when they run. The
+  solutions and tests are public on GitHub, so an agent with open network could
+  fetch them.
+- **`claude plugin eval` cannot replace a runner.** It does run
+  [three times with and three times without the plugin](https://code.claude.com/docs/en/plugin-evals)
+  by default, which compares loadout with nothing, not D with B.
+
+**What the exception to AGENTS.md rule 5 would have to cover.** On a rented VM used
+only for this and then destroyed, the study would execute:
+1. 83 Dockerfiles, which install packages and run installers from the internet as
+   root;
+2. each task's reference solution, before any model run;
+3. commands the agent writes, as root in the 80 images that set no other user, and the scripts
+   bundled with the tasks' skills (42 of the 87 tasks have some);
+4. each task's test scripts, on files the agent wrote.
+
+The VM is the boundary, because the tasks expect root and C2's non-root container
+would break them. From [C2's protocol](fixtures/c2/PROTOCOL.md#isolation) the rest
+holds: one fresh container per run, no host mounts or container socket, nothing of
+Erik's on the machine, and egress and name resolution enforced outside the container.
+While the agent runs, only the Anthropic API is reachable; images are built before
+that. The test phase may reach package hosts, in a container without the key. The key
+is a dedicated one with a spend limit and an expiry date. Nothing would run on the
+laptop, and the library's own skills never run code, since they are rebuilt as text.
+
+### C18: cost
+
+Measured in the paper for Claude Code with Opus 4.7 (Table 15): $5.21 per run
+without skills and $6.74 with them. Current models are scaled by
+[list price](https://platform.claude.com/docs/en/about-claude/pricing) (read
+2026-12-24), assuming the same tokens; the range is the lowest and highest price ratio
+over token classes, and for Haiku also over prompt length. B is priced as D.
+
+| Model | Per run, A | Per run, B or D | 581 runs |
+|---|---:|---:|---:|
+| Haiku 5.5 | $0.10–0.52 | $0.13–0.67 | **$76–379** |
+| Sonnet 5.6 | $1.04–2.08 | $1.35–2.70 | **$758–1,516** |
+| Opus 5.6 | $2.08–4.17 | $2.70–5.39 | **$1,516–3,031** |
+
+- **Time:** the public Opus 4.7 runs averaged 10.8 minutes, so 581 runs take about
+  105 hours one at a time, or 26 hours four at a time. The VM's price is not included.
+- **On the subscription** the money is $0, but the runs use quota worth the amounts
+  above; what share of the plan that is, I do not know. It would also put Erik's login
+  token in containers that run third-party code, so I advise against it.
+- A result for Haiku would not carry over to Sonnet or Opus: in 2610.18522 the gap
+  differed by model.
+
+### C18: decision for Erik
+
+| Option | Cost | What it gives |
+|---|---|---|
+| **1. Do not run it (recommended)** | $0 | The shadow trial ([D26](../docs/loop/BACKLOG.md)) shows whether fitting skills go unopened on your own prompts. Reopen C18 if such misses turn out to matter |
+| 2. Opening rate only | $25–32 of Sonnet quota: 166 runs at the $0.15–0.19 of [C8 and D13](#do-agents-use-what-they-are-given) | Whether current Claude Code opens the task's skill with 1,235 others installed, against with only the task's skills. Prompts and rebuilt skill text only, no shell and no exception. It cannot show better work |
+| 3. The full study | $76–379 on Haiku 5.5, $758–1,516 on Sonnet 5.6, plus a VM; needs the exception and a runner | D − B on tasks that were each given a fitting skill |
+
+Why not now:
+- It would probably not settle the question: see the power table.
+- Every SkillsBench task comes with skills written for it. Of C1's requests, 43%
+  needed a skill, so a gap here would overstate the gap in ordinary use.
+- The published figures already answer it for open-weight models, and point to a small
+  gap for Claude.
+- The shadow trial is nearly free and asks about the prompts that matter.
+
+Before any run, a model from another provider must check this section's premises
+(owed: Codex is out until 2026-12-28).
+
 ## C15 method (preregistered)
 
 Preregistered 2026-10-30, before any C15 run. Results:
