@@ -110,7 +110,8 @@ Exceptions:
   ([Claude Code](https://code.claude.com/docs/en/hooks#sessionstart),
   [Codex](https://learn.chatgpt.com/docs/hooks#sessionstart)). It deletes the
   session's state file, prints nothing and calls no API. A subagent's
-  compaction resets nothing. Not yet run in a live session of either host.
+  compaction resets nothing (in Claude Code from 2.1.323; before that, it cannot
+  be told apart). Not yet run in a live session of either host.
 - **In a new session,** which is also what `/clear` starts, and a fork in Claude
   Code, although a fork keeps the conversation.
 
