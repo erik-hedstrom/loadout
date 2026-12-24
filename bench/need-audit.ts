@@ -19,6 +19,10 @@ import type { SweepRow } from './sweep.js';
 
 interface Label { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
 
+/** What the sweeps stored before C21 were decided with. The default gate moved to 0.3 with jev-1.16.0, and replaying
+ * them with it would not reproduce their loads. */
+export const storedPolicy = policyFrom({ ...DEFAULT_CONFIG, needThreshold: 0.5 });
+
 const THRESHOLDS = [0, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6];
 
 export const pct = (k: number, n: number) => (n ? `${((100 * k) / n).toFixed(0)}% (${k}/${n}, ${wilson(k, n)})` : '—');
@@ -51,7 +55,7 @@ export function readSweeps(labelsFile: string, dirs: string[], split: 'dev' | 't
 export const median = (sorted: number[]) => (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.ceil((sorted.length - 1) / 2)]!) / 2;
 
 export function needAudit(labelsFile: string, dirs: string[], split: 'dev' | 'test' = 'dev'): string {
-  const policy = policyFrom(DEFAULT_CONFIG);
+  const policy = storedPolicy;
   const { labels, runs, ids } = readSweeps(labelsFile, dirs, split);
 
   interface Obs { id: string; label: Label; need: number; replay: (need: number) => { quiet: boolean; loaded: string[] }; matches: boolean }

@@ -37,6 +37,17 @@ it('defaults to a Jev version, never an alias that can move to scores the thresh
 });
 
 describe('E16 hygiene', () => {
+  it.each([
+    ['nothing', {}, 'jev-1.16.0', 0.3],
+    ['the documented way back', { jev: { model: 'jev-1.13.0' }, needThreshold: 0.5 }, 'jev-1.13.0', 0.5],
+    ['the version only', { jev: { model: 'jev-1.13.0' } }, 'jev-1.13.0', 0.3],
+    ['the gate only', { needThreshold: 0.5 }, 'jev-1.16.0', 0.5],
+  ])('takes the Jev version and the need gate from the defaults one by one (config sets %s)', (_, config, model, needThreshold) => {
+    mkdirSync(join(root, '.loadout'));
+    writeFileSync(paths.config(), JSON.stringify(config));
+    expect(loadConfig()).toMatchObject({ jev: { model }, needThreshold });
+  });
+
   it('strips every C0/C1 control from a colliding skill name printed by add', () => {
     writeDefaultConfig();
     writeFileSync(paths.config(), JSON.stringify({ embeddings: false }));

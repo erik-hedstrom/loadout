@@ -8,7 +8,7 @@
 
 ### Changed
 
-- The default Jev model is the version `jev-1.13.0`, not the alias `jev-latest`, so the version you run is the one loadout was measured with ([C17](bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)). A `jev.model` in your config still wins.
+- The default Jev model is the version `jev-1.16.0`, not the alias `jev-latest`, and the default `needThreshold` is 0.3, not 0.5 ([C21](bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-is-the-default)). Values in your config still win, one by one: if it sets only `jev.model` or only `needThreshold`, [set both or neither](docs/library.md#configuration).
 - When TypeSafe rejects the configured Jev version, the hook tells you once per session and `loadout doctor` names the setting to change.
 - [Manual-only skills](docs/library.md#manual-only-skills) require a unique leading command in the hook or launcher. Search omits them. Direct MCP reads require their exact library key.
 - The hook and `find_tools` skip Jev when there are no eligible candidates. The launcher still requests a tier.

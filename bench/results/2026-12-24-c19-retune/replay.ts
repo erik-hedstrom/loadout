@@ -5,11 +5,10 @@
  *   npx tsx bench/results/2026-12-24-c19-retune/replay.ts --changed  every policy
  */
 import { join } from 'node:path';
-import { DEFAULT_CONFIG } from '../../../src/config.js';
 import { capabilityKey } from '../../../src/library.js';
-import { decide, policyFrom, type Policy } from '../../../src/route.js';
+import { decide, type Policy } from '../../../src/route.js';
 import { exactSignTest, readJsonl, RESULTS, rng, sample } from '../../lib.js';
-import { candidate, pct, readSweeps } from '../../need-audit.js';
+import { candidate, pct, readSweeps, storedPolicy } from '../../need-audit.js';
 import type { SweepRow } from '../../sweep.js';
 
 const C1 = join(RESULTS, '2026-10-08T13-13-52-sweep');
@@ -20,7 +19,7 @@ const PRECISION_FLOOR = [0.558, 0.620];
 const USEFUL_MARGIN = 2;
 const DRAWS = 2000, LEFT_OUT = 20;
 
-const today = policyFrom(DEFAULT_CONFIG);
+const today = storedPolicy;
 /** In the order the choice breaks ties: the need gate alone first, then less change before more. */
 const changed: Policy[] = [0.8, 0.65, 0.5].flatMap((fit) => [0.4, 0.3, 0].map((need) => ({ ...today, fit, need })));
 const policies = process.argv.includes('--changed') ? [today, ...changed] : [today];

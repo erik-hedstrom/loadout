@@ -1295,6 +1295,55 @@ leaves out.
 The arms and the comparison are computed by
 [retrieval-arms.ts](retrieval-arms.ts), committed with this section.
 
+## C21 (2026-12-24): `jev-1.16.0` with a need gate of 0.3 is the default
+
+[E25 A](#e25-a-jev-1160-on-short-prompts) found this policy safe on short prompts by a rule fixed
+beforehand. C21 tried to refute that from the same stored answers before changing the default. It
+holds, with one cost that E25 did not report: **on full-length requests, 1.16.0 injects and offers
+less.** Nothing was tuned.
+
+1.13.0 with the gate at 0.5 (the old defaults) against 1.16.0 with the gate at 0.3. Gained and lost
+count the requests on which both 1.16.0 runs agree; Wilson intervals are in the
+[full table](results/2026-12-24-c21-default/check.md):
+
+| C1 test split and everyday requests | 1.13.0 | 1.16.0, two runs | Gained / lost |
+|---|---:|---:|---|
+| Everyday, none needed: something loaded, of 90 | 26 | 26, 26 | 6 / 6 |
+| Short, skill needed: useful skill loaded, of 84 | 50 | 50, 49 | 3 / 3 |
+| Short, none needed: something loaded, of 117 | 25 | 32, 32 | 10 / 3, p = 0.092 |
+| Full-length, skill needed: useful skill loaded, of 84 | 60 | 57, 56 | 2 / 5, p = 0.453 |
+| Full-length, skill needed: useful skill loaded or offered, of 84 | 67 | 61, 60 | 0 / 6, p = 0.031 |
+| Full-length, skill needed: a skill injected, of 84 | 18 | 9, 8 | 0 / 9, p = 0.004 |
+| Full-length, none needed: something loaded, of 117 | 28 | 24, 26 | 6 / 8 |
+
+- **The case for the change holds** in each run alone, with unrated skills counted as useful, on
+  the 60 new everyday requests alone, and on the dev split. A second implementation of the rule gives
+  the stored loads for all 2,070 decisions.
+- **No loss is not shown.** The full-length count leans against 1.16.0, and 84 requests cannot
+  exclude a real loss of a few.
+- **Fewer injections.** 1.16.0 rarely reaches the P(exact) ≥ 0.95 that injection asks for. A skill
+  loaded without injection is named with its path, and the agent has to open it. On short requests
+  the versions inject alike (15 against 14 and 14 of 84).
+- **Fewer useful skills shown** on full-length requests. With unrated skills counted as useful it
+  is 73 against 68 and 67 (2 / 7, p = 0.180), and the labels favour 1.13.0
+  ([C17](#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)). These two
+  comparisons were chosen after the main ones and are among 28, so the p-values are only a guide.
+- **Setting only one of the two values** is worse than either pair: 1.13.0 with the gate at 0.3 loads
+  something on 40 of 90 everyday requests, and 1.16.0 with the gate at 0.5 a useful skill on 40
+  and 38 of 84 short requests.
+- **Not measured:** `find_tools` with the new gate, 1.14.0 (`jev-latest`) on short prompts, and
+  whether the finished work changes.
+
+**Why move at all.** TypeSafe guarantees 1.16.0 until at least 2028-12-16 and
+[expects](https://typesafe.ai/blog/jev-1-16) to give deprecation notices for 1.13 and 1.14 "in the
+next month"; it gives no retirement date. Price is not a reason: 1.16.0 is
+[half price](https://docs.typesafe.ai/models) only through 2026-12-31 UTC, then $0.042 per million
+input tokens like the others (both read 2026-12-24). loadout reports costs at $0.042 throughout.
+
+The table comes from [check.ts](results/2026-12-24-c21-default/check.ts): stored answers, $0. A live check of the new
+defaults routed two prompts for $0.002 at the list price; the first had a need score of 0.43, so only
+the new gate lets it load a skill.
+
 ## C19 results (2026-12-24): without the need gate, 1.16.0 recovers the useful loads on C1 dev
 
 By the [rule fixed beforehand](#c19-method-preregistered-2026-12-24-a-policy-for-jev-1160),
@@ -1455,6 +1504,9 @@ this section. Before this commit it ran with today's thresholds only: it
 reproduces the 297 stored loads (99 in each of the three sweeps) and C17's counts.
 
 ## C17 results (2026-12-24): 1.16.0 loads fewer useful skills, so loadout pins 1.13.0
+
+**Update, C21 (2026-12-24):** with the need gate at 0.3 instead of 0.5, 1.16.0 is now the default
+([C21](#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-is-the-default)).
 
 By the [rule fixed beforehand](#c17-method-preregistered-2026-12-24-which-jev-version-loadout-runs),
 `jev-1.16.0` is worse on C1 dev under both countings of unrated loads: useful
