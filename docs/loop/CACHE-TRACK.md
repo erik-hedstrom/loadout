@@ -125,8 +125,8 @@ Retrieved 2026-12-24 from the linked documentation, except where a date says oth
 - **Claude Code** ([host caching](https://code.claude.com/docs/en/prompt-caching)) asks for the 1-hour lifetime in
   the main conversation on a subscription within its included usage, and for 5 minutes with an API key, a cloud
   provider or usage credits, and by default in subagents. With tool search (the default on supported models) it
-  keeps the first request's tool list for the whole conversation; with tools loaded upfront, adding or removing one
-  invalidates the cache. A plugin's skills and hooks do not.
+  keeps the first request's tool list for the whole conversation; with tools loaded upfront, adding one, or removing
+  one on purpose, invalidates the cache. A plugin's skills and hooks never do; its MCP servers follow those rules.
 - **OpenAI** caches prefixes of 1,024 tokens or more on GPT-5.6 and later. Writes cost 1.25× for the default
   30-minute lifetime, or 2.5× for 12 hours (Responses API). Reads cost 0.1×, or 0.05× on GPT-6.1 Sol and Terra,
   GPT-6.2 Sol and Astra, and GPT-6.3 Astra. Earlier models have no write premium and model-dependent discounts

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse as parseToml } from 'smol-toml';
-import { audit, claudeListingCost, claudeSettingsScopes, formatAudit } from '../src/audit.js';
+import { audit, CLAUDE_PRICES, claudeListingCost, claudeSettingsScopes, formatAudit } from '../src/audit.js';
 import { addSkills, findSkillDirs, LIMITS, parseFrontmatter, parseSkill, readConfined } from '../src/library.js';
 import { repoSignals } from '../src/repo.js';
 import { leadsToNetwork } from '../src/safefs.js';
@@ -1555,12 +1555,14 @@ await new Promise(setImmediate);`;
     json(join(home, '.loadout', 'config.json'), { jev: { inputPricePerMTok: 1 } });
     const result = await audit(project);
     expect(result.cost.jevUsdPerPrompt).toBeCloseTo(0.028, 10);
-    expect(result.cost.claude).toEqual(claudeListingCost(result.hosts[0]!.estimatedTokens, result.loadout.estimatedTokens, result.cost.jevUsdPerPrompt));
+    const sonnet = result.cost.claude.find((m) => m.model === 'Sonnet 5.6')!;
+    expect(sonnet.listing.later).toBeCloseTo(result.hosts[0]!.estimatedTokens * 0.1 / 1e6, 10);
+    expect(sonnet.loadout.later).toBeCloseTo(result.loadout.estimatedTokens * 0.1 / 1e6 + 0.028, 10);
     expect(result.cost.notShown).toEqual(['Codex', 'OpenCode', 'Cursor']);
     const output = formatAudit(result);
-    expect(output).toContain('Claude Code input cost at Anthropic list prices of 2026-12-24');
-    expect(output).toContain('A subscription does not bill these amounts.');
-    expect(output).toContain('At this size loadout costs more at every session length.');
+    expect(output).toContain(`Claude Code input cost at Anthropic list prices of ${CLAUDE_PRICES.date}`);
+    expect(output).toContain('A subscription does not bill these amounts within its included usage.');
+    expect(output).toContain('loadout costs more at every session length.');
     expect(output).toContain('Cost for Codex, OpenCode, Cursor: not shown.');
   });
 });
@@ -1578,31 +1580,27 @@ describe('Claude listing cost', () => {
     expect(sonnet.loadout.later).toBeCloseTo(0.0001 + jev, 10);
   });
 
-  // 12,933 is E25's measured listing with 1,204 skills, 158 its measured loadout tools.
-  it('says for how long a session loadout costs less', () => {
-    expect(of('Haiku 5.5', 12_933).cheaperPrompts).toBe(1);
-    expect(of('Sonnet 5.6', 12_933).cheaperPrompts).toBeNull();
-    expect(of('Haiku 5.5', 100).cheaperPrompts).toBe(0);
-    const bounded = of('Sonnet 5.6', 5_000);
-    const n = bounded.cheaperPrompts!;
-    const session = (c: { first5m: number; later: number }, prompts: number) => c.first5m + (prompts - 1) * c.later;
-    expect(n).toBeGreaterThan(1);
-    expect(session(bounded.loadout, n)).toBeLessThan(session(bounded.listing, n));
-    expect(session(bounded.loadout, n + 1)).toBeGreaterThanOrEqual(session(bounded.listing, n + 1));
+  // 158 is E25's measured size of loadout's two tools.
+  it('gives the listing sizes under which loadout always costs more and over which always less', () => {
+    for (const { model, dearerUnder, cheaperOver } of claudeListingCost(0, 158, jev)) {
+      const under = of(model, dearerUnder - 1), over = of(model, cheaperOver + 1), between = of(model, dearerUnder + 1);
+      expect(under.loadout.first5m).toBeGreaterThan(under.listing.first5m);
+      expect(under.loadout.later).toBeGreaterThan(under.listing.later);
+      expect(over.loadout.later).toBeLessThan(over.listing.later);
+      expect(over.loadout.first5m).toBeLessThan(over.listing.first5m);
+      expect(between.loadout.first5m).toBeLessThan(between.listing.first5m);
+      expect(between.loadout.later).toBeGreaterThan(between.listing.later);
+    }
+    expect(of('Sonnet 5.6', 0).dearerUnder).toBe(628);
+    expect(of('Sonnet 5.6', 0).cheaperOver).toBe(11_918);
   });
 
-  it('gives the listing size above which loadout costs less on later requests too', () => {
-    const over = of('Opus 5.6', 1).alwaysCheaperOver;
-    expect(of('Opus 5.6', over + 1).cheaperPrompts).toBeNull();
-    expect(of('Opus 5.6', over - 1).cheaperPrompts).not.toBeNull();
-  });
-
-  it('charges Haiku five times as much once the listing alone is over 100,000 tokens', () => {
-    expect(of('Haiku 5.5', 100_000).listing.later).toBeCloseTo(0.001, 10);
-    expect(of('Haiku 5.5', 100_001).listing.later).toBeCloseTo(100_001 * 0.05 / 1e6, 10);
-    expect(of('Haiku 5.5', 100_001).listing.first5m).toBeCloseTo(100_001 * 0.625 / 1e6, 10);
-    expect(of('Sonnet 5.6', 100_001).listing.later).toBeCloseTo(100_001 * 0.1 / 1e6, 10);
-    // The step, not the base price, is what puts Haiku's break-even here.
-    expect(of('Haiku 5.5', 1).alwaysCheaperOver).toBe(100_000);
+  it('prices a Haiku prompt over 100,000 tokens at five times the rate', () => {
+    const short = of('Haiku 5.5, prompts up to 100,000 tokens', 10_000);
+    const long = of('Haiku 5.5, prompts over 100,000 tokens', 10_000);
+    expect(short.listing.later).toBeCloseTo(0.0001, 10);
+    expect(long.listing.later).toBeCloseTo(0.0005, 10);
+    expect(long.listing.first5m).toBeCloseTo(0.00625, 10);
+    expect(long.listing.first1h).toBeCloseTo(0.01, 10);
   });
 });
