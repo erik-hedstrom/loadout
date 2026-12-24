@@ -158,4 +158,14 @@ if (policies.length > 1) {
   console.log(`Chosen with ${LEFT_OUT} random requests left out (${DRAWS} draws): ${tally(picks)}.`);
   const share = (k: number, n: number) => `${((100 * k) / n).toFixed(1)}%`;
   console.log(`On the ${LEFT_OUT} left out, chosen / today on 1.16.0 / control: useful load ${share(held.chosen, held.needed)} / ${share(held.today, held.needed)} / ${share(held.control, held.needed)}; loads when none needed ${share(held.chosenLoads, held.none)} / ${share(held.todayLoads, held.none)} / ${share(held.controlLoads, held.none)}.`);
+
+  // Added after the result was seen; descriptive, and it changes nothing above.
+  console.log('\nAfter the choice: what the gate also held back, and 1.13.0 under the same policies.\n');
+  console.log('| Sweep, policy | Useful load, unrated not useful | Loads when none needed | Loaded or offered when none needed | Skills loaded / offered per request |');
+  console.log('|---|---|---|---|---|');
+  runs.forEach((run, i) => [today, changed[2]!, chosen.policy].forEach((policy) => {
+    const outcomes = ids.map((id) => replay(run.get(id)!, policy));
+    const perRequest = (f: (o: Outcome) => number) => (outcomes.reduce((t, o) => t + f(o), 0) / ids.length).toFixed(2);
+    console.log(`| ${VERSIONS[i]}${i ? ` run ${i}` : ''}, ${name(policy)} | ${pct(usefulLoads(outcomes, false), needed)} | ${pct(needless(outcomes), none)} | ${pct(count(outcomes, (o) => !o.needed && o.shown.length > 0), none)} | ${perRequest((o) => o.loaded.length)} / ${perRequest((o) => o.shown.length - o.loaded.length)} |`);
+  }));
 }

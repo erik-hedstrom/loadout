@@ -1119,6 +1119,92 @@ calls. The rerun passed every guard. Spend: 16 haiku calls with rows (about
 136k input tokens) plus up to 4 probes, on the subscription. No Jev or Codex
 spend.
 
+## C19 results (2026-12-24): without the need gate, 1.16.0 recovers the useful loads on C1 dev
+
+By the [rule fixed beforehand](#c19-method-preregistered-2026-12-24-a-policy-for-jev-1160),
+a policy recovers the loss: no need gate, and P(exact) ≥ 0.5 instead of 0.8. That
+earns a confirmation on new requests, not a new default. **The policy is not safe to
+ship on this evidence:** C1 has no short everyday requests, which are what the gate was
+added for (below). $0, no model calls.
+
+**C1 dev** (99 requests, 44 need a skill; 95% Wilson intervals; pairs are unrated
+not useful / unrated useful; three of the nine changed policies, the rest in
+[replay.md](results/2026-12-24-c19-retune/replay.md)):
+
+| | 1.13.0 control | 1.16.0 today, run 1; run 2 | Gate 0.3, run 1; run 2 | No gate, run 1; run 2 | **Chosen**: no gate, P(exact) ≥ 0.5, run 1; run 2 |
+|---|---:|---:|---:|---:|---:|
+| A useful skill loaded, of 44 | 30 / 30 (68%, 53–80) | 20 / 22; 20 / 20 (45%, 32–60) | 29 / 31; 28 / 28 | 33 / 36; 32 / 33 | **34 / 37; 34 / 36** (77%, 63–87) |
+| Something loaded when none is needed, of 55 | 12 (22%, 13–34) | 8; 7 | 10; 10 | 10; 10 | **11; 10** (20%, 12–32; 18%, 10–30) |
+| Loaded skills that are useful | 71% / 74% | 65% / 78%; 66% / 77% | 66% / 81%; 66% / 80% | 67% / 83%; 67% / 82% | 67% / 84%; 66% / 83% |
+| Unrated loads | 2 of 65 | 5 of 37; 4 of 35 | 8 of 53; 7 of 50 | 9 of 58; 8 of 55 | 12 of 73; 12 of 71 |
+
+(Intervals in the useful-load row are for unrated loads counted as not useful.)
+
+- **Against today's policy on 1.16.0**, the chosen one gains a useful load on 12
+  requests and loses none (13 and 0 with unrated useful; p < 0.001 for both).
+- **Against the control**, 5 requests gain and 1 loses (p = 0.219; 7 and 0, p = 0.016,
+  with unrated useful). Loads where none is needed: 4 fewer, 3 more (p = 1.0). So
+  1.16.0 is no longer shown to be worse. Better than, or equal to, 1.13.0 is **not
+  shown**; 44 requests are too few.
+- **The gate does the work.** Removing it, with P(exact) still at 0.8, recovers 32–33
+  of 44. The lower P(exact) adds 1–2 requests and 15–16 loads, so whether it helps is
+  not shown.
+- **How firm the choice is.** With one request left out, the same policy is chosen in 98
+  of 99 cases. With 20 random requests left out it is chosen in 71% of 2,000 draws, and
+  some policy without a gate in 97%. On the 20 left out, the policy chosen without them loads a
+  useful skill on 75% of needed requests (today's 45%, control 68%) and something on 19%
+  of the others (14%, 22%). The draws reuse the same 99 requests, so this is no
+  substitute for new ones.
+
+**Why no gate may fail outside C1.** The gate was added for tasks that need no skill.
+On the [gold tasks](#the-need-gate-is-the-main-lever-test-pooled), under an earlier
+policy and earlier questions, needless loads were 5% with the gate and 72%
+without. C1's requests run 65–218 words. No stored 1.16.0 answers cover short, everyday
+requests, so what this policy does there is unknown. It is also at the
+edge of the values tried, so these data show no best threshold inside the range.
+
+**Looked at after the choice** (descriptive):
+- 1.13.0 gains from removing the gate too: 32 of 44 with the gate alone removed, against
+  1.16.0's 33 and 32. [C12](#c12-2026-10-19-the-need-gate-on-c1-dev) saw the same and could not
+  show a gain. Part of the recovery is thus the gate's removal, not a fit to 1.16.0.
+- With P(exact) ≥ 0.5 as well, 1.13.0 loads something on 21 of the 55 no-need
+  requests, 1.16.0 on 11 and 10. The lower cutoff suits 1.16.0's scores only.
+- The chosen policy loads or offers something on 13 and 14 of the 55 (9 and 9 under
+  today's; 24 for the control), and loads 0.72–0.74 skills per request (0.35–0.37;
+  0.66).
+
+**Not shown:** misleading loads; the 24 unrated loads' quality; C1 test, which no
+changed policy was run on; any other library; agents' results.
+
+**What a confirmation would cost** (an estimate; nothing spent, Erik decides). New
+requests are needed: C1 dev chose this policy and C1 test has been reported in C1, C13 and C17.
+Proposed: 300 requests written as C1's were, plus 60 short everyday ones that need no
+skill, by a model that never saw the library. The policy above is fixed in advance; the
+stored answers also score "no gate alone" and "gate 0.3" at no extra Jev cost.
+
+| Step | Until 2026-12-31 UTC | After |
+|---|---:|---:|
+| Writing 360 requests with Codex, on the ChatGPT plan (quota, not measured) | $0 | $0 |
+| 1.16.0 twice (C17: $0.18 per 300 at half price) | $0.43 | $0.86 |
+| 1.13.0 once, the control ($0.35 per 300) | $0.42 | $0.42 |
+| Judging with Opus: blind once, then the loads of one run of each version | about $7 | about $7 |
+| **Total** | **about $8** | **about $8.30** |
+
+Judging is the uncertain part. C1's 300 cost $3.68 for a blind pass and one
+adjudication, and the 315-request control, which reused its blind answers, $2.08.
+That puts a blind pass near $1.70 and an adjudication near $2.00 per 300, so 360 requests
+with two adjudications come to about $6.80, at October's prices and usage. Adjudicating the second
+1.16.0 run adds up to $2.50; its loads that repeat the first run's need no rating.
+Suggested caps: $1.50 of Jev and $10 of judging. The half price saves about $0.40, which
+is no reason to hurry: with about 130 of 300 requests needing a skill, as in C1, and
+versions disagreeing on 14% of them, as here, the paired 95% interval is about ±6 points.
+If the versions are equal, that usually rules out a loss of 10 points; it cannot show equality.
+
+Rows: C17's sweeps; labels and ratings from the 2026-10-08 sweep. From the
+repository root: `npx tsx bench/results/2026-12-24-c19-retune/replay.ts --changed`.
+The "after the choice" table was added to the script once the result was known; the
+rest of the output did not change.
+
 ## C19 method (preregistered 2026-12-24): a policy for `jev-1.16.0`
 
 Written before any replay with changed thresholds. The question: with thresholds
