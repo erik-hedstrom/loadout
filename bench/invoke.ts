@@ -76,7 +76,7 @@ const library = scanLibrary(paths.library());
 const byKey = new Map(library.map((c) => [capabilityKey(c), c]));
 const config = { ...loadConfig(), search: mode !== 'plugin' };
 // The hook and `loadout mcp` read this too: in shadow they add nothing and list no tools, in every mode.
-if (config.trial === 'shadow') throw new Error('the loadout config sets "trial": "shadow": a run would get nothing from loadout. Change "trial" before benchmarking');
+if (config.trial === 'shadow') throw new Error('the loadout config sets "trial": "shadow": the hook would add nothing and `loadout mcp` would have no tools. Change "trial" before benchmarking');
 const secrets = heldSecrets(resolveApiKey(config));
 const bin = which(agent);
 if (!bin) throw new Error(`${agent} not on PATH`);
