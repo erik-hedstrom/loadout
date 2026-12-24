@@ -27,7 +27,8 @@
     "prepack": "npm run build",
     "dev": "tsx src/cli.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke:package": "tsx test/package-smoke.ts"
   },
   "license": "Apache-2.0",
   "dependencies": {

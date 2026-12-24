@@ -1816,6 +1816,27 @@ Learnings (2026-10-09):
 | E19 | P1 | Patch the production dependency advisories (zod, body-parser, fast-uri, ip-address) | Codex | cloud | done ([#61](https://github.com/erik-hedstrom/loadout/pull/61)) |
 | E20 | P2 | Docs match the evidence: HANDOFF state and the per-prompt scope claim | Codex | cloud | review ([#62](https://github.com/erik-hedstrom/loadout/pull/62)) |
 | E21 | P0 | Protect benchmark artifacts and judge payloads under the [bounded credential model](#e21-bounded-benchmark-credential-threat-model) | Codex | cloud | review ([#77](https://github.com/erik-hedstrom/loadout/pull/77)): acceptance bounded by Erik on 2026-11-04; listed residuals are outside E21 |
+| E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude | local | done ([#92](https://github.com/erik-hedstrom/loadout/pull/92)) |
+
+### E22. Package smoke
+
+Why: `npm link` runs the checkout, so it hides a missing file, a wrong `bin` or
+an undeclared dependency. `npm run smoke:package`
+([test/package-smoke.ts](../../test/package-smoke.ts)) packs the build, installs
+the tarball offline into an empty project outside the checkout, without optional
+dependencies or install scripts, and runs the hook and MCP commands that both
+plugins declare, in a synthetic home. CI runs it after `npm test`.
+
+Learnings (2026-12-23):
+- `npm ci` with the checkout's lockfile entries works offline from the cached
+  tarballs. `npm install -g <tarball> --offline` failed with `ENOTCACHED`: it
+  also needs registry metadata, which the cache did not have.
+- npm 10 leaves an empty scope folder for an omitted optional package, so look for
+  the package's own `package.json`.
+- The hook exits 0 when it fails, so the smoke also requires empty stderr.
+
+Left: ship bar item 1's real `npm install -g` (registry resolution, install
+scripts, time and size), marketplace installs, hook trust and live model turns.
 
 ### E21. Bounded benchmark credential threat model
 

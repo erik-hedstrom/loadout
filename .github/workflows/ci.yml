@@ -48,6 +48,8 @@ jobs:
       - run: npm test
         env:
           B11_TEST_INTERNET: '1'
+      # Offline: installs the packed tarball from the npm cache that `npm ci` filled (E22).
+      - run: npm run smoke:package
 
   build-without-optional:
     runs-on: ubuntu-latest
