@@ -1119,6 +1119,78 @@ calls. The rerun passed every guard. Spend: 16 haiku calls with rows (about
 136k input tokens) plus up to 4 probes, on the subscription. No Jev or Codex
 spend.
 
+## C20 method (preregistered 2026-12-24): Jev against plain retrieval
+
+Written before any retrieval arm was scored. The question: on realistic
+requests, does Jev choose skills better than BM25, embeddings or their fusion,
+which cost nothing per decision and send the prompt to nobody?
+
+**Data.** C1's 300 requests (dev 99, of which 44 need a skill; test 201, of which 84
+do), the judge's blind lists and its ratings, all committed on 2026-10-08. $0: no
+Jev, Claude or Codex call. The library has to be the one C1 used: its sources and
+revisions are compared with [library.sh](data/library.sh), and every skill Jev
+reread in the stored sweeps has to be among the 200 candidates that retrieval
+finds today. More than 1% missing stops the work.
+
+**Arms.** Each may load at most three skills, and none that is manual-only.
+
+| Arm | Order | Score its cutoffs use |
+|---|---|---|
+| Jev | the stored decisions of [C17's 1.13.0 control](results/2026-12-24T11-57-32-sweep/), the version and code loadout ships | its own policy |
+| fusion-cosine | reciprocal rank fusion (`hybridRank()`) | cosine similarity |
+| embeddings | cosine similarity | cosine similarity |
+| bm25 | BM25 | BM25 |
+| fusion-bm25 | reciprocal rank fusion | BM25 |
+
+The fusion's own scores come from ranks, so they cannot say "nothing fits".
+
+**Cutoffs, on dev only.** A retrieval arm loads its best skill when that skill's score
+is above a first cutoff, and then the second and third when they are above
+another. The first is the lowest that loads something on no more dev requests that need
+none than Jev does. The second is the lowest that loads no more skills in total on dev
+than Jev does. So every arm gets Jev's quiet rate and its number of loads.
+Neither cutoff looks at which skills are useful.
+
+**Contender.** The arm that loads a skill from the blind list on the most dev requests
+that need one (ties go to the order above). It is the one comparison that
+answers the question; the other three are reported.
+
+**Unrated loads.** Beyond the blind lists, the judge rated only what 1.13.0 loaded in
+C1's own sweep, which favours Jev. So the paired difference is given at both ends:
+with every unrated skill resolved against Jev, and with every one resolved for
+it. A skill both arms loaded counts the same for both. The blind lists alone are a
+third reading, the same for every arm, because the judge wrote them without
+seeing any arm's choice. It is reported and does not decide.
+
+**Verdict, on test, reported once.** Paired per request, exact two-sided sign test:
+
+- *Useful loads* (84 requests that need a skill). Jev is **better** if it wins with
+  p < 0.05 even with unrated skills against it, **worse** if it loses with p < 0.05
+  even with them for it, and otherwise it is **not shown**.
+- *Quiet* (117 requests that need none). Better or worse at p < 0.05, otherwise not
+  shown. The cutoffs match this rate on dev; on test it can drift.
+- Jev is better overall if it is better on one and not worse on the other. If each
+  wins one, it is a trade-off and is reported as such.
+- "By enough" is a judgement. The line used here is 10 points of useful loads at
+  the low end of the interval. That is an assumption, for Erik to move.
+
+If the verdict is not shown, the judging that would settle it is priced, not run.
+
+**Also reported, and deciding nothing:** the ranking alone, without cutoffs
+(is the best skill, or one of the best three, on the blind list); how well the score
+that opens each arm's gate separates requests that need a skill (AUC); the contender
+against the four other stored 1.13.0 sweeps, with the same cutoffs; and cost
+and latency from recorded runs.
+
+**Limits set in advance.** With 84 requests, a true gap under about 15 points will
+often come out as not shown. One judge, one library, and a judge that read the
+first 220 characters of each description. Useful here means what the judge says,
+not a better task result (C18). Jev also offers skills it does not load, which this
+leaves out.
+
+The arms and the comparison are computed by
+[retrieval-arms.ts](retrieval-arms.ts), committed with this section.
+
 ## C17 results (2026-12-24): 1.16.0 loads fewer useful skills, so loadout pins 1.13.0
 
 By the [rule fixed beforehand](#c17-method-preregistered-2026-12-24-which-jev-version-loadout-runs),
