@@ -597,7 +597,7 @@ longer evidence, but as before it can affect the order and complete a mention
 | C3 | P2 | Does Jev pick a sensible model tier? | Claude | cloud | todo (launcher only: the hook and search keep the user's model) |
 | C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | open; offline diagnostic ([#93](https://github.com/erik-hedstrom/loadout/pull/93)): a cutoff on the stored `specific` answer is a no-go ([RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)) |
 | C17 | P0 | Which Jev version loadout runs: pin one and re-measure | Claude | local | todo (Jev at most $1) |
-| C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | in review ([#PR](https://github.com/erik-hedstrom/loadout/pull/PR)): method and cost written, $0 spent; recommendation: do not run it now ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)). Codex check of the premises owed |
+| C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | in review ([#101](https://github.com/erik-hedstrom/loadout/pull/101)): method and cost written, $0 spent; recommendation: do not run it now ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)). Codex check of the premises owed |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |
