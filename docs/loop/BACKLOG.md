@@ -639,6 +639,9 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1
 - 1.13.0 on main is within C13's intervals. Jev spent: $0.83.
 - Not done, needs Erik: retuning for 1.16.0 before 1.13 is retired (no date
   published). That is a new item with its own Jev budget.
+- Not done, needs Erik: a `jev.model` stored in `config.json` still wins, and the
+  development machine's says `jev-latest` (a routed prompt there answered as 1.14.0
+  after the change). Remove it before a live trial, or the trial runs 1.14.0.
 
 **C18. Outcome study.** HANDOFF's stage 3. The most any router can gain is the
 gap between handing the agent the right skill and leaving a large native library
