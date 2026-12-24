@@ -12,7 +12,7 @@ import { route } from './route.js';
 import { cachedEmbeddings, libraryEmbeddings } from './embed.js';
 import { doctor, formatDoctor, onPath } from './doctor.js';
 import { detectHosts, interactive, PACKS, packSources, wizard } from './init.js';
-import { HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, type HookInput } from './hook.js';
+import { HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, resetSession, type HookInput } from './hook.js';
 import { reportJson, type Capability, type RouteDecision } from './types.js';
 import { systemError } from './system-error.js';
 
@@ -41,7 +41,8 @@ Usage:
                                           such as ChatGPT behind a tunnel
   loadout hook claude|codex [--windows-paths]
                                           UserPromptSubmit hook: routes each prompt and adds the skills
-                                          that fit as context (reads the hook JSON on stdin)
+                                          that fit as context (reads the hook JSON on stdin).
+                                          SessionStart hook: after a compaction, lets them be added again
   loadout setup <host> [--windows]        Print plugin, hook and MCP setup instructions for a host:
                                           ${HOSTS.join(', ')}
   loadout doctor                          Check the key (one Jev call), library, index and hosts; read-only
@@ -182,13 +183,18 @@ async function runHook(rest: string[]): Promise<number> {
     const chunks: Buffer[] = [];
     for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
     const input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as HookInput;
+    const stateDir = join(paths.sessions(), 'hook');
+    if (input.hook_event_name === 'SessionStart') {
+      // No output: the hosts would add it to the context.
+      resetSession(input, stateDir);
+      return 0;
+    }
     const prompt = input.prompt?.trim();
     if (!prompt) return 0;
     const config = loadConfig();
     const apiKey = config.router === 'jev' ? resolveApiKey(config) : undefined;
     // No retries and a short timeout: two Jev requests must fit well inside the deadline.
     const client = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 8_000, retries: 0, onUsage: jevUsageJournal(config.jev.inputPricePerMTok, 'hook') }) : undefined;
-    const stateDir = join(paths.sessions(), 'hook');
     let context: string | undefined;
     // Follow-ups add no context, so skip the library and embedding startup cost.
     if (!isFollowUp(prompt)) {
