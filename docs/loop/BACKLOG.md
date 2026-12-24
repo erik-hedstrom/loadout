@@ -1053,6 +1053,16 @@ already retained the flag. The router and mention matcher had ignored it.
 when no candidates survive retrieval. A non-gateway server is eligible
 only in the launcher, which still needs a tier even with no candidates.
 
+**D24 · 2026-12-23 · Done, [#91](https://github.com/erik-hedstrom/loadout/pull/91).**
+`find_tools` waits for a loading embedding index only when it can bring in
+candidates: more than `maxCandidates` skills and servers the agent may
+pick, as counted by the start-up scan. After one search has waited three seconds for a load, later ones do
+not. The wait for the goal's embedding shares that limit, and both waits
+end when the caller leaves; a model load or embedding already started runs
+on. Left: the model load in a
+session's first search. Dropping it for small libraries would change the
+order Jev sees, which needs a paid comparison.
+
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
 | D10 | P0 | In-host first: loadout as a Claude Code plugin (hook), CLI then desktop app | Codex | cloud + local + erik | blocked: desktop app check (Erik). Plugin merged in [#9](https://github.com/erik-hedstrom/loadout/pull/9) |
