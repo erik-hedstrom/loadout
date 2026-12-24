@@ -3,14 +3,14 @@
  * The spread between tasks comes from public SkillsBench runs of Claude Code, three per task and arm
  * (bench/data/skillsbench-passes.jsonl: passes without and with the task's skills).
  */
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isEntry } from './lib.js';
+import { benchmarkFailure } from './redact.js';
+import { DATA, isEntry, readJsonl } from './lib.js';
 
 const RUNS = 3;
 const Z95 = 1.959964;
 
-export interface Spread {
+interface Spread {
   /** Mean over tasks of pass rate with skills minus without. */
   gain: number;
   /** Variance of that difference between tasks, run-to-run noise removed. */
@@ -36,7 +36,7 @@ export function spread(passes: [number, number][]): Spread {
  * `some`: the native arm loses a task's whole skill gain on some tasks and nothing on the rest;
  * `even`: it loses the same share of the gain on every task.
  */
-export type Shape = 'some' | 'even';
+type Shape = 'some' | 'even';
 
 /** Standard error of the mean gap over `tasks`, with `runs` per task and arm. */
 export function standardError(s: Spread, gap: number, shape: Shape, tasks: number, runs: number): number {
@@ -59,12 +59,8 @@ export const powerAboveZero = (gap: number, se: number): number => normalCdf(gap
 /** Chance that the 95% interval of the gap lies wholly below `limit`. */
 export const powerBelow = (gap: number, se: number, limit: number): number => normalCdf((limit - gap) / se - Z95);
 
-/** Chance that the measured gap is 0 or less. */
-export const stopsEarly = (gap: number, se: number): number => normalCdf(-gap / se);
-
 export function loadSpreads(): Record<'opus' | 'haiku', Spread> {
-  const rows = readFileSync(join(import.meta.dirname, 'data/skillsbench-passes.jsonl'), 'utf8').trim().split('\n')
-    .map((line) => JSON.parse(line) as { opus?: [number, number]; haiku?: [number, number] });
+  const rows = readJsonl<{ opus?: [number, number]; haiku?: [number, number] }>(join(DATA, 'skillsbench-passes.jsonl'));
   return {
     opus: spread(rows.flatMap((r) => (r.opus ? [r.opus] : []))),
     haiku: spread(rows.flatMap((r) => (r.haiku ? [r.haiku] : []))),
@@ -84,13 +80,14 @@ function main(): void {
         .map((gap) => `${gap * 100} pts ${range((s, shape) => powerAboveZero(gap, standardError(s, gap, shape, tasks, runs)))}`);
       const below = [0, 0.02]
         .map((gap) => `${gap * 100} pts ${range((s, shape) => powerBelow(gap, standardError(s, gap, shape, tasks, runs), 0.05))}`);
-      const stops = range((s, shape) => stopsEarly(0.1, standardError(s, 0.1, shape, tasks, runs)));
       // A gap as large as the whole gain is the comparison of the direct arm with no skills.
       const assay = range((s, shape) => powerAboveZero(s.gain, standardError(s, s.gain, shape, tasks, runs)));
       console.log(`${tasks} tasks, ${runs} runs: above 0 at ${above.join(', ')}; below 5 pts at ${below.join(', ')}; ` +
-        `0 or less at 10 pts ${stops}; skills against none ${assay}`);
+        `skills against none ${assay}`);
     }
   }
 }
 
-if (isEntry(import.meta.url)) main();
+if (isEntry(import.meta.url)) {
+  try { main(); } catch (error) { benchmarkFailure(error); }
+}

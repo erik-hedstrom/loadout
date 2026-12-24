@@ -648,9 +648,6 @@ Acceptance ($0, no model run):
   harness code before he decides.
 
 Learnings ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)):
-- Two papers already measured most of this on SkillsBench. The gap between the right
-  skills and a large library is large for open-weight models and small, on 37 tasks,
-  for Claude Opus 4.6. The second used Jev as the router.
 - Tasks differ so much in how far a skill helps that 83 tasks with three runs would
   show "no router can matter" only about half the time, even with no gap.
 - The run would cost $76 to $3,031 depending on the model, and needs an exception to
