@@ -182,3 +182,30 @@ Code-level detail: [SECURITY.md](../SECURITY.md#prompt-hook).
 
 To keep prompts local, set `"router": "lexical"` in loadout's config. Or leave
 the hook out.
+
+## Trial journal
+
+Off unless you set `"trial"` in loadout's config. `"shadow"` routes each prompt
+and records the decision, but the agent gets nothing: no context, and `loadout mcp`
+has no tools and no instructions. You still see the two once-per-session warnings, for a
+missing key and a rejected Jev version, because either makes a trial worthless.
+**Shadow mode still sends every routed prompt to Jev**, as [above](#privacy). `"live"`
+works as today and records too. `"off"` stops only the recording: loadout stays active.
+How to run a trial: [trial.md](trial.md).
+
+The journal is `trial/journal.jsonl` in the loadout home, owner-only on Linux and
+macOS, and never uploaded. A record holds:
+
+- **a decision:** time, mode, host, the host's session and prompt ids, the
+  outcome, the hook's time, the need score, the three best skill keys with their
+  fit, the keys it offered and injected, whether you named a skill, Jev's model and
+  cost;
+- **an opened skill** (Claude Code, with the hook that `loadout trial hook` prints):
+  time, mode, host, ids, the skill's name, whether it came from the library or the
+  host, and the library skills of the same name;
+- **your label:** time, the decision's id and one of five fixed words.
+
+It holds no prompt text, file names, skill text, error messages or tool arguments
+other than the skill's name. Skill names, which in the library are folder names, still
+hint at what you worked on, and the session ids lead to the host's own transcripts, so
+treat the file as private. It stays until you [delete it](trial.md#delete).

@@ -340,6 +340,14 @@ const unofferable = (key: string) => hasTagText(key) || key.length > KEY_CHARS;
 /** Unique key of a capability: the skill's folder (names repeat across sources) or `mcp:<server>`. */
 export const capabilityKey = (c: Capability) => (c.kind === 'skill' ? basename(c.source) : `mcp:${c.name}`);
 
+/** The skill that load_skill opens for a name. Exact keys permit direct reads. An agent-supplied alias cannot opt into a manual skill. */
+export function resolveSkill(library: Capability[], skill: string): Capability | undefined {
+  const skills = library.filter((c) => c.kind === 'skill');
+  return skills.find((c) => capabilityKey(c) === skill)
+    ?? skills.find((c) => c.name === skill && canAutoInvoke(c))
+    ?? skills.find((c) => `loadout:${c.name}` === skill && canAutoInvoke(c));
+}
+
 /** A folder name made only of lowercase letters, digits and hyphens. */
 export function slug(text: string): string {
   return (

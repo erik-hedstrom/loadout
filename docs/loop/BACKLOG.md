@@ -1183,7 +1183,7 @@ order Jev sees, which needs a paid comparison.
 | D10 | P0 | In-host first: loadout as a Claude Code plugin (hook), CLI then desktop app | Codex | cloud + local + erik | blocked: desktop app check (Erik). Plugin merged in [#9](https://github.com/erik-hedstrom/loadout/pull/9) |
 | D11 | P0 | Cut the hook's per-prompt start cost | Codex | cloud + local | in progress ([#14](https://github.com/erik-hedstrom/loadout/pull/14), [#24](https://github.com/erik-hedstrom/loadout/pull/24) merged: the hook's new process p50 1,781 → 1,543 ms, scan 136 → 22 ms, [RESULTS](../../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)); [#89](https://github.com/erik-hedstrom/loadout/pull/89) merged: the child's steps timed offline, and libraries with nothing to rank skip the embedding package and git, [RESULTS](../../bench/RESULTS.md#the-hooks-own-steps-timed-in-the-child-d11-2026-12-23); left: real-Jev timing, and the embedding model load (needs a long-lived process: Erik decides) |
 | D25 | P0 | Offer and inject skills again when the session has lost them | Claude | local | done ([#99](https://github.com/erik-hedstrom/loadout/pull/99)): `/`, `@` and `$` mentions repeat, and a `SessionStart` hook resets after a compaction; not yet seen in a live session |
-| D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | todo |
+| D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | in review ([#97](https://github.com/erik-hedstrom/loadout/pull/97)): `"trial"` setting, journal, `loadout trial` and `loadout trial label`; [steps to start](../trial.md). Left: Erik's plan and start, a Codex review, one live check that the use hook gets the skill's name |
 | D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | todo (after shadow data) |
 | D28 | P2 | Route at better moments than prompt submission: a subagent's task, a failed command | Claude | local | todo (design from the shadow data, not before) |
 | D1 | P0 | Validate on the new native Linux machine | Claude | local | todo (machine pending) |
@@ -1260,6 +1260,15 @@ Acceptance:
   approves go to RESULTS, a stated exception to the raw-results rule.
 - The trial's length and the thresholds for going from shadow to live are proposed
   in the PR for Erik, before any data exists.
+
+Learnings: a label "missed" (nothing useful surfaced) is a router miss that going live
+cannot fix, so only "helped and not opened" argues for live. In shadow the agent can open a
+library skill only if the host has it too, so the opened share is a baseline, not a score.
+`"trial": "off"` leaves loadout active; pausing means disabling the plugin. One exception to
+"the hook adds nothing" in shadow, asked for by the orchestrator: the user, not the agent, still
+sees the warnings for a missing key and a rejected Jev version. On Windows, Claude
+Code reads `.claude/settings.local.json` per working folder, so a git worktree is a
+separate trial setup.
 
 **D27. Route through the running server.** Both hosts document hooks that call a
 tool on a connected MCP server

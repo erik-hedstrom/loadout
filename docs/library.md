@@ -191,7 +191,8 @@ MCP servers go in the library's `mcp.json` in the usual
 ## Configuration
 
 `~/.loadout/config.json` (`$LOADOUT_HOME/config.json` when set) holds the
-key file location, the router (`"jev"` or `"lexical"`), the tier-to-model
+key file location, the router (`"jev"` or `"lexical"`), the
+[trial mode](hook.md#trial-journal), the tier-to-model
 mapping, thresholds and caps. Only
 your overrides are stored; everything else follows the defaults in
 [config.ts](../src/config.ts).

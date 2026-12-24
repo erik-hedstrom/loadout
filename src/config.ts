@@ -6,6 +6,11 @@ import type { Tier } from './types.js';
 
 export interface Config {
   router: 'jev' | 'lexical';
+  /**
+   * The trial journal (docs/trial.md). `off`: loadout works and records nothing. `shadow`: the hook decides and
+   * records but adds nothing, and `loadout mcp` has no tools. `live`: loadout works and records.
+   */
+  trial: 'off' | 'shadow' | 'live';
   jev: {
     baseUrl: string;
     model: string;
@@ -58,6 +63,7 @@ export function tierTarget(t: TierTarget): { model: string; effort?: string } {
 
 export const DEFAULT_CONFIG: Config = {
   router: 'jev',
+  trial: 'off',
   jev: {
     baseUrl: 'https://api.typesafe.ai',
     // A version, not an alias: the policy below fits this version's scores, and 1.16.0 loads fewer useful
@@ -112,6 +118,7 @@ export const paths = {
   sessions: () => join(loadoutHome(), 'sessions'),
   index: () => join(loadoutHome(), 'index'),
   embeddings: () => join(loadoutHome(), 'index', 'embeddings'),
+  trial: () => join(loadoutHome(), 'trial'),
 };
 
 /** Reject settings that would make routing silently misbehave (e.g. a negative cap). */
@@ -136,6 +143,7 @@ export function validateConfig(c: Config): Config {
   count('maxMcp', c.maxMcp, 20);
   count('maxShown', c.maxShown, 50);
   if (!['jev', 'lexical'].includes(c.router)) problems.push('router must be "jev" or "lexical"');
+  if (!['off', 'shadow', 'live'].includes(c.trial)) problems.push('trial must be "off", "shadow" or "live"');
   if (!['helps', 'expected', 'exact'].includes(c.fitBy)) problems.push('fitBy must be "helps", "expected" or "exact"');
   if (problems.length) throw new Error(`invalid ${paths.config()}: ${problems.join('; ')}`);
   return c;
