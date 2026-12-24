@@ -30,9 +30,8 @@ runs from the first handler's start to the last one's end. Nearest-rank percenti
   176 to 179 ms at p50 and 202 to 210 ms at p95, well before the server had Jev's answer. It
   still costs a process start per prompt. For a follow-up ("go on"), which needs no Jev, the
   command is the whole wait, as before.
-- **What is left is mostly Jev.** With a stand-in that takes 270 ms per request, the server
-  added about 150 ms on a quiet machine: 70 to 80 ms to scan the library, about 20 ms for
-  git, the rest to rank.
+- **What is left is mostly Jev.** In one run with a stand-in that takes 270 ms per request, the
+  server added about 150 ms, half of it to scan the library (rows not kept).
 - **Same routing.** For 30 prompts, `main`'s command and the new server sent Jev
   byte-identical requests and returned identical output
   ([same-requests.ts](results/2026-12-24-d27-warm-hook/same-requests.ts)). With the real Jev the arms
@@ -45,38 +44,43 @@ runs from the first handler's start to the last one's end. Nearest-rank percenti
   before the server has connected and then says so instead of listing the server's two
   tools. That also happened to `main`. In `"trial": "shadow"` the first request was
   byte-identical, ids aside, to that of a session without loadout.
-- The final code, after Codex was added and the host's name put in the plugin's setting: two more
-  sessions per arm, later prompts 1,440 / 1,929 before and 672 / 778 after (n = 10).
+- A repeat at `e38d22f`, after Codex was added: two more sessions per arm, later prompts 1,440 / 1,929
+  before and 672 / 778 after (n = 10). Review fixes after that commit were not timed: the model
+  now loads at start only with a key and an index, which these runs had, and git gets one more option.
 
-Behaviour checked in headless sessions with stand-ins for the model and Jev, so at no cost.
-Each session had two prompts to route and one follow-up, and in each the two were routed
-once each (four Jev requests):
+Behaviour checked with [host-checks.ts](results/2026-12-24-d27-warm-hook/host-checks.ts): the real
+hosts, headless, with stand-ins for the model and Jev, at no cost
+([rows](results/2026-12-24-d27-warm-hook/host-checks.json)). A Claude Code session had two prompts to
+route and a follow-up, a Codex one had one prompt. Outside shadow, each prompt to route got context exactly once,
+from two Jev requests.
 
-| Setup | Who answered | Seen in the session |
+| Setup | Hook errors | Hook's tool in the model's request |
 |---|---|---|
-| Claude Code 2.1.357 | server | no error; the tool is not in the request |
-| `main`'s loadout, new plugin | command | hook error on every prompt: `Tool route_prompt not found` |
-| new loadout, `main`'s plugin | command | no error |
-| server cannot start | command | hook error on every prompt: `not connected` |
-| Claude Code 2.1.270 | command on the first prompt, then the server | the tool is listed |
-| Claude Code 2.1.117, before `mcp_tool` hooks | command | the tool is listed |
+| Claude Code 2.1.357, shipped plugin; also with the server's handler alone | none | no |
+| new plugin, `main`'s loadout | every prompt: `Tool route_prompt not found` | no |
+| `main`'s plugin, new loadout | none | no |
+| server cannot start | every prompt: `not connected` | no |
+| server 5 s late, its handler alone: the prompt waits | none | no |
+| server 12 s late, hook timeout cut to 3 s: the command answers | `not connected` | no |
+| Claude Code 2.1.345 | none | no |
+| Claude Code 2.1.270 | none | **yes** |
+| Claude Code 2.1.117, before `mcp_tool` hooks: the command answers | none | **yes** |
+| Codex 0.179.0, shipped plugin; also with the server's handler alone, and with `main`'s loadout | not recorded | no |
+| Codex 0.160.1 | not recorded | no |
 
-- A hooks file with an `mcp_tool` handler made 2.1.117 drop the command hook in the same file
-  too, so the new handler has a file of its own.
-- A prompt sent before the server had connected waited for it (2.1.357, a server that took 5 s
-  longer to start). When the wait passed the hook's timeout, the hook failed with `not connected`.
-- With a probe server whose tool had the same mark: a call to it by the stand-in model never reached the
-  server in 2.1.357, and 2.1.345 left it out of the request too.
-- **Codex** 0.179.0 and 0.160.1, `loadout-codex` installed in a throwaway home, one prompt each: routed
-  once, tool not in the request. In 0.179.0 the server's handler also answered with the command
-  removed, and the command did with `main`'s loadout. Hook trust was bypassed for these runs.
+- When the stand-in model called the hidden tool in 2.1.357, with a permission rule allowing it, no
+  Jev request followed.
+- In an earlier probe, a hooks file with an `mcp_tool` handler made 2.1.117 drop the command hook in the
+  same file too, so the new handler has a file of its own.
+- Hook trust was bypassed in the Codex runs.
 
 **Not shown:** interactive sessions, how a hook error looks there, a compaction, Linux, macOS,
 and any timing or live model turn in Codex.
 
 Raw rows, without text: [results/2026-12-24-d27-warm-hook/](results/2026-12-24-d27-warm-hook/), from
-[measure.ts](results/2026-12-24-d27-warm-hook/measure.ts). Cost: Haiku $0.12 at list price;
-Jev about $0.27, estimated from one routing's $0.0012 and 224 routings.
+[measure.ts](results/2026-12-24-d27-warm-hook/measure.ts). Cost, with an 18-prompt pilot whose
+rows were not kept: Haiku $0.12 at list price ($0.11 in the rows); Jev about $0.27, estimated from one
+routing's $0.0012 and 224 routings (204 in the rows).
 
 ## E23 (2026-12-24): runs where a failed hook would have gone unnoticed
 

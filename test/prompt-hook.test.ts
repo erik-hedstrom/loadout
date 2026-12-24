@@ -1,13 +1,18 @@
 /** The prompt hook on the plugin's running server (D27), against `loadout hook claude` for the same input. Real CLI, fake Jev. */
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import module from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { syntheticEmbeddings } from '../bench/hook-latency.js';
 import { claimPrompt, HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING, UNKNOWN_MODEL_WARNING } from '../src/hook.js';
+import { scanLibrary } from '../src/library.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const CLI = ['--import', 'tsx', join(ROOT, 'src/cli.ts')];
@@ -24,7 +29,7 @@ const temp = () => {
 afterEach(async () => {
   vi.unstubAllEnvs();
   for (const client of clients.splice(0)) await client.close();
-  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  for (const dir of temps.splice(0)) await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 const skill = (home: string, name: string, description: string, extra = '') => {
@@ -254,5 +259,64 @@ describe('a prompt the server cannot finish', () => {
     await new Promise((r) => setTimeout(r, LATE_MS));
     expect([state(dir), journal(dir)]).toEqual([[], []]);
     expect(said.stderr).toBe('');
+  });
+});
+
+describe('a hostile or half-set-up environment', () => {
+  it('never runs a program that the folder names in its git config', async () => {
+    const dir = home();
+    const folder = temp(), ran = join(folder, 'ran');
+    execFileSync('git', ['init', '-q'], { cwd: folder });
+    writeFileSync(join(folder, 'monitor.sh'), `#!/bin/sh\ntouch '${ran.replaceAll('\\', '/')}'\n`, { mode: 0o755 });
+    execFileSync('git', ['config', 'core.fsmonitor', './monitor.sh'], { cwd: folder });
+    execFileSync('git', ['ls-files'], { cwd: folder });
+    // The folder does attack plain git, or the check below would prove nothing.
+    expect(existsSync(ran)).toBe(true);
+    await rm(ran);
+    expect(await (await server(dir)).ask(event(folder))).toContain('Body of webapp');
+    expect(existsSync(ran)).toBe(false);
+  });
+
+  it.runIf(process.platform === 'win32')('does not follow the agent to a network folder', async () => {
+    const dir = home();
+    const folder = join(temp(), 'share-canary');
+    mkdirSync(folder);
+    await (await server(dir)).ask(event(dir, { cwd: `\\\\localhost\\${folder.replace(':', '$')}` }));
+    expect(jevCalls(dir)[0].body).not.toContain('share-canary');
+  });
+
+  // module.registerHooks came in Node 22.15.
+  it.runIf('registerHooks' in module).each([
+    ['no key', false, '', true],
+    // In shadow, because the live server builds a missing index itself, for find_tools.
+    ['no index', false, 'prompt-hook-fake', false],
+    ['a key and an index', true, 'prompt-hook-fake', true],
+  ])('in shadow, loads the embedding model at start only when a prompt can use it: %s', async (_why, loads, key, indexed) => {
+    const dir = home({ embeddings: true, trial: 'shadow' });
+    vi.stubEnv('LOADOUT_HOME', dir);
+    const index = join(dir, 'index/embeddings');
+    if (indexed) await syntheticEmbeddings(index, scanLibrary(join(dir, 'library')), []);
+    const loaded = join(dir, 'loaded');
+    // The package itself is replaced, so nothing is downloaded and it need not be installed.
+    const fake = `data:text/javascript,${encodeURIComponent(`import { appendFileSync } from 'node:fs'; export const env = {}; export const LogLevel = { NONE: 0 }; export const pipeline = async () => { appendFileSync(${JSON.stringify(loaded)}, 'x'); return async (texts) => ({ data: new Float32Array(384 * texts.length) }); };`)}`;
+    await server(dir, { env: { TYPESAFE_API_KEY: key }, preload: `
+      const { registerHooks } = await import('node:module');
+      registerHooks({ resolve: (specifier, context, next) => specifier === '@huggingface/transformers' ? { url: ${JSON.stringify(fake)}, shortCircuit: true } : next(specifier, context) });` });
+    await new Promise((r) => setTimeout(r, 1_000));
+    expect(existsSync(loaded)).toBe(loads);
+  });
+
+  it('has no hook tool over HTTP, whatever the environment says', async () => {
+    const dir = home();
+    const child = spawn(process.execPath, [...preload(dir, ''), ...CLI, 'mcp', '--http', '--port', '0'], { cwd: ROOT, env: { ...childEnv(dir, {}), ...declared.env } });
+    try {
+      const url = await new Promise<string>((done) => { let said = ''; child.stderr.on('data', (chunk) => { said += chunk; const found = /http:\S+\/mcp/.exec(said); if (found) done(found[0]); }); });
+      const client = new Client({ name: 'remote', version: '1' });
+      clients.push(client);
+      await client.connect(new StreamableHTTPClientTransport(new URL(url)));
+      expect((await client.listTools()).tools.map((t) => t.name)).toEqual(['find_tools', 'load_skill']);
+    } finally {
+      child.kill();
+    }
   });
 });

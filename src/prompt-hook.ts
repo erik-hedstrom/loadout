@@ -5,15 +5,17 @@
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { jevBaseUrl, loadConfig, paths, resolveApiKey } from './config.js';
-import { cachedEmbeddings } from './embed.js';
+import { jevBaseUrl, loadConfig, paths, resolveApiKey, type Config } from './config.js';
+import { cachedEmbeddings, warmEmbeddings } from './embed.js';
 import { claimPrompt, HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, unknownModelWarning, type HookInput, type Routed } from './hook.js';
 import { jevClient, UnknownModelError, type SystemOneClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
 import type { Agent } from './launch.js';
-import { scanLibrary } from './library.js';
+import { canAutoInvoke, scanLibrary } from './library.js';
 import { repoSignals } from './repo.js';
+import { leadsToNetwork } from './safefs.js';
 import { recordDecision } from './trial.js';
+import type { Capability } from './types.js';
 
 /** A prompt hook gives up after this long, adding nothing: the host waits for it before every prompt. */
 const HOOK_DEADLINE_MS = 20_000;
@@ -101,7 +103,10 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, t
     const ranked = library.some((c) => c.kind === 'skill' && !c.disableModelInvocation);
     const embeddings = ranked && client && config.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined;
     // After that wait, in case the folder comes or goes meanwhile. Not skipped: process.cwd() throws if it is gone.
-    const cwd = input.cwd && existsSync(input.cwd) ? input.cwd : process.cwd();
+    // A host that shows the server's tool to the agent lets it pick the folder: not one on another machine, which
+    // Windows can sign in to on contact. The share the session is on stays fine.
+    const reachable = by === 'process' || (input.cwd && !leadsToNetwork(input.cwd, process.cwd()));
+    const cwd = input.cwd && reachable && existsSync(input.cwd) ? input.cwd : process.cwd();
     // Shadow keeps no session state: nothing was added, so nothing may count as already added.
     context = await promptContext(shadow ? { ...input, session_id: undefined } : input, {
       library,
@@ -122,4 +127,14 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, t
   const answer = shadow ? undefined : context;
   if (routed) run.journal?.(routed);
   return answer || warning ? hookOutput(answer, warning) : undefined;
+}
+
+/** At server start: load the model the first prompt would wait for, but only if answerPrompt() will use it. Without a key or an index it must not be downloaded. */
+export async function warmPromptHook(library: Capability[], config: Config): Promise<void> {
+  try {
+    if (!config.embeddings || config.router !== 'jev' || !library.some(canAutoInvoke) || !resolveApiKey(config)) return;
+    if (await cachedEmbeddings(paths.embeddings())) await warmEmbeddings(paths.embeddings());
+  } catch {
+    // An unreadable key file: the prompt itself reports it.
+  }
 }

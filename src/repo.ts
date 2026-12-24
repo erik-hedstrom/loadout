@@ -10,7 +10,8 @@ const MAX_DEPS = 60;
 
 function gitFiles(cwd: string): string[] {
   try {
-    return execFileSync('git', ['ls-files'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: withoutKey() })
+    // core.fsmonitor in the folder's own .git/config names a program that git would run here.
+    return execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: withoutKey() })
       .split('\n')
       .filter(Boolean);
   } catch {

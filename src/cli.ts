@@ -6,14 +6,14 @@ import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey, writeDefa
 import { jevClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
 import { BATCH_REFUSAL, claudeArgs, CLAUDE_USE_HOOK, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, printable, which, windowsPath, type Agent, type Host } from './launch.js';
-import { addFromGitHub, addSkills, canAutoInvoke, librarySources, parseGitHub, scanLibrary, skillExcerpt, type AddResult } from './library.js';
+import { addFromGitHub, addSkills, librarySources, parseGitHub, scanLibrary, skillExcerpt, type AddResult } from './library.js';
 import { repoSignals } from './repo.js';
 import { route } from './route.js';
-import { libraryEmbeddings, warmEmbeddings } from './embed.js';
+import { libraryEmbeddings } from './embed.js';
 import { doctor, formatDoctor, onPath } from './doctor.js';
 import { detectHosts, interactive, PACKS, packSources, wizard } from './init.js';
 import { resetSession, type HookInput } from './hook.js';
-import { answerPrompt, withinDeadline } from './prompt-hook.js';
+import { answerPrompt, warmPromptHook, withinDeadline } from './prompt-hook.js';
 import { reportJson, type Capability, type RouteDecision } from './types.js';
 import { systemError } from './system-error.js';
 import { labelDecisions, readJournal, recordUse, summary } from './trial.js';
@@ -369,8 +369,7 @@ async function main(): Promise<number> {
       // Set by the plugins' .mcp.json to the host whose hook asks this server. An environment variable, because an older
       // loadout ignores it, while an unknown argument would stop its server from starting.
       const hookHost = (['claude', 'codex'] as const).find((h) => h === process.env.LOADOUT_PROMPT_HOOK);
-      // The first prompt would wait for the model otherwise. Shadow routes too, so its missing client does not matter here.
-      if (hookHost && config.embeddings && config.router === 'jev' && library.some(canAutoInvoke)) void warmEmbeddings(paths.embeddings());
+      if (hookHost) void warmPromptHook(library, config);
       await serveStdio({
         library,
         config,

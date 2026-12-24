@@ -112,8 +112,7 @@ and library again for every prompt.
 - **The command answers** when the server failed to start, crashed, is still starting, or
   belongs to a loadout without this tool. Claude Code then reports a hook error on every
   prompt: `Tool route_prompt not found` means loadout is older than the plugin, so update it;
-  `not connected` means the server is down, so see `/mcp`. `codex exec` showed no error
-  for the older loadout. How the error looks in an interactive session was not checked.
+  `not connected` means the server is down, so see `/mcp`. How the error looks in an interactive session was not checked.
   A server that dies while it routes a prompt has already claimed it, so that one prompt gets nothing.
 - **The agent does not see the tool** in Claude Code 2.1.345 and 2.1.357 or Codex 0.179.0, so it
   adds no tokens. Claude Code 2.1.270 and 2.1.117 list it. There the agent could call it, with your

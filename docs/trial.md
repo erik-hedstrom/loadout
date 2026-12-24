@@ -67,6 +67,8 @@ Windows side, so a loadout in WSL is not affected.
    one, the trial starts with the next prompt.
 
 Each prompt waits for the routing although nothing is added ([latency](hook.md#latency)).
+Use a current Claude Code: 2.1.270 shows the agent the hook's own tool even in shadow, 2.1.345 and later
+versions checked do not ([details](hook.md#two-handlers-per-prompt)).
 
 ## Pause
 

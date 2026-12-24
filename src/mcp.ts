@@ -395,7 +395,7 @@ export function createServer(deps: SearchDeps): { server: McpServer; gateway: Ga
   const servers = deps.library.filter((c) => c.kind === 'mcp' && c.gateway);
   const gateway = new Gateway(servers, deps.toolIndex);
   // Shadow: the session must be as without loadout, so nothing here may reach the agent's tools or system prompt.
-  // The hook's tool may: the host does not show it to the agent.
+  // The hook's tool may: current hosts do not show it to the agent.
   if (deps.config.trial === 'shadow') {
     const bare = new McpServer({ name: 'loadout', version: '0.1.0' });
     if (deps.promptHook) registerPromptHook(bare, deps.promptHook);
