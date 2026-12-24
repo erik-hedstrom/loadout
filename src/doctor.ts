@@ -5,7 +5,7 @@ import { delimiter, isAbsolute, join, resolve } from 'node:path';
 import { parse as parseToml } from 'smol-toml';
 import { paths, resolveApiKey, type Config } from './config.js';
 import { EmbeddingStore, hasTransformers } from './embed.js';
-import type { SystemOneClient } from './jev.js';
+import { UnknownModelError, type SystemOneClient } from './jev.js';
 import { escapeSkillTags, hostCommand, which } from './launch.js';
 import { scanLibrary } from './library.js';
 import type { Capability } from './types.js';
@@ -103,7 +103,9 @@ export async function doctor(config: Config, client: (apiKey: string) => SystemO
         checks.push({ name: 'Jev call', ok: true, detail: `answered in ${Date.now() - started} ms` });
       } catch (err) {
         // jevClient's errors are fixed text (E11): no key, prompt or response body.
-        checks.push({ name: 'Jev call', ok: false, detail: err instanceof Error ? err.message : 'failed', fix: 'check the key, and that the Jev API (api.typesafe.ai, or the URL in TYPESAFE_BASE_URL) is reachable' });
+        checks.push({ name: 'Jev call', ok: false, detail: err instanceof Error ? err.message : 'failed', fix: err instanceof UnknownModelError
+          ? `set jev.model in ${paths.config()} to a version listed at https://docs.typesafe.ai/models; if it is not set there, update loadout first`
+          : 'check the key, and that the Jev API (api.typesafe.ai, or the URL in TYPESAFE_BASE_URL) is reachable' });
       }
     }
   }

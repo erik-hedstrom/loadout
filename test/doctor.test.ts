@@ -113,6 +113,14 @@ describe('doctor', () => {
     expect(formatDoctor(Object.values(checks))).not.toContain(KEY);
   });
 
+  it('names the setting to change when Jev rejects the model, without printing the response', async () => {
+    vi.stubEnv('TYPESAFE_API_KEY', KEY);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ detail: { error_type: 'api_usage_error', message: 'Unknown model: BODY-CANARY' } }), { status: 400 }));
+    const checks = byName(await doctor(config, (apiKey) => jevClient({ apiKey, baseUrl: 'https://example.invalid', model: 'fake', retries: 0 })));
+    expect(checks['Jev call']).toMatchObject({ ok: false, detail: 'Jev rejected the configured model', fix: expect.stringContaining(`set jev.model in ${join(home, '.loadout', 'config.json')}`) });
+    expect(formatDoctor(Object.values(checks))).not.toMatch(/BODY-CANARY|doctor-key-canary/);
+  });
+
   it('counts the library skills missing from the embedding index', async () => {
     vi.doMock('../src/embed.js', async (original) => ({ ...(await original<typeof import('../src/embed.js')>()), hasTransformers: async () => true }));
     vi.resetModules();

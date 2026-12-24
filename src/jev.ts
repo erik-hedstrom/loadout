@@ -43,6 +43,13 @@ export class JevError extends Error {
   }
 }
 
+/** The API has no model by the configured name: a typo or, presumably (its docs do not say), a retired version. */
+export class UnknownModelError extends JevError {
+  constructor() {
+    super('Jev rejected the configured model', 400);
+  }
+}
+
 /** Probabilities over a distribution may be rounded by the API; anything further off is malformed. */
 const SUM_TOLERANCE = 0.05;
 
@@ -101,6 +108,9 @@ export function jevClient(opts: { apiKey: string; baseUrl: string; model: string
       const response = await res.json().catch(() => ({}));
       const token = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0 ? v as number : null;
       usage = { inputTokens: token(response?.usage?.input_tokens), outputTokens: token(response?.usage?.output_tokens) };
+      // 400 also covers bad requests, so only the message tells them apart. It is undocumented: recorded from the
+      // live API on 2026-12-24 by bench/results/2026-12-24-c17-jev-version/probe.ts.
+      if (res.status === 400 && String(response?.detail?.message).startsWith('Unknown model:')) throw new UnknownModelError();
       if (!res.ok) throw new JevError(`Jev request failed: HTTP ${res.status}`, res.status);
       return validateResponse(response, questions);
     } finally { opts.onUsage?.({ type: 'finish', ...usage }); }

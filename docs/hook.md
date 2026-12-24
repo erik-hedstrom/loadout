@@ -85,8 +85,10 @@ server, which the plugin's fixed commands cannot.
 
 What the hook adds, and when: [DESIGN.md](../DESIGN.md#prompt-hook).
 
-When Jev fails, the keyword fallback is reported on stderr. Neither plugin
-changes the agent's model tier.
+When Jev fails, the keyword fallback is reported on stderr. Two causes last
+until you act, so the hook also tells you once per session: no key, and a
+[Jev version](library.md#configuration) that TypeSafe rejects. `loadout doctor`
+shows the fix. Neither plugin changes the agent's model tier.
 
 ## Latency
 
