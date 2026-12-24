@@ -914,14 +914,19 @@ not shown.
   measure, so the changes since C13 did not move routing on these requests.
 - **1.16.0's useful loads are below C13's test interval** (60–79%). That is the
   condition to settle before a live trial uses 1.16.0.
-- **Why, on dev** ([diagnosis](results/2026-12-24-c17-jev-version/diagnosis.md);
-  descriptive, no other threshold tried): both versions shortlist a useful
-  skill about equally often (41 and 42 of 44) and separate useful from other
-  shortlisted skills about equally well (AUC of P(exact) 0.89 and 0.87–0.88). But 1.16.0
-  scores lower: the median P(exact) of a useful skill is 0.66–0.67 against 0.85,
-  and the cutoff is 0.8. The need gate closes on 14–15 of the 42 requests
-  against 4 of 41. This fits scores that shifted rather than a model that
-  judges worse. That retuning would recover the loss is **not shown**.
+- **Where the loads are lost, on dev** ([diagnosis](results/2026-12-24-c17-jev-version/diagnosis.md);
+  descriptive, no other threshold tried): mostly at the need gate. Each 1.16.0 run
+  lost 11 of the control's 30 useful loads, and the gate was closed on 10 and
+  9 of them. In 6 and 5 of those a useful skill still passed the 0.8 cutoff on
+  P(exact), so that cutoff alone does not explain them. Need scores fell most where
+  no skill is needed (median 0.39–0.40 against 0.51), which fits the quieter runs.
+- **Shifted scores or weaker answers: not shown.** Both versions shortlist a useful
+  skill about equally often (42 and 41 of 44), and P(exact) separates
+  useful from other shortlisted skills about equally well (AUC 0.87–0.88 against
+  0.89), though a useful skill's median falls from 0.85 to 0.66–0.67. The
+  need score separates requests that need a skill slightly less well (AUC
+  0.66–0.67 against 0.71); on 99 requests that difference is not tested.
+  Whether retuning would recover the loss is not shown either.
 - **Label bias.** Beyond the judge's blind lists, the ratings cover what 1.13.0
   loaded in C1, which favours it. Counting 1.16.0's unrated loads as useful bounds
   that for loads, and the result stands.
@@ -938,15 +943,16 @@ not shown.
 
 **What this leaves open.** TypeSafe expects to give 1.13 a deprecation notice
 within about a month and has published no retirement date (read 2026-12-24). Moving
-to 1.16.0 needs its thresholds retuned on C1 dev or new requests, then a report on
-requests not used for tuning.
+to 1.16.0 means retuning on C1 dev or new requests, the need gate first, then a
+report on requests not used for tuning. It may turn out that no threshold
+recovers the loss.
 
 An unknown model name gets HTTP 400 with `Unknown model: <name>`
 ([probe](results/2026-12-24-c17-jev-version/probe.txt)). That a retired version
 gets the same answer is assumed; TypeSafe does not document it.
 
-Setup: commit 811018b; 1,262 skills, 31 of them manual-only and no longer ranked;
-no keyword fallbacks in 999 decisions. Rows:
+Setup: commit 811018b; 1,262 skills, 31 of them manual-only and no longer ranked
+(counted with `scanLibrary()` after the sweeps; the rows do not store it); no keyword fallbacks in 999 decisions. Rows:
 [1.16.0 run 1](results/2026-12-24T11-54-52-sweep/),
 [1.13.0](results/2026-12-24T11-57-32-sweep/),
 [1.14.0](results/2026-12-24T11-59-35-sweep/),

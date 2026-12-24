@@ -14,8 +14,7 @@ try {
   const secrets = heldSecrets(apiKey);
   // The sweeps read this config: a local override would make them measure something else.
   console.log('routing policy is the default:', JSON.stringify(policyFrom(config)) === JSON.stringify(policyFrom(DEFAULT_CONFIG)),
-    '| retrieval is the default:', config.maxCandidates === DEFAULT_CONFIG.maxCandidates && config.shortlist === DEFAULT_CONFIG.shortlist && config.embeddings === DEFAULT_CONFIG.embeddings,
-    '| model in effect:', config.jev.model, '| price in effect:', config.jev.inputPricePerMTok);
+    '| retrieval is the default:', config.maxCandidates === DEFAULT_CONFIG.maxCandidates && config.shortlist === DEFAULT_CONFIG.shortlist && config.embeddings === DEFAULT_CONFIG.embeddings);
   for (const model of ['jev-1.13.0', 'jev-1.14.0', 'jev-1.16.0', 'jev-latest', 'jev-0.0.0', 'not-a-model', '']) {
     const res = await fetch(`${jevBaseUrl(config)}/v1/systemone`, {
       method: 'POST',

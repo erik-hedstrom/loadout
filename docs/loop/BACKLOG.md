@@ -634,14 +634,15 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1
 - 1.16.0 loaded a useful skill on 45% of the C1 dev requests that need one, against
   68% for 1.13.0 on the same commit; test agrees (52–54% against 71%). The rule
   chose 1.13.0.
-- 1.16.0 ranks about as well but scores lower, so our cutoffs reject more. A
-  threshold belongs to a version: changing `jev.model` means re-measuring.
+- The need gate stopped most of the lost loads (10 of 11 and 9 of 11 on dev), so a
+  retune starts there. Whether one would recover them is not shown.
+- A threshold belongs to a version: changing `jev.model` means re-measuring.
 - 1.13.0 on main is within C13's intervals. Jev spent: $0.83.
 - Not done, needs Erik: retuning for 1.16.0 before 1.13 is retired (no date
   published). That is a new item with its own Jev budget.
-- Not done, needs Erik: a `jev.model` stored in `config.json` still wins, and the
-  development machine's says `jev-latest` (a routed prompt there answered as 1.14.0
-  after the change). Remove it before a live trial, or the trial runs 1.14.0.
+- Not done, needs Erik: a `jev.model` stored in `config.json` still wins. A prompt
+  routed on the development machine after the change answered as 1.14.0, so check
+  that setting before a live trial.
 
 **C18. Outcome study.** HANDOFF's stage 3. The most any router can gain is the
 gap between handing the agent the right skill and leaving a large native library
