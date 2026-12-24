@@ -24,6 +24,8 @@ discovery first, measured in stages.
 2. **In parallel:** E23 (benchmarks must reject failed hooks), B15 (public text
    that still sells token savings), C18 (outcome study: method and cost only).
 3. **After shadow data:** D27, D28, C4, and any router tuning.
+4. **Waiting on Erik or a machine, as before:** D1, D2, D10, D15's live check.
+   D11's remainder moves to D27.
 
 **Frozen** until the shadow trial reports: A5, B2, B5, B7 with B10, B8, B9, B11's
 792-session study, C2, C3, C5, C6, C7, C9, D4, D5, F1 to F6. Most of them measure
@@ -31,13 +33,14 @@ or lower token cost, or prepare a launch. C18 covers C2's question on public
 tasks. Their rows below keep their old status.
 
 **Codex reviews owed.** Codex is out until 2026-12-28, and Erik asked not to wait
-for it. PRs merged from 2026-12-24 on `pr-reviewer` alone get a Codex pass when it
-returns: #88, #89, #91, #92, #94 and those listed in the iteration log after them.
+for it. This is his temporary exception to the
+[merge gate](ORCHESTRATOR.md#merge-gate) and ends when Codex returns. The PRs it
+let through on `pr-reviewer`'s approval then get a Codex pass: #88, #89, #91,
+#92, #94 and those listed in the iteration log after them.
 
 ## v0.1 ship bar
 
 The relaunch is paused, so this bar and its order are on hold.
-
 
 Erik, 2026-10-31. v0.1 ships when all of these hold:
 1. A clean npm install of `@erik-hedstrom/loadout` (A4, E5). When it runs,
@@ -614,14 +617,16 @@ TypeSafe advises checking tuned thresholds before switching
 ([models](https://docs.typesafe.ai/models), read 2026-12-24).
 
 Acceptance:
-- Sweeps of the same requests on 1.13.0, 1.14.0 and 1.16.0, on the same commit and
-  library, scored offline with C13's tools. Report useful loads, quiet on no-need
-  requests, unrated loads, stability, latency and cost, with Wilson intervals.
-- The rule for choosing the default is written in RESULTS before the first sweep.
-  No thresholds are retuned here.
-- The default names a version, not an alias, and `loadout doctor` or the docs say
-  how to change it. A version that has been withdrawn must fail visibly.
-- At most $1 of Jev, stated before the run and logged after it.
+- On one commit and library, sweep C1's 300 requests: 1.16.0 twice, 1.13.0 once as
+  the control, and 1.14.0 once on the dev split only. That is about $0.82 (C13
+  paid $0.35 a sweep; 1.16.0 is half price until 2026-12-31). Cap: $1 of Jev.
+- The rule for choosing the default is written in RESULTS before the first sweep
+  and uses C1 dev only. C1 test reports the result. No threshold is retuned.
+- Scored offline with C13's tools: useful loads, quiet on no-need requests, unrated
+  loads, stability, latency and cost, with Wilson intervals.
+- The default names a version, not an alias. When Jev rejects the version, the hook
+  tells the user once per session, as for a missing key, and `loadout doctor` names
+  the setting to change.
 
 **C18. Outcome study.** HANDOFF's stage 3. The most any router can gain is the
 gap between handing the agent the right skill and leaving a large native library
@@ -632,11 +637,13 @@ Acceptance ($0, no model run):
   skill in it; the task's skill given directly; then loadout only if the gap is
   large enough), objective checks as the outcome, paired analysis over tasks,
   sample size with its power, and stop rules.
-- Feasibility from the source, not the abstract: whether
+- Feasibility by reading only, and nothing from the repository is executed: whether
   [SkillsBench](https://github.com/benchflow-ai/skillsbench) tasks run with the
   stock `claude` CLI, on which platform, under which licence, and which subset.
-- Cost and time for the smallest useful run, on subscription and on API, for
-  Erik's decision. No harness code before he decides.
+- For Erik's decision: cost and time for the smallest useful run, on subscription
+  and on API, and the exception to AGENTS.md rule 5 it would need, with the sandbox
+  for it (the tasks bring their own images, test scripts and skill scripts). No
+  harness code before he decides.
 
 **C13. Pure-Jev baseline without more model spend.**
 
@@ -1152,7 +1159,7 @@ order Jev sees, which needs a paid comparison.
 | D25 | P0 | Offer and inject skills again when the session has lost them | Claude | local | todo |
 | D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | todo |
 | D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | todo (after shadow data) |
-| D28 | P2 | Route at better moments: subagent start, after a failed tool call | Claude | local | todo (after shadow data) |
+| D28 | P2 | Route at better moments than prompt submission: a subagent's task, a failed command | Claude | local | todo (design from the shadow data, not before) |
 | D1 | P0 | Validate on the new native Linux machine | Claude | local | todo (machine pending) |
 | D7 | P1 | `loadout doctor` | Claude | cloud | done ([#20](https://github.com/erik-hedstrom/loadout/pull/20)) |
 | D2 | P0 | Live Codex hook test | Claude | local + erik | partial ([#78](https://github.com/erik-hedstrom/loadout/pull/78)): README walk 2026-11-03 in a throwaway WSL home; the plugin's hook injected a skill into `codex exec` before the model call; the live model turn needs a Codex login in that home (Erik). Doctor review Lows: [#82](https://github.com/erik-hedstrom/loadout/pull/82) |
@@ -1178,11 +1185,12 @@ session (`promptContext` in `src/hook.ts`), and nothing resets that. A skill nam
 again adds nothing, and after compaction its text may be gone for good.
 
 Acceptance:
-- A skill the user names explicitly is injected on that prompt, even if it was
-  injected before.
+- A skill the user names with `/`, `@` or `$` is injected on that prompt, even if it
+  was injected before. A name in ordinary prose is not repeated, as today.
 - After the host compacts, the session's skills can be offered and injected
   again, through an official hook event, on each host whose docs support it. A
-  host that does not is documented.
+  host that does not is documented. Codex skips a new hook until the user trusts
+  it, so `docs/hook.md` says to.
 - Automatic picks are otherwise still not repeated. Tests cover each case, and
   the PR states the cache effect.
 
@@ -1190,20 +1198,27 @@ Acceptance:
 what loadout would do, did, and what the agent then opened.
 
 Acceptance:
-- Off by default, one config setting: off, shadow (decide and record, add nothing)
-  or live (as today, and record).
+- One config setting: off (the default: loadout works as today and records
+  nothing), shadow (decide and record, change nothing) or live (as today, and
+  record). In shadow mode the session is as it would be without loadout: the hook
+  adds nothing and `loadout mcp` offers the agent no skills.
 - An append-only file under the loadout home. A decision record holds time,
   hashed session, the host's prompt id, outcome (quiet, surfaced, keyword
   fallback, error, deadline), need, the top skill keys with their fit, what was
   offered and injected, Jev's reported model, time and cost. A use record holds
-  the skill key the agent opened, from official hook events.
+  the skill the agent opened, from official hook events, and says whether it is a
+  library skill or one of the host's own.
 - No prompt text, file names or skill text. `docs/hook.md` says what is stored,
   that skill keys hint at topics, and that shadow mode still sends prompts to
   Jev. A failed write never changes the hook's answer.
 - A read-only summary: decisions, share surfaced, share of surfaced skills opened,
-  skills opened without loadout surfacing them, cost and latency. The user can
-  mark a prompt as helped, noise or missed, because events cannot show that.
+  skills opened without loadout surfacing them, cost and latency.
+- Jev cannot judge its own misses. A separate command draws a random sample of
+  decisions, quiet ones included, that the user can find again in the host's own
+  history by time and session, and records helped, noise, missed or not needed.
 - The use hook is a printed snippet, not part of the shipped plugins.
+- Journals are never committed: they describe real work. Only totals that Erik
+  approves go to RESULTS, a stated exception to the raw-results rule.
 - The trial's length and the thresholds for going from shadow to live are proposed
   in the PR for Erik, before any data exists.
 
@@ -1214,10 +1229,6 @@ tool on a connected MCP server
 the process start and the model load that D11 left. Open: the routing tool must
 not reach the model's tool list or change the request prefix, and the first prompt
 may arrive before the server is ready. Measure before replacing the command hook.
-
-**D28. Better moments.** loadout acts only when the user submits a prompt. A
-subagent's task and a failed command are points where a skill may matter more.
-Design from what the journal shows, not before it.
 
 **D18. The hook and `load_skill` can offer `load_skill` only, with no folder.**
 Both currently suggest reading skill files directly, even when the host's
@@ -1947,8 +1958,8 @@ exit marks. A run without loadout can therefore count as a loadout run. Whether 
 old run did is unknown.
 
 Acceptance:
-- Both harnesses reject a loadout run whose hook printed the failure or deadline
-  note. A hook that adds nothing on purpose stays valid. The product keeps failing
+- Both harnesses reject a loadout run whose hook printed the failure, deadline,
+  no-key or keyword-fallback note, or did not exit 0. A hook that adds nothing on purpose stays valid. The product keeps failing
   open.
 - The notes are shared constants, so rewording one cannot disable the check.
 - Tests run the real hook with malformed input and a forced deadline.
