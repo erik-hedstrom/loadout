@@ -1,13 +1,40 @@
 # Loadout handoff
 
-## Current direction, 2026-12-22
+## Current direction, 2026-12-24
 
-Erik paused the relaunch and requested one local maintenance pass.
-The release and recurring loop instructions below are historical.
-Verified against the [recorded runs](bench/RESULTS.md) and
-[Codex documentation](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
-on 2026-12-22, B12 and C15 predate the change to the default Codex skill
-listing. Current task gains and net savings remain unknown.
+Erik asked for the goals to be updated. The release and recurring loop
+instructions further down are historical, and the relaunch stays paused.
+
+**What loadout is for now:** getting the right skill used at the right moment,
+from a library larger than the host will show. The first pitch, fewer tokens per
+request, is a side effect with historical numbers, not the reason to use it.
+**Better finished work is still not shown**, so the next work measures it.
+
+What changed (sources read 2026-12-24):
+
+| Then | Now | Effect |
+|---|---|---|
+| Hosts listed every description, so a large library cost tokens | [Codex CLI 0.176 and later](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli) lists names and locations only; [Claude Code](https://code.claude.com/docs/en/skills) drops descriptions past its budget | The saving shrinks. The effect on finding skills is not measured |
+| Discovery was assumed | [With 1,000 irrelevant skills added](https://arxiv.org/abs/2610.18522), loaded-skill recall fell from 73.6% to 27.4% | A real problem in that study's setup, at about our library size. Not measured in the stock CLIs |
+| More skill use was taken as better work | [In one study](https://arxiv.org/abs/2612.26833), 9 of 54 library settings improved results significantly, and strengthening the routing of existing libraries changed behaviour without significant gains; [curated skills for the task](https://arxiv.org/abs/2602.12670) added 16.6 points | Opening a skill is not an outcome. Which skills are in the library may matter more than the router |
+| Per-prompt Jev routing looked new | [Others do it](https://github.com/hussi9/skill-router). One author [logged it in shadow mode for a week and removed it](https://github.com/shimo4228/jev-skill-router): the suggested skill was called within 30 minutes in 28 of 539 cases, and they could not separate the router's picks from the agent's own | No "first" or "only" claims, and our shadow trial must avoid that ambiguity. What we can offer is honest measurement, one tool for both CLIs, and skills kept out of the host's listing |
+| Results came from `jev-1.13.0` | `jev-latest`, our default, is [1.14.0](https://docs.typesafe.ai/models), and TypeSafe [expects to give deprecation notices for 1.13 and 1.14](https://typesafe.ai/blog/jev-1-16) | What users run is not what we measured (C17) |
+
+### Live trials with Jev
+
+Stages 0 to 2 run in order. Stage 3 is designed meanwhile. Jev is cheap (about $0.0012 per
+decision in [C1](bench/RESULTS.md#c1-2026-10-08-new-held-out-requests)); the
+scarce things are consent and evidence.
+
+| Stage | Question | Starts when | Stop or change course if |
+|---|---|---|---|
+| 0. Version check (C17) | Does routing hold on a pinned, current Jev? | Now, at most $1 of Jev | Quality falls outside the earlier intervals: settle that first |
+| 1. Shadow (D26) | On real prompts, how often does a fitting skill exist that the agent does not open? | D25 and D26 are merged, C17 has settled the version, and Erik installs the Claude Code plugin with `--scope local` in repositories he picks (the default scope covers every project; the Codex plugin has no such scope, so Codex waits) | Consequential misses are rare |
+| 2. Live (D26) | Are surfaced skills used, and do they help? | Shadow shows misses worth fixing | Suggestions are ignored or mostly noise |
+| 3. Outcome study (C18) | Does surfacing a skill improve finished work? | Erik approves its cost | Handing the agent the right skill barely beats the native setup: no router can then help |
+
+Stages 1 and 2 send Erik's real prompts to TypeSafe, so he starts them. Thresholds
+are fixed before each stage, in the item that runs it.
 
 ## Historical handoff, 2026-11-02 with later study updates
 
@@ -87,27 +114,9 @@ All numbers, caveats, raw-result links and recorded costs are in
 
 ## Pick up here
 
-1. **The v0.1 ship bar** is at the top of the
-   [BACKLOG](docs/loop/BACKLOG.md#v01-ship-bar): a clean npm install, a live
-   README walk in stock `claude` and `codex`, C15's headline, and a GIF.
-   Items outside it wait until after v0.1.
-2. **C15** (the same library natively and through loadout, on Codex) ran
-   ([results](bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex),
-   #85); the README headline follows from it. The Claude arm waits on a
-   tool-less Codex judge (E12), so Claude quality stays not shown until
-   cross-model validation.
-   [Method](bench/RESULTS.md#c15-method-preregistered);
-   [commands](bench/README.md#native-library-comparison-c15).
-3. **The npm release** (A4, E5): Erik creates the `npm-release` environment and
-   the `NPM_TOKEN` secret and pushes the tag; steps in
-   [CONTRIBUTING](CONTRIBUTING.md#releasing).
-4. **B11:** the replacement pilot completed. The 792-session full study is
-   after v0.1; use its own output folder (never the pilot's).
-   [Evidence](bench/RESULTS.md#b11-replacement-pilot-2026-10-23-completed-2026-10-26);
-   [commands and handoff](docs/loop/B11-HANDOFF.md).
-5. **Prompt caching:** [CACHE-TRACK.md](docs/loop/CACHE-TRACK.md) defines the
-   boundary and [BACKLOG section F](docs/loop/BACKLOG.md#f-prompt-caching)
-   holds the work queue. Complete cached-session savings remain not shown.
+Follow the [order of work](docs/loop/BACKLOG.md#order-of-work-2026-12-24). The
+npm release, when it resumes, follows [CONTRIBUTING](CONTRIBUTING.md#releasing);
+B11's full study follows its [handoff](docs/loop/B11-HANDOFF.md).
 
 ## How the work continues
 
@@ -121,20 +130,15 @@ branches, PRs and `docs/loop/BACKLOG.md`.
 
 ## Goals for the loop
 
-1. **Wide adoption.** The audience is people who install hyped skill packs
-   and plugins. Pitch only with
-   [B12](bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts)
-   numbers, in their scope: one request per fresh session, Haiku and
-   gpt-6-luna, real names with placeholder bodies. The scoped summary is in
-   the [README](README.md); whole sessions are not measured.
-2. **Ease of use, in the user's own CLI.** Get from zero to loadout running
+1. **Discovery that changes the work.** An agent with a large library uses the
+   skill that fits, when it fits, and the finished work is better for it. Prove
+   or disprove this in the stages above, against a well-kept native setup and
+   not only against no skills. Opening a skill does not count as success.
+2. **Quiet when nothing fits.** Requests that need no skill get none. Silence is
+   part of the product: noise is why people remove tools like this.
+3. **Ease of use, in the user's own CLI.** Get from zero to loadout running
    inside `claude` or `codex` in three commands, with no new command to
-   start the agent. Show a GIF in the README. Make `loadout audit` show
-   people their own waste before they install anything else, and `loadout
-   doctor` show what is left to set up.
-3. **Decision quality.** Keep the router honest and improve it on new
-   held-out data. Prove (or disprove) that outcomes improve, especially with
-   cheap models, which is loadout's core economic argument.
+   start the agent. `loadout doctor` shows what is left to set up.
 4. **A strong public portfolio.** The repo should read as serious
    engineering:
    - CI, a license, clean docs, reproducible benchmarks;
@@ -158,8 +162,10 @@ branches, PRs and `docs/loop/BACKLOG.md`.
   launcher-only work is P2. Alternative hosts such as OpenCode or T3 Code get
   the generic MCP server; competing with them is out of scope. Verified for
   the Claude Code CLI only ([docs/hosts.md](docs/hosts.md)).
-- **MCP first (2026-10-13).** MCP servers take more of the context than
-  skills, so MCP token cost leads the backlog (D15, B7, D17, B8).
+- **MCP first (2026-10-13), overtaken 2026-12-24.** MCP token cost led the
+  backlog. Claude Code defers MCP tools by default, and Codex does where the
+  model supports tool search, so discovery leads and
+  B7, B8 and B9 are frozen ([BACKLOG](docs/loop/BACKLOG.md#order-of-work-2026-12-24)).
 - **The launch-readiness review (2026-10-13) stays private.**
 - **Open PR decisions settled on 2026-10-15.** B7: no ambient plugins (a
   fresh Claude home per run), Erik's personal subscription, and the Codex

@@ -256,8 +256,7 @@ The orchestrator repeats this until it hits a stop condition.
 4. **Pick 2–4 tasks.**
    - Highest priority first, from different workstreams, touching
      non-overlapping files.
-   - Follow the order in the BACKLOG preamble: MCP token cost, then the
-     default CLIs.
+   - Follow BACKLOG's [order of work](BACKLOG.md#order-of-work-2026-12-24).
    - In a cloud session, skip `lane: local`. Skip `lane: erik` unless Erik is
      present.
    - Respect `depends`.
@@ -372,10 +371,10 @@ replaces the opening message:
 
 ```
 /goal You are loadout's orchestrator. Read HANDOFF.md, AGENTS.md,
-docs/loop/ORCHESTRATOR.md and the v0.1 ship bar in docs/loop/BACKLOG.md, sync,
-and run the iteration protocol toward the ship bar.
-Done when your latest message has a "Ship-bar status" table with one row per
-ship-bar item and per task you started, each showing a merged PR (link, squash
+docs/loop/ORCHESTRATOR.md and the order of work in docs/loop/BACKLOG.md, sync,
+and run the iteration protocol on it.
+Done when your latest message has a status table with one row per item in
+steps 1 and 2 of that order and per task you started, each showing a merged PR (link, squash
 SHA, ci-full green) or BLOCKED with its blocker (Erik's decision or action,
 quota, or an unapproved cost), followed by the main checkout's state and every
 open PR with its state. Also done, early, when a "Stop and ask Erik" condition
