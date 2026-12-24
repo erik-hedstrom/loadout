@@ -1169,7 +1169,8 @@ Trying to make Jev win everything:
   estimates favour retrieval, and the intervals reach from 18 points worse to 9 better.
   Jev's need score may still be the better signal: it separates requests that need a
   skill from the rest with an AUC of 0.79, against 0.70–0.72 for retrieval's best score.
-  The differences are 0.07 to 0.10, each with a 95% interval just above 0
+  The differences are 0.07 to 0.10, each with a 95% interval just above 0. On dev they
+  are 0.02 to 0.04 and not shown
   ([auc.mjs](results/2026-12-24-c20-retrieval/auc.mjs); computed after the results were
   seen, uncorrected).
 - **29 of Jev's 115 loads are neutral and 2 misleading.** Whether retrieval has more of
@@ -1195,7 +1196,9 @@ third party is Erik's call.
 [C18's reading](#c18-what-is-already-published), Jev also put a correct skill first more
 often than the two embedding retrievers (72% against 61% and 53% of the 61 held-out
 tasks), and they still earned slightly more reward, with one skill per task (0.270 and
-0.266 against 0.261) and with several (0.330 and 0.300 against 0.280)
+0.266 against 0.261) and with several (0.330 and 0.300 against 0.280). With several,
+the retrievers gave a task one of its own skills about as often as Jev did (79% and 80%
+against 77%), with lower precision (48% and 47% against 70%)
 ([Table 5](https://arxiv.org/abs/2612.33864), read 2026-12-24; no intervals). So the gain
 measured here may not become better work, and nothing here tests that.
 

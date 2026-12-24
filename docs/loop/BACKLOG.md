@@ -704,14 +704,14 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c20-results-2026-12-24-j
 - **This gives no reason to stop tuning Jev:** the retrieval loadout has would load a
   useful skill 26 to 55 points less often, depending on the arm and on how unrated
   skills count. It does not show that tuning will succeed, or that more useful loads
-  become better work: on a public benchmark Jev also chose better than two embedding
-  retrievers, and they earned slightly more reward.
+  become better work: on a public benchmark Jev put a correct skill first more often than
+  two embedding retrievers, and they earned slightly more reward.
 - **C19:** a version to move to when 1.13 is retired matters, because plain retrieval
   is not an equal fallback. This compared 1.13.0 as shipped only.
 - **C4 and the need gate:** Jev is not shown to stay quiet better than a similarity
   cutoff does, and 31 of its 115 test loads were neutral or misleading, so there is room.
-  Its need score may rank requests better than the 0.5 cutoff shows (AUC 0.79 against
-  0.70–0.72, post hoc), which fits C19's finding that the gate costs useful loads.
+  Its need score may rank requests better than retrieval's score does (test AUC 0.79
+  against 0.70–0.72, post hoc; on dev 0.71 against 0.67–0.69, not shown).
 - Not tried: a stronger embedding model, a local reranker, shorter queries, and short
   prompts. Those are the ways this result could still be overturned.
 
