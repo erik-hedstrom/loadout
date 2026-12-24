@@ -12,6 +12,9 @@ export const oneLine = (s: string, n: number) => {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 };
 
+/** Names from a library can hold terminal control characters. */
+export const printable = (text: string) => text.replace(/[\x00-\x1f\x7f-\x9f]/g, '');
+
 export type Agent = 'claude' | 'codex';
 
 export interface Session {
@@ -103,6 +106,15 @@ export function claudeHookBlock(command: string): object {
   const hooks = [{ type: 'command', command, timeout: 30 }];
   return { hooks: { UserPromptSubmit: [{ hooks }], SessionStart: [{ matcher: 'compact', hooks }] } };
 }
+
+/** The tools that open a skill in Claude Code: its own, and load_skill from the plugin and from `claude mcp add`. */
+export const SKILL_TOOL = 'Skill';
+export const LOAD_TOOLS = ['mcp__plugin_loadout_loadout__load_skill', 'mcp__loadout__load_skill'];
+
+/** The trial's record of opened skills (docs/trial.md). In the background, so no tool call waits for it. */
+export const CLAUDE_USE_HOOK = {
+  hooks: { PostToolUse: [{ matcher: [SKILL_TOOL, ...LOAD_TOOLS].join('|'), hooks: [{ type: 'command', command: 'loadout hook claude', async: true }] }] },
+};
 
 /** The settings.json hook for this checkout's loadout (setup's WSL snippet). */
 export function claudeHookSettings(windowsAgent: boolean): object {

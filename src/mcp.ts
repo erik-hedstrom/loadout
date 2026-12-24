@@ -27,7 +27,7 @@ import type { EmbeddingStore } from './embed.js';
 import type { SystemOneClient } from './jev.js';
 import { diagnostic } from './diagnostic.js';
 import { systemError } from './system-error.js';
-import { canAutoInvoke, capabilityKey, hasTagText, KEY_CHARS, readConfined, skillExcerpt } from './library.js';
+import { canAutoInvoke, capabilityKey, hasTagText, KEY_CHARS, readConfined, resolveSkill, skillExcerpt } from './library.js';
 import { asJson, attr, escapeSkillTags, injectionBlock, oneLine } from './launch.js';
 import { route } from './route.js';
 import { rememberTools, withTools } from './toolindex.js';
@@ -144,14 +144,6 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
     ...(server ? [`use an MCP server with server_tools {"server": ${quoted(server)}}, then call_server_tool`] : []),
   ].join('; ');
   return `${note}Matches (fit 0-1; ${how}):\n${lines.join('\n')}`;
-}
-
-/** Exact keys permit direct reads. An agent-supplied alias cannot opt into a manual skill. */
-function resolveSkill(library: Capability[], skill: string): Capability | undefined {
-  const skills = library.filter((c) => c.kind === 'skill');
-  return skills.find((c) => capabilityKey(c) === skill)
-    ?? skills.find((c) => c.name === skill && canAutoInvoke(c))
-    ?? skills.find((c) => `loadout:${c.name}` === skill && canAutoInvoke(c));
 }
 
 /** Relative paths of the regular files in a skill folder (no symlinks, no SKILL.md), up to a cap. */
@@ -398,6 +390,8 @@ export function createServer(deps: SearchDeps): { server: McpServer; gateway: Ga
   // Only servers the user opted in: approving call_server_tool approves every tool behind it.
   const servers = deps.library.filter((c) => c.kind === 'mcp' && c.gateway);
   const gateway = new Gateway(servers, deps.toolIndex);
+  // Shadow: the session must be as without loadout, so nothing here may reach the agent's tools or system prompt.
+  if (deps.config.trial === 'shadow') return { server: new McpServer({ name: 'loadout', version: '0.1.0' }), gateway };
   // Only a library with gateway servers pays for the MCP wording.
   const mcp = servers.length > 0;
   const server = new McpServer(

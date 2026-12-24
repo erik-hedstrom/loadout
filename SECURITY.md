@@ -42,6 +42,8 @@ configuration, to avoid automatic per-prompt routing. Setting `router` to
 Hook state stores offered/injected skill IDs, not prompt text (`writeState`).
 The `SessionStart` hook only deletes the session's state file (`resetSession`);
 it sends nothing.
+The opt-in trial journal stores ids, skill names and numbers, never prompt text
+([contents](docs/hook.md#trial-journal), [trial.ts](src/trial.ts)).
 
 ### HTTP MCP
 

@@ -16,11 +16,12 @@ import { asJson, escapeSkillTags, injectionBlock, oneLine } from './launch.js';
 import { capabilityKey, readConfined, skillExcerpt } from './library.js';
 import { isPlainFolder, writeCacheFile } from './safefs.js';
 import { route } from './route.js';
-import type { Capability, RepoSignals } from './types.js';
+import type { Capability, RepoSignals, RouteDecision } from './types.js';
 
 /** The fields of Claude Code's hook input this hook uses. */
 export interface HookInput {
   session_id?: string;
+  prompt_id?: string;
   prompt?: string;
   cwd?: string;
   hook_event_name?: string;
@@ -28,6 +29,16 @@ export interface HookInput {
   source?: string;
   /** Claude Code sets it when the hook fires inside a subagent. */
   agent_id?: string;
+  /** PostToolUse only. */
+  tool_name?: string;
+  tool_input?: { skill?: unknown };
+}
+
+/** What the hook decided for a prompt: the routing, and the keys of the skills it lists and injects. */
+export interface Routed {
+  decision: RouteDecision;
+  offered: string[];
+  injected: string[];
 }
 
 export interface HookDeps {
@@ -40,6 +51,8 @@ export interface HookDeps {
   stateDir: string;
   /** Translate library paths for the agent (identity unless a Windows agent under WSL). */
   toPath?: (p: string) => string;
+  /** Told what was decided for each routed prompt, also when nothing is added. */
+  onRouted?: (routed: Routed) => void;
 }
 
 const DESCRIPTION_CHARS = 160;
@@ -165,7 +178,8 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
   // Only warn on actual fallback. d.warning can carry names from the prompt.
   if (deps.client && d.router === 'lexical') console.error(JEV_FALLBACK_NOTE);
   // Keyword-only routing (no key, Jev down) is too noisy to push into every prompt.
-  if (d.router !== 'jev' && !d.selected.some((s) => s.inject === 'mentioned')) return undefined;
+  const nothing = () => deps.onRouted?.({ decision: d, offered: [], injected: [] });
+  if (d.router !== 'jev' && !d.selected.some((s) => s.inject === 'mentioned')) return void nothing();
 
   const key = (s: (typeof d.selected)[number]) => capabilityKey(s.capability);
   const primary = d.selected.filter((s) => !state.offered.has(key(s)));
@@ -173,7 +187,7 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
   // A named skill or a clear winner is injected even if it was only listed earlier in the session. One named
   // with a sigil is a direct request, so it is injected every time.
   const toInject = deps.config.inject.enabled ? d.selected.filter((s) => s.inject && (s.sigil || !state.injected.has(key(s)))) : [];
-  if (!primary.length && !optional.length && !toInject.length) return undefined;
+  if (!primary.length && !optional.length && !toInject.length) return void nothing();
 
   // Names, descriptions and paths come from third-party skills: they cannot close this block.
   const line = (s: (typeof primary)[number]) =>
@@ -191,13 +205,14 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
     : [];
   const injected = toInject.flatMap((s) => {
     const block = injectionBlock(s.capability, s.inject!, deps.config.skillFolders ? toPath(s.capability.source) : undefined, key(s));
-    return block ? [block] : [];
+    return block ? [{ key: key(s), block }] : [];
   });
 
   for (const s of listed) state.offered.add(key(s));
   for (const s of toInject) state.injected.add(key(s));
   if (stateFile) writeState(deps.stateDir, stateFile, state);
-  return [...parts, ...injected].join('\n') || undefined;
+  deps.onRouted?.({ decision: d, offered: listed.map(key), injected: injected.map((i) => i.key) });
+  return [...parts, ...injected.map((i) => i.block)].join('\n') || undefined;
 }
 
 /** JSON hook output for UserPromptSubmit, read by Claude Code and Codex; `systemMessage` is shown to the user, not the model. */

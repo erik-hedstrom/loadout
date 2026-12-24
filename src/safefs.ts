@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { loadoutHome } from './config.js';
 
@@ -79,6 +79,27 @@ export function leadsToNetwork(path: string, base = path): boolean {
     // Handled like an endless chain: what cannot be inspected cannot be shown to be local.
   }
   return true;
+}
+
+/**
+ * Append one record to an owner-only file, in one write, so hooks running side by side do not mix their lines.
+ * It starts with the line break: a line cut short by a full disk then cannot swallow the next one. Throws.
+ */
+export function appendLine(dir: string, file: string, line: string): void {
+  if (!isPlainFolder(dir)) throw new Error('folder is a link');
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const path = join(dir, file);
+  // Windows has no O_NOFOLLOW, and opening a link there can already contact the machine it names.
+  if (isLinked(path)) throw new Error('file is a link');
+  // O_NONBLOCK: opening a FIFO must fail, not wait for a reader where no timer can fire.
+  const fd = openSync(path, constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0), 0o600);
+  try {
+    const st = fstatSync(fd);
+    if (!st.isFile() || st.nlink !== 1) throw new Error('not a plain file');
+    writeSync(fd, `\n${line}`);
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /** Write a cache file next to its siblings: an exclusive, owner-only temp file, then one atomic rename. Never throws. */
