@@ -554,7 +554,6 @@ describe('doctor', () => {
   // The plugin trust key hardcodes group 0, handler 0 of the plugin's hooks.json.
   it('pins the plugin hook at the position its trust key names', () => {
     const file = JSON.parse(readFileSync(join(import.meta.dirname, '../plugins/loadout-codex/hooks/hooks.json'), 'utf8')) as { hooks: Record<string, { hooks: { command?: string }[] }[]> };
-    expect(Object.keys(file.hooks)).toEqual(['UserPromptSubmit']);
     expect(file.hooks.UserPromptSubmit!.flatMap((g) => g.hooks.map((h) => h.command))).toEqual(['loadout hook codex']);
     expect(PLUGIN_HOOK_KEY).toBe('loadout-codex@loadout:hooks/hooks.json:user_prompt_submit:0:0');
   });

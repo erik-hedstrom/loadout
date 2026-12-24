@@ -147,7 +147,7 @@ Isolation needs per-CLI support that is not uniform yet (Claude Code has
 |---|---|---|---|
 | **Launcher** (v0.1) | once per session | `--model`, `--plugin-dir`, `--mcp-config` | `-m`, `-c` overrides |
 | **Search server** (`loadout mcp`) | mid-session, on demand | `find_tools`, `load_skill`, gateway to library MCP servers; attached by the launcher | same — Codex speaks MCP |
-| **Prompt hook** (`loadout hook claude\|codex`) | each substantive prompt | D10 plugin (`plugins/loadout`): `UserPromptSubmit` adds the skills that fit as context (cache-safe: appended to the user turn), once per skill per session | same contract, once trusted with `/hooks` (status: [hosts](docs/hosts.md)) |
+| **Prompt hook** (`loadout hook claude\|codex`) | each substantive prompt | D10 plugin (`plugins/loadout`): `UserPromptSubmit` adds the skills that fit as context (cache-safe: appended to the user turn), once per skill per session ([exceptions](docs/hook.md#when-a-skill-is-added-again)) | same contract, once trusted with `/hooks` (status: [hosts](docs/hosts.md)) |
 | **HTTP** (`loadout mcp --http`) | remote hosts | — | ChatGPT chat, behind an HTTPS tunnel; skills only, optional bearer token |
 
 The launcher fixes the session's tool set up front, which also keeps the prompt
@@ -425,7 +425,10 @@ definitions are in every request ([cost](docs/mcp.md#cost-and-privacy)).
   `skillFolders` is off. The hook cannot see the host's servers, so it assumes
   loadout's: every printed setup attaches it. If the server failed to start,
   the context still names `load_skill`;
-- a clear winner or a named skill is injected once.
+- a clear winner or a named skill is injected once per session, except that
+  one named with `/`, `@` or `$` is injected on every such prompt;
+- after a compaction, a `SessionStart` hook forgets what was listed
+  and injected ([why](docs/hook.md#when-a-skill-is-added-again)).
 
 Without Jev (no key, `"router": "lexical"`, or Jev down) the hook adds no
 context unless the prompt names a skill. With no key, or when TypeSafe rejects

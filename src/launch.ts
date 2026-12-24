@@ -95,12 +95,13 @@ export function hookCommand(agent: Agent, windowsAgent: boolean): string {
 }
 
 /**
- * A Claude Code hooks block that runs `command` on every prompt. The plugin's
+ * A Claude Code hooks block that runs `command` on every prompt and after a compaction. The plugin's
  * plugins/loadout/hooks/hooks.json is this block with `loadout hook claude`
  * (test/plugin.test.ts enforces it), so change both together.
  */
 export function claudeHookBlock(command: string): object {
-  return { hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command, timeout: 30 }] }] } };
+  const hooks = [{ type: 'command', command, timeout: 30 }];
+  return { hooks: { UserPromptSubmit: [{ hooks }], SessionStart: [{ matcher: 'compact', hooks }] } };
 }
 
 /** The settings.json hook for this checkout's loadout (setup's WSL snippet). */
@@ -326,7 +327,7 @@ export function hostSetup(host: Host, windows: boolean): { where: string; snippe
       };
     case 'codex':
       if (!windows) return {
-        where: 'Codex CLI install checked offline with 0.160.1. The plugin-installed hook in a live model turn is untested. Requires loadout on PATH and Node 22.12+. After installing, run /hooks in Codex to trust the hook. Desktop and T3 Code plugin support is untested.',
+        where: 'Codex CLI install checked offline with 0.160.1. The plugin-installed hook in a live model turn is untested. Requires loadout on PATH and Node 22.12+. After installing, run /hooks in Codex to trust both hooks. Desktop and T3 Code plugin support is untested.',
         snippet: [
           PRIVACY_NOTICE,
           'codex plugin marketplace add erik-hedstrom/loadout',
@@ -334,7 +335,7 @@ export function hostSetup(host: Host, windows: boolean): { where: string; snippe
         ].join('\n'),
       };
       return {
-        where: 'WSL loadout behind Windows Codex: merge this into ~/.codex/config.toml instead of installing the plugin; its fixed PATH commands cannot carry the wsl.exe wrapper; after adding the hook, run /hooks in Codex to trust it',
+        where: 'WSL loadout behind Windows Codex: merge this into ~/.codex/config.toml instead of installing the plugin; its fixed PATH commands cannot carry the wsl.exe wrapper; after adding the hooks, run /hooks in Codex to trust both',
         snippet: [
           PRIVACY_NOTICE,
           `[mcp_servers.loadout]`,
@@ -352,6 +353,14 @@ export function hostSetup(host: Host, windows: boolean): { where: string; snippe
           '# Route every prompt (optional). Codex runs a new or changed hook only after you trust it with /hooks.',
           '[[hooks.UserPromptSubmit]]',
           '[[hooks.UserPromptSubmit.hooks]]',
+          'type = "command"',
+          `command = ${toToml(hookCommand('codex', windows))}`,
+          'timeout = 30',
+          '',
+          '# After a compaction, let the skills added before be added again.',
+          '[[hooks.SessionStart]]',
+          'matcher = "compact"',
+          '[[hooks.SessionStart.hooks]]',
           'type = "command"',
           `command = ${toToml(hookCommand('codex', windows))}`,
           'timeout = 30',
