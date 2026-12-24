@@ -1165,12 +1165,15 @@ Trying to make Jev lose:
 
 Trying to make Jev win everything:
 
-- **It does not know better when to stay quiet.** The point estimates favour retrieval,
-  and the intervals reach from 18 points worse to 9 better. The need score
-  separates requests that need a skill from the rest with an AUC of 0.79, against
-  0.70–0.72 for retrieval's best score. That difference was not tested.
-- **29 of Jev's 115 loads are neutral and 2 misleading.** Its gain is in choosing the
-  skill, not in avoiding needless ones.
+- **Not shown to know better when to stay quiet, at these cutoffs.** The point
+  estimates favour retrieval, and the intervals reach from 18 points worse to 9 better.
+  Jev's need score may still be the better signal: it separates requests that need a
+  skill from the rest with an AUC of 0.79, against 0.70–0.72 for retrieval's best score.
+  The differences are 0.07 to 0.10, each with a 95% interval just above 0
+  ([auc.mjs](results/2026-12-24-c20-retrieval/auc.mjs); computed after the results were
+  seen, uncorrected).
+- **29 of Jev's 115 loads are neutral and 2 misleading.** Whether retrieval has more of
+  them is not shown, because most of its loads are unrated.
 - **Misleading loads: not shown.** 91 of the 113 embedding loads are unrated.
 
 **What it costs** (recorded in the five stored 1.13.0 sweeps; each retrieval arm is $0):
@@ -1188,11 +1191,13 @@ useful load on 31 to 46 more requests than embeddings, net, which is $0.005 to $
 each. So the money is not the issue. Whether the gain is worth the wait and the
 third party is Erik's call.
 
-**Why it differs from the public benchmark.** There two embedding retrievers did
-slightly better than Jev ([C18's reading](#c18-what-is-already-published)). It
-measured task reward, with one skill per task, other embedding models and another
-library, so the two do not contradict each other. Which difference
-matters is not shown.
+**A better choice is not yet a better result.** On the public benchmark in
+[C18's reading](#c18-what-is-already-published), Jev also put a correct skill first more
+often than the two embedding retrievers (72% against 61% and 53% of the 61 held-out
+tasks), and they still earned slightly more reward, with one skill per task (0.270 and
+0.266 against 0.261) and with several (0.330 and 0.300 against 0.280)
+([Table 5](https://arxiv.org/abs/2612.33864), read 2026-12-24; no intervals). So the gain
+measured here may not become better work, and nothing here tests that.
 
 **Limits.** This tests the retrieval loadout has: BM25 and a small embedding model
 (`bge-small-en-v1.5`) on the whole prompt. A stronger embedding model, a local
@@ -1286,6 +1291,165 @@ leaves out.
 
 The arms and the comparison are computed by
 [retrieval-arms.ts](retrieval-arms.ts), committed with this section.
+
+## C19 results (2026-12-24): without the need gate, 1.16.0 recovers the useful loads on C1 dev
+
+By the [rule fixed beforehand](#c19-method-preregistered-2026-12-24-a-policy-for-jev-1160),
+a policy recovers the loss: no need gate, and P(exact) ≥ 0.5 instead of 0.8. That
+earns a confirmation on new requests, not a new default. **The policy is not safe to
+ship on this evidence:** C1 has no short everyday requests, which are what the gate was
+added for (below). $0, no model calls.
+
+**C1 dev** (99 requests, 44 need a skill; 95% Wilson intervals; pairs are unrated
+not useful / unrated useful; three of the nine changed policies, the rest in
+[replay.md](results/2026-12-24-c19-retune/replay.md)):
+
+| | 1.13.0 control | 1.16.0 today, run 1; run 2 | Gate 0.3, run 1; run 2 | No gate, run 1; run 2 | **Chosen**: no gate, P(exact) ≥ 0.5, run 1; run 2 |
+|---|---:|---:|---:|---:|---:|
+| A useful skill loaded, of 44 | 30 / 30 (68%, 53–80) | 20 / 22; 20 / 20 (45%, 32–60) | 29 / 31; 28 / 28 | 33 / 36; 32 / 33 | **34 / 37; 34 / 36** (77%, 63–87) |
+| Something loaded when none is needed, of 55 | 12 (22%, 13–34) | 8; 7 | 10; 10 | 10; 10 | **11; 10** (20%, 12–32; 18%, 10–30) |
+| Loaded skills that are useful | 71% / 74% | 65% / 78%; 66% / 77% | 66% / 81%; 66% / 80% | 67% / 83%; 67% / 82% | 67% / 84%; 66% / 83% |
+| Unrated loads | 2 of 65 | 5 of 37; 4 of 35 | 8 of 53; 7 of 50 | 9 of 58; 8 of 55 | 12 of 73; 12 of 71 |
+
+(Intervals in the useful-load row are for unrated loads counted as not useful.)
+
+- **Against today's policy on 1.16.0**, the chosen one gains a useful load on 12
+  requests and loses none (13 and 0 with unrated useful; p < 0.001 for both).
+- **Against the control**, 5 requests gain and 1 loses (p = 0.219; 7 and 0, p = 0.016,
+  with unrated useful). Loads where none is needed: 4 fewer, 3 more (p = 1.0). So
+  1.16.0 is no longer shown to be worse. Better than, or equal to, 1.13.0 is **not
+  shown**; 44 requests are too few.
+- **The gate does the work.** Removing it, with P(exact) still at 0.8, recovers 32–33
+  of 44. The lower P(exact) adds 1–2 requests and 15–16 loads, so whether it helps is
+  not shown.
+- **How firm the choice is.** With one request left out, the same policy is chosen in 98
+  of 99 cases. With 20 random requests left out it is chosen in 71% of 2,000 draws, and
+  some policy without a gate in 97%. On the 20 left out, the policy chosen without them loads a
+  useful skill on 75% of needed requests (today's 45%, control 68%) and something on 19%
+  of the others (14%, 22%). The draws reuse the same 99 requests, so this is no
+  substitute for new ones.
+
+**Why no gate may fail outside C1.** The gate was added for tasks that need no skill.
+On the [gold tasks](#the-need-gate-is-the-main-lever-test-pooled), under an earlier
+policy and earlier questions, needless loads were 5% with the gate at 0.5,
+68% at 0.4 and 72% without, so a lower gate may fail the same way. C1's requests run
+65–218 words. No stored 1.16.0 answers cover short, everyday requests, so what this
+policy does there is unknown. It is also at the edge of the values tried, so these
+data show no best threshold inside the range.
+
+**Looked at after the choice** (descriptive):
+- 1.13.0 gains from removing the gate too: 32 of 44 with the gate alone removed, against
+  1.16.0's 33 and 32. [C12](#c12-2026-10-19-the-need-gate-on-c1-dev) saw the same and could not
+  show a gain. Part of the recovery is thus the gate's removal, not a fit to 1.16.0.
+- With P(exact) ≥ 0.5 as well, 1.13.0 loads a useful skill on 35 of 44, and something
+  on 21 of the 55 no-need requests, up from 12; 1.16.0 stays at 11 and 10. On these
+  requests the lower cutoff adds many needless loads for 1.13.0 and hardly any for 1.16.0.
+- The chosen policy loads or offers something on 13 and 14 of the 55 (9 and 9 under
+  today's; 24 for the control), and loads 0.72–0.74 skills per request (0.35–0.37;
+  0.66).
+
+**Not shown:** misleading loads; the quality of the 13 distinct unrated loads (12 per
+run); C1 test, which no changed policy was run on; any other library; agents' results.
+
+**What a confirmation would cost** (an estimate; nothing spent, Erik decides). New
+requests are needed: C1 dev chose this policy and C1 test has been reported in C1, C13 and C17.
+Proposed: 300 requests written as C1's were, plus 60 short everyday ones that need no
+skill, by a model that never saw the library. The policy above is fixed in advance; the
+stored answers also score "no gate alone" and "gate 0.3" at no extra Jev cost.
+
+| Step | Until 2026-12-31 UTC | After |
+|---|---:|---:|
+| Writing 360 requests with Codex, on the ChatGPT plan (quota, not measured) | $0 | $0 |
+| 1.16.0 twice (C17: $0.18 per 300 at half price) | $0.43 | $0.86 |
+| 1.13.0 once, the control ($0.35 per 300) | $0.42 | $0.42 |
+| Judging with Opus: blind once, then the loads of one run of each version | about $7 | about $7 |
+| **Total** | **about $8** | **about $8.30** |
+
+Judging is the uncertain part. C1's 300 cost $3.68 for a blind pass and one
+adjudication, and the 315-request control, which reused its blind answers, $2.08.
+That puts a blind pass near $1.70 and an adjudication near $2.00 per 300, so 360 requests
+with two adjudications come to about $6.80, at October's prices and usage. Adjudicating the second
+1.16.0 run adds up to $2.50; its loads that repeat the first run's need no rating.
+Suggested caps: $1.50 of Jev and $10 of judging. The half price saves about $0.40, which
+is no reason to hurry: with about 130 of 300 requests needing a skill, as in C1, and
+versions disagreeing on 14% of them, as here, the paired 95% interval is about ±6 points.
+If the versions are equal, that usually rules out a loss of 10 points; it cannot show equality.
+
+Rows: C17's sweeps; labels and ratings from the 2026-10-08 sweep. From the
+repository root: `npx tsx bench/results/2026-12-24-c19-retune/replay.ts --changed`.
+The "after the choice" table was added to the script once the result was known; the
+rest of the output did not change. The method's "297 stored loads" are 297 decisions,
+99 per sweep.
+
+## C19 method (preregistered 2026-12-24): a policy for `jev-1.16.0`
+
+Written before any replay with changed thresholds. The question: with thresholds
+chosen for it, does `jev-1.16.0` recover the useful loads it loses under
+thresholds tuned on 1.13.0? Offline: `decide()` runs again on the answers C17
+stored, at $0. The default model and thresholds do not change here, whatever the
+result.
+
+**Already seen, so this is not a blind choice.** On the same 99 C1 dev requests,
+[C17's diagnosis](#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)
+showed that the need gate was closed on 10 and 9 of the 11 lost loads, that a
+useful skill passed the P(exact) cutoff in only 6 and 5 of those, that 1.16.0's
+need scores have a median of 0.39–0.40 where no skill is needed, and that a useful
+skill's median P(exact) fell from 0.85 to 0.66–0.67. A reviewer had also seen
+that a gate at 0.3 changes 11 rows per sweep, not whether for better. The
+policies below are aimed at those facts. C12 tried other gates on 1.13.0's answers.
+
+**Requests.** C1 dev only (99; 44 need a skill). The script drops C1 test by
+`splitOf()` before it replays or prints anything. The control is C17's 1.13.0
+sweep with today's thresholds, and both 1.16.0 sweeps are replayed.
+
+**Policies.** Today's (need 0.5, P(exact) 0.8) and nine others, in this order:
+
+| P(exact) at least | Need at least |
+|---|---|
+| 0.8, as today: the gate alone | 0.4, 0.3, 0 (no gate) |
+| 0.65, about a useful skill's median on 1.16.0 | 0.4, 0.3, 0 |
+| 0.5, more likely than not | 0.4, 0.3, 0 |
+
+The winner rule, the share cutoff and the limits stay as they are. A lower
+P(exact) with the gate at 0.5 is left out: the gate is what closed most of the
+lost requests.
+
+**Unrated loads** are counted twice, as not useful and as useful, as in C17. The
+choice uses "not useful"; the policy the other counting would choose is reported.
+
+**Choice.** Among policies that load something on no more of the requests that
+need nothing than the control does (12 of 55), in each 1.16.0 run: the one with
+the most requests with a useful load, summed over both runs. A tie goes to the
+earlier one in the order above. Today's policy is always available.
+
+**Recovery.** The chosen policy recovers the loss if all four hold in both runs:
+
+1. Useful loads on at least the control's count less 2 (28 of 44). The margin of
+   2 requests is a judgement, not a measured noise level.
+2. More requests gain a useful load over today's policy on 1.16.0 than lose one,
+   exact sign test p < 0.05. A request counts when both runs agree.
+3. Loads on no more of the no-need requests than the control.
+4. Loaded skills that are useful at or above C17's floor (55.8% with unrated not
+   useful, 62.0% with unrated useful).
+
+Passing under both countings is *recovered*; under one, *unresolved*; under
+neither, **"no policy recovers it"**, whatever a policy that was not chosen
+shows. All ten are reported either way.
+
+**How firm the choice is.** The choice is repeated with each request left out, and
+2,000 times with 20 random requests left out. The policy chosen without those 20
+is scored on them, because the best of ten scored on the requests that chose it
+looks better than it is.
+
+**Limits set in advance.** 44 requests cannot show that 1.16.0 equals 1.13.0.
+"Recovered" would only justify asking Erik to pay for a confirmation on new
+requests; it would not change the default. The ratings cover what 1.13.0 loaded in
+C1, so a policy that loads other skills has more unrated loads. Misleading loads
+cannot be shown.
+
+Computed by [replay.ts](results/2026-12-24-c19-retune/replay.ts), committed with
+this section. Before this commit it ran with today's thresholds only: it
+reproduces the 297 stored loads (99 in each of the three sweeps) and C17's counts.
 
 ## C17 results (2026-12-24): 1.16.0 loads fewer useful skills, so loadout pins 1.13.0
 

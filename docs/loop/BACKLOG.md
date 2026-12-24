@@ -602,7 +602,7 @@ longer evidence, but as before it can affect the order and complete a mention
 | C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | open; offline diagnostic ([#93](https://github.com/erik-hedstrom/loadout/pull/93)): a cutoff on the stored `specific` answer is a no-go ([RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)) |
 | C17 | P0 | Which Jev version loadout runs: pin one and re-measure | Claude | local | done ([#96](https://github.com/erik-hedstrom/loadout/pull/96)): `jev-1.13.0` pinned; 1.16.0 loads fewer useful skills with today's thresholds ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)) |
 | C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | method done ([#101](https://github.com/erik-hedstrom/loadout/pull/101)): $0 spent; recommendation: do not run it now ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)). Before any run: Erik's decision and a Codex check of the premises |
-| C19 | P1 | Retune the policy for `jev-1.16.0` | Claude | local | todo: offline replay first ($0); the paid part needs Erik's budget |
+| C19 | P1 | Retune the policy for `jev-1.16.0` | Claude | local | offline part done ([#103](https://github.com/erik-hedstrom/loadout/pull/103)): without the need gate 1.16.0 recovers the useful loads on C1 dev ([RESULTS](../../bench/RESULTS.md#c19-results-2026-12-24-without-the-need-gate-1160-recovers-the-useful-loads-on-c1-dev)); default unchanged; the confirmation on new requests (about $8) waits for Erik |
 | C20 | P1 | Does Jev choose better than plain retrieval? | Claude | local | done ([#104](https://github.com/erik-hedstrom/loadout/pull/104)): yes, on C1 test a useful skill loaded 37 to 55 points more often than with embeddings; staying quiet is not shown to be better ([RESULTS](../../bench/RESULTS.md#c20-results-2026-12-24-jev-loads-more-useful-skills-than-plain-retrieval)) |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
@@ -667,6 +667,16 @@ Acceptance:
   took $3.68 of Claude usage for C1's 300), and ask Erik. The default changes only
   after that confirmation.
 
+Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c19-results-2026-12-24-without-the-need-gate-1160-recovers-the-useful-loads-on-c1-dev)), $0:
+- With no need gate and P(exact) ≥ 0.5, 1.16.0 loads a useful skill on 34 of 44 dev
+  requests (77%, 63–87%) in both runs, against 20 today and the control's 30, and
+  loads something on 11 and 10 of the 55 that need none (control 12). Equal to 1.13.0: not shown.
+- Removing the gate does nearly all of it. 1.13.0 gains from that too.
+- Do not ship it on this. C1 has no short everyday requests, and on the gold tasks an
+  earlier policy without the gate had 72% needless loads against 5%.
+- Next, if Erik approves about $8: 300 new requests plus 60 short everyday ones, this
+  policy fixed in advance, 1.13.0 as the control.
+
 **C20. Jev against plain retrieval.** On one public benchmark two embedding
 retrievers did slightly better than Jev on held-out tasks
 ([C18's reading](../../bench/RESULTS.md#c18-method-preregistered-not-run)). In our
@@ -691,14 +701,17 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c20-results-2026-12-24-j
   71% of the C1 test requests that need one, against 19–25% for BM25, embeddings and
   their fusion. It wins against each even with every unrated skill counted against
   it, so no further judging is needed for the verdict.
-- **More Jev tuning is worth doing:** replacing Jev with the retrieval loadout has
-  would lose most of the useful loads. This does not show that any tuning will
-  succeed.
+- **This gives no reason to stop tuning Jev:** the retrieval loadout has would load a
+  useful skill 26 to 55 points less often, depending on the arm and on how unrated
+  skills count. It does not show that tuning will succeed, or that more useful loads
+  become better work: on a public benchmark Jev also chose better than two embedding
+  retrievers, and they earned slightly more reward.
 - **C19:** a version to move to when 1.13 is retired matters, because plain retrieval
-  is not an equal fallback. This compared 1.13.0 only.
-- **C4 and the need gate:** Jev's advantage is in which skill it picks. It is not shown
-  to know better than a similarity cutoff when nothing is needed, and 31 of its 115
-  test loads were neutral or misleading. That is where tuning has room.
+  is not an equal fallback. This compared 1.13.0 as shipped only.
+- **C4 and the need gate:** Jev is not shown to stay quiet better than a similarity
+  cutoff does, and 31 of its 115 test loads were neutral or misleading, so there is room.
+  Its need score may rank requests better than the 0.5 cutoff shows (AUC 0.79 against
+  0.70–0.72, post hoc), which fits C19's finding that the gate costs useful loads.
 - Not tried: a stronger embedding model, a local reranker, shorter queries, and short
   prompts. Those are the ways this result could still be overturned.
 
