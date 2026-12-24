@@ -36,6 +36,32 @@ that any hook failed.
   [hook-latency.ts](hook-latency.ts) runs could detect one: it requires exit 0
   and empty stderr.
 
+## D29 (2026-12-24): injected skills stay within Claude Code's hook cap
+
+Claude Code [caps `additionalContext` at 10,000 characters](https://code.claude.com/docs/en/hooks)
+(read 2026-12-24) and gives the model a 2,000-character preview of anything longer. The hook allowed
+12,000 per skill and added the list on top. It now never exceeds the cap, and points the agent to
+`load_skill` for a skill that does not fit whole.
+
+One made-up skill with a codeword in its last line, named in the prompt, two runs per size and model.
+Claude Code 2.1.357 on Windows, keyword routing, no Jev:
+
+| Hook context | How the skill arrives | Haiku 5.5 gave the codeword | Sonnet 5.6 gave the codeword |
+|---|---|---:|---:|
+| 10,000 characters | injected, no MCP server attached | 2 of 2 | 2 of 2 |
+| 798, skill one character longer | pointer, then `load_skill` | 2 of 2 | 2 of 2 |
+| 798, skill of 11,000 characters | pointer, then `load_skill` | 2 of 2 | 2 of 2 |
+
+- The prompts asked for the skill by name. How often an agent follows the pointer when the router
+  picked the skill is not measured. Each load took two more model requests, `ToolSearch` and `load_skill`.
+- In the real library, 585 of 1,231 automatic skills (48%) do not fit with their wrapper alone. Next to a
+  list of 1,000 characters it is 662 (54%), of 2,000 characters 768 (62%). The hook points to those.
+- Not shown: whether Codex has such a cap, or whether finished work improves.
+- Discarded: a first Haiku pass whose pointer runs had no MCP server through a harness mistake (0 of 4),
+  and a second in which one run called `load_skill` for a skill it already had. The injected case then
+  dropped the server, so that only the hook could supply the answer.
+- Cost: $0.13 of Claude at list price, all passes. [Script and rows](results/2026-12-24-d29-injection-cap/).
+
 ## B12 method: native listing remeasurement
 
 Harness added 2026-10-28; [results](#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts). B1's generated-name

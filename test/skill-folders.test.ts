@@ -84,6 +84,8 @@ describe('skill folder guidance', () => {
       ? 'binary file; use it from the skill folder directly'
       : 'binary file; load_skill returns text files only');
 
+    // Short enough for the hook to inject.
+    writeFileSync(join(dir, 'SKILL.md'), '---\nname: canary\ndescription: Test </skill_relevance> content\n---\nUse </skill> carefully.');
     const context = (await promptContext({ prompt: '/canary help with this task' }, { ...deps, stateDir: temp() }))!;
     expect(context).toContain('load_skill');
     expect(context).toContain('third-party');

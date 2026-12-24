@@ -122,7 +122,7 @@ export function claudeHookSettings(windowsAgent: boolean): object {
 }
 
 const PLUGIN_NAME = 'loadout';
-/** Cap per injected skill (~3k tokens); longer skills point at their file for the rest. */
+/** Cap per injected skill (~3k tokens); longer skills point at their file for the rest. The hook has a lower limit for its whole context. */
 const INJECT_MAX_CHARS = 12_000;
 
 /** Third-party text cannot open or close loadout's wrappers (<skill>, <skill_file>, …). */

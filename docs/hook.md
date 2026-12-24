@@ -97,6 +97,21 @@ hook also tells you once per session: no key, and a
 [Jev version](library.md#configuration) that TypeSafe rejects. `loadout doctor`
 shows the fix. Neither plugin changes the agent's model tier.
 
+## When a skill is too long
+
+Claude Code gives the model a 2,000-character preview instead of hook context
+[over 10,000 characters](https://code.claude.com/docs/en/hooks). The hook keeps
+each prompt's context within that, for both hosts; whether Codex has such a
+limit is not known. A named skill or clear winner that does not fit whole is not
+injected. The context tells the agent to load it with `load_skill`, once per
+session, or on every prompt that names it with `/`, `@` or `$`. If it was only
+crowded out by another skill, a later prompt can still inject it. A list that is
+too long by itself loses its folders first, then its least relevant skills.
+
+[Checked live](../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-claude-codes-hook-cap):
+a context of exactly 10,000 characters arrived whole, and both models tested
+loaded the skill they were pointed to.
+
 ## When a skill is added again
 
 The hook lists a skill once per session and injects its instructions once.
