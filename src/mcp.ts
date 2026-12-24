@@ -398,6 +398,8 @@ export function createServer(deps: SearchDeps): { server: McpServer; gateway: Ga
   // Only servers the user opted in: approving call_server_tool approves every tool behind it.
   const servers = deps.library.filter((c) => c.kind === 'mcp' && c.gateway);
   const gateway = new Gateway(servers, deps.toolIndex);
+  // Shadow: the session must be as without loadout, so nothing here may reach the agent's tools or system prompt.
+  if (deps.config.trial === 'shadow') return { server: new McpServer({ name: 'loadout', version: '0.1.0' }), gateway };
   // Only a library with gateway servers pays for the MCP wording.
   const mcp = servers.length > 0;
   const server = new McpServer(

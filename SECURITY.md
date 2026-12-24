@@ -40,6 +40,8 @@ Do not install the `UserPromptSubmit` hook, or remove its entry from your host
 configuration, to avoid automatic per-prompt routing. Setting `router` to
 `"lexical"` in loadout's config prevents Jev calls (`runHook`, `route`).
 Hook state stores offered/injected skill IDs, not prompt text (`writeState`).
+The opt-in trial journal stores ids, skill names and numbers, never prompt text
+([contents](docs/hook.md#trial-journal), [trial.ts](src/trial.ts)).
 
 ### HTTP MCP
 

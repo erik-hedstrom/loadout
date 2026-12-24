@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- An opt-in [trial journal](docs/hook.md#trial-journal), off by default. `"trial": "shadow"` records what the hook would add and adds nothing; `"live"` records what it adds. `loadout trial` summarises it, and `loadout trial label` asks you to judge decisions drawn at random.
+
 ### Changed
 
 - [Manual-only skills](docs/library.md#manual-only-skills) require a unique leading command in the hook or launcher. Search omits them. Direct MCP reads require their exact library key.

@@ -103,6 +103,16 @@ export function claudeHookBlock(command: string): object {
   return { hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command, timeout: 30 }] }] } };
 }
 
+/** The tools that open a skill in Claude Code: its own, and load_skill from the plugin and from `claude mcp add`. */
+export const SKILL_TOOL = 'Skill';
+export const LOAD_TOOLS = ['mcp__plugin_loadout_loadout__load_skill', 'mcp__loadout__load_skill'];
+
+/** The trial's record of opened skills (docs/trial.md), for one project's settings. In the background, so no tool call waits for it. */
+export function claudeUseHook(windowsAgent: boolean): object {
+  const command = windowsAgent ? hookCommand('claude', true) : 'loadout hook claude';
+  return { hooks: { PostToolUse: [{ matcher: [SKILL_TOOL, ...LOAD_TOOLS].join('|'), hooks: [{ type: 'command', command, async: true }] }] } };
+}
+
 /** The settings.json hook for this checkout's loadout (setup's WSL snippet). */
 export function claudeHookSettings(windowsAgent: boolean): object {
   return claudeHookBlock(hookCommand('claude', windowsAgent));

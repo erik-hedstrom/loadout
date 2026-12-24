@@ -5,16 +5,17 @@ import { parseArgs } from 'node:util';
 import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey, writeDefaultConfig, type Config } from './config.js';
 import { jevClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
-import { BATCH_REFUSAL, claudeArgs, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, which, windowsPath, type Agent, type Host } from './launch.js';
+import { BATCH_REFUSAL, claudeArgs, claudeUseHook, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, which, windowsPath, type Agent, type Host } from './launch.js';
 import { addFromGitHub, addSkills, librarySources, parseGitHub, scanLibrary, skillExcerpt, type AddResult } from './library.js';
 import { repoSignals } from './repo.js';
 import { route } from './route.js';
 import { cachedEmbeddings, libraryEmbeddings } from './embed.js';
 import { doctor, formatDoctor, onPath } from './doctor.js';
 import { detectHosts, interactive, PACKS, packSources, wizard } from './init.js';
-import { HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, type HookInput } from './hook.js';
+import { HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, type HookInput, type Routed } from './hook.js';
 import { reportJson, type Capability, type RouteDecision } from './types.js';
 import { systemError } from './system-error.js';
+import { labelDecisions, readJournal, recordDecision, recordUse, summary } from './trial.js';
 
 const TERMINAL_CONTROLS = /[\x00-\x1f\x7f-\x9f]/g;
 
@@ -44,6 +45,8 @@ Usage:
                                           that fit as context (reads the hook JSON on stdin)
   loadout setup <host> [--windows]        Print plugin, hook and MCP setup instructions for a host:
                                           ${HOSTS.join(', ')}
+  loadout trial [label]                   Summarise the opt-in trial journal (docs/trial.md); label asks you to
+                                          judge decisions drawn at random
   loadout doctor                          Check the key (one Jev call), library, index and hosts; read-only
 
 The library lives in ~/.loadout/library (override with LOADOUT_HOME):
@@ -98,13 +101,16 @@ function addSources(specs: string[]): number {
   return failed;
 }
 
-/** `loadout setup <host>`'s output. */
-function setupText(host: Host, windowsFlag?: boolean): string {
+/** `loadout setup <host>`'s output. With a trial on, also the hook that records which skills the agent opens. */
+function setupText(host: Host, windowsFlag?: boolean, trial: Config['trial'] = 'off'): string {
   // Desktop apps on a WSL machine are Windows apps; the CLIs follow where they are installed.
   const desktop = host === 'claude-desktop' || host === 'cursor';
   const windows = windowsFlag ?? (Boolean(process.env.WSL_DISTRO_NAME) && (desktop || pathTranslator(onPath(host === 'claude-code' ? 'claude' : host))('/') !== '/'));
   const { where, snippet } = hostSetup(host, windows);
-  return `# ${where}\n${snippet}`;
+  const useHook = host === 'claude-code' && trial !== 'off'
+    ? `\n\n# Trial: merge this into .claude/settings.local.json in each trial repository, not into ~/.claude/settings.json (docs/trial.md)\n${JSON.stringify(claudeUseHook(windows), null, 2)}`
+    : '';
+  return `# ${where}\n${snippet}${useHook}`;
 }
 
 const note = (message: string) => console.error(`loadout: ${message}`);
@@ -168,8 +174,11 @@ const HOOK_DEADLINE_MS = 20_000;
  * one boundary: any problem or the deadline means no output and exit 0.
  */
 async function runHook(rest: string[]): Promise<number> {
+  // Set once a prompt is to be routed with a trial on; cleared by the first record, so a prompt has only one.
+  let journal: ((result: Routed | 'error' | 'deadline') => void) | undefined;
   const deadline = setTimeout(() => {
     note('hook: deadline reached; added nothing');
+    journal?.('deadline');
     process.exit(0);
   }, HOOK_DEADLINE_MS);
   try {
@@ -182,9 +191,24 @@ async function runHook(rest: string[]): Promise<number> {
     const chunks: Buffer[] = [];
     for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
     const input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as HookInput;
+    const host: Agent = positionals[0];
+    if (input.hook_event_name === 'PostToolUse') {
+      const { trial } = loadConfig();
+      if (trial !== 'off') recordUse(input, host, trial, scanLibrary(paths.library(), { cache: true }));
+      return 0;
+    }
     const prompt = input.prompt?.trim();
     if (!prompt) return 0;
     const config = loadConfig();
+    const { trial } = config;
+    const shadow = trial === 'shadow';
+    let routed: Routed | undefined;
+    if (trial !== 'off' && !isFollowUp(prompt)) {
+      journal = (result) => {
+        journal = undefined;
+        recordDecision(input, host, trial, result);
+      };
+    }
     const apiKey = config.router === 'jev' ? resolveApiKey(config) : undefined;
     // No retries and a short timeout: two Jev requests must fit well inside the deadline.
     const client = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 8_000, retries: 0, onUsage: jevUsageJournal(config.jev.inputPricePerMTok, 'hook') }) : undefined;
@@ -199,21 +223,27 @@ async function runHook(rest: string[]): Promise<number> {
       const embeddings = ranked && client && config.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined;
       // After that wait, in case the folder comes or goes meanwhile. Not skipped: process.cwd() throws if it is gone.
       const cwd = input.cwd && existsSync(input.cwd) ? input.cwd : process.cwd();
-      context = await promptContext(input, {
+      // Shadow keeps no session state: nothing was added, so nothing may count as already added.
+      context = await promptContext(shadow ? { ...input, session_id: undefined } : input, {
         library,
         config,
         client,
         embeddings,
         repo: ranked ? repoSignals(cwd) : undefined,
         stateDir,
+        onRouted: (r) => { routed = r; },
         ...(values['windows-paths'] ? { toPath: windowsPath } : {}),
       });
     }
-    // After promptContext, so a throw there cannot use up the once-per-session marker unseen.
-    const warning = noKeyWarning(input, { config, client, stateDir });
-    if (context || warning) console.log(hookOutput(context, warning));
+    if (!shadow) {
+      // After promptContext, so a throw there cannot use up the once-per-session marker unseen.
+      const warning = noKeyWarning(input, { config, client, stateDir });
+      if (context || warning) console.log(hookOutput(context, warning));
+    }
+    if (routed) journal?.(routed);
   } catch {
     console.error(HOOK_FAILURE_NOTE);
+    journal?.('error');
   } finally {
     clearTimeout(deadline);
   }
@@ -321,6 +351,7 @@ async function main(): Promise<number> {
     case 'claude':
     case 'codex': {
       const agent: Agent = command;
+      if (config.trial === 'shadow') fail(`the config has "trial": "shadow", and a launched session would get skills. Start ${agent} directly, or change "trial"`);
       const [own, passthrough] = splitPassthrough(rest);
       const { values, positionals } = parseArgs({
         args: own,
@@ -371,7 +402,8 @@ async function main(): Promise<number> {
       });
       const toPath = values['windows-paths'] ? windowsPath : undefined;
       const library = scanLibrary(paths.library(), { cache: true });
-      const client = router(config, Boolean(values.lexical));
+      // In shadow the server has no tools, so it needs neither the key nor the embedding model.
+      const client = router(config, Boolean(values.lexical) || config.trial === 'shadow');
       // Loaded on demand: the MCP SDK is the heaviest import, and only this command needs it.
       const { serveHttp, serveStdio } = await import('./mcp.js');
       if (values.http) {
@@ -408,7 +440,20 @@ async function main(): Promise<number> {
       const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { windows: { type: 'boolean' } } });
       const host = positionals[0] as Host;
       if (!HOSTS.includes(host)) fail(`setup needs a host: ${HOSTS.join(', ')}`);
-      console.log(setupText(host, values.windows));
+      console.log(setupText(host, values.windows, config.trial));
+      return 0;
+    }
+
+    case 'trial': {
+      const { positionals } = parseArgs({ args: rest, allowPositionals: true });
+      const [action, extra] = positionals;
+      if ((action !== undefined && action !== 'label') || extra !== undefined) fail('usage: loadout trial [label]');
+      if (!action) {
+        console.log(summary(readJournal(), config.trial));
+        return 0;
+      }
+      if (config.trial === 'off') fail('set "trial" in the config to the mode whose decisions you want to label');
+      await labelDecisions(process.stdin, process.stdout, readJournal(), config.trial);
       return 0;
     }
 
