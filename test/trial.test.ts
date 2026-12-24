@@ -352,7 +352,8 @@ describe('summary and labels', () => {
     expect(row(output, 'opened  ')).toContain('1 of 2 (50%)');
     expect(row(output, 'opened, not')).toContain('1, one per skill');
     expect(row(output, 'without a name')).toBeUndefined();
-    expect(row(output, 'cost')).toContain('$0.0060');
+    // Sessions left out of the counts were paid for too.
+    expect(row(output, 'cost')).toContain('$0.0070');
     expect(row(output, 'hook time')).toBe('hook time             median 100 ms, p95 20000 ms');
   });
 
@@ -367,10 +368,30 @@ describe('summary and labels', () => {
   it('counts a skill once per session in shadow, as live would list it', () => {
     const again = { at: '2026-12-24T11:00:00.000Z' };
     const [first, repeat, more] = [surfaced('a'), surfaced('a', again), surfaced('a', { ...again, offered: ['pdf', 'docx'] })];
-    const label = (of: Decision) => ({ type: 'label' as const, at: '', decision: of.id, label: 'helped' as const });
-    const output = summary(journal({ decisions: [repeat, first, more], uses: [use('a', { skill: 'other', sameAs: undefined })], labels: [first, repeat, more].map(label) }), 'shadow');
-    expect(row(output, 'repeats')).toContain('1 surfaced only');
-    expect(row(output, 'live could help')).toContain('2 of 2');
+    // Opened, but surfaced by the first decision only: the later one would have added docx, which stayed closed.
+    const output = summary(journal({ decisions: [repeat, first, more], uses: [use('a')] }), 'shadow');
+    expect(row(output, 'repeats')).toContain('1 surfaced nothing');
+    expect(row(output, 'surfaced')).toContain('2 of 2');
+    expect(row(output, 'opened  ')).toContain('1 of 2');
+  });
+
+  it('does not call it a repeat when a listed skill is injected later, and says when live added one again', () => {
+    const again = { at: '2026-12-24T11:00:00.000Z' };
+    for (const trial of ['shadow', 'live'] as const) {
+      const output = summary(journal({ decisions: [surfaced('a', { trial }), surfaced('a', { trial, ...again, offered: trial === 'live' ? [] : ['pdf'], injected: ['pdf'] })] }), trial);
+      expect(row(output, 'repeats')).toBeUndefined();
+      expect(row(output, 'surfaced')).toContain('2 of 2');
+    }
+    // After a compaction live adds a skill again: counted, and said.
+    const compacted = summary(journal({ decisions: [surfaced('b', { trial: 'live' }), surfaced('b', { trial: 'live', ...again })] }), 'live');
+    expect(row(compacted, 'surfaced')).toContain('2 of 2');
+    expect(row(compacted, 'repeats')).toMatch(/^repeats +1 .*added again, for example after a compaction/);
+  });
+
+  it('counts an opened skill whose own name could not be stored when its library match is known', () => {
+    const output = summary(journal({ decisions: [surfaced('a')], uses: [use('a', { skill: 'unknown' })] }), 'shadow');
+    expect(row(output, 'opened  ')).toContain('1 of 1');
+    expect(row(output, 'without a name')).toBeUndefined();
   });
 
   it('ignores skills opened in sessions without a decision, where the plugin was off', () => {
@@ -407,17 +428,18 @@ describe('summary and labels', () => {
   it('draws unlabelled decisions, quiet ones included, and stores each answer', async () => {
     const dir = temp();
     vi.stubEnv('LOADOUT_HOME', dir);
-    const [a, b, done, named] = [surfaced('sess-a', { offered: ['p\u001b[31mdf'] }), decision({ session: 'sess-b' }), surfaced('sess-c'), surfaced('sess-d', { named: true })];
+    const [a, b, done, named] = [surfaced('sess-a', { offered: ['p\u001b[31mdf', 'old'] }), decision({ session: 'sess-b' }), surfaced('sess-c'), surfaced('sess-d', { named: true })];
     const input = new PassThrough(), output = new PassThrough();
     input.end('?\nm\nn\n');
     const shown = text(output);
     vi.spyOn(Math, 'random').mockReturnValue(0.99);
-    await labelDecisions(input, output, journal({ decisions: [a, b, done, named], uses: [use('sess-a')], labels: [{ type: 'label', at: '', decision: done.id, label: 'helped' }] }), 'shadow');
+    await labelDecisions(input, output, journal({ decisions: [a, b, done, named, surfaced('sess-a', { offered: ['old'], named: true, at: '2026-12-24T09:00:00.000Z' })], uses: [use('sess-a')], labels: [{ type: 'label', at: '', decision: done.id, label: 'helped' }] }), 'shadow');
     output.end();
     expect(readJournal().labels.map((l) => [l.decision, l.label])).toEqual([[b.id, 'missed'], [a.id, 'noise']]);
     const printed = await shown;
     expect(printed).toMatch(/session sess-b {2}\[1 labelled, 2 left\]\n {2}surfaced: nothing\n {2}closest: {2}near \(fit 0\.4\); need 0\.20/);
     expect(printed).toContain('pdf (host, ');
+    expect(printed).toMatch(/surfaced: p\[31mdf\n {2}surfaced earlier in the session: old\n/);
     expect(printed).not.toContain('\u001b');
     expect(printed).not.toMatch(/sess-[cd]/);
   });
