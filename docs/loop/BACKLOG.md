@@ -2088,8 +2088,13 @@ needed a rerun for it. The tests that failed had copied `node.exe` there and run
 
 Learnings (2026-12-24): on Windows with Node 24.16, `rmSync` fails at once on a folder
 with a running program in it, whatever its `maxRetries`. `rm` from `node:fs/promises` waits and
-succeeds. Left: `test/package-smoke.ts` and `bench/invoke.ts` pass `maxRetries` to
-`rmSync`, so there it does not help against this error either.
+succeeds. That this is what happened in CI is inferred: the failure was not reproduced.
+
+Left:
+- `test/package-smoke.ts` and `bench/invoke.ts` pass `maxRetries` to `rmSync`, which on
+  Node 24 does not help against this error either.
+- A different flake: the `afterAll` in `test/listing.test.ts` passed vitest's 10 s hook limit
+  on 2026-11-05. `test/overhead.test.ts` has a 30 s limit for the same work.
 
 ### E23. Failed hooks in benchmarks
 
