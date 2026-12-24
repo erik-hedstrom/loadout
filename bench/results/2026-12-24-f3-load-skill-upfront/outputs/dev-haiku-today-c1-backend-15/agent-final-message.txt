@@ -1,0 +1,18 @@
+**Recommendation: REST**, with JSON over HTTP described by OpenAPI. The write path should be explicit, idempotent action endpoints that insert ledger rows inside a transaction.
+
+The deliverable is `rest-vs-graphql-inventory.md` in the working folder. It covers the assumptions, a comparison table across all the dimensions you listed, the concurrency design, REST and GraphQL examples of the same workflows, the requirements that would change the answer, and action items.
+
+**Why REST for this scope:** you have one client, a small team, and mostly business actions (receive, ship, adjust, count, transfer) rather than arbitrary graph reads. REST gives the same correctness with less machinery. Per-route authorization, HTTP caching, status-code errors, and per-endpoint metrics are simpler to build and run. GraphQL's main benefit, letting clients choose response shapes, has little value with a single client.
+
+**Correctness does not depend on the transport.** The key parts:
+- An append-only adjustments ledger, with the balance updated in the same transaction.
+- Deltas for normal operations. Physical counts are reconciled under `FOR UPDATE`.
+- A single conditional `UPDATE ... WHERE on_hand + :delta >= 0`, plus a `CHECK (on_hand >= 0)` constraint. Concurrent shipments that together exceed stock cannot both succeed, and no application-level read-then-write is involved.
+- Idempotency keys claimed atomically through a unique constraint, not select-then-insert.
+
+**Circumstances that would favor GraphQL:** three or more clients with different data needs, deep nested reads on most screens, constrained mobile payloads, or a team that already runs GraphQL well. Other requirements, such as multi-warehouse reservations, multi-tenancy, or very high per-SKU write rates, change the data model more than the transport. Section 6 of the document lists them.
+
+**Notes:**
+- The effort multiplier (GraphQL at roughly 1.5 to 2x) is my judgment, not a measurement.
+- Reading the skill files directly was denied, so I loaded the API design and architecture guidance through the loadout tool instead.
+- Nothing was implemented or run. The SQL and API examples are design sketches, and the SQL has not been tested against a database.

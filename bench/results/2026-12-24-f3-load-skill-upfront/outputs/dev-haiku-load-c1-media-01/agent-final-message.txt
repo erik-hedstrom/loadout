@@ -1,0 +1,20 @@
+I didn't edit a portrait, because I can't process images in this session. Bash is disabled, so I can't run Python or any image tool. The folder is also empty, and I can only write text files, not binary images. I also didn't create a sample photo, since a text file can't hold one.
+
+What I did put in the folder is `portrait_warm_deglare.py`. It's a local script that makes the edit you described:
+
+- **Warmth:** a small white-balance shift, weighted toward midtones. Shadows and near-white highlights change less, so skin shouldn't turn orange. The default `--warmth 0.06` is subtle.
+- **Glare:** only very bright, nearly colourless pixels are treated as reflections. They're blended toward the surrounding tones, which keeps the frames and lens detail. Eye whites are mostly outside the threshold, but a mask is safer.
+- **Mask (recommended):** an optional grayscale PNG where white marks the lenses. Glare correction then touches only the glasses. You can paint this in any image editor.
+- **Crop and format:** the output keeps the input's width, height, and format. JPEGs are saved at quality 95 with no chroma subsampling. EXIF and ICC data are carried over.
+
+To run it locally, install the dependencies with `pip install pillow numpy scipy`, then:
+
+```
+python portrait_warm_deglare.py your_photo.jpg portrait_edit.jpg --mask glasses_mask.png --warmth 0.06 --glare 0.5
+```
+
+I haven't run this script, so please check the first output by eye. If the lenses look smudged, lower `--glare`. If skin looks too warm, lower `--warmth`.
+
+If you'd rather use a hosted AI editor, the `image-edit` skill routes to RunComfy. It needs the RunComfy CLI and a RunComfy account, and it uploads your photo to a third-party server, so I'd check that you're comfortable with that first.
+
+To get the actual edited portrait, send me the original photo or put it in this folder. I'll apply the edit and check the result.

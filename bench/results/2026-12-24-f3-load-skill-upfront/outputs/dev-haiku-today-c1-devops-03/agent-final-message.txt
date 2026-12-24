@@ -1,0 +1,29 @@
+I wrote the explanation to `blue-green-deployment-guide.md` in the working folder. It walks through a made-up bookshop app (v1.4 live, v1.5 adding a wishlist) on a shared PostgreSQL database. Here is the core of it.
+
+**The idea:** Two identical environments exist, blue and green. Blue serves all live traffic. You deploy the new version to green, test it privately, then flip a router to send all traffic to green. Blue stays running, unchanged, so rolling back is another flip.
+
+**Which one is live:** Only the router knows. It holds one setting, `active = blue` or `active = green`. Users only ever address the router's public name. The colors have no fixed roles; they swap each release.
+
+**The sequence:**
+1. Apply any backward-compatible database changes.
+2. Deploy v1.5 to green. Blue keeps serving users.
+3. Check green's health endpoint, then test it through a private address.
+4. Switch the router to green. This takes seconds.
+5. Watch error rates and latency for 30 to 120 minutes while blue stays up.
+6. Either keep green, or switch back to blue.
+
+**Why it reduces downtime:** The new version is fully running and tested before any user touches it. The only user-visible step is the router change. The old version is never torn down mid-release.
+
+**What rollback requires:**
+- Blue is still running.
+- Blue is unmodified.
+- Blue can work with the current database, config, secrets, and session format. This is the hard one.
+- The router switch has been tested beforehand.
+
+**Database complications:** Both versions share one database, so every schema change must work for both. Renaming or dropping a column in the same release as the code change breaks blue, and rollback can't undo the data change. The safer pattern is expand and contract: add the new column or table first, migrate code and data, and remove the old structure in a later release. Adding a new table, as the wishlist does, is the easy case.
+
+**In-flight requests:** A user's checkout or cart can span both versions during the switch. Mitigations: connection draining on the router, keeping blue up longer than your slowest request, storing state in shared places rather than in one version's memory, making writes idempotent, and letting old background workers finish their jobs before stopping them.
+
+**Cost:** Roughly double application capacity during a release, since both environments run at full size. The database is usually shared, so it isn't doubled. You can shrink the idle environment and scale it up before a switch, at the cost of setup time and a risk the scale-up fails.
+
+The guide also includes a per-stage table showing where the router points and whether users are affected, plus a pre-release checklist. I didn't run any code, since none was part of the request. The example is illustrative, not tied to any real system.

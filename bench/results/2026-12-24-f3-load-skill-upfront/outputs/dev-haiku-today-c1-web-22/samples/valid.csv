@@ -1,0 +1,4 @@
+sku,quantity,unit_price,ship_date,notes
+ABC-100,2,19.99,2027-01-15,"Fragile, handle with care"
+XYZ-7,10,5,,
+K-42,1,100.00,2027-02-01,"Gift wrap ""yes"""

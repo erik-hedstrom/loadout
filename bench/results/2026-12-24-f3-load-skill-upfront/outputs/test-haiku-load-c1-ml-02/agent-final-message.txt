@@ -1,0 +1,20 @@
+I built the baseline plan and script, but I couldn't run anything. Bash is disabled in this session, so there are no real numbers yet. The folder had no data, so I wrote a 43-row sample for illustration. It is not your 800 reviews.
+
+**Files in `$WORK`:**
+- `BASELINE_PLAN.md`: the full plan. It covers the audit checks, the baselines, splitting and CV, metrics, limitations, and criteria for trying a more complex model.
+- `baseline.py`: the audit and baseline script. Run it with `python baseline.py your_reviews.csv`. It expects columns `review_text` and `sentiment`, and optionally `review_id` and `product_id`.
+- `reviews_sample.csv`: the illustrative sample. It has 19 positive, 12 negative and 12 neutral rows, plus two duplicates of one review, one near-duplicate, and one label conflict, so the checks have something to find.
+
+**The recommended baseline:**
+- **Majority class** as the floor. Report its accuracy next to the model's.
+- **TF-IDF with word unigrams and bigrams, plus logistic regression** with `class_weight="balanced"`. Tune `C` over {0.1, 1, 10} inside the CV.
+- **Splitting:** group near-duplicates (character n-gram cosine ≥ 0.8) so copies never straddle a split. Hold out about 20% as a test set that is touched once. Run 5-fold `StratifiedGroupKFold` on the rest.
+- **Leakage:** the vectoriser sits inside the pipeline, so it is fit on each training fold only.
+- **Metrics:** macro F1 as the primary metric, plus balanced accuracy, per-class recall and the confusion matrix.
+
+**Choices I made that you may want to change:**
+- I assumed three classes (positive, neutral, negative). The audit step will show if your labels differ.
+- The near-duplicate threshold of 0.8 is a starting point. Check the flagged pairs by eye.
+- I used a 20% group-stratified holdout. At n=800 that is about 160 test reviews, so a 0.80 accuracy has a ±6-point interval. Differences of 1–2 points between models are noise at that size.
+
+**Before you rely on the script:** I checked it by reading only. Two things could fail on the first run: passing text to `DummyClassifier`, and warnings from `StratifiedGroupKFold` if a class has few groups. Run it once and check the audit output (labels, balance, duplicate pairs and conflicts) before reading the model scores.

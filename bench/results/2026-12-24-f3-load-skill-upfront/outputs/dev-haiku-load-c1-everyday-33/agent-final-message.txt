@@ -1,0 +1,23 @@
+I wrote the routine to `bedtime-routine.md` in the working folder.
+
+**Start cue:** walking into the bathroom for the night. If you don't reliably do that before bed, swap in another fixed moment, such as plugging your phone in. Keep the same cue every night.
+
+**Normal version (about 17–20 min):**
+1. Phone on charge, out of reach (1 min)
+2. Brush teeth and wash face (4 min)
+3. Clear one small spot (3 min)
+4. Set out tomorrow's essentials (2 min)
+5. Dim the lights (1 min)
+6. Gentle stretch or a paper book, no phone (5 min)
+7. Slow breathing, in for 4 and out for 6 (2 min)
+8. Brain dump on paper (2 min)
+9. Lights off
+
+**Bare-minimum version (about 4 min):**
+1. Phone on charge
+2. Brush teeth, or skip if even that is too much
+3. Lights off, lie down, 5 slow breaths
+
+**Restart rule:** never miss twice in a row. After one missed night, do the bare-minimum version the next night, then go back to normal. Don't make up for missed nights with extra steps. If you miss several nights, do the bare-minimum version for three nights before returning to normal.
+
+The file also has an optional tracker and a one-glance checklist. I didn't set any sleep times. The routine just runs before whatever bedtime you already keep.

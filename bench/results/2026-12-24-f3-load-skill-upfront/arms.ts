@@ -19,8 +19,7 @@ export function buildArms(): void {
     const dir = join(builds, arm), file = join(dir, 'mcp.js');
     rmSync(dir, { recursive: true, force: true });
     cpSync(join(REPO, 'dist'), dir, { recursive: true });
-    // Start from no opt-out, whatever this checkout ships, so the arms stay what they were once the change is in src/.
-    let code = readFileSync(file, 'utf8').replace(/^\s*_meta: \{ 'anthropic\/alwaysLoad': true \},\r?\n/gm, '');
+    let code = readFileSync(file, 'utf8');
     for (const tool of UPFRONT[arm]) {
       const next = code.replace(`registerTool('${tool}', {`, `registerTool('${tool}', {\n        _meta: { 'anthropic/alwaysLoad': true },`);
       if (next === code) throw new Error(`${tool}: registration not found in the build`);

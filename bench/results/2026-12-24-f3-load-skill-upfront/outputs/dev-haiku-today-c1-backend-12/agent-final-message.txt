@@ -1,0 +1,34 @@
+I built the password reset flow in `$WORK`, but I have not run the tests. Bash is disabled in this session, so I checked the code by reading it against the tests. Run `npm test` first; it needs Node 20 or later and has no dependencies.
+
+The folder was empty, so there was no existing auth, database, or email code to check. The modules are self-contained samples, and the password policy and hashing are placeholders for your own.
+
+**What's there**
+- **Tokens:** 256-bit tokens from `crypto.randomBytes`. Only the SHA-256 digest is stored.
+- **Expiry:** 30 minutes, enforced on the server. A token is rejected at exactly 30:00.
+- **Single use:** a conditional `UPDATE ... WHERE used_at IS NULL AND expires_at > now RETURNING` in one transaction with the password update and session deletion. A concurrent submission matches zero rows. The memory store gets the same guarantee because its methods are synchronous.
+- **Abuse controls:** 20 requests per IP per hour, 5 emails per address per hour, and 10 completions per IP per 15 minutes. Limits are in-process, so multi-instance deployments need a shared store.
+- **Links:** built only from `APP_PUBLIC_URL`, never the `Host` header. Startup fails unless it is https (or http on localhost).
+- **Logs:** a redacting logger. A test checks that the token, email, and new password never appear in log output.
+- **Email, schema, HTTP:** a mailer that accepts any nodemailer-style transport, a Postgres migration, and a Node `http` adapter.
+
+**Policy choices (confirm these)**
+- **Older links:** a new request revokes earlier unused links, so only the latest works. A successful reset revokes any remaining links.
+- **Sessions:** a successful reset signs the user out everywhere.
+- **Enumeration:** known, unknown, malformed, and rate-limited emails all get the same 202 response. A small timing difference remains on the unknown-account path.
+- **Invalid tokens:** unknown, expired, used, and superseded tokens all get the same 400 response.
+- **Weak passwords:** rejected with 422 without consuming the token.
+- **Token location:** the token sits in the query string of the reset page. A fragment would keep it out of server logs but requires client-side JavaScript. Say if you prefer that.
+
+**Tests:** 37 tests in `test/unit.test.js` and `test/password-reset.test.js`. They cover valid, expired (just before and at 30:00), malformed, unknown, reused, ten concurrent submissions (exactly one succeeds and the stored password matches the winner), older links, session revocation, rate limits, and log redaction. They have not been executed.
+
+**Configuration you need to supply**
+1. `APP_PUBLIC_URL` and `MAIL_FROM` (see `.env.example`).
+2. Your password module, replacing `src/passwords.js` with the same function signatures.
+3. Your schema. The migration assumes `users(id, email, password_hash)` and `sessions(user_id)`, with lowercase emails.
+4. The database: apply the migration and pass your `pg` pool to `createPgResetStore`. This store is untested.
+5. Your mail transport, plus SPF, DKIM, and DMARC for the sender domain.
+6. A shared rate-limit store if you run more than one instance.
+7. Trusted proxy handling so per-IP limits see real client addresses.
+8. A reset page that sends `Referrer-Policy: no-referrer` and POSTs the token and new password.
+
+The README covers the full design and a test-to-requirement map.

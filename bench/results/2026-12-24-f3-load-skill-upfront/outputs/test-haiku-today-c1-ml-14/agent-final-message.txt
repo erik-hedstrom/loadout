@@ -1,0 +1,20 @@
+I wrote the design and a runnable baseline in `$WORK`. I could not execute anything: the Bash tool is disabled in this session, so the scripts are unrun and checked only by reading. Run `make_sample_data.py` first, since `sample_data/` does not exist yet.
+
+**Files**
+- `README.md`: the full plan. It covers assumptions, the baseline, splits, leakage rules, repeats and cold start, metrics, the prediction target, implementation steps, and criteria for a more complex model.
+- `recommend.py`: popularity and item-item baselines with rolling-origin evaluation, using only the standard library. It writes `results.json`.
+- `make_sample_data.py`: a synthetic log of 400 customers, 60 products, and 2025-01 to 2026-11. Twenty products launch mid-period so the new-product path gets exercised.
+
+**Baseline:** Item-item cosine co-occurrence fit on training customers, weighted by how recently the customer bought each owned product (half-life 60 days). Popularity is the floor and the fallback for cold customers and ties.
+
+**Splits:** Folds with cutoffs `c0 < c1 < c2 < c3`. Each fold is fit on `ts < c_k` and scored on weekly serve times `t` with `t + 28 days ≤ c_{k+1}`. The last fold is test and should be run once.
+
+**Target and candidates:** The target is products bought in `[t, t+28d)` that the customer had not bought before `t`. Candidates are products bought by anyone in `[t−90d, t)`, minus owned products.
+
+**Choices I made that you may want to change**
+- Discovery only. Repeats are reported as `repeat_share`, not scored. The README describes a separate repurchase model.
+- Metrics are Recall@10 and NDCG@10 (primary), plus HitRate, catalog coverage, the reachable ceiling, and warm/cold slices.
+- The 5–10% gain threshold for a complex model and the other decision criteria are my judgment. Set them before you see the test fold.
+- The standard errors are naive. The README says to use a customer-level bootstrap for any decision.
+
+**Not built:** The perturbation and shuffle leakage tests in README §3.5 are described but not implemented.

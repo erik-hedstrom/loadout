@@ -1,0 +1,26 @@
+Draft B is the stronger logo for ordinary printed packaging. Draft A's light teal wordmark is hard to read, and its leaf detail disappears when printed small.
+
+Your drafts weren't in the folder, so I made two sample SVGs as stand-ins: `samples/logo_draft_A.svg` and `samples/logo_draft_B.svg`. The critique is based on their source values, not rendered images. If you send the real files, I'll re-run the same checks, and the verdict could change.
+
+**Key findings** (assuming a 60 mm wide print, with 0.1 mm as the minimum line weight and 6 pt as the minimum text size):
+
+- **Contrast:** A's wordmark is light teal on cream, about 2.0:1, which fails even the 3:1 threshold for large text. B's deep green is about 8.7:1.
+- **Lettering and spacing:** A's light weight with tight tracking can break up or run together on uncoated stock. B's extra-bold weight with open tracking stays clear.
+- **Shapes:** A's leaf is a thin outline that becomes a faint squiggle when small. B's leaf is a solid knockout in a disc, which keeps its silhouette down to about 20 mm.
+- **Fine details:** A's midrib is about 0.06 mm, below the print minimum, so it will likely vanish. B's midrib is 0.3 mm and printable.
+- **Taglines:** Both taglines (A ≈5.7 pt, B ≈6.8 pt at 60 mm) are illegible at 20 mm. Neither survives small panels.
+
+**Trade-off:** A looks lighter and more refined at full size on white or coated stock. That only holds if the packaging always prints large on a bright, controlled background, which I'd need you to confirm.
+
+**Targeted improvements to B:**
+1. Drop the tagline on panels under about 40 mm, or raise it to 8 pt minimum.
+2. Turn the midrib into a true cut-out and keep any printed line at 0.3 mm or more.
+3. Proof the dark green on your actual board, since it can look muddy on kraft or uncoated stock.
+4. Make a simplified small-size mark with no midrib for seals and caps.
+5. Add a minimum-size rule to the brand guide.
+
+Files are in the working folder:
+- `logo_comparison_critique.md`: the full critique, with the measured values and assumptions
+- `samples/logo_draft_A.svg` and `samples/logo_draft_B.svg`: the sample inputs
+
+To firm this up, send the real files, the printed width, the board type, and whether the packaging is one colour or full colour.

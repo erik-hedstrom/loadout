@@ -1,0 +1,22 @@
+No dataset was attached, so I created a 40-record synthetic sample with planted placeholders and assessed that. The real data was not touched. I computed the counts by hand because Bash is disabled here, so re-run the checks on your real file before relying on the exact figures.
+
+**Key findings (sample)**
+- **Missing:** age 10 of 40 (25%), income 15 of 40 (37.5%). Both missing in 7 (17.5%), about twice the 3.75 expected if independent. Every blank-age row is also blank for income.
+- **Placeholders:** age `-999`, `999`, and `NA`; income `0`, `-999`, `999999`, and `N/A`. A default CSV read misses the numeric codes, so income appears to have 11 missing values and a maximum of 999,999.
+- **Concentration:** 12 of 13 North rows have missing data, against 6 of 27 elsewhere. All 9 unemployed rows have no usable income. Missingness also rises by wave (7%, 58%, 77%). Region, wave, employment, and education overlap, so their effects can't be separated at this size.
+
+**Mechanisms**
+- The shared age–income pattern suggests a record-level cause such as partial interviews or a batch or merge failure.
+- The concentration by region, wave, and employment fits MAR, but a collection artifact would look the same.
+- Income for unemployed people is probably structural (no earnings), so imputing it would invent values.
+- Whether income non-response depends on the unobserved income itself (MNAR) can't be tested from these data.
+
+**Proposed plan:** recode placeholders to NA with a reason column, and set the structural income rule first. Use multiple imputation (predictive mean matching on log income, at least 20 imputations) as the primary method. Use complete-case results and MNAR shift scenarios as sensitivity checks. Avoid mean imputation.
+
+**Your analysis matters here.** If you are describing means by group, keep the missing values and report them. If you are fitting a regression of income on age and covariates, I assumed that, and the plan above applies.
+
+**Files in `$WORK`:**
+- `survey_sample.csv`: the synthetic input
+- `missingness_assessment.md`: the full assessment, comparison table, and plan
+
+What is the analysis, and is income personal or household, gross or net, and over what period?

@@ -1,0 +1,36 @@
+I built the reset flow in `$WORK`, but I could not run any of it. Bash is disabled in this session, so `npm test` has not been run. Everything was checked by reading only.
+
+**Your existing code:** the folder was empty, so there was no authentication, database, or email code to check. I wrote a self-contained sample in plain Node.js with no required dependencies. Replace the sample password rules and hashing in `src/passwords.js` with your own, and adapt `db/schema.sql` to your `users` and `sessions` tables.
+
+**What's built**
+- **Tokens:** 256 bits from `crypto.randomBytes`, base64url. Only an HMAC-SHA256 of the token is stored, keyed by `RESET_TOKEN_SECRET`.
+- **Expiry:** 30 minutes, enforced server-side. A link is valid at 29:59 and expired at 30:00.
+- **Single use:** the claim is one conditional `UPDATE ... WHERE consumed_at IS NULL AND invalidated_at IS NULL AND expires_at > now RETURNING user_id`. The password update and session revocation run in the same transaction, so a failure rolls back the claim.
+- **Concurrency:** under PostgreSQL READ COMMITTED, a second concurrent update on the same row waits, re-checks the condition, and matches zero rows.
+- **Account enumeration:** known, unknown, and malformed emails get the same `202` and body. Email is sent in the background so SMTP latency doesn't reveal existence.
+- **Link origin:** built only from `APP_BASE_URL`, never the Host header.
+- **Logs:** tokens, links, passwords, and emails are never logged. A test checks this.
+- **Abuse controls:** per-IP and per-account limits, a 60-second request cooldown, and a body size cap.
+
+**Policy choices I made (explicit in the README)**
+- A new request invalidates older unused links. A successful reset invalidates any remaining links.
+- A successful reset revokes all of the user's sessions.
+- A weak password is rejected before the token is claimed, so the link still works.
+- Expired, reused, superseded, and invalid links all get one public error. The reason is logged only.
+
+**Tests:** `test/reset.test.js` covers valid, expired at the 30-minute boundary, invalid, reused, superseded, weak password, rolled-back transaction, and five concurrent submissions. `test/server.test.js` covers the HTTP status codes and identical responses. `test/postgres.integration.test.js` runs the concurrency test against real PostgreSQL. It is skipped unless `RESET_TEST_DATABASE_URL` is set. The in-memory concurrency test only proves the service logic; the database test is what proves the atomic claim.
+
+**Validation results:** none. I could not run `npm install`, `npm test`, `npm audit`, or the PostgreSQL test. Run `npm install && npm test`, then add `RESET_TEST_DATABASE_URL` for the database test.
+
+**Configuration you need to supply** (names in `.env.example`)
+- `APP_BASE_URL`: your public https origin.
+- `RESET_TOKEN_SECRET`: at least 32 bytes from a secret manager. Rotating it invalidates all outstanding links.
+- `MAIL_FROM` and SMTP settings, or replace `createSmtpTransport` with your provider's SDK.
+- `DATABASE_URL`, and a disposable `RESET_TEST_DATABASE_URL`. The integration test drops and recreates the three tables.
+
+**Not covered or needing your decision**
+- Rate limiting is in-process. With more than one instance, it needs a shared store.
+- Background email is lost on a crash. A durable queue is needed for production.
+- A reset against a disabled account is not blocked. Add a check if you need one.
+- Behind a proxy, the client IP needs to come from a trusted forwarding header. The code uses the socket address.
+- There is no reset page UI or login integration. The reset page should send `Referrer-Policy: no-referrer`.

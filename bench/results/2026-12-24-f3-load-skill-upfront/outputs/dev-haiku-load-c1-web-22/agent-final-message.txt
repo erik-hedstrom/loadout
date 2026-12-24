@@ -1,0 +1,23 @@
+The upload-to-submission flow is built in `$WORK`, but I haven't run any of it. This session had no shell, so Node, the test suites and the browser UI are all unexecuted. I checked the code by reading it. Run `npm test` first, then the manual checks in `README.md`.
+
+**What I found:** the folder was empty, so there was no existing submission flow, backend or data spec to review. I built the flow from scratch and proposed the contract as defaults. Please confirm or change these before anyone relies on them:
+
+- **Columns:** required `name`, `email`, `quantity`; optional `start_date`.
+- **Rules:** name ≤120 characters; simple email format; quantity a whole number 1–1000; start_date a real `YYYY-MM-DD` date.
+- **Limits:** 5 MB and 5,000 data rows, enforced in the browser and on the server.
+- **Submission rule:** all-or-nothing. Every row must be valid, and the server rejects the whole file otherwise. Submitting only the valid rows is the alternative, and it's a product decision.
+- **Structural errors** (malformed quoting, wrong field count, missing or duplicate required columns, empty file) block the preview entirely. The customer must re-export. Only cell values are editable.
+
+Other decisions are in the README. Duplicate emails are allowed, and formula injection (`=`, `+`, `-`, `@`) isn't handled. Storage is plain files with no auth, rate limiting or retention, which production would need.
+
+**What's there:**
+- `shared/csv.js`: RFC 4180 parser with line-numbered errors.
+- `shared/schema.js`: the column contract and validation, used by both browser and server.
+- `server.js`: serves the page and accepts `POST /api/submissions`. It re-parses and re-validates everything, and enforces the size limit while streaming.
+- `public/`: the page, styles, controller, and a worker so parsing stays off the main thread.
+- `samples/`: valid, invalid, malformed, ragged and missing-column inputs.
+- `test/`: parser, schema and HTTP tests, including corrected-rows and oversized-body cases.
+
+**Deviation:** I didn't use a CSV library such as PapaParse, because I couldn't install packages. The parser is dependency-free, and swapping in a library only touches `shared/csv.js`.
+
+**Accessibility and UX:** cells have labels and `aria-invalid`, errors are visible text, focus moves to the right heading at each state change, and the submit button uses `aria-disabled` so it still explains why it's blocked. The preview is paginated at 50 rows, and the error list is capped at 200 entries.

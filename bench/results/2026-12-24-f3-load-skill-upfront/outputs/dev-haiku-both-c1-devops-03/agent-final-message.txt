@@ -1,0 +1,34 @@
+I wrote the full walkthrough to `blue-green-deployment-guide.md` in the working folder. Here is the short version.
+
+**The idea:** Two identical production environments exist. Blue serves live users. Green sits idle. You deploy the new version to green, test it privately, then change the router to point at green. The release is a routing change, not a shutdown and restart.
+
+**The example:** Shop-lite is a small web shop with a router in front, blue and green app servers, and one shared PostgreSQL database. Blue runs v1.4 and is live. Green is deployed with v1.5, a wishlist feature.
+
+**The sequence:**
+1. Deploy v1.5 to green. Users are still on blue.
+2. Test green through a private address: health checks, smoke tests, manual checks, and a cache warm-up.
+3. Switch the router target from blue to green. New requests go to v1.5. Requests already running on blue finish (connection draining).
+4. Watch error rates, latency, and business metrics for a fixed window.
+5. Keep blue as standby or scale it down. Next release goes to blue, so the roles alternate.
+
+**Why it reduces downtime:** The new version starts and is tested while the old one serves everyone, and the only user-facing change is the router switch. Bugs that appear only under real traffic can still reach users, which is why watching and rollback matter.
+
+**Cost:** You need roughly double capacity during the switch. Keeping blue fully running as standby costs that all the time. Scaling it down saves money but slows rollback.
+
+**Database changes:** Blue and green share one database, and both may run during the switch. Use expand, migrate, contract: add the new column first, write to both, backfill, switch reads, and drop the old column in a later release. Dropping or renaming a column in the same release as the code change makes rollback impossible.
+
+**In-flight requests and state:** Use connection draining and idempotency keys so retried checkouts don't charge twice. Keep sessions in a shared store, not in one server's memory. Make sure queued messages and cache entries are readable by both versions.
+
+**What must be true for rollback to work:**
+1. The old environment is still running and healthy.
+2. The old version works against the current database schema.
+3. Data written by the new version is readable by the old version.
+4. Sessions and tokens are compatible on both sides.
+5. The old environment's config and secrets are still valid.
+6. The router switch is fast, rehearsed, and authorised.
+7. A rollback trigger is agreed in advance.
+8. The release contains no one-way changes.
+
+If conditions 2 or 3 fail, flipping the router is not a rollback. It is a new deployment against a broken database.
+
+The guide also has a timeline table, a before/during/after checklist, and a glossary. The router config in section 3 is illustrative, not a real file.

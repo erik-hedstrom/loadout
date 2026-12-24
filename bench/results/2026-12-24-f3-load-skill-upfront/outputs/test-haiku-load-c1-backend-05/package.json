@@ -1,0 +1,25 @@
+{
+  "name": "overdue-invoice-reminders",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "job:dry-run": "node dist/jobs/sendOverdueReminders.js --dry-run",
+    "job:baseline": "node dist/jobs/sendOverdueReminders.js --baseline",
+    "job": "node dist/jobs/sendOverdueReminders.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

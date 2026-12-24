@@ -1,0 +1,16 @@
+I built the clustering approach, a pipeline script, and a synthetic sample, but I could not run any of it. Bash is disabled in this session, so the script was checked by reading only. The folder was empty, so I can't say what your real recurring issues are.
+
+**Files in `$WORK`:**
+- `approach.md`: the plan. It covers data checks, text preparation, representation, duplicates, clustering without a fixed topic count, labels, unclustered tickets, PII, the evaluation protocol, a repeatable process, and what I need from you.
+- `cluster_tickets.py`: the pipeline. It redacts PII, strips boilerplate, embeds the text, merges duplicates, clusters with HDBSCAN (which allows unclustered tickets), and writes labels, examples, a blind review sheet, and metrics.
+- `sample_tickets.csv`: 44 synthetic tickets in English, Spanish, German and French, with exact duplicates, signatures, an auto-reply, PII and one multi-topic ticket. The `_synthetic_topic` column is my intended label, for scoring only.
+- `README.md`: how to run it and what each output contains.
+
+**Choices I made:**
+- **Embeddings:** a local multilingual model is the default recommendation, because character n-gram TF-IDF tends to group by language rather than topic. The TF-IDF version is a fallback that needs no extra install.
+- **Evaluation:** human review is primary. Silhouette, centroid separation, bootstrap stability and a size-threshold sweep are supporting evidence only.
+- **Size threshold:** a cluster needs at least max(3, 2% of unique tickets) to count as a topic.
+
+**Expected behaviour on the sample (not verified):** the 2–3 ticket topics may fall into unclustered, and the billing family and export/import will be the ambiguous groups. The sample is too small for any stability or silhouette number to mean much.
+
+**Next step:** run the script on a real sample of 300–1000 tickets. Expect to debug it on the first run. The approach doc lists what I need from you: the export or sample, the language mix, your existing categories, and where the data may be processed.

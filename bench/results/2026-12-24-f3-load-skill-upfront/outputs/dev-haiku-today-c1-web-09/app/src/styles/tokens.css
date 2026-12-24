@@ -1,0 +1,40 @@
+/*
+ * Design tokens (SAMPLE values — see figma-reference/design-spec.md).
+ * Replace with the project's real tokens if they exist.
+ * Note: CSS custom properties cannot be used inside @media queries,
+ * so breakpoints are documented here and repeated literally in component CSS:
+ *   --bp-tablet: 768px   --bp-desktop: 1024px
+ */
+:root {
+  --color-text: #1a1d24;
+  --color-text-muted: #5b6170;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f5f7fa;
+  --color-border: #d7dce5;
+  --color-accent: #2355d6;
+  --color-accent-hover: #1a4bb8;
+  --color-accent-text: #ffffff;
+  --color-focus: #1a4bb8;
+
+  --font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-h1: clamp(2rem, 1.2rem + 3vw, 3.25rem);
+  --font-h2: clamp(1.5rem, 1.1rem + 1.5vw, 2rem);
+  --font-body: 1rem;
+  --font-small: 0.875rem;
+
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-6: 1.5rem; /* 24 */
+  --space-8: 2rem; /* 32 */
+  --space-12: 3rem; /* 48 */
+  --space-16: 4rem; /* 64 */
+  --space-24: 6rem; /* 96 */
+
+  --radius-md: 8px;
+  --radius-pill: 999px;
+
+  --content-max: 1200px;
+  --header-height: 72px;
+}

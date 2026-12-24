@@ -69,8 +69,7 @@ interface Req { uncached: number; write: number; read: number; output: number; t
 
 function measure(stamped: Stamped[]) {
   const reqs = new Map<string, Req>(), calls = new Map<string, { tool: string; req: number }>();
-  let context = '', hookAt = 0, skillAt: number | null = null, skillReq: number | null = null, toolSearchMs = 0;
-  let searchAt: number | null = null;
+  let context = '', hookAt = 0, skillAt: number | null = null, skillReq: number | null = null;
   for (const { at, e } of stamped) {
     if (e.type === 'system' && e.hook_event === 'UserPromptSubmit' && e.subtype === 'hook_response') {
       hookAt = at;
@@ -80,7 +79,7 @@ function measure(stamped: Stamped[]) {
       const r = reqs.get(id) ?? { uncached: 0, write: 0, read: 0, output: 0, tools: [], at: Math.round(at) };
       Object.assign(r, { uncached: counter(u.input_tokens, 'input'), write: counter(u.cache_creation_input_tokens, 'write'), read: counter(u.cache_read_input_tokens, 'read'), output: Math.max(r.output, counter(u.output_tokens, 'output')) });
       reqs.set(id, r);
-      for (const b of e.message.content ?? []) if (b.type === 'tool_use') { r.tools.push(b.name); calls.set(b.id, { tool: b.name, req: [...reqs.keys()].indexOf(id) + 1 }); if (b.name === 'ToolSearch') searchAt ??= at; }
+      for (const b of e.message.content ?? []) if (b.type === 'tool_use') { r.tools.push(b.name); calls.set(b.id, { tool: b.name, req: [...reqs.keys()].indexOf(id) + 1 }); }
     } else if (e.type === 'user') {
       for (const b of Array.isArray(e.message?.content) ? e.message.content : []) {
         const call = b.type === 'tool_result' && !b.is_error ? calls.get(b.tool_use_id) : undefined;
@@ -88,10 +87,7 @@ function measure(stamped: Stamped[]) {
       }
     }
   }
-  // Between a request that only looked tools up and the next request's first output: what the detour takes.
-  const list = [...reqs.values()];
-  if (searchAt !== null) { const i = list.findIndex((r) => r.tools.includes('ToolSearch')); if (list[i + 1]) toolSearchMs = list[i + 1]!.at - list[i]!.at; }
-  return { requests: list, context, hookAt, skillAt, skillReq, toolSearchMs };
+  return { requests: [...reqs.values()], context, hookAt, skillAt, skillReq };
 }
 
 async function one(arm: Arm, id: string, message: string, useful: string[]): Promise<Record<string, unknown>> {
@@ -141,8 +137,10 @@ async function one(arm: Arm, id: string, message: string, useful: string[]): Pro
   return {
     split: v.split, arm, model: v.model, id, at: new Date().toISOString(), version: init?.claude_code_version, resolved: init?.model, stop: stopped ? 'opening' : last?.subtype, ...(problem ? { problem } : {}), ...(leak ? { leak: leak.rule } : {}),
     mcp, wallMs: Math.round(stamped.at(-1)?.at ?? 0), hookMs: Math.round(m.hookAt), claudeUsd: last?.total_cost_usd ?? null,
+    // The stream's per-request output counts are partial; the result has the run's total.
+    output: Object.values(last?.modelUsage ?? {}).reduce((n: number, u: any) => n + u.outputTokens, 0),
     opened, injected, listed: [...m.context.matchAll(/^- "([^"]+)" \(fit/gm)].map((x) => x[1]!), contextChars: m.context.length, useful, usefulOpened: opened.filter(isUseful), usefulInjected: injected.filter(isUseful),
-    skillReq: m.skillReq, skillMs: ms(m.skillAt), toolSearchMs: m.toolSearchMs, calls: seen.events.map((e) => ({ tool: e.tool, ok: e.ok })), requests: m.requests,
+    skillReq: m.skillReq, skillMs: ms(m.skillAt), calls: seen.events.map((e) => ({ tool: e.tool, ok: e.ok })), requests: m.requests,
     jev: { calls: records.filter((r) => r.type === 'call').length, inputTokens: records.reduce((n, r) => n + (r.type === 'finish' ? r.inputTokens ?? 0 : 0), 0) },
   };
 }

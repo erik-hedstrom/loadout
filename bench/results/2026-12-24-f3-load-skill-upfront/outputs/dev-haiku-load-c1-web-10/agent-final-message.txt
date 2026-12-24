@@ -1,0 +1,19 @@
+The footer now sits at the bottom of the viewport on short pages and follows the content on long ones. I haven't rendered it in a browser, though: the folder was empty, so I built a sample site, and Bash is disabled in this session, so I couldn't run anything.
+
+**Cause:** `.site-main` had `min-height: 50vh`, which fixed the main area at half the viewport. `body` didn't fill the viewport, so the footer sat right after that block, near the middle of a short page.
+
+**What changed** (`styles/site.css`, the shared stylesheet all pages link to):
+- `body`: added `display: flex; flex-direction: column; min-height: 100vh;` with a `100dvh` line after it. That line is a fallback for mobile browsers, where `100vh` can be taller than the visible area and push the footer below the fold.
+- `.site-main`: replaced `min-height: 50vh` with `flex: 1 0 auto`, so main grows to fill spare height and never shrinks below its content.
+- The footer is unchanged and stays in normal document flow.
+
+**Sample files I created** so the fix can be checked:
+- `index.html` and `about.html` are short pages.
+- `article.html` is a long page with 16 paragraphs.
+- `tests/layout-check.mjs` is a Playwright script. For each page at 390×844 and 1280×800, it checks that short pages have the footer at the viewport bottom with no scroll, that long pages have the footer directly after main, that main and footer don't overlap, and that there's no horizontal scroll.
+
+**Verification status:**
+- Checked by reading the CSS: the flex layout keeps the footer in flow, main can't overlap it, and `min-height` on body only grows the page when content is taller than the viewport.
+- Not run: I didn't render the pages or run the script. To check, run `npm i -D playwright && npx playwright install chromium`, then `node tests/layout-check.mjs`.
+
+**Next step:** I didn't have your project, so the sample's markup and class names are assumptions. If your footer is in a different structure, the same two changes apply: make `body` a full-height flex column, and let the main content element grow with `flex: 1`.

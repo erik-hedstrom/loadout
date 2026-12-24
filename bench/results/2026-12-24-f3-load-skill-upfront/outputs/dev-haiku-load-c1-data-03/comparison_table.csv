@@ -1,0 +1,55 @@
+region,month,sales_units,data_note,mom_abs,mom_pct,mom_basis,robust_z,mom_flag,yoy_abs,yoy_pct
+North,2025-01,1000,first month in file,n/a,n/a,n/a,n/a,,n/a,n/a
+North,2025-02,1020,,+20,+2.00,pct,0.05,,n/a,n/a
+North,2025-03,990,,-30,-2.94,pct,-3.13,,n/a,n/a
+North,2025-04,1010,,+20,+2.02,pct,0.06,,n/a,n/a
+North,2025-05,1040,,+30,+2.97,pct,0.67,,n/a,n/a
+North,2025-06,1030,,-10,-0.96,pct,-1.86,,n/a,n/a
+North,2025-07,1050,,+20,+1.94,pct,0.01,,n/a,n/a
+North,2025-08,1020,,-30,-2.86,pct,-3.08,,n/a,n/a
+North,2025-09,1060,,+40,+3.92,pct,1.29,,n/a,n/a
+North,2025-10,1080,,+20,+1.89,pct,-0.02,,n/a,n/a
+North,2025-11,1070,,-10,-0.93,pct,-1.84,,n/a,n/a
+North,2025-12,1200,holiday-season month,+130,+12.15,pct,6.59,FLAG,n/a,n/a
+North,2026-01,1040,,-160,-13.33,pct,-9.83,FLAG,+40,+4.00
+North,2026-02,1060,,+20,+1.92,pct,0.00,,+40,+3.92
+North,2026-03,1090,,+30,+2.83,pct,0.58,,+100,+10.10
+North,2026-04,1100,,+10,+0.92,pct,-0.65,,+90,+8.91
+North,2026-05,1120,,+20,+1.82,pct,-0.07,,+80,+7.69
+North,2026-06,1110,,-10,-0.89,pct,-1.81,,+80,+7.77
+South,2025-01,10,first month in file,n/a,n/a,n/a,n/a,,n/a,n/a
+South,2025-02,9,,-1,-10.00,units (small base),-0.67,,n/a,n/a
+South,2025-03,11,,+2,+22.22,units (small base),1.35,,n/a,n/a
+South,2025-04,0,zero value: verify true zero vs missing,-11,-100.00,units (small base),-7.42,FLAG,n/a,n/a
+South,2025-05,8,zero baseline (prior month = 0),+8,n/a,zero baseline,n/a,REVIEW,n/a,n/a
+South,2025-06,10,,+2,+25.00,units (small base),1.35,,n/a,n/a
+South,2025-07,9,,-1,-10.00,units (small base),-0.67,,n/a,n/a
+South,2025-08,10,,+1,+11.11,units (small base),0.67,,n/a,n/a
+South,2025-09,,missing value,n/a,n/a,n/a,n/a,,n/a,n/a
+South,2025-10,11,previous month missing: no MoM,n/a,n/a,n/a,n/a,,n/a,n/a
+South,2025-11,12,,+1,+9.09,units (small base),0.67,,n/a,n/a
+South,2025-12,13,,+1,+8.33,units (small base),0.67,,n/a,n/a
+South,2026-01,10,,-3,-23.08,units (small base),-2.02,,+0,+0.00
+South,2026-02,9,,-1,-10.00,units (small base),-0.67,,+0,+0.00
+South,2026-03,10,,+1,+11.11,units (small base),0.67,,-1,-9.09
+South,2026-04,9,,-1,-10.00,units (small base),-0.67,,+9,n/a (zero base: Apr 2025 = 0)
+South,2026-05,32,,+23,+255.56,units (small base),15.51,FLAG,+24,+300.00
+South,2026-06,11,,-21,-65.63,units (small base),-14.16,FLAG,+1,+10.00
+West,2025-01,300,first month in file,n/a,n/a,n/a,n/a,,n/a,n/a
+West,2025-02,310,,+10,+3.33,pct,0.22,,n/a,n/a
+West,2025-03,295,,-15,-4.84,pct,-0.88,,n/a,n/a
+West,2025-04,305,,+10,+3.39,pct,0.23,,n/a,n/a
+West,2025-05,320,,+15,+4.92,pct,0.44,,n/a,n/a
+West,2025-06,300,duplicate row in raw file removed,-20,-6.25,pct,-1.07,,n/a,n/a
+West,2025-07,330,,+30,+10.00,pct,1.12,,n/a,n/a
+West,2025-08,325,,-5,-1.52,pct,-0.43,,n/a,n/a
+West,2025-09,310,,-15,-4.62,pct,-0.85,,n/a,n/a
+West,2025-10,300,,-10,-3.23,pct,-0.66,,n/a,n/a
+West,2025-11,320,,+20,+6.67,pct,0.67,,n/a,n/a
+West,2025-12,340,,+20,+6.25,pct,0.62,,n/a,n/a
+West,2026-01,300,,-40,-11.76,pct,-1.81,,0,0.00
+West,2026-02,305,,+5,+1.67,pct,0.00,,-5,-1.61
+West,2026-03,290,,-15,-4.92,pct,-0.89,,-5,-1.69
+West,2026-04,240,,-50,-17.24,pct,-2.55,WATCH,-65,-21.31
+West,2026-05,300,,+60,+25.00,pct,3.15,WATCH,-20,-6.25
+West,2026-06,310,,+10,+3.33,pct,0.22,,+10,+3.33

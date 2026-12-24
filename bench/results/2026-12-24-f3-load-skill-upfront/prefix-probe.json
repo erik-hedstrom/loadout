@@ -1,0 +1,89 @@
+[
+ {
+  "via": "config",
+  "arm": null,
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "loadout": "",
+  "otherServers": 0,
+  "loadoutTools": [],
+  "tools": 24,
+  "input": 14644,
+  "usd": 0.0007796100000000001,
+  "error": false
+ },
+ {
+  "via": "config",
+  "arm": "today",
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "loadout": "loadout:connected",
+  "otherServers": 0,
+  "loadoutTools": [
+   "mcp__loadout__find_tools",
+   "mcp__loadout__load_skill"
+  ],
+  "tools": 26,
+  "input": 14800,
+  "usd": 0.00040345,
+  "error": false
+ },
+ {
+  "via": "config",
+  "arm": "load",
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "loadout": "loadout:connected",
+  "otherServers": 0,
+  "loadoutTools": [
+   "mcp__loadout__find_tools",
+   "mcp__loadout__load_skill"
+  ],
+  "tools": 26,
+  "input": 15011,
+  "usd": 0.003004,
+  "error": false
+ },
+ {
+  "via": "config",
+  "arm": "both",
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "loadout": "loadout:connected",
+  "otherServers": 0,
+  "loadoutTools": [
+   "mcp__loadout__find_tools",
+   "mcp__loadout__load_skill"
+  ],
+  "tools": 26,
+  "input": 15339,
+  "usd": 0.0030696,
+  "error": false
+ },
+ {
+  "via": "plugin",
+  "arm": "today",
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "loadout": "plugin:loadout:loadout:pending",
+  "otherServers": 0,
+  "loadoutTools": [],
+  "tools": 24,
+  "input": 14785,
+  "usd": 0.00040045,
+  "error": false
+ },
+ {
+  "via": "plugin",
+  "arm": "load",
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "loadout": "plugin:loadout:loadout:pending",
+  "otherServers": 0,
+  "loadoutTools": [],
+  "tools": 24,
+  "input": 14785,
+  "usd": 0.00015003,
+  "error": false
+ }
+]

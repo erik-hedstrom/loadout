@@ -1,0 +1,16 @@
+{
+ "version": "codex-cli 0.179.0",
+ "toolsError": null,
+ "tools": [
+  {
+   "name": "load_skill",
+   "_meta": {
+    "anthropic/alwaysLoad": true
+   }
+  },
+  {
+   "name": "find_tools",
+   "_meta": null
+  }
+ ]
+}

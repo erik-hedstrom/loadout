@@ -1,0 +1,22 @@
+I wrote the reminder messages to `habit-reminder-messages.md` in the working folder. Each situation has three labeled options (A, B, C) that you can use as a consistent voice:
+
+**Missed one day**
+- **A (warm and direct):** "Today's a fresh start. No worries if today got away from you. Want to log it now, or start again tomorrow?"
+- **B (gentle and open):** "Still here when you are. Days off happen. Your {habit} is waiting whenever you want it."
+- **C (calm and practical):** "Quick check-in. Didn't get to {habit} today? A two-minute version still counts. Want to try it?"
+
+**Missed a few days (about 2 to 4)**
+- **A:** "Picking back up. It's been a few days. No need to catch up all at once. Just choose one small step for today."
+- **B:** "Whenever you're ready. Busy stretches happen. If you want to ease back in, {habit} is ready when you are."
+- **C:** "Ready to try again? Consider today a clean slate. Want to start with one small step?"
+
+**Returning after a longer break (about 7+ days)**
+- **A:** "Welcome back. Good to see you. Nothing to catch up on. Want to pick a smaller goal to start again?"
+- **B:** "Glad you're back. Breaks are part of it. Start wherever feels right, and adjust your {habit} goal if you like."
+- **C:** "Starting fresh. Today is a fine day to begin again. Want to set a lighter goal for this week?"
+
+None of the messages mention streaks, guess at the reason for a missed day, or use exclamation-heavy praise. Each offers at most one next step, and the wording keeps the choice with the user.
+
+I'd start with **Option A** across all three situations. It's the most neutral and holds up when repeated often. Option B fits a softer, reflective brand, and Option C fits a brief, utility-style app.
+
+The file also has length guidance for lock-screen notifications, a list of phrases to avoid, and a note on localizing idioms like "clean slate." The `{habit}` placeholder needs to be replaced with the habit name at send time.

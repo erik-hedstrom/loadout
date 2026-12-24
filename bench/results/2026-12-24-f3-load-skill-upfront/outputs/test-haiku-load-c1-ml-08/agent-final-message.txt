@@ -1,0 +1,21 @@
+I built the approach, a sample dataset, hand labels, and a pipeline script, all in the working folder. Nothing has been clustered yet. Bash is disabled in this session, so I could not run Python. The script is untested, and I have no real tickets, so I cannot say what your support topics are.
+
+**Files**
+- `README.md`: the approach and evaluation process. It covers the fields to check, text preparation, representation, clustering without a fixed topic count, duplicates, boilerplate, PII, unclassifiable tickets, the six-step evaluation, and what I need from you.
+- `sample_tickets.csv`: 51 synthetic tickets in English, German, Spanish and French. They include an exact duplicate, near-duplicates, auto-replies, spam, a signature-only ticket, multi-topic tickets, and PII.
+- `manual_labels.csv`: my primary and secondary topic for each sample ticket, with confidence and notes.
+- `topic_catalogue.md`: 13 working topic labels with counts, example tickets, and seven ambiguous or overlapping groups.
+- `cluster_pipeline.py`: cleans and redacts text, removes exact duplicates, embeds, runs HDBSCAN, sweeps `min_cluster_size`, measures stability, labels clusters, and compares with manual labels. It needs pandas, numpy and scikit-learn 1.3 or later.
+
+**Choices I made**
+- **Clustering:** HDBSCAN, so the number of topics comes from the data. Noise is kept as its own bucket.
+- **Representation:** character n-grams with TF-IDF by default, which need no model download. A multilingual sentence model is available with `--embed sbert`.
+- **Duplicates:** exact copies are excluded from clustering and counted under the original. Near-duplicates are flagged, not removed.
+- **Ambiguous cases:** I expect word-based clustering to merge "email not received" with "email sent twice", which a triage team would split. I flagged this rather than tuning around it.
+
+**Limits**
+- The pipeline is untested. Run it once on `sample_tickets.csv` before using it on real data.
+- The manual labels are my own reading of synthetic data. They test the pipeline; they do not describe real traffic.
+- The redaction covers emails, IBANs, card digits and phone numbers. It does not cover names, addresses, or passwords written in free text, as in T003's signature.
+
+**Next step:** send a sample of real tickets, ideally 300 to 1,000, with the field names and language mix. Tell me whether any tags or product areas exist, and which split your triage team needs (for example, login reset emails as their own group or part of login). Then I'll run the pipeline, check the sweep and stability, and replace the sample labels with yours.

@@ -1,0 +1,32 @@
+I built the responsive page as a sample React app, but it has not been run, built, or viewed in a browser. This session had no shell and no browser tool, and the Figma design was not available.
+
+**Missing inputs**
+- **Figma design:** no URL, export, or Figma MCP tools were available. I wrote `figma-reference/design-spec.md` with sample values for layout, tokens and breakpoints. Every colour, size and spacing value needs checking against the real node.
+- **React project:** the work folder was empty, so I could not inspect your existing components, styling, routing or dependencies. I used a default structure: colocated component CSS, CSS custom-property tokens and `react-router-dom`. If your project uses CSS Modules, Tailwind or a component library, the styles need porting.
+- **Assets:** none. The page has no images or icons.
+
+**What was built** (in `app/`)
+- A header with an inline nav at 768px and up, and a "Menu" disclosure button below that. Escape closes the menu and returns focus to the button.
+- A plan selector as a native radio group, so arrow keys, Space and Tab work without custom key handling.
+- A feature checklist for the selected plan.
+- An FAQ using the disclosure pattern (button with `aria-expanded` and `aria-controls`).
+- A skip link, visible focus rings, reduced-motion support, and 44px minimum touch targets.
+
+**Responsive assumptions** (no mobile frames were given)
+- Breakpoints at 768px and 1024px.
+- Plan cards go from 1 column to 2 columns (the third card centred full-width) to 3 columns.
+- The feature list goes from 1 column to 2 columns at 768px.
+
+**Checks run**
+- I reviewed the code while writing it, checking class names, strict TypeScript issues and anchor targets. I did not re-read each file afterwards.
+- Not run: `npm install`, `tsc`, `vite build`, the dev server, a browser at 360px or 1440px, keyboard walkthrough, axe-core, or screen reader testing. Contrast ratios were estimated by hand.
+
+**Deliverables** (in the work folder)
+- `README.md`: assumptions, missing inputs, checks, and next steps.
+- `app/`: the sample React app.
+- `figma-reference/design-spec.md`: the sample design spec.
+
+**To finish, I need**
+1. The Figma URL, or the node selected in the desktop app, so I can replace the sample values with real ones.
+2. Your existing React project, so the page can follow its conventions.
+3. A shell or browser to run `npm run build` and check the page at narrow and wide widths.

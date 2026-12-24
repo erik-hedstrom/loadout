@@ -1,0 +1,41 @@
+I built a sample dataset, wrote the analysis script, and produced a report with the comparison table and summary. Bash is disabled in this session, so I could not run the script. The numbers are hand-calculated from the CSV, with the key z-scores checked twice. Running `python analyze_growth.py sample_monthly_sales.csv output` should reproduce them.
+
+**Files in `work/both/`**
+- `sample_monthly_sales.csv`: synthetic data. Four regions, Jan 2025 to Nov 2026. It includes a blank cell (South Jul 2025), a duplicate (East Mar 2026), a zero (West Feb 2025), and small West volumes.
+- `analyze_growth.py`: the analysis script. It uses only the standard library.
+- `growth_report.md`: full report, including the data checks, the flagging rule, and limitations.
+
+**Data checks**
+- Coverage is 2025-01 to 2026-11 for all regions. Dec 2026 is not yet in the data.
+- Units are whole, non-negative integers.
+- One missing value, one exact duplicate (kept once), and one zero. No missing rows.
+
+**Latest month (Nov 2026)**
+
+| Region | Oct 26 | Nov 26 | MoM | MoM % | Nov 25 | YoY | YoY % | Flag |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| North | 1,160 | 1,200 | +40 | +3.45 | 1,150 | +50 | +4.35 | none |
+| South | 1,150 | 930 | −220 | −19.13 | 900 | +30 | +3.33 | unusual |
+| East | 470 | 480 | +10 | +2.13 | 700 | −220 | −31.43 | YoY decline |
+| West | 9 | 7 | −2 | −22.22 | 22 | −15 | −68.18 | not scored |
+
+**Flagging rule**
+- A month-over-month change is scored only when the prior month is non-zero and at least 50 units. A zero baseline gets no percentage, only the absolute change. Smaller baselines get a percentage but are not scored.
+- Each region's typical variation is its median MoM % and its scale (1.4826 × MAD). A change is flagged when |z| ≥ 3 and the absolute change is at least 25 units.
+- The 25-unit floor stops low-volume regions from flagging trivial moves.
+
+**Observed patterns**
+- North, South, and East all rose in Dec 2025 and fell in Jan 2026. The January drops are flagged.
+- South spiked +25% in Oct 2026 and fell −19% in Nov. The level is back in line with trend.
+- East dropped about 32% in Oct 2026 and stayed there. This is the most material finding: Nov is −31% year over year.
+- North is the most stable region, at +5.7% year to date.
+- West is too small to judge by percentage.
+
+**Possible explanations (unverified)**
+- The December pattern may be holiday seasonality, but there is only one December in the data.
+- The South spike could be a one-off bulk order, a promotion, or a double-counted entry.
+- The East drop could be a closure, a lost channel, a delisting, or a change in how sales are recorded. Confirm this with the region before acting.
+
+**Choices I made**
+- The thresholds (50-unit baseline, 25-unit floor, z ≥ 3) are my judgment. They are constants at the top of the script.
+- The data is synthetic, so the findings are illustrative. The workflow applies unchanged to your real file.

@@ -1,0 +1,22 @@
+**Recommendation: Draft B (the bold sans) works better on packaging.**
+
+Your drafts weren't in the folder, so I made two sample logos for a fictional brand, "Juniper Lane," and assessed those. Send the real files and I'll redo the comparison. I also couldn't render the SVGs here, so the small-size judgments come from the geometry and measured contrast. Check them on a real-size proof before committing.
+
+- **Draft A (light serif, sage on cream):** The hairline leaf and rule would drop out at about 40 mm wide. Sage on cream is about 3.1:1 contrast, which fails the 4.5:1 guideline for normal text. It looks more refined at large sizes, so it suits box lids and shelf display better.
+- **Draft B (bold sans caps, dark green on kraft):** Thick strokes and a solid three-leaf sprig hold up when reduced. Contrast is about 5.5:1, which passes with room for print variation. It prints reliably with no hairlines.
+
+Trade-offs: B is heavier and can look generic, and my sample uses a stock font, which is a weakness of the sample rather than the concept. Its contrast also depends on the kraft base, so re-check the ratio on your actual board.
+
+Targeted improvements for B:
+1. Outline all text so the wordmark renders the same on every machine and printer.
+2. Set a minimum size (for example, wordmark not below 20 mm wide).
+3. Test letter-spacing at 20 mm; if letters touch, move tracking from -0.5 to 0 or +0.5.
+4. Keep gaps between the sprig leaves at least about 0.5 mm, so ink gain doesn't fill them in.
+5. Make a reversed version for dark packs and a one-colour version for stamping or single-colour runs.
+
+I assumed ordinary printed packaging with no foil or embossing. If you use foil, embossing, or dark board, the answer changes, and B is still the safer choice.
+
+Files are in `$WORK`:
+- `draft-a-thin-serif.svg` (sample)
+- `draft-b-bold-sans.svg` (sample)
+- `logo-comparison.md` (full assessment)

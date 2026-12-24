@@ -1,0 +1,23 @@
+I built the handbook and consolidation note, but as Markdown rather than Word. This session has no shell, so I couldn't run a converter to produce a .docx.
+
+Your folder was empty, so I created five sample source documents in `source-documents/` to stand in for yours. Replace them with the real files and rerun the consolidation before anyone uses the handbook.
+
+**Files in the folder:**
+- `Brightline_New_Starter_Handbook.md`: the handbook. It has a table of contents and 17 sections, ordered from arrival through first week, setup, security, office access, employment terms, expenses and benefits, team practice, and then contacts and links directories. Unresolved items are marked **⚠ UNRESOLVED** inline and listed again in Section 16.
+- `Consolidation_Note.md`: the source-to-section mapping, what I removed as duplicate, the conflicts and gaps, and what I didn't do.
+- `source-documents/`: the five sample inputs.
+
+**Conflicts flagged, not resolved:**
+1. **Probation:** the welcome guide says three months; the HR policies say six.
+2. **Home-office equipment claims:** 30 days from purchase, against the general 60-day expense deadline. It may be a deliberate exception, but nothing says so.
+
+**Gaps:**
+- Remote starters are told to collect equipment on Day 1 in one document, and to expect a courier within five working days in another.
+- Lisbon has no documented access procedure or office lead contact.
+
+**Choices I made:**
+- Ordered sections by when a starter needs them, not by source document.
+- Kept the security and workplace-accident reporting paths separate, because they go to different teams.
+- Kept the stand-up time and core hours in separate sections, since they serve different purposes.
+
+**To get Word output:** run `pandoc Brightline_New_Starter_Handbook.md -o Brightline_New_Starter_Handbook.docx --toc`. The Markdown file is the editable master.

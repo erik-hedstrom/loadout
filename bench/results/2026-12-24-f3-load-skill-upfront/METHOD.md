@@ -75,3 +75,21 @@ A run is invalid with a wrong inventory, a failed or keyword-fallback hook, or a
 `error_max_turns` (E25's trap: runs that hit the subscription limit look like runs that opened nothing). It is repeated once,
 then missing. Whether the finished work is as good is **not measured**: that needs a judge of another model family. Outputs are kept.
 Codex as a host is not run (no quota until 2026-12-28); whether it accepts the field is checked without a model call.
+
+## Added after the runs began (2026-12-24)
+
+- After the first dev prompt: rows also store the run's output total, because the stream's per-request counts are partial.
+  The three rows that existed were completed from their streams. No other field changed.
+- The plugin rows of `prefix-probe.ts` had no hook, and the plugin's server was still connecting at the first request, so
+  the opt-out had no effect there. `plugin-probe.ts` repeats that probe with the hook on, as in a user's install.
+- After all runs: the split by whether the hook offered both arms the same skills. It is exploratory and decides nothing.
+- `analyse.ts` was written during the dev runs. It gives the break-even as a range, because the median detour also holds a
+  parallel `Glob` that the other arm makes too.
+- Personal names in stored outputs were replaced: the Windows user in a path (`dev-haiku-both-c1-apps-02`) with `USER`, and
+  the owner's first name, which the agent had put in invented meeting notes (`test-haiku-load-c1-data-02`), with `Robin`.
+- `codex-probe.ts` records the Codex check, first made by hand during the dev runs.
+- After the review: `session.ts` no longer computes `toolSearchMs`, an unused field that the stored rows still have, and `arms.ts`
+  no longer strips an existing opt-out, which no build had. The arms are the same.
+- `session.ts --setup` copies the home that E25's `session.ts --setup` builds. That script is on
+  [#106](https://github.com/erik-hedstrom/loadout/pull/106) until it is merged.
+- Stopped Sonnet runs report no cost. Their input is priced from the token counts; their output is unknown.

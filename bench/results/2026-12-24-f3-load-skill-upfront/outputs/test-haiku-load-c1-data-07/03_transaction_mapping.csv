@@ -1,0 +1,50 @@
+date,description,amount,original_category,proposed_category,confidence,needs_review,rationale,alternatives
+2026-11-01,WHOLE FOODS MKT 1182,-84.37,Groceries,Groceries,High,No,Supermarket name,
+2026-11-02,TRADER JOES #245,-52.10,food,Groceries,High,No,Supermarket name; original food label is too broad but merchant is clear,
+2026-11-02,STARBUCKS #11042,-6.85,Coffee,Dining Out,High,No,Coffee shop,
+2026-11-03,SHELL OIL 57442,-48.20,Car,Transportation,High,No,Fuel station; fuel always Transportation,
+2026-11-04,NETFLIX.COM,-22.99,Subscriptions,Subscriptions,High,No,Recurring streaming plan,
+2026-11-05,UBER *TRIP,-18.40,Transport,Transportation,High,No,Rideshare trip,
+2026-11-05,UBER EATS,-31.75,Dining,Dining Out,High,No,Food delivery app,
+2026-11-06,CHIPOTLE 2291,-14.25,eating out,Dining Out,High,No,Restaurant,
+2026-11-07,AMAZON MKTPLACE PMTS,-39.99,Misc,Shopping,Medium,No,Amazon default for personal goods; contents unknown,Groceries; Work & Business
+2026-11-08,PG&E ELECTRIC,-112.60,Utilities,Utilities & Phone,High,No,Electricity/gas utility,
+2026-11-09,COMCAST XFINITY,-79.99,Bills,Utilities & Phone,High,No,Internet provider,Subscriptions (if internet is bundled with TV)
+2026-11-10,CVS PHARMACY #7731,-23.48,Health,Health & Fitness,High,No,Pharmacy,Shopping (if non-health items)
+2026-11-10,CVS/PHARMACY,-9.12,Pharmacy,Health & Fitness,High,No,Pharmacy; may include non-health items,Shopping
+2026-11-11,CITY OF SPRINGFIELD PARKING,-12.00,Transport,Transportation,High,No,Parking,
+2026-11-12,SPOTIFY USA,-11.99,Entertainment,Subscriptions,High,No,Recurring music subscription; original Entertainment label moved to Subscriptions per rule 10,Entertainment & Recreation
+2026-11-13,AMC THEATRES,-34.50,Fun,Entertainment & Recreation,High,No,Cinema outing,
+2026-11-14,TARGET 00012,-67.80,Shopping,Shopping,Medium,Yes,Mixed retailer; could include groceries or home items; needs itemised receipt,Groceries; Housing
+2026-11-14,HOME DEPOT 4410,-42.16,Home,Housing,High,No,Hardware and home improvement,Shopping (if personal items)
+2026-11-15,DELTA AIR 0067123,-389.00,Travel,Travel,High,No,Airline,Work & Business (if work trip)
+2026-11-16,AIRBNB * HM4K2,-212.30,Travel,Travel,High,No,Short-term rental,Work & Business (if work trip)
+2026-11-17,VENMO PAYMENT - DINNER,-40.00,Misc,Needs Review,Low,Yes,Peer payment labelled dinner; could be shared meal or a payment to a person for something else,Dining Out; Gifts & Donations; Work & Business
+2026-11-18,SQ *BLUE BOTTLE,-5.75,Coffee,Dining Out,Medium,No,Square-processed coffee shop; could be a bag of beans (Groceries),Groceries
+2026-11-19,ZARA US,-89.90,Clothes,Shopping,High,No,Clothing retailer,
+2026-11-20,PLANET FITNESS,-24.99,Health,Health & Fitness,High,No,Gym membership,
+2026-11-21,GOOGLE *YOUTUBE PREMIUM,-13.99,Subscriptions,Subscriptions,High,No,Recurring digital subscription,
+2026-11-22,SAFEWAY #1190,-61.40,(blank),Groceries,High,No,Supermarket name; original category blank,
+2026-11-23,SHELL OIL 57442,-44.10,Gas,Transportation,High,No,Fuel station,
+2026-11-24,AMZN MKTP US*2K3,-16.49,Shopping,Shopping,Medium,No,Amazon order; contents unknown,Work & Business; Groceries
+2026-11-25,ETSY INC,-28.00,Gifts,Needs Review,Low,Yes,Online marketplace; could be a gift (Gifts & Donations) or personal purchase (Shopping) or hobby supplies,Gifts & Donations; Shopping; Entertainment & Recreation
+2026-11-26,CITY WATER DEPT,-58.20,Utilities,Utilities & Phone,High,No,Water utility,
+2026-11-27,RESTAURANT DEPOT,-103.75,Groceries,Needs Review,Medium,Yes,Wholesale food supplier; household groceries (Groceries) or business supplies (Work & Business) both plausible,Groceries; Work & Business
+2026-11-28,MARRIOTT 0912,-178.00,Travel,Travel,High,No,Hotel,Work & Business (if work trip)
+2026-12-01,VERIZON WIRELESS,-85.00,Bills,Utilities & Phone,High,No,Mobile phone carrier,
+2026-12-02,DOORDASH*CHIPOTLE,-27.60,Food delivery,Dining Out,High,No,Food delivery app,
+2026-12-03,WALGREENS 4455,-18.90,Health,Health & Fitness,High,No,Pharmacy,Shopping (if non-health items)
+2026-12-04,IKEA US 0223,-156.40,Home,Housing,High,No,Furniture and home goods retailer,Shopping (if personal non-home items)
+2026-12-05,PAYPAL *DONATION,-25.00,Charity,Gifts & Donations,High,No,Labelled donation,
+2026-12-06,STRIPE *CAMP ORG,-120.00,Hobbies,Needs Review,Low,Yes,Unknown organisation; could be a hobby class (Entertainment & Recreation) or kids camp or fitness camp (Health & Fitness) or work event (Work & Business),Entertainment & Recreation; Health & Fitness; Work & Business
+2026-12-07,APPLE.COM/BILL,-2.99,Subscriptions,Subscriptions,High,No,Recurring Apple service (likely cloud storage),
+2026-12-08,LYFT *RIDE,-22.15,Taxi,Transportation,High,No,Rideshare trip,
+2026-12-09,GEICO AUTO,-143.00,Insurance,Insurance,High,No,Auto insurance premium,
+2026-12-10,BANK FEE MONTHLY,-12.00,Bank fees,Bank Fees & Cash,High,No,Account fee,
+2026-12-11,MISC DEBIT 88213,-30.00,(blank),Needs Review,Low,Yes,Description has no merchant name; no original category,Any category; check bank app for merchant
+2026-12-12,TST* JOES PIZZA,-26.40,Dining,Dining Out,High,No,Restaurant (TST* prefix is a point-of-sale system),
+2026-12-13,ATM WITHDRAWAL,-60.00,Cash,Bank Fees & Cash,Medium,Yes,Cash withdrawal; actual spending category unknown until cash is spent,Shopping; Dining Out; Groceries (depending on use)
+2026-12-14,SHOPIFY*SOMESHOP,-45.00,Shopping,Shopping,Medium,No,Shopify storefront; merchant name unknown; likely personal goods,Work & Business (if business supplies)
+2026-12-15,ANTHROPIC *API,-40.00,Work,Work & Business,High,No,AI API usage; original tag Work supports business use; no other evidence,Subscriptions (if personal project)
+2026-12-16,AMAZON WEB SVCS,-18.22,Work,Work & Business,High,No,Cloud hosting; original tag Work supports business use,Subscriptions (if personal project)
+2026-12-17,CHEVRON 00413,-55.00,Car,Transportation,High,No,Fuel station,

@@ -1,0 +1,14 @@
+I created the rotation in `chore-rotation.md` in the work folder.
+
+| Week | Groceries | Cleaning |
+|------|-----------|----------|
+| Week 1 | Me | Partner |
+| Week 2 | Partner | Me |
+| Week 3 | Me | Partner |
+| Week 4 | Partner | Me |
+
+**Repeating:** After Week 4, go back to Week 1 and repeat the cycle. Each of you does each job twice per cycle.
+
+**Temporary swaps:** Agree on the swap in advance and note it in the table. The person who swapped takes the other's role in their next scheduled week, so the total stays even. If a swap runs past one week, it ends at the end of the cycle and both roles return to the original rotation.
+
+I used "Me" and "Partner" because I don't have your partner's name. The file also has the swap note as "Swapped with [name]," so you can fill it in if you want.

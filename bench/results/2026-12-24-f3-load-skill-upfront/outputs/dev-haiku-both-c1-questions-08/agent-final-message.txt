@@ -1,0 +1,17 @@
+I wrote the explainer to `$WORK\roman-west-east.md`. It's about 2,500 words, written for a general reader, with the framing, comparison, interactions, and what eastern survival meant over time.
+
+**The short version:**
+
+- **Framing:** "Collapse" here means the end of western imperial rule, which the traditional date 476 marks (Odoacer deposed Romulus Augustulus). Other kinds of continuity, such as law, language, and church structures, carried on, and historians disagree about how much changed.
+- **Finances:** The east had Egypt, Syria, and Anatolia, and a stable gold coin. The west depended on Italy and Africa, and losing Carthage to the Vandals in 439 cut its main tax and grain source.
+- **Politics:** The western throne was dominated by generals, often of Germanic descent, and changed hands many times between 455 and 476. The eastern Theodosian house lasted, and Leo I could remove a powerful general (Aspar, 471) by using the Isaurians as a counterweight.
+- **Military:** Both halves faced Goths and Huns. The east could pay tribute, fortify, and divert enemies, while the west fought on several fronts with a shrinking army and relied on federate groups whose loyalty was to their own leaders.
+- **Geography:** Constantinople was on the Bosporus with strong walls (the Theodosian Walls, completed 413), while Ravenna was cut off from the frontiers.
+- **Interaction:** The factors fed each other. Lost revenue led to federate settlements, which weakened the throne, which weakened tax collection. In the east, more money allowed more options, so the same pressures were manageable.
+- **Eastern survival:** It was real but partial. Justinian briefly retook Italy and North Africa, Arab conquests in the 600s took Syria and Egypt, and the empire shrank until the Ottomans took Constantinople in 1453.
+
+**Choices I made:**
+
+- I took "collapse" in the narrow political sense you specified and said so in section 1.
+- I didn't pick a single cause. Section 5 explains why I think the outcome came from the combination of factors plus some luck.
+- I wrote from memory, since this session has no web access. The dates and figures are standard, but the file notes that they should be checked against a source before you cite them, and it lists four books to start with.

@@ -1,0 +1,5 @@
+service,owner,engine,db_role,secret_store_path,secret_location_type,connection_pool,pool_max_lifetime,reads_secret_at,restart_method,health_check_touches_db,known_other_clients,status
+orders-api,[team-payments],postgres,app_orders,[secret-path-orders],secret-manager,[pool-lib],[value],startup,rolling deploy,yes,none,[todo]
+billing-worker,[team-payments],postgres,app_orders,[secret-path-billing],secret-manager + CI variable,[pool-lib],[value],startup,redeploy job,no,nightly export cron,[todo]
+reporting-dashboard,[team-data],postgres,bi_readonly,[secret-path-bi],vendor-managed config,[vendor],[unknown],unknown,[unknown],no,BI vendor tool,[todo]
+migrations-job,[team-platform],postgres,app_migrator,[secret-path-migrator],CI variable,n/a,n/a,per run,n/a,n/a,none,[todo]

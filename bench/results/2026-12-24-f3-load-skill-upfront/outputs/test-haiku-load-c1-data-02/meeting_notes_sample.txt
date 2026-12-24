@@ -1,0 +1,14 @@
+Product sync - Q1 launch prep
+Date: Tues 22 Dec 2026
+Attendees: Priya Raman, Tom Okafor, Lena Vogel, Sam (contractor), Robin
+
+- Launch date: agreed to move beta to 19 Jan. Priya to confirm with legal by Fri.
+- Pricing: Tom suggested $12/mo tier. Lena thinks too low? Not decided. Revisit next week.
+- Onboarding flow: we will ship the simplified 3-step version (decided, no more debate). Lena owns the build. Due "end of next week"
+- Vendor for SMS alerts - maybe Twilio, maybe the other one (Sam to compare). No owner yet for final pick.
+- Support hours: confirmed 8am-8pm weekdays only, weekend cover is OUT of scope for beta. Tom to update the help center ASAP.
+- Analytics: someone should look at the event schema. Unclear who. Deadline unclear.
+- Robin: will draft the beta FAQ, target "January-ish"
+- Lena raised concern re: accessibility audit. Not agreed to do it pre-launch or post. Parked.
+- Priya: sign-off on press embargo date - agreed to hold until 12 Jan. Priya to notify comms team in two weeks.
+- Dark mode: dropped from beta scope. Confirmed by all.

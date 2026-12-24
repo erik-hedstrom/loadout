@@ -1,0 +1,13 @@
+{
+  "name": "password-reset-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Password reset flow: 30-minute single-use hashed tokens, atomic completion, abuse controls.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/unit.test.js test/password-reset.test.js"
+  }
+}

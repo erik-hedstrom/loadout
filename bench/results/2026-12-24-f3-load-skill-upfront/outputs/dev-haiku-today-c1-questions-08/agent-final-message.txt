@@ -1,0 +1,17 @@
+I wrote the essay to `$WORK\roman-west-vs-east.md`. Your request didn't refer to any files or data, so I didn't need to create sample inputs.
+
+The essay's main points:
+
+- **Framing:** 476 is a convenient marker, not a moment contemporaries would have recognised. Western imperial rule lapsed over roughly a century, and a Western emperor was still recognised in the East until 480.
+- **Finances:** The West lost its richest tax base when the Vandals took North Africa in 439. The East had a larger, more urbanised base and more stable coinage.
+- **Politics:** Western emperors were often children or puppets of generals, and several were murdered. The East had more stable successions, though not without coups.
+- **Military:** Both halves faced the Huns, the migrating Goths, and usurpers. The East could build walls, pay tribute, and redirect threats (Zeno sent Theoderic into Italy). The West could not afford the same options once its tax base shrank.
+- **Geography:** Constantinople controlled the Bosphorus and had land walls. Italy and Gaul were more open and depended on African grain.
+- **Interaction:** The factors fed each other. Lost revenue weakened armies, which increased reliance on federate groups and their leaders, which strengthened generals and fed palace violence. The East's advantages kept that loop from closing.
+- **Historiography:** The essay surveys Gibbon, Heather, Ward-Perkins, Brown, Halsall, and Harper, and notes that most current historians combine several explanations.
+- **Eastern survival:** It lasted until 1453 but changed over time. It became Greek-speaking and Orthodox, and "Byzantine" was a later label.
+
+Two points to check before you rely on the essay:
+
+- I wrote from memory, without consulting sources. The dates and events are standard, but the figures on tax revenue and treasury reserves are hedged and should be verified against a scholarly source.
+- I didn't search the skills library, since the task was historical writing rather than a file format or product procedure.

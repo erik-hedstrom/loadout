@@ -1,0 +1,20 @@
+I couldn't reproduce or verify this in Safari, and nothing I wrote has been run. Bash is disabled in this session, so I had no way to launch Node, Playwright, or any browser. The folder was also empty, so I built a sample modal with the reported symptom and seeded the defect myself. The cause below is therefore from my sample, not your code.
+
+**Cause (in the sample):** The close control was a `<span>` and the backdrop had no click handler of its own. Both relied on a delegated `click` listener on `document`. iOS Safari only dispatches `click` to elements that have their own click listener or `cursor: pointer`, so taps on those elements never reached the delegated handler. Escape used a `keydown` listener on `document`, which doesn't depend on click dispatch.
+
+**Changes (`signup-modal/`):**
+- `modal.js`: the close control and backdrop get direct click listeners. Escape stays on `document`. Focus still moves into the dialog on open and returns to the opener on close. Scroll lock now restores the previous `body` overflow value instead of clearing it.
+- `index.html`: the close control is a real `<button>`.
+- `modal.css`: added `.modal-backdrop[hidden] { display: none; }`, because `display: flex` was overriding the `hidden` attribute.
+- `original/`: the buggy version, kept for comparison.
+
+**Checks:** `test/dismiss.mjs` covers the close control, backdrop, clicks inside the dialog, scroll lock, focus in and out, and Escape. It runs against Chromium, Firefox, desktop WebKit, and iPhone-emulated WebKit. It has not been executed.
+
+**Limitations:**
+- Playwright's WebKit is the Safari engine, not Safari on an iPhone. The iOS click rule may not reproduce there, in which case the original may pass the suite. If so, the reproduction isn't established.
+- No Safari version or device was provided, so I can't say which versions are affected.
+- Other browsers are unverified. The fix has no browser-specific code.
+
+**To finish:** Run the commands in `REPORT.md` (`npm i playwright`, `npx playwright install chromium firefox webkit`, then `node test/dismiss.mjs original/index.html` and `node test/dismiss.mjs index.html`). Then confirm on a real iPhone or iPad. If you can share the real modal code, I'll check whether it has the same cause.
+
+Deliverables are in `$WORK\signup-modal\`, with the full write-up in `REPORT.md`.

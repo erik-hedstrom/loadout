@@ -1,0 +1,6 @@
+I wrote the rotation to `chore-rotation.md` in the working folder. It has the Week 1–4 table, with you on groceries in Week 1 and partner on cleaning, then swapping each week.
+
+- **Repeat:** after Week 4, go straight back to Week 1. Each four-week cycle gives each of you two grocery weeks and two cleaning weeks.
+- **Temporary swap:** agree on it before the week starts. The person who swapped takes the other's task in the next cycle to repay it. A short note of each swap keeps track of it.
+
+I used "You" and "Partner" as labels, since you didn't give a name for your partner to put in the table. There's no start date in the file, just the four weeks.
