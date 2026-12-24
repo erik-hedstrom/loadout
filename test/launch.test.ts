@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { delimiter, join, relative } from 'node:path';
@@ -16,9 +17,11 @@ let home: string;
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'loadout-launch-'));
 });
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllEnvs();
-  rmSync(home, { recursive: true, force: true });
+  // Windows can still hold a copied node.exe for a moment after it exits. Not rmSync: in Node 24 its maxRetries does not
+  // retry that EPERM.
+  await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 it('still finds an extensionless executable', () => {

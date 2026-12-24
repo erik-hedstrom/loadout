@@ -22,8 +22,10 @@ discovery first, measured in stages.
 1. **Now: Erik starts the shadow trial** by following [trial.md](../trial.md),
    once he has agreed its plan and picked the repositories. What it needed is
    merged: C17, D25 and D26, with B15 and C18 alongside.
-2. **Meanwhile, $0 and offline:** C19's replay (can 1.16.0 be tuned at all?) and
-   C20 (does Jev beat plain retrieval?).
+2. **After Erik's decision:** C19's confirmation on new requests, about $8. The
+   offline parts of C19 and C20 are done: a policy recovers 1.16.0's useful loads
+   on C1 dev but is not safe to ship until confirmed, and Jev loads a useful skill
+   more often than plain retrieval does.
 3. **After shadow data:** D27, D28, C4, and any other router tuning.
 4. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
    D15's live check. D11's remainder moves to D27.
@@ -641,7 +643,7 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1
   68% for 1.13.0 on the same commit; test agrees (52–54% against 71%). The rule
   chose 1.13.0.
 - The need gate stopped most of the lost loads (10 of 11 and 9 of 11 on dev), so a
-  retune starts there. Whether one would recover them is not shown.
+  retune starts there (C19).
 - A threshold belongs to a version: changing `jev.model` means re-measuring.
 - 1.13.0 on main is within C13's intervals. Jev spent: $0.83.
 - Retuning for 1.16.0 before 1.13 is retired (no date published): C19.
@@ -2076,6 +2078,23 @@ Learnings (2026-10-09):
 | E21 | P0 | Protect benchmark artifacts and judge payloads under the [bounded credential model](#e21-bounded-benchmark-credential-threat-model) | Codex | cloud | done ([#77](https://github.com/erik-hedstrom/loadout/pull/77)): acceptance bounded by Erik on 2026-11-04; listed residuals are outside E21 |
 | E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude | local | done ([#92](https://github.com/erik-hedstrom/loadout/pull/92)) |
 | E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | done ([#100](https://github.com/erik-hedstrom/loadout/pull/100)) |
+| E24 | P2 | [Windows test cleanup fails on a program file still held](#e24-windows-test-cleanup) | Claude | local | done ([#105](https://github.com/erik-hedstrom/loadout/pull/105)) |
+
+### E24. Windows test cleanup
+
+`afterEach` in `test/launch.test.ts` got EPERM removing its temp folder on
+Windows with Node 24, at least four times between 2026-10-26 and 2026-12-24; #103
+needed a rerun for it. The tests that failed had copied `node.exe` there and run it.
+
+Learnings (2026-12-24): on Windows with Node 24.16, `rmSync` fails at once on a folder
+with a running program in it, whatever its `maxRetries`. `rm` from `node:fs/promises` waits and
+succeeds. That this is what happened in CI is inferred: the failure was not reproduced.
+
+Left:
+- `test/package-smoke.ts` and `bench/invoke.ts` pass `maxRetries` to `rmSync`, which on
+  Node 24 does not help against this error either.
+- A different flake: the `afterAll` in `test/listing.test.ts` passed vitest's 10 s hook limit
+  on 2026-11-05. `test/overhead.test.ts` has a 30 s limit for the same work.
 
 ### E23. Failed hooks in benchmarks
 
@@ -2745,3 +2764,4 @@ first; change start-up or paths only where the measurement shows a cost.
 | 2026-11-04 | — | [D13 comparison](../../bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03) ([#79](https://github.com/erik-hedstrom/loadout/pull/79)) | $0; no model calls | Erik gates merge |
 | 2026-12-24 | [#88](https://github.com/erik-hedstrom/loadout/pull/88) A7, D22, D23, B14; [#89](https://github.com/erik-hedstrom/loadout/pull/89) D11; [#91](https://github.com/erik-hedstrom/loadout/pull/91) D24; [#92](https://github.com/erik-hedstrom/loadout/pull/92) E22; [#93](https://github.com/erik-hedstrom/loadout/pull/93) C4; [#94](https://github.com/erik-hedstrom/loadout/pull/94) C16 | Goals moved to discovery; new items B15, C17, C18, D25 to D28, E23 | Jev $0 / Claude: subscription, amount not known / Codex: out until 2026-12-28 | Erik: start the shadow trial once D26 merges (it sends real prompts to TypeSafe); C18's cost when its method is ready; the relaunch stays paused |
 | 2026-12-24 (later) | [#95](https://github.com/erik-hedstrom/loadout/pull/95) goals; [#98](https://github.com/erik-hedstrom/loadout/pull/98) B15; [#99](https://github.com/erik-hedstrom/loadout/pull/99) D25; [#101](https://github.com/erik-hedstrom/loadout/pull/101) C18; [#96](https://github.com/erik-hedstrom/loadout/pull/96) C17; [#97](https://github.com/erik-hedstrom/loadout/pull/97) D26; [#100](https://github.com/erik-hedstrom/loadout/pull/100) E23. All on `pr-reviewer`'s approval; Codex reviews owed | New items C19, C20 | Jev $0.83 (C17) / Claude: subscription, amount not known / Codex: none | Erik: the trial's plan, repositories and start ([trial.md](../trial.md)); C19's paid part, once its replay gives an estimate; whether to remove the stored `jev.model`; C18: run it or not |
+| 2026-12-24 (evening) | [#102](https://github.com/erik-hedstrom/loadout/pull/102) status; [#103](https://github.com/erik-hedstrom/loadout/pull/103) C19 offline; [#104](https://github.com/erik-hedstrom/loadout/pull/104) C20. All on `pr-reviewer`'s approval; Codex reviews owed | — | $0 of Jev / Claude: subscription, amount not known / Codex: none | Erik: C19's confirmation, about $8 ($1.50 of Jev and $10 of judging as caps); the trial, the stored `jev.model` and C18 as above |
