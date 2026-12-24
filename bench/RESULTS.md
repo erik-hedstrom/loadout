@@ -922,7 +922,7 @@ not shown.
   no skill is needed (median 0.39–0.40 against 0.51), which fits the quieter runs.
 - **Shifted scores or weaker answers: not shown.** Both versions shortlist a useful
   skill about equally often (42 and 41 of 44), and P(exact) separates
-  useful from other shortlisted skills about equally well (AUC 0.87–0.88 against
+  useful from other shortlisted skills about equally well (AUC 0.86–0.88 against
   0.89), though a useful skill's median falls from 0.85 to 0.66–0.67. The
   need score separates requests that need a skill slightly less well (AUC
   0.66–0.67 against 0.71); on 99 requests that difference is not tested.

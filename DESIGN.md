@@ -428,8 +428,9 @@ definitions are in every request ([cost](docs/mcp.md#cost-and-privacy)).
 - a clear winner or a named skill is injected once.
 
 Without Jev (no key, `"router": "lexical"`, or Jev down) the hook adds no
-context unless the prompt names a skill. With no key it also shows the user a
-one-line warning (a `systemMessage`), once per session.
+context unless the prompt names a skill. With no key, or when TypeSafe rejects
+the configured Jev version, it also shows the user a one-line warning (a
+`systemMessage`), once per session.
 
 It runs before the host sends the prompt, so it has a hard budget. It gives
 up after 20 s with no output, never retries Jev, and only uses the cached
