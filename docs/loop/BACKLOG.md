@@ -23,8 +23,9 @@ discovery first, measured in stages.
    once he has agreed its plan and picked the repositories. What it needed is
    merged: C17, D25 and D26, with B15 and C18 alongside.
 2. **After Erik's decision:** C19's confirmation on new requests, about $8. The
-   offline parts of C19 and C20 are done: 1.16.0 can be tuned on C1 dev, and Jev loads
-   a useful skill more often than plain retrieval does.
+   offline parts of C19 and C20 are done: a policy recovers 1.16.0's useful loads
+   on C1 dev but is not safe to ship until confirmed, and Jev loads a useful skill
+   more often than plain retrieval does.
 3. **After shadow data:** D27, D28, C4, and any other router tuning.
 4. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
    D15's live check. D11's remainder moves to D27.
@@ -642,7 +643,7 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1
   68% for 1.13.0 on the same commit; test agrees (52–54% against 71%). The rule
   chose 1.13.0.
 - The need gate stopped most of the lost loads (10 of 11 and 9 of 11 on dev), so a
-  retune starts there. Whether one would recover them is not shown.
+  retune starts there (C19).
 - A threshold belongs to a version: changing `jev.model` means re-measuring.
 - 1.13.0 on main is within C13's intervals. Jev spent: $0.83.
 - Retuning for 1.16.0 before 1.13 is retired (no date published): C19.
@@ -2068,7 +2069,7 @@ Learnings (2026-10-09):
 | E12 | P1 | A tool-less Codex bench backend (codex-cli 0.160.1 keeps unified_exec on) | Codex | local | todo |
 | E13 | P1 | Apply Engineer standards to both review paths, with a blocking necessity pass | Codex + Claude review | cloud | done ([#41](https://github.com/erik-hedstrom/loadout/pull/41)) |
 | E14 | P1 | Redact key-shaped strings before anything goes to Jev (prerequisite for the C2 loadout arm) | Codex | cloud | done ([#53](https://github.com/erik-hedstrom/loadout/pull/53)) |
-| E15 | P1 | Test flakes: WSL-only `bench.test.ts` failure, Windows spawn timeouts | Claude | local | done ([#44](https://github.com/erik-hedstrom/loadout/pull/44)). Seen once since, 2026-12-24 in #103's CI (Windows, Node 24), and passed on a rerun: `test/launch.test.ts`, "passes the same metacharacters unchanged to a native .exe", where `afterEach`'s `rmSync` got EPERM on its temp folder |
+| E15 | P1 | Test flakes: WSL-only `bench.test.ts` failure, Windows spawn timeouts | Claude | local | done ([#44](https://github.com/erik-hedstrom/loadout/pull/44)) |
 | E16 | P2 | Hygiene from #30's audit: control characters, `git ls-files` env, config symlink, echoed arguments | Codex | local | done ([#50](https://github.com/erik-hedstrom/loadout/pull/50)); key inheritance waits on Erik's decision |
 | E17 | P3 | One entry-point guard for bench scripts that survives symlinked paths | Codex + Claude review | cloud | done ([#51](https://github.com/erik-hedstrom/loadout/pull/51)); converting #47's guard follows that PR |
 | E18 | P1 | Patch the Vite advisories in the development lockfile | Codex | cloud | done ([#56](https://github.com/erik-hedstrom/loadout/pull/56)) |
@@ -2077,6 +2078,18 @@ Learnings (2026-10-09):
 | E21 | P0 | Protect benchmark artifacts and judge payloads under the [bounded credential model](#e21-bounded-benchmark-credential-threat-model) | Codex | cloud | done ([#77](https://github.com/erik-hedstrom/loadout/pull/77)): acceptance bounded by Erik on 2026-11-04; listed residuals are outside E21 |
 | E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude | local | done ([#92](https://github.com/erik-hedstrom/loadout/pull/92)) |
 | E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | done ([#100](https://github.com/erik-hedstrom/loadout/pull/100)) |
+| E24 | P2 | [Windows test cleanup fails on a program file still held](#e24-windows-test-cleanup) | Claude | local | done ([#105](https://github.com/erik-hedstrom/loadout/pull/105)) |
+
+### E24. Windows test cleanup
+
+`afterEach` in `test/launch.test.ts` got EPERM removing its temp folder on
+Windows with Node 24, at least four times between 2026-10-26 and 2026-12-24; #103
+needed a rerun for it. The tests that failed had copied `node.exe` there and run it.
+
+Learnings (2026-12-24): on Windows with Node 24.16, `rmSync` fails at once on a folder
+with a running program in it, whatever its `maxRetries`. `rm` from `node:fs/promises` waits and
+succeeds. Left: `test/package-smoke.ts` and `bench/invoke.ts` pass `maxRetries` to
+`rmSync`, so there it does not help against this error either.
 
 ### E23. Failed hooks in benchmarks
 
