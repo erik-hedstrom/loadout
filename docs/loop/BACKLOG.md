@@ -1971,8 +1971,9 @@ Learnings (2026-12-24):
 - The checks are `hookFailure` and `hookRoutedByKeyword` in `bench/stream.ts`.
   A new harness that runs the hook needs the shim's capture, its stderr and
   both checks.
-- A test forces the deadline with a preload that shortens the hook's long timer
-  while stdin stays open, so the deadline stays unconfigurable.
+- The deadline test in `test/hook-latency.test.ts` fires the hook's 20 s timer
+  from a preload while a Jev request hangs, so the deadline stays
+  unconfigurable.
 - Studies affected:
   [RESULTS](../../bench/RESULTS.md#e23-2026-12-24-runs-where-a-failed-hook-would-have-gone-unnoticed).
 
