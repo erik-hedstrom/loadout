@@ -876,6 +876,44 @@ await new Promise(setImmediate);`;
     }
   });
 
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0).each(['another folder', 'its own folder'])('withholds a hidden skill whose Claude link cannot be reached through %s', async (through) => {
+    const source = join(home, '.agents', 'skills', 'shared');
+    const links = join(home, 'claude-custom', 'skills');
+    skill(dirname(source), 'shared');
+    skill(links, 'visible');
+    json(join(home, 'claude-custom', 'settings.json'), { skillOverrides: { shared: 'off' } });
+    const locked = through === 'its own folder' ? join(links, 'shared') : join(home, 'locked');
+    mkdirSync(locked);
+    if (through === 'its own folder') symlinkSync(join(source, 'SKILL.md'), join(locked, 'SKILL.md'));
+    else {
+      symlinkSync(source, join(locked, 'shared'));
+      symlinkSync(join(locked, 'shared'), join(links, 'shared'));
+    }
+    // Readable but not searchable: its names can be listed, nothing in it can be reached.
+    chmodSync(locked, 0o600);
+    try {
+      const result = await audit(project, true);
+      expect(result.adopted).toEqual({ added: 1, updated: 0, skipped: 1 });
+      expect(result.hosts[0]!.skills.map((s) => s.name)).toEqual(['visible']);
+      expect(result.hosts[0]!.warnings.join(' ')).toContain('Could not check all Claude aliases');
+    } finally {
+      chmodSync(locked, 0o700);
+    }
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('warns about a skill folder that cannot be reached, and counts its siblings', async () => {
+    const skills = join(home, 'claude-custom', 'skills');
+    for (const name of ['sealed', 'visible']) skill(skills, name);
+    chmodSync(join(skills, 'sealed'), 0o600);
+    try {
+      const [host] = (await audit(project)).hosts;
+      expect(host!.skills.map((s) => s.name)).toEqual(['visible']);
+      expect(host!.warnings.join(' ')).toContain('cannot be resolved');
+    } finally {
+      chmodSync(join(skills, 'sealed'), 0o700);
+    }
+  });
+
   it('withholds the source of a disabled Codex manifest link when the Codex scan is cut short', async () => {
     const claude = join(home, 'claude-custom', 'skills');
     const links = join(home, 'codex-custom', 'skills');

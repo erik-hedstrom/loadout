@@ -73,8 +73,8 @@ To match hidden names to sources discovered by other hosts, the audit
 follows Claude links up to the discovery depth limit. A source matches when
 its `SKILL.md` is the file the Claude entry resolves to, whether the folder or
 only the `SKILL.md` is a link. This check adds no listings or copies. If the
-search stops early, the audit warns and skips new copies matching the hidden
-names. A skill folder disabled in a Codex config also blocks new
+search stops early or cannot reach a folder, the audit warns and skips new
+copies matching the hidden names. A skill folder disabled in a Codex config also blocks new
 copies of the source its `SKILL.md` links to, unless that source has its own
 Codex entry. If any one Claude or Codex link cannot be checked, the audit warns
 and that link's source may be copied. A link whose target does not exist matches

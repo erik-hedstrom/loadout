@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readlinkSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { loadoutHome } from './config.js';
 
@@ -24,6 +24,21 @@ export function isPlainFolder(dir: string): boolean {
     }
   }
   return true;
+}
+
+/**
+ * Whether anything is at a path, following links. Throws when that cannot be told, for example because a parent
+ * folder cannot be searched; existsSync says false then, which reads as proof that nothing is there.
+ */
+export function isPresent(path: string): boolean {
+  try {
+    statSync(path);
+    return true;
+  } catch (err) {
+    const { code } = err as NodeJS.ErrnoException;
+    if (code === 'ENOENT' || code === 'ENOTDIR') return false;
+    throw err;
+  }
 }
 
 /** Whether a path is itself a link. One that cannot be inspected counts as a link, so callers refuse it. */

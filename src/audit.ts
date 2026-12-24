@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, win32 } from 'node:path';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
@@ -7,7 +7,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { DEFAULT_CONFIG, paths } from './config.js';
 import { addSkills, findSkillDirs, manualOnly, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
 import { createServer } from './mcp.js';
-import { isLinked, leadsToNetwork } from './safefs.js';
+import { isLinked, isPresent, leadsToNetwork } from './safefs.js';
 import type { Capability } from './types.js';
 
 const MAX_CONFIG_BYTES = 4 * 1024 * 1024;
@@ -66,8 +66,7 @@ function readText(file: string, host: HostAudit, label: string, unread?: Set<Hos
     if (!network) return readConfined(dirname(file), basename(file), MAX_CONFIG_BYTES).toString('utf8');
   } catch {
     try {
-      // Unlike existsSync, this throws when a parent folder cannot be searched, which says nothing about the file.
-      if (!statSync(file, { throwIfNoEntry: false })) return undefined;
+      if (!isPresent(file)) return undefined;
     } catch {
       // Reported below.
     }
@@ -422,9 +421,10 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
       const skipped: string[] = [];
       const complete = restrictSources(hiddenElsewhere, [claudeHome, ...dirs.map(dir => join(dir, '.claude'))]
         .flatMap(root => findSkillDirs(join(root, 'skills'), MAX_DESCRIPTION_DEPTH, true, skipped)));
+      if (skipped.some(path => !leadsToNetwork(path))) throw new Error('a folder could not be reached');
       if (!complete || skipped.length) claude.warnings.push('Could not check all Claude links. Their sources may be copied.');
     } catch {
-      // The scan stopped early, so any hidden name could belong to a source it did not reach.
+      // The scan is incomplete, so any hidden name could belong to a source it did not reach.
       for (const skill of hiddenElsewhere) skill.restricted = true;
       claude.warnings.push('Could not check all Claude aliases. New copies matching hidden names are skipped.');
     }
