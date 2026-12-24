@@ -1,8 +1,12 @@
 # The library
 
-loadout picks from its own library, `~/.loadout/library` (or
-`$LOADOUT_HOME/library` when `LOADOUT_HOME` is set), a folder no agent loads
-by itself.
+The library holds the skills loadout can bring to the agent when a prompt
+calls for them, including more than the host would list in full. Whether that
+makes the finished work better is
+[not shown](../bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07).
+
+It is `~/.loadout/library` (or `$LOADOUT_HOME/library` when `LOADOUT_HOME` is
+set), a folder no agent loads by itself.
 
 ## Skills
 
@@ -106,9 +110,11 @@ its library copy. A manual flag added to the source takes effect in Loadout
 when the copy is refreshed. A matching name alone never authorizes an update.
 
 The audit prints changes to hide adopted skills still listed natively.
-Copying alone leaves the native listing in place. Hidden skills stop costing
-listing tokens; loadout's hook and `load_skill` serve them when needed. It
-never edits host configs. It refuses a `LOADOUT_HOME` outside `~/.loadout`.
+Copying alone leaves the native listing in place. The agent no longer sees a
+hidden skill in its list: it gets the skill when loadout's hook adds it or when
+it searches with `find_tools`. Without Jev, the hook adds nothing unless the
+prompt names a skill. The audit never edits host configs, and it refuses a
+`LOADOUT_HOME` outside `~/.loadout`.
 
 For Claude Code personal skills, merge the printed JSON into
 `~/.claude/settings.json`. For project skills, use the printed effective

@@ -2,12 +2,35 @@
 
 ## Problem
 
-Installed skill listings add context even when the skills are irrelevant.
-What that cost in Claude Code and Codex, as measured by
-[B12](bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts),
-is summarised in the [README](README.md).
+An agent can only use a skill it notices, and the hosts show less of a large
+collection than they hold. Codex CLI 0.176.0 and later
+[lists names and locations only](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
+by default, and its docs advise naming the skill yourself when only its
+description matches the task. Claude Code
+[drops descriptions](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short)
+past a budget, starting with the skills used least.
 
-**loadout aims to decouple library size from per-request cost.**
+**loadout aims to put the skill that fits in front of the agent when it is
+needed, and to stay quiet when none fits,** from a library larger than the host
+will show. **Better finished work is not shown**
+([pilot](bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)), and
+neither is how often the stock CLIs miss a fitting skill.
+
+Two studies by others, on their own setups (read 2026-12-24), cut both ways:
+- [Discovery can fail at scale](https://arxiv.org/abs/2610.18522). With 1,000
+  irrelevant skills added to benchmark tasks, the share of relevant skills that
+  agents loaded fell from 73.6% to 27.4%. On a 10-task subset, masking the
+  irrelevant descriptions largely restored it, so the result may not carry over
+  to a list of names.
+- [More skill use is not better work](https://arxiv.org/abs/2612.26833). Skill
+  libraries improved results significantly in 9 of 54 settings, and
+  strengthening the routing of existing libraries changed what agents did
+  without significant gains.
+
+The library also stays out of the host's listing, so the listing does not grow
+with it. Token results, from older host versions, are in the
+[README](README.md#what-is-measured).
+
 [Jev](https://typesafe.ai/blog/introducing-system-one-models-and-jev) picks a
 deliberately over-inclusive shortlist of skills per substantive prompt in stock
 Claude Code and Codex, and the agent makes the final call. The launcher instead
@@ -15,8 +38,8 @@ makes one decision per session: skills, MCP servers and a model tier.
 Tier-choice quality is not evaluated
 ([RESULTS](bench/RESULTS.md#threats-to-validity)).
 
-How this differs from native skill loading, tool search, MCP gateways, model
-routers and skills directories: [docs/comparison.md](docs/comparison.md).
+How this differs from native skill loading, other prompt routers, tool search,
+MCP gateways, model routers and skills directories: [docs/comparison.md](docs/comparison.md).
 
 ## Non-goals
 
