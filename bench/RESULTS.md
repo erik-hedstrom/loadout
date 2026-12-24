@@ -1158,8 +1158,8 @@ not useful / unrated useful; three of the nine changed policies, the rest in
 
 **Why no gate may fail outside C1.** The gate was added for tasks that need no skill.
 On the [gold tasks](#the-need-gate-is-the-main-lever-test-pooled), under an earlier
-policy and earlier questions, needless loads were 5% with the gate and 72%
-without. C1's requests run 65–218 words. No stored 1.16.0 answers cover short, everyday
+policy and earlier questions, needless loads were 5% with the gate at 0.5,
+68% at 0.4 and 72% without, so a lower gate may fail the same way. C1's requests run 65–218 words. No stored 1.16.0 answers cover short, everyday
 requests, so what this policy does there is unknown. It is also at the
 edge of the values tried, so these data show no best threshold inside the range.
 
@@ -1167,13 +1167,14 @@ edge of the values tried, so these data show no best threshold inside the range.
 - 1.13.0 gains from removing the gate too: 32 of 44 with the gate alone removed, against
   1.16.0's 33 and 32. [C12](#c12-2026-10-19-the-need-gate-on-c1-dev) saw the same and could not
   show a gain. Part of the recovery is thus the gate's removal, not a fit to 1.16.0.
-- With P(exact) ≥ 0.5 as well, 1.13.0 loads something on 21 of the 55 no-need
-  requests, 1.16.0 on 11 and 10. The lower cutoff suits 1.16.0's scores only.
+- With P(exact) ≥ 0.5 as well, 1.13.0 loads a useful skill on 35 of 44, and something
+  on 21 of the 55 no-need requests, up from 12; 1.16.0 stays at 11 and 10. On these
+  requests the lower cutoff adds many needless loads for 1.13.0 and hardly any for 1.16.0.
 - The chosen policy loads or offers something on 13 and 14 of the 55 (9 and 9 under
   today's; 24 for the control), and loads 0.72–0.74 skills per request (0.35–0.37;
   0.66).
 
-**Not shown:** misleading loads; the 24 unrated loads' quality; C1 test, which no
+**Not shown:** misleading loads; the quality of the 13 distinct unrated loads (12 per run); C1 test, which no
 changed policy was run on; any other library; agents' results.
 
 **What a confirmation would cost** (an estimate; nothing spent, Erik decides). New
@@ -1203,7 +1204,8 @@ If the versions are equal, that usually rules out a loss of 10 points; it cannot
 Rows: C17's sweeps; labels and ratings from the 2026-10-08 sweep. From the
 repository root: `npx tsx bench/results/2026-12-24-c19-retune/replay.ts --changed`.
 The "after the choice" table was added to the script once the result was known; the
-rest of the output did not change.
+rest of the output did not change. The method's "297 stored loads" are 297 decisions,
+99 per sweep.
 
 ## C19 method (preregistered 2026-12-24): a policy for `jev-1.16.0`
 
