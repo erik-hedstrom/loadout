@@ -1,0 +1,8 @@
+routing policy is the default: true | retrieval is the default: true | model in effect: jev-latest | price in effect: 0.042
+"jev-1.13.0" 200 {"model":"jev-1.13.0","answers":{"ok":{"type":"noul","noul":0.13}},"usage":{"input_tokens":282,"output_tokens":20}}
+"jev-1.14.0" 200 {"model":"jev-1.14.0","answers":{"ok":{"type":"noul","noul":0.18}},"usage":{"input_tokens":282,"output_tokens":20}}
+"jev-1.16.0" 200 {"model":"jev-1.16.0","answers":{"ok":{"type":"noul","noul":0.12}},"usage":{"input_tokens":282,"output_tokens":20}}
+"jev-latest" 200 {"model":"jev-1.14.0","answers":{"ok":{"type":"noul","noul":0.16}},"usage":{"input_tokens":282,"output_tokens":20}}
+"jev-0.0.0" 400 {"detail":{"error_type":"api_usage_error","message":"Unknown model: jev-0.0.0"}}
+"not-a-model" 400 {"detail":{"error_type":"api_usage_error","message":"Unknown model: not-a-model"}}
+"" 400 {"detail":{"error_type":"api_usage_error","message":"Unknown model: "}}

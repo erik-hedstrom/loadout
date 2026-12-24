@@ -4,6 +4,8 @@
 
 ### Changed
 
+- The default Jev model is the version `jev-1.13.0`, not the alias `jev-latest`, so the version you run is the one loadout was measured with ([C17](bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)). A `jev.model` in your config still wins.
+- When TypeSafe rejects the configured Jev version, the hook tells you once per session and `loadout doctor` names the setting to change.
 - [Manual-only skills](docs/library.md#manual-only-skills) require a unique leading command in the hook or launcher. Search omits them. Direct MCP reads require their exact library key.
 - The hook and `find_tools` skip Jev when there are no eligible candidates. The launcher still requests a tier.
 - Without Jev, `find_tools` no longer returns a match for the repository alone: the goal or keywords must match it or name it ([rule](docs/mcp.md#keyword-ranking)).

@@ -875,6 +875,87 @@ calls. The rerun passed every guard. Spend: 16 haiku calls with rows (about
 136k input tokens) plus up to 4 probes, on the subscription. No Jev or Codex
 spend.
 
+## C17 results (2026-12-24): 1.16.0 loads fewer useful skills, so loadout pins 1.13.0
+
+By the [rule fixed beforehand](#c17-method-preregistered-2026-12-24-which-jev-version-loadout-runs),
+`jev-1.16.0` is worse on C1 dev under both countings of unrated loads: useful
+loads fall below the earlier range in both runs, and it loses to the control on
+the same requests. The default is `jev-1.13.0`. The
+thresholds are unchanged, so this is 1.16.0 under a policy tuned on 1.13.0, not
+a verdict on the model.
+
+**C1 dev, which chose** (99 requests, 44 need a skill; 95% Wilson intervals;
+load precision as unrated not useful / unrated useful):
+
+| | 1.13.0 control | 1.16.0 run 1 | 1.16.0 run 2 | 1.14.0, for information |
+|---|---:|---:|---:|---:|
+| A useful skill loaded | 68% (53–80) | **45%** (32–60) | **45%** (32–60) | 68% (53–80) |
+| Useful loaded or offered | 80% (65–89) | 52% (38–66) | 55% (40–68) | 75% (61–85) |
+| Nothing loaded when none is needed | 78% (66–87) | 85% (74–92) | 87% (76–94) | 71% (58–81) |
+| Loaded skills that are useful | 71% / 74% | 65% / 78% | 66% / 77% | 66% / 76% |
+| Unrated loads | 2 of 65 | 5 of 37 | 4 of 35 | 7 of 70 |
+
+Paired with the control, a useful load was lost in both 1.16.0 runs on 9 requests
+and gained on 1 (p = 0.021; 8 and 1, p = 0.039, with unrated loads counted
+useful). Quiet requests: 6 for 1.16.0 and 2 against (p = 0.289), so quieter is
+not shown.
+
+**C1 test, which reports** (201 requests, 84 need a skill):
+
+| | C13, 1.13.0, three runs | 1.13.0 control | 1.16.0 run 1 | 1.16.0 run 2 |
+|---|---:|---:|---:|---:|
+| A useful skill loaded | 70% (60–79) | 71% (61–80) | 54% (43–64) | 52% (42–63) |
+| Useful loaded or offered | 80% (70–87) | 80% (70–87) | 57% (46–67) | 56% (45–66) |
+| Nothing loaded when none is needed | 75% (67–82) | 76% (68–83) | 88% (81–93) | 85% (77–90) |
+| Loaded skills that are useful | 65–67% / 70–71% | 68% / 73% | 71% / 81% | 68% / 77% |
+| Unrated loads | 7, 3, 4 of ~115 | 6 of 115 | 7 of 70 | 7 of 71 |
+
+- **1.13.0 still holds on main.** The control is within C13's intervals on every
+  measure, so the changes since C13 did not move routing on these requests.
+- **1.16.0's useful loads are below C13's test interval** (60–79%). That is the
+  condition to settle before a live trial uses 1.16.0.
+- **Why, on dev** ([diagnosis](results/2026-12-24-c17-jev-version/diagnosis.md);
+  descriptive, no other threshold tried): both versions shortlist a useful
+  skill about equally often (41 and 42 of 44) and separate useful from other
+  shortlisted skills about equally well (AUC of P(exact) 0.89 and 0.87–0.88). But 1.16.0
+  scores lower: the median P(exact) of a useful skill is 0.66–0.67 against 0.85,
+  and the cutoff is 0.8. The need gate closes on 14–15 of the 42 requests
+  against 4 of 41. This fits scores that shifted rather than a model that
+  judges worse. That retuning would recover the loss is **not shown**.
+- **Label bias.** Beyond the judge's blind lists, the ratings cover what 1.13.0
+  loaded in C1, which favours it. Counting 1.16.0's unrated loads as useful bounds
+  that for loads, and the result stands.
+- **Misleading loads: not shown**, as in C13.
+- **1.14.0**, which `jev-latest` means today, matched the control's useful loads
+  on dev. One dev run could not choose it and does not show it equal.
+- **Stability:** 1.16.0's two runs loaded the same set on 97% of test requests
+  (195 of 201). C13's 1.13.0 figure, 91%, is over three runs, so the two are
+  not comparable.
+- **Latency:** test p50 0.6 s for the control and 0.7 and 0.6 s for 1.16.0; p95
+  1.2, 1.8 and 0.9 s. The runs were minutes apart, so no difference is shown.
+- **Cost per decision:** $0.0012 for each version at the list price; half for
+  1.16.0 until 2026-12-31 UTC.
+
+**What this leaves open.** TypeSafe expects to give 1.13 a deprecation notice
+within about a month and has published no retirement date (read 2026-12-24). Moving
+to 1.16.0 needs its thresholds retuned on C1 dev or new requests, then a report on
+requests not used for tuning.
+
+An unknown model name gets HTTP 400 with `Unknown model: <name>`
+([probe](results/2026-12-24-c17-jev-version/probe.txt)). That a retired version
+gets the same answer is assumed; TypeSafe does not document it.
+
+Setup: commit 811018b; 1,262 skills, 31 of them manual-only and no longer ranked;
+no keyword fallbacks in 999 decisions. Rows:
+[1.16.0 run 1](results/2026-12-24T11-54-52-sweep/),
+[1.13.0](results/2026-12-24T11-57-32-sweep/),
+[1.14.0](results/2026-12-24T11-59-35-sweep/),
+[1.16.0 run 2](results/2026-12-24T12-00-10-sweep/). Choice, diagnosis, stability and
+scripts: [results/2026-12-24-c17-jev-version/](results/2026-12-24-c17-jev-version/).
+Cost: Jev $0.83, from the tokens the API reported at the published prices
+(1.16.0 $0.18 twice, 1.13.0 $0.35, 1.14.0 $0.12); the invoice was not checked.
+Scoring $0.
+
 ## C17 method (preregistered 2026-12-24): which Jev version loadout runs
 
 Written before the first sweep. `jev-latest`, loadout's default, answered as

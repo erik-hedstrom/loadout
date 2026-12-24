@@ -1,0 +1,16 @@
+== jev-1.16.0 2026-12-24T11:54:49Z, 300 requests
+  300/300  $0.3552
+done: 300 decisions, $0.3552
+dir bench/results/2026-12-24T11-54-52-sweep, fallbacks 0, cost $0.1776 at 0.021 per million, total $0.1776
+== jev-1.13.0 2026-12-24T11:57:31Z, 300 requests
+  300/300  $0.3549
+done: 300 decisions, $0.3549
+dir bench/results/2026-12-24T11-57-32-sweep, fallbacks 0, cost $0.3549 at 0.042 per million, total $0.5325
+== jev-1.14.0 2026-12-24T11:59:34Z, 99 requests
+  75/99  $0.0878
+done: 99 decisions, $0.1167
+dir bench/results/2026-12-24T11-59-35-sweep, fallbacks 0, cost $0.1167 at 0.042 per million, total $0.6492
+== jev-1.16.0 2026-12-24T12:00:09Z, 300 requests
+  300/300  $0.3553
+done: 300 decisions, $0.3553
+dir bench/results/2026-12-24T12-00-10-sweep, fallbacks 0, cost $0.1776 at 0.021 per million, total $0.8268
