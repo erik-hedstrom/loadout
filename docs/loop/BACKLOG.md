@@ -600,7 +600,7 @@ longer evidence, but as before it can affect the order and complete a mention
 | C3 | P2 | Does Jev pick a sensible model tier? | Claude | cloud | todo (launcher only: the hook and search keep the user's model) |
 | C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | open; offline diagnostic ([#93](https://github.com/erik-hedstrom/loadout/pull/93)): a cutoff on the stored `specific` answer is a no-go ([RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)) |
 | C17 | P0 | Which Jev version loadout runs: pin one and re-measure | Claude | local | review ([#96](https://github.com/erik-hedstrom/loadout/pull/96)): `jev-1.13.0` pinned; 1.16.0 loads fewer useful skills with today's thresholds ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)) |
-| C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | todo ($0; the run needs Erik's approval) |
+| C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | in review ([#101](https://github.com/erik-hedstrom/loadout/pull/101)): method and cost written, $0 spent; recommendation: do not run it now ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)). Codex check of the premises owed |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |
@@ -663,6 +663,13 @@ Acceptance ($0, no model run):
   and on API, and the exception to AGENTS.md rule 5 it would need, with the sandbox
   for it (the tasks bring their own images, test scripts and skill scripts). No
   harness code before he decides.
+
+Learnings ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)):
+- Tasks differ so much in how far a skill helps that 83 tasks with three runs would
+  show "no router can matter" at best about half the time, even with no gap.
+- The run would cost $76 to $3,031 depending on the model, and needs an exception to
+  rule 5 and a rented VM. Erik's decision is open; the recommendation is to wait for
+  the shadow trial (D26).
 
 **C13. Pure-Jev baseline without more model spend.**
 
