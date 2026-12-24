@@ -4,12 +4,11 @@ A trial records what loadout decides on your real prompts, so you can see whethe
 it finds skills the agent would have missed. What the journal stores:
 [hook.md](hook.md#trial-journal).
 
-**What leaves the machine, in shadow mode too:** in the repositories you pick, the text
-of every prompt event goes to TypeSafe, with the folder, dependency and skill data
-listed under [Privacy](hook.md#privacy). That includes messages from
-other sessions and subagents' reports. Only short
-follow-ups such as "go on" stay ([rule](hook.md#privacy)). Key-shaped strings are replaced first; any
-other secret goes as typed. The journal itself stays local.
+**What leaves the machine, in shadow mode too:** in the repositories you pick, the
+text of every prompt event goes to TypeSafe, with the folder, dependency and skill
+data listed under [Privacy](hook.md#privacy). That includes messages from other sessions
+and subagents' reports. Only short follow-ups such as "go on" stay. Key-shaped strings are
+replaced first; any other secret goes as typed. The journal itself stays local.
 
 ## Start in shadow mode (Claude Code on Windows)
 
