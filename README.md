@@ -2,35 +2,30 @@
 
 [![CI](https://github.com/erik-hedstrom/loadout/actions/workflows/ci.yml/badge.svg)](https://github.com/erik-hedstrom/loadout/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Claude Code and Codex can show the model a list of installed skills before
-it picks one. The list depends on the host, version and settings.
-[Codex CLI 0.176.0 and later](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
-defaults to names and locations, omitting descriptions.
+With a lot of skills installed, your coding agent may not see the one that fits
+the task, or may not pick it. Codex CLI 0.176.0 and later
+[lists only skill names and locations](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli)
+by default. Claude Code
+[drops descriptions](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short)
+once its list is over budget.
 
-In an October 2026 benchmark with 50 skills (real names and descriptions),
-Claude Code 2.1.308 (Haiku) added **8,049 input tokens** to the first
-request and Codex 0.163.0 (gpt-6-luna) added 4,484.
-At 1,235 skills Claude Code added 15,030, and Codex removed every
-description and left 888 skills out of its list. loadout's own search tools
-added 158 tokens per request in Claude Code with its default tool search.
-The skill arms removed built-in tools; the search-tool arm kept them, so this
-is not a matched comparison. These are single requests in fresh sessions;
-whole sessions are not measured
-([B12](bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts)).
+loadout is for people who use Claude Code or Codex with a large collection of
+skills. It keeps them in a library of its own. On each substantive prompt, a
+hook points the agent to the skills predicted to fit, with the full text of a
+clear winner, or adds nothing. The agent can also
+[search the library](docs/mcp.md) itself. You keep starting `claude` or `codex`
+as usual.
 
-loadout keeps your skills in a separate library, and a prompt hook in Claude
-Code or Codex adds the ones predicted to fit each substantive prompt.
-TypeSafe's [Jev](https://typesafe.ai/blog/introducing-system-one-models-and-jev)
-makes the prediction, for about $0.001 per routing decision on the v4
-benchmark's requests
-([RESULTS](bench/RESULTS.md#v4-2026-10-06-realistic-requests-on-the-real-library-judged)).
+[Jev](https://typesafe.ai/blog/introducing-system-one-models-and-jev), a model
+from TypeSafe, makes the prediction, so [your prompts go to its API](docs/hook.md#privacy).
+A decision cost about $0.0012 in
+[C1](bench/RESULTS.md#c1-2026-10-08-new-held-out-requests).
 
-loadout's [MCP tools](docs/mcp.md) let the agent search the library, and MCP
-servers you opt into the gateway are offered there too (untested in a host).
-The [launcher](docs/launcher.md) instead makes one decision per session:
-skills, MCP servers and a model tier. Tier-choice quality is not evaluated
-([RESULTS](bench/RESULTS.md#threats-to-validity)). Host checks and untested
-paths: [hosts](docs/hosts.md).
+**Not proven:** that the finished work is better. A
+[small pilot](bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)
+did not show it. How often Claude Code or Codex miss a fitting skill on their
+own is not measured either. [What is measured](#what-is-measured) ·
+[Alternatives](docs/comparison.md)
 
 ## Quickstart
 
@@ -65,12 +60,9 @@ codex plugin marketplace add erik-hedstrom/loadout && codex plugin add loadout-c
 - **After step 3,** `loadout doctor` checks the key (one Jev call when Jev
   routing is on and a key is found), library, index and hosts, and prints a
   fix for each gap.
-- **Host checks:** Claude Code's Quickstart, including the marketplace install,
-  was walked once in a fresh home on 2026-11-03. Codex's plugin hook ran and
-  injected text in `codex exec`; in live model turns the hook is measured only
-  when attached through config flags ([C15](bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex)), and the plugin path is
-  untested
-  ([D2 walk](docs/loop/BACKLOG.md); [hosts](docs/hosts.md)).
+- **Host checks:** Claude Code's Quickstart was walked once in a fresh home, on
+  2026-11-03. The Codex plugin's hook is untested in a live model turn
+  ([hosts](docs/hosts.md)).
 
 After adoption, [hide the native listings with the printed snippets](docs/library.md#skills)
 so loadout's hook and `load_skill` replace them.
@@ -94,47 +86,42 @@ What is sent, and from where:
 
 All numbers, caveats and negative results: [bench/RESULTS.md](bench/RESULTS.md).
 
-- **Choices, on new held-out requests** (201 in the test split, written by
-  gpt-6.1-sol; provenance unverified) against a 1,262-skill library, judged
-  by Claude Opus: a useful skill was loaded for 73% (62–81) of the requests
-  that need one; 64% (55–72) of loaded skills were useful and 7% (4–13) would
-  mislead (95% Wilson intervals; the last two ignore within-request correlation)
-  ([C1](bench/RESULTS.md#c1-2026-10-08-new-held-out-requests)). On C1's general
-  business requests it loaded too readily.
-- **With the current Claude Code plugin and its MCP server,** Claude opened
-  a skill the judge lists as useful in 3 of 10 sessions (Wilson 95%: 11–60%). The hook
-  also injected full skill text in 6 of 10 (31–83%); whether it was followed
-  is not shown. These were headless runs on Claude Code 2.1.316, Sonnet 5.5,
-  WSL behind Windows, capped at 8 turns and 4 minutes. With C8's hook-only
-  plugin, Claude opened none (0 of 10, 0–28%); with the settings hook and search,
-  6 of 10 (31–83%). The plugin's interval overlaps both, and the setup
-  changed, so no difference from either is established
-  ([D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03)).
-- **Earlier launcher and settings-hook runs,** also headless and capped at
-  4 minutes (Claude Code on Sonnet 5.5, also capped at 8 turns; Codex on
-  gpt-6.1-sol): when the launcher loaded a skill, Claude Code opened one in
-  9 of 10 sessions
-  (Wilson 95%: 60–98%) and Codex in 11 of 11 (74–100%). With the search tool,
-  useful-skill use in Claude Code went from 2 of 10 (6–51%) to 6 of 10
-  (31–83%) sessions when the prompt hook was added from settings.json
-  ([RESULTS](bench/RESULTS.md#do-agents-use-what-they-are-given)).
 - **Better work: not shown.** In an 8-request, nominally blind pilot with
   Codex (gpt-6.1-sol, 6-minute cap), where the loadout arm got the judge's
   top skill, it won 4, lost 3 and split 1 (Wilson 95%: 22–78%, 14–69%, 2–47%)
   ([pilot](bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)).
-- **Same library, natively and through loadout (C15, Codex 0.163.0, `gpt-6-luna`):**
-  with a 250-skill library, loadout used less effective input in 16 of 20
-  paired runs, a median of 6,225 tokens per run (cached input weighted 0.1;
-  range −55,897.8 to +33,997). The median matched the warm-up difference.
-  Loadout used 11,030 more output tokens in total. Jev cost was unrecorded.
-  The quality screen passed, but the earlier C1 judge rated nine of the ten
-  original requests as needing no skill. C15 used direct hook and MCP settings
-  with plugins disabled. Retained quality, net savings and results on today's
-  defaults are not shown
-  ([C15 and exploratory cross-check](bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex)).
-- **Search tools:** their token cost (measured only in the first request of
-  fresh Claude Code sessions) and how often agents used them:
-  [library search](docs/mcp.md#cost-and-privacy).
+- **Choices, on new held-out requests** (201 in the test split, written by
+  gpt-6.1-sol; provenance unverified) against a 1,262-skill library, judged
+  by Claude Opus: a useful skill was loaded for 73% (62–81) of the requests
+  that need one; 64% (55–72) of loaded skills were useful and 7% (4–13) would
+  mislead (95% Wilson intervals; the last two ignore within-request correlation).
+  On general business requests it loaded too readily
+  ([C1](bench/RESULTS.md#c1-2026-10-08-new-held-out-requests)).
+- **Do agents open the skills?** All runs were headless and capped at 4 minutes
+  (Claude Code on Sonnet 5.5, also at 8 turns); intervals are Wilson 95%. With
+  the current Claude Code plugin, Claude opened a useful skill in 3 of 10
+  sessions (11–60%), and the hook injected a skill's full text in 6 of 10
+  (31–83%); whether that text was followed is not shown. An earlier hook-only
+  plugin gave 0 of 10 (0–28%), and a settings hook with search 6 of 10
+  (31–83%); no difference from either is established
+  ([D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03)).
+  When the launcher loaded a skill, Claude Code opened one in 9 of 10 sessions
+  (60–98%) and Codex (gpt-6.1-sol) in 11 of 11 (74–100%)
+  ([RESULTS](bench/RESULTS.md#do-agents-use-what-they-are-given)).
+- **Tokens, on older hosts.** In October 2026, 50 skills added 8,049 input
+  tokens to the first request in Claude Code 2.1.308 (Haiku) and 4,484 in Codex
+  0.163.0 (gpt-6-luna), which still listed descriptions. loadout's search
+  tools added 158 in Claude Code, in a setup that is not a matched comparison
+  ([B12](bench/RESULTS.md#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts)).
+  In November 2026, with the same 250 skills on Codex 0.163.0 (gpt-6-luna) and
+  the hook and server attached by config, not the plugin, loadout used less
+  effective input than the native listing in 16 of 20 paired runs (cached input
+  weighted 0.1; median 6,225 tokens per run, range −55,897.8 to +33,997) and
+  11,030 more output tokens in total. Jev cost was unrecorded. The quality
+  screen passed, but an earlier judge had rated nine of the ten requests as
+  needing no skill
+  ([C15](bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex)).
+  Savings on today's defaults are not shown.
 
 How it decides: [DESIGN.md](DESIGN.md). Security model: [SECURITY.md](SECURITY.md).
 It works only through official extension points (plugins, hooks, MCP, CLI
@@ -157,9 +144,11 @@ loadout codex "<task>"           # launch Codex with one up-front decision
 - [The library](docs/library.md): adding skills and MCP servers, configuration.
 - [The hook plugins](docs/hook.md): Claude Code and Codex, WSL, latency, privacy.
 - [Library search over MCP](docs/mcp.md): `find_tools` and `load_skill`
-  mid-session, and how to set it up per host.
-- [The launcher](docs/launcher.md): `loadout claude|codex`, one decision up
-  front, including a model tier.
+  mid-session, a gateway to MCP servers you opt in (untested in a host), and
+  setup per host.
+- [The launcher](docs/launcher.md): `loadout claude|codex`, one decision per
+  session: skills, MCP servers and a model tier. Tier-choice quality is not
+  evaluated ([RESULTS](bench/RESULTS.md#threats-to-validity)).
 - [Hosts](docs/hosts.md): what was checked in which host.
 
 ## Development
