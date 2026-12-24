@@ -366,7 +366,8 @@ export function findSkillDirs(root: string, maxDepth = 8, followLinks = false, s
     skipped.push(root);
     return found;
   }
-  if (!existsSync(root) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
+  // Throws if the root cannot be reached: callers must not take that for an empty folder.
+  if (!statSync(root, { throwIfNoEntry: false }) || (!followLinks && lstatSync(root).isSymbolicLink())) return found;
   const visited = new Set<string>();
   // Links can reach one folder at several depths. Going breadth first visits it at the shallowest,
   // so the depth limit on a longer route cannot hide what a shorter one still reaches.

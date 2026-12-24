@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, win32 } from 'node:path';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
@@ -59,18 +59,21 @@ export interface AuditReport {
   };
 }
 
-/** Hosts with a settings file that is there but could not be read or parsed go into `unread`. */
+/** Hosts with a settings file that could not be read or parsed, or be shown to be absent, go into `unread`. */
 function readText(file: string, host: HostAudit, label: string, unread?: Set<HostAudit>): string | undefined {
   const network = leadsToNetwork(file);
   try {
     if (!network) return readConfined(dirname(file), basename(file), MAX_CONFIG_BYTES).toString('utf8');
   } catch {
-    // Reported below if the file is there.
+    try {
+      // Unlike existsSync, this throws when a parent folder cannot be searched, which says nothing about the file.
+      if (!statSync(file, { throwIfNoEntry: false })) return undefined;
+    } catch {
+      // Reported below.
+    }
   }
-  if (network || existsSync(file)) {
-    unread?.add(host);
-    host.warnings.push(`Could not read ${label} (inaccessible, linked or oversized).`);
-  }
+  unread?.add(host);
+  host.warnings.push(`Could not read ${label} (inaccessible, linked or oversized).`);
   return undefined;
 }
 
