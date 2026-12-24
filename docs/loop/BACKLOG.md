@@ -1264,7 +1264,9 @@ Acceptance:
 Learnings: a label "missed" (nothing useful surfaced) is a router miss that going live
 cannot fix, so only "helped and not opened" argues for live. In shadow the agent can open a
 library skill only if the host has it too, so the opened share is a baseline, not a score.
-`"trial": "off"` leaves loadout active; pausing means disabling the plugin. On Windows, Claude
+`"trial": "off"` leaves loadout active; pausing means disabling the plugin. One exception to
+"the hook adds nothing" in shadow, asked for by the orchestrator: the user, not the agent, still
+sees the warnings for a missing key and a rejected Jev version. On Windows, Claude
 Code reads `.claude/settings.local.json` per working folder, so a git worktree is a
 separate trial setup.
 

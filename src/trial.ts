@@ -226,7 +226,7 @@ export function summary(journal: Journal, trial: Config['trial']): string {
     lines.push('', `${mode}${kept.length ? `, ${kept[0]!.at.slice(0, 10)} to ${kept.at(-1)!.at.slice(0, 10)}` : ''}`);
     row('decisions', `${kept.length}: ${(['surfaced', 'quiet', 'keyword', 'error', 'deadline'] as const).map((o) => `${count(o)} ${o}`).join(', ')}`);
     if (mixed) row('left out', `${mixed} more, from sessions that ran in both modes`);
-    const repeats = (mode === 'shadow' ? kept : surfaced).filter((d) => added.get(d)!.repeat).length;
+    const repeats = (mode === 'shadow' ? kept.filter((d) => !d.named) : surfaced).filter((d) => added.get(d)!.repeat).length;
     const models = [...new Set(kept.flatMap((d) => d.model ?? []))];
     if (models.length) row('model', `${models.join(', ')}${models.length > 1 ? '. MIXED: scores differ between versions, so do not read these decisions as one trial' : ''}`);
     if (repeats) row('repeats', `${repeats} surfaced only skills that had surfaced earlier in the session; ${mode === 'shadow' ? 'live would add nothing, so the rows below leave them out' : 'the skills were added again, for example after a compaction, and the rows below count them'}`);
@@ -265,8 +265,8 @@ export function summary(journal: Journal, trial: Config['trial']): string {
 }
 
 const QUESTION = {
-  shadow: 'h helped: a surfaced skill would have helped',
-  live: 'h helped: a surfaced skill helped',
+  shadow: 'h helped: a skill on the "surfaced" line would have helped',
+  live: 'h helped: a skill on the "surfaced" line helped',
 } as const;
 
 /**
@@ -280,7 +280,7 @@ export async function labelDecisions(input: NodeJS.ReadableStream, output: NodeJ
   const say = (text: string) => output.write(`${printable(text)}\n`);
   if (!left.length) return void say(`no unlabelled ${mode} decisions`);
   say('Find each prompt in Claude Code by its session and time: `claude --resume <session>`.');
-  for (const line of [QUESTION[mode], 'n noise: the surfaced skills did not fit', 'm missed: a library skill that was not surfaced would have helped, and the agent had nothing as good open', 'u not needed: no skill was needed, or the agent already had one as good', 'x left out: not a prompt you wrote, or you cannot find it', 'q quit']) say(`  ${line}`);
+  for (const line of [QUESTION[mode], 'n noise: the skills on that line did not fit', 'm missed: a library skill not surfaced in the session would have helped, and the agent had nothing as good open', 'u not needed: no skill was needed, or the session already had one as good, opened or surfaced earlier', 'x left out: not a prompt you wrote, or you cannot find it', 'q quit']) say(`  ${line}`);
 
   const lines = createInterface({ input, crlfDelay: Infinity })[Symbol.asyncIterator]();
   while (left.length) {

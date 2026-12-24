@@ -379,7 +379,8 @@ describe('summary and labels', () => {
     const again = { at: '2026-12-24T11:00:00.000Z' };
     const [first, repeat, more] = [surfaced('a'), surfaced('a', again), surfaced('a', { ...again, offered: ['pdf', 'docx'] })];
     // Opened, but surfaced by the first decision only: the later one would have added docx, which stayed closed.
-    const output = summary(journal({ decisions: [repeat, first, more], uses: [use('a')] }), 'shadow');
+    // One the user named again is no repeat: live injects it every time.
+    const output = summary(journal({ decisions: [repeat, first, more, surfaced('a', { ...again, named: true })], uses: [use('a')] }), 'shadow');
     expect(row(output, 'repeats')).toContain('1 surfaced only skills that had surfaced earlier');
     expect(row(output, 'surfaced')).toContain('2 of 2');
     expect(row(output, 'opened  ')).toContain('1 of 2');
