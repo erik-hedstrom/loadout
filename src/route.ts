@@ -480,7 +480,7 @@ function lexicalDecision(query: string, input: RouteInput, started: number, warn
   const best = evidence[0]?.score ?? 1;
   const relevance = new Map(evidence.map((r) => [r.capability, r.score / best]));
   // withMentions() rates same-named copies by `p`, so it stays the combined score, also for a name with no searchable word.
-  const named = new Set(mentionedSkills(input.task, combined.map((r) => r.capability).filter((c) => !relevance.has(c))));
+  const named = new Set(search ? mentionedSkills(input.task, combined.map((r) => r.capability).filter((c) => !relevance.has(c))) : []);
   const ranked = combined.filter((r) => relevance.has(r.capability) || named.has(r.capability));
   const top = ranked[0]?.score ?? 1;
   const scored = ranked.map((r) => ({ capability: r.capability, p: r.score / top }));

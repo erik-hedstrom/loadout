@@ -547,9 +547,9 @@ rendering in this project") must share a word with it, and may return only a
 coincidental match ([rule](../mcp.md#keyword-ranking)). Exempting "this
 project" would have returned the same false matches for unrelated goals. The
 launcher's keyword fallback still ranks on both, with the same weakness, and
-is out of scope. Left: a mention can match across the `Keywords:` label
-("find a skill" with the keyword `react` can mention a skill named
-`keywords`), which needs the label kept out of the task in `src/mcp.ts`.
+is out of scope. Left: the `Keywords:` label that `find_tools` adds is no
+longer evidence, but as before it can affect the order and complete a mention
+("find a skill" with the keyword `react` mentions a skill named `keywords`).
 
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|

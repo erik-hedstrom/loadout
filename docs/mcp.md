@@ -39,7 +39,8 @@ Without Jev, `find_tools` matches the words of the goal and `keywords`
 against the name and description of each skill and server, and against a
 server's remembered tool text. It ignores common words such as "use", and
 drops matches that score under half of the best one. Words match exactly
-(`component` does not find `components`).
+(`component` does not find `components`). Naming a skill, as in `/pdf`, also
+counts, whatever its score.
 
 The repository's name, files, dependencies and languages never make a match.
 They order the matches after the strongest one, and so decide which are left
