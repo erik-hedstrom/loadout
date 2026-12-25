@@ -1,0 +1,25 @@
+I built the filter page in `$WORK`, but I have not run it. Bash was disabled in this session, so `npm test` and the browser checks are still to do.
+
+The `none` folder was empty, and `native` held only `.claude/skills`, so there was no existing listing data, filter code, or conventions to follow. I used a dependency-free static page with 17 sample listings.
+
+**What's there**
+- `index.html`, `app.js`, `filters.js`, `styles.css`: the page. Filtering and URL parsing are in `filters.js` with no DOM access, so they can be tested in Node.
+- `listings.js`: sample data. Neighborhoods, the rent range, and bedroom options are all derived from it.
+- `tests/filters.test.js`: unit tests for parsing, invalid values, combined filters, empty results, and URL round-trip.
+- `README.md`: design decisions, run instructions, and a manual checklist for the browser checks.
+
+**Choices I made that you may want to change**
+- **URL params:** `min_rent`, `max_rent`, repeated `hood` and `beds`. Each filter change adds one history entry, so Back works.
+- **Neighborhood and bedrooms** are multi-select (OR within a filter, AND across filters). Bedroom counts are exact, with 0 meaning studio.
+- **Invalid values** (non-numeric or fractional rent, unknown neighborhoods, unavailable bedroom counts) are dropped, a notice explains it, and the URL is cleaned up.
+- **Inverted rent range** (min > max) shows an error and is not applied.
+- **Mobile:** the filter panel is collapsed below 832px and open on desktop.
+- **Focus:** removing a chip or resetting moves focus to the results heading, since the focused control disappears.
+- **Currency** is USD, as a placeholder.
+
+**Not verified**
+- Nothing has been executed: no unit tests, no browser run, no screen reader or mobile check.
+- I checked the code by reading it and worked through the expected test results by hand.
+- The README checklist lists what to test, including Enter-to-commit in a rent field, since browsers differ on whether `change` fires there.
+
+To try it: `npm test`, then `npm start` and open `http://localhost:8000`.

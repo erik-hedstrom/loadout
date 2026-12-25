@@ -1,0 +1,49 @@
+Both files are in place. I checked the reconciliation by hand, since I couldn't run code here.
+
+**Deliverable:** `$WORK\reshaped_monthly_revenue.csv`
+
+The sample input is `sample_input_monthly_revenue.csv` in the same folder. Nothing was attached, so I made it up. It is a CSV rather than an .xlsx because I couldn't run Python here.
+
+```
+Customer,Month,Revenue
+Acme Corp,Jan,1200
+Acme Corp,Feb,1350
+Acme Corp,Mar,
+Acme Corp,Apr,1100
+Globex,Jan,0
+Globex,Feb,500
+Globex,Mar,600
+Globex,Apr,
+Acme Corp,Jan,300
+Acme Corp,Feb,
+Acme Corp,Mar,250
+Acme Corp,Apr,275
+Initech,Jan,900
+Initech,Feb,900
+Initech,Mar,900
+Initech,Apr,900
+,Jan,
+,Feb,2100
+,Mar,2050
+,Apr,1980
+```
+
+**Header inspection**
+- **Customer field:** `Customer`. It is unambiguous.
+- **Monthly columns:** `Jan`, `Feb`, `Mar`, `Apr`. These are used in chronological order.
+- **Excluded:** `Total`. It is not a month. I checked that it equals the row sum in every row, so nothing is lost by dropping it.
+- **Flags:**
+  - `Acme Corp` appears in two source rows. I did not aggregate them. They may be two accounts or a duplicate, so please confirm.
+  - Source row 5 has a blank customer identifier. It is kept with an empty Customer cell. Those rows cannot be tied to a customer.
+
+**Row-count reconciliation**
+- Source: 5 customer rows × 4 month columns = 20 expected rows.
+- Output: 20 rows. Matches.
+- Revenue values: 16 non-blank and 4 blank in both source and output.
+- Sum of Jan–Apr revenue: 15,305 in both source and output.
+
+**Assumptions**
+- Blank revenue cells are kept as empty values, not zero. Zero stays as `0`.
+- Months are not given a year. Each row is just `Jan`, `Feb`, and so on.
+- Row order follows the source. Within each customer row, months run Jan through Apr.
+- The sample has only four months. If the real file has more, the same rule applies.

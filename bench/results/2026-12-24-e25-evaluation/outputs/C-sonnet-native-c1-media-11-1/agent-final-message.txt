@@ -1,0 +1,21 @@
+**I haven't made the video yet, and there's no MP4 in the folder.** There are no clips, and I can only read and write files here, so I couldn't create sample footage or run anything. What I wrote instead is [make_montage.py]($WORK\make_montage.py), which does the editing on your computer. It's **untested**, so expect that it might need a fix on the first run.
+
+**Please send your vacation clips**, or put them in a `clips` folder next to the script. With Python and FFmpeg installed, run this from that folder:
+
+```
+python make_montage.py --samples    # test run with generated clips -> sample_montage.mp4
+python make_montage.py              # your clips -> montage.mp4
+```
+
+**What it's designed to do:**
+- **Length and shape:** a 60-second MP4, landscape or portrait depending on which makes up more of your footage. Clips in the other orientation get a blurred background.
+- **Sound:** only your original audio, with no music. It evens out volume between clips and crossfades them over one second.
+- **Picture:** one-second dissolves, with a short fade in and out.
+- **Order:** by recording time, or by filename if a clip has no timestamp.
+
+**What it can't judge:**
+- **Best moments:** it picks the stretches where the picture changes least, as a rough stand-in for "not shaky". It can't tell a great sunset from a dull one, and it may pass over lively moments like breaking waves.
+- **Which clips get used:** with more than 10, it takes an even spread of 10 across the trip.
+- **HDR footage:** some phone video may come out looking washed out, as there's no HDR conversion.
+
+To change the selection, edit the `file`, `start` and `seconds` values in the `cuts.csv` it writes, then run `python make_montage.py --cuts cuts.csv`. The seconds need to add up to 60 plus one for each transition. If you tell me your favourite moments, I can set up that list for you.

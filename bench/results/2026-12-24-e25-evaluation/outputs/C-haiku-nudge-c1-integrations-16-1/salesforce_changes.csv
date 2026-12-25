@@ -1,0 +1,6 @@
+event_id,record_id,sf_systemmodstamp_utc,field,new_value
+E001,SUB-0001,2026-12-22T13:58:04Z,Plan__c,Pro
+E002,SUB-0002,2026-12-22T14:21:09Z,Seats__c,25
+E003,SUB-0003,2026-12-22T16:40:30Z,Status__c,Suspended
+E004,SUB-0004,2026-12-22T18:05:12Z,Plan__c,Enterprise
+E005,SUB-0005,2026-12-22T18:30:00Z,Seats__c,40

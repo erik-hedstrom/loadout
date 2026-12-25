@@ -1,0 +1,22 @@
+I built the comparison from sample configs, because the work folder was empty and I couldn't run the script. The findings describe those samples, not your real environments, and I haven't checked your actual symptom.
+
+**Caveats**
+- **Samples, not your config:** `inputs/staging.kv` and `inputs/production.kv` are illustrative. Swap in real exports (with secret values stripped) before trusting any result.
+- **Script not run:** Bash is disabled in this session, so `tools/compare_env.py` is checked by reading only. `sanitized-comparison.md` is hand-written in the script's format and lacks the consistent redaction tokens the script would produce.
+- **Read-only:** I didn't change either environment or read any secret values.
+
+**Top findings (on the samples)**
+1. **Webhook secret missing in staging.** Production has `PAYMENT_WEBHOOK_SECRET`, staging doesn't. If the code skips verification when the secret is absent, webhook behavior would differ. This is the first thing to check.
+2. **Idempotency flag differs.** `STRICT_IDEMPOTENCY` is off in staging and on in production. That fits "works in staging, fails in production" on retries or repeated events.
+3. **Unpinned staging image.** Staging runs `:latest` and was deployed 2026-12-22. Production is pinned to `1.14.2` from 2026-12-10. Staging may be running code production doesn't have.
+4. **Other drift to review:** DB SSL mode (`prefer` vs `require`), HTTP client 2.8.1 vs 2.7.4, direct egress vs proxy, broad staging storage permissions, and different deploy strategies and migration modes.
+
+**Deliverables** (in `work/loadout/`)
+- `staging-vs-production-report.md`: symptoms, how each config is defined, ranked findings with a testable explanation for each, and prioritized next checks.
+- `sanitized-comparison.md`: diff table with secrets and identifiers redacted.
+- `tools/compare_env.py`: read-only stdlib script to regenerate the comparison from real exports.
+- `inputs/`: the two sample snapshots.
+
+**What I need from you**
+- The symptom: what behaves differently, on which endpoint, and since when.
+- Real config exports with secret values removed.

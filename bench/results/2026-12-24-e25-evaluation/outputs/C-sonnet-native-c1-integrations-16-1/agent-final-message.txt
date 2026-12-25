@@ -1,0 +1,32 @@
+Your logs weren't attached and the folder was empty, so **I made up sample logs**. The result below shows the method and one plausible failure, not what is wrong in your system.
+
+**In the sample, both updates reach billing about 8 hours late, and the time is lost before the worker picks them up.**
+
+| Record | Salesforce change (UTC) | Picked up (UTC) | Billing committed (UTC) | Total delay |
+|---|---|---|---|---|
+| 001A | Dec 22 14:02:11 | Dec 22 22:05:00 | Dec 22 22:05:03 | 8h 02m 52s |
+| 001B | Dec 22 17:41:37 | Dec 23 01:45:00 | Dec 23 01:45:33 | 8h 03m 56s |
+
+- **Observed:** the poll that ran at 06:05 Pacific (14:05 UTC) asked Salesforce for changes up to `06:05:00Z` (`sample_worker.log:1`). That is Pacific time labelled as UTC.
+- **Ruled down:** queue wait was about 1 second. A billing rate limit (429 error) added only 30 seconds to one record.
+- **Likely cause:** the code builds the query window from local time. I have high confidence that this explains the sample's delay, but only medium confidence about where the code goes wrong, since there is no code to inspect.
+- **Smallest check:** compare the stored watermark (where the last poll ended) with the current UTC time. This bug would leave it about 8 hours behind.
+- **Fix:** create the window's end time in real UTC. **Don't also add 8 hours to the stored watermark**, or you will skip 8 hours of changes. Expect one catch-up run after deploying.
+- **Verify:** measure billing commit time minus Salesforce modification time before and after. With 5-minute polling, it should fall to roughly 5 minutes plus processing and retries. Also check that no changes were missed.
+
+To analyse your real problem, please send:
+1. **Late records:** 3–5 examples with record ID, Salesforce `SystemModstamp` and billing commit time.
+2. **Worker logs:** from each change to its billing update, including every poll's time window, queue events, retries and errors.
+3. **Integration details:** how changes are detected (polling, events or middleware), the schedule, any queue, billing rate limits, and each system's timezone.
+4. **Code or config:** whatever builds the query window and stores the watermark.
+
+Remove tokens and customer data first. If you don't use polling, the likely cause above may not apply at all.
+
+Files are in `$WORK\`:
+- `sync_delay_report.md`: full timeline with log citations, other explanations, checks, fix and verification
+- `sample_salesforce_changes.csv`
+- `sample_worker.log`
+- `sample_billing.log`
+- `sample_integration.env`
+
+The code snippet in the report is illustrative and hasn't been run.

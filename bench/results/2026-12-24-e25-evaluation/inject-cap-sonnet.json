@@ -1,0 +1,134 @@
+[
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 4000,
+  "repeat": 1,
+  "contextChars": 5125,
+  "codewordInHookOutput": true,
+  "input": 4249,
+  "answer": "MARIGOLD-4000-1",
+  "seen": true
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 4000,
+  "repeat": 2,
+  "contextChars": 5125,
+  "codewordInHookOutput": true,
+  "input": 4249,
+  "answer": "MARIGOLD-4000-2",
+  "seen": true
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 8000,
+  "repeat": 1,
+  "contextChars": 9125,
+  "codewordInHookOutput": true,
+  "input": 5286,
+  "answer": "MARIGOLD-8000-1",
+  "seen": true
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 8000,
+  "repeat": 2,
+  "contextChars": 9125,
+  "codewordInHookOutput": true,
+  "input": 5295,
+  "answer": "MARIGOLD-8000-2",
+  "seen": true
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 9000,
+  "repeat": 1,
+  "contextChars": 10125,
+  "codewordInHookOutput": true,
+  "input": 3419,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 9000,
+  "repeat": 2,
+  "contextChars": 10125,
+  "codewordInHookOutput": true,
+  "input": 3422,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 9800,
+  "repeat": 1,
+  "contextChars": 10925,
+  "codewordInHookOutput": true,
+  "input": 3419,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 9800,
+  "repeat": 2,
+  "contextChars": 10925,
+  "codewordInHookOutput": true,
+  "input": 3424,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 11000,
+  "repeat": 1,
+  "contextChars": 12125,
+  "codewordInHookOutput": true,
+  "input": 3429,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 11000,
+  "repeat": 2,
+  "contextChars": 12125,
+  "codewordInHookOutput": true,
+  "input": 3421,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 15000,
+  "repeat": 1,
+  "contextChars": 13361,
+  "codewordInHookOutput": false,
+  "input": 3412,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "skillChars": 15000,
+  "repeat": 2,
+  "contextChars": 13361,
+  "codewordInHookOutput": false,
+  "input": 3414,
+  "answer": "The preview of the skill's instructions is cut off before any ledger codeword appears, and I was told not to use tools to open the saved file.\n\nUNKNOWN",
+  "seen": false
+ }
+]

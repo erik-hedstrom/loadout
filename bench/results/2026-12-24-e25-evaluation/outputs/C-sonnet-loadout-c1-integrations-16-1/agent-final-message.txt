@@ -1,0 +1,23 @@
+There were no logs to analyse, so I made up a small synthetic set and worked through it. **The results below say nothing about your real system.**
+
+In the sample, one Account update took **3 h 45 m** to reach billing:
+
+| Stage (UTC) | Time taken |
+|---|---|
+| Salesforce change (15:02:11) to queued | 2 m 52 s |
+| **Waiting in the queue** | **3 h 42 m 27 s** |
+| Worker to billing commit (18:47:31) | 1 s |
+
+- **Likely cause in the sample:** every 5 minutes, the poller re-reads about 6 hours of changes. That adds about 2 messages per second to a queue the worker drains at 1 per second.
+- **Confidence:** high that the traced record's delay was in the queue, and only moderate that repeated messages cause the backlog. A 6-hour offset suggests a Chicago timezone bug, but it could be a deliberate setting.
+- **First check:** count how many queued messages repeat the same record ID and modification time. If most are distinct, the worker simply lacks capacity and the proposed fix won't be enough.
+- **Fix, if confirmed:** build the poller's "changed since" time in UTC with a short overlap, and skip record versions already applied to billing.
+
+The [report](REPORT.md) has the log citations, other possible causes, fix code (not run) and before-and-after measures. The sample logs are the `sample_*.log` files in the same folder.
+
+**For your real problem**, please send:
+1. **Delayed examples:** two or three records, with their IDs and roughly when each changed and when it showed up in billing.
+2. **Logs:** Salesforce history plus the sync, queue, worker and billing entries covering that whole period, with each source's timezone.
+3. **Integration details:** how changes are detected (polling, Change Data Capture, Platform Events or a middleware product), the schedule, the code or setting that picks which changes to fetch, the worker count, retry policy and rate limits.
+
+Remove tokens, email addresses and other customer data before pasting.

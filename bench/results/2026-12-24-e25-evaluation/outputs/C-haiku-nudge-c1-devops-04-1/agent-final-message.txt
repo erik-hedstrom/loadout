@@ -1,0 +1,30 @@
+I built the workflow, but I could not run anything. The `nudge-1` folder was empty, so I created a small sample Node project to work against, and the Bash tool was disabled in this session. The YAML and JS are checked by reading only; neither the tests nor the workflow has run on GitHub.
+
+**Files in `nudge-1/`**
+- `.github/workflows/ci-and-deploy.yml`: the workflow.
+- `docs/CI-SETUP.md`: required secrets, branch rules, and a verification checklist.
+- `package.json`, `src/index.js`, `test/index.test.js`: a sample project with `npm test`.
+- `scripts/deploy-staging.js`: a placeholder deploy request. Replace it with your real deploy process.
+- `deploy/staging.config.json`: sample config with `deployBranch: null`, meaning staging follows the default branch.
+
+**How the workflow behaves**
+- **Pull requests** run only the `test` job. No deploy job runs, and no secrets or the `staging` environment are referenced on that path.
+- **Pushes to `main`** run `test`. `deploy-staging` has `needs: test` and an `if:` that matches the default branch. It runs in the `staging` environment, which holds the only staging secret and variable.
+- **Merged-PR check:** before deploying, the deploy job calls `GET /repos/{repo}/commits/{sha}/pulls` and requires a merged PR into the default branch. A direct push fails here.
+- **Concurrency:** staging deploys queue and are never cancelled. PR runs can be cancelled when superseded.
+
+**Push vs. merge.** A `push` event fires for merges and for direct pushes alike, so the trigger alone can't tell them apart. Two controls handle this. A branch ruleset requiring PRs stops direct pushes from reaching `main`. The merged-PR check stops any push that gets through, such as an admin bypass.
+
+**Settings you need to apply** (details in `docs/CI-SETUP.md`)
+- Environment `staging` with secret `STAGING_DEPLOY_TOKEN` and variable `STAGING_URL`. Restrict its deployment branches to `main`. Reviewers are optional.
+- A ruleset on `main` that requires a PR, blocks force pushes and deletions, and requires the status check `test`. Keep the bypass list empty or small.
+- Do not add `deploy-staging` as a required check, since it is skipped on PRs.
+
+**Choices I made that you can change**
+- The workflow hard-codes `branches: [main]` for the push trigger, and the deploy `if:` compares against `default_branch`. If you rename the default branch, update the trigger too.
+- The sample has no dependencies, so there is no `package-lock.json` and the test job uses `npm test` rather than `npm ci`. Switch to `npm ci` once you add a lockfile.
+- Actions are on version tags (`checkout@v4`, `setup-node@v4`), which is allowed for first-party actions. I didn't look up SHAs. Pin them if your policy requires it.
+
+**Security review:** the review skill found no issues. There is no `pull_request_target`, no `${{ }}` inside `run:`, and no third-party actions. Secrets are passed through `env:`.
+
+**Not verified:** I did not run `npm test`, lint the YAML, or trigger any run on GitHub. The checklist in `docs/CI-SETUP.md` covers the PR, merge, and direct-push cases, with expected results for each.

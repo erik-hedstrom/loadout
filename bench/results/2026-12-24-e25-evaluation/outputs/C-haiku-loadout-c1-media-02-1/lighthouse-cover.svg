@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1800" width="1200" height="1800">
+  <title>Lighthouse book cover illustration (no text)</title>
+  <defs>
+    <!-- Night sky: near-black at top so the title zone stays calm -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070b0e"/>
+      <stop offset="0.35" stop-color="#101a20"/>
+      <stop offset="0.6" stop-color="#22343b"/>
+      <stop offset="0.72" stop-color="#2c4048"/>
+      <stop offset="1" stop-color="#2c4048"/>
+    </linearGradient>
+    <!-- Sea -->
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2d34"/>
+      <stop offset="1" stop-color="#050a0d"/>
+    </linearGradient>
+    <!-- Beam: fades out as it reaches across the water -->
+    <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="770" y1="560" x2="20" y2="860">
+      <stop offset="0" stop-color="#fff6c4" stop-opacity="0.75"/>
+      <stop offset="0.5" stop-color="#fff6c4" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#fff6c4" stop-opacity="0.02"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff9d6" stop-opacity="1"/>
+      <stop offset="0.25" stop-color="#ffe98a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffe98a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="reflect" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe98a" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffe98a" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <filter id="softer" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="40"/>
+    </filter>
+  </defs>
+
+  <!-- Sky and sea -->
+  <rect width="1200" height="1800" fill="url(#sky)"/>
+  <rect y="1060" width="1200" height="740" fill="url(#sea)"/>
+
+  <!-- Faint moon behind cloud -->
+  <circle cx="930" cy="700" r="70" fill="#dfe8ea" opacity="0.35"/>
+
+  <!-- Sparse stars, kept low and away from the title zone -->
+  <g fill="#cfe0e6" opacity="0.5">
+    <circle cx="180" cy="760" r="2"/>
+    <circle cx="310" cy="830" r="1.5"/>
+    <circle cx="90" cy="880" r="2"/>
+    <circle cx="470" cy="790" r="1.5"/>
+    <circle cx="1040" cy="860" r="1.8"/>
+    <circle cx="1110" cy="800" r="1.5"/>
+    <circle cx="640" cy="880" r="1.5"/>
+  </g>
+
+  <!-- Horizon mist bands -->
+  <ellipse cx="600" cy="1080" rx="640" ry="60" fill="#c9d8dc" opacity="0.16" filter="url(#soft)"/>
+  <ellipse cx="300" cy="1160" rx="520" ry="46" fill="#c9d8dc" opacity="0.14" filter="url(#soft)"/>
+  <ellipse cx="950" cy="1210" rx="460" ry="40" fill="#c9d8dc" opacity="0.12" filter="url(#soft)"/>
+  <ellipse cx="620" cy="700" rx="420" ry="70" fill="#c9d8dc" opacity="0.10" filter="url(#softer)"/>
+
+  <!-- Lamp glow and reflection on water -->
+  <circle cx="780" cy="545" r="170" fill="url(#lampGlow)"/>
+  <ellipse cx="780" cy="1200" rx="55" ry="190" fill="url(#reflect)" filter="url(#soft)"/>
+
+  <!-- Light beam sweeping across the water -->
+  <polygon points="772,562 20,790 20,930 790,600" fill="url(#beam)" filter="url(#soft)"/>
+
+  <!-- Distant water shimmer lines -->
+  <g stroke="#2f4750" stroke-width="3" opacity="0.5">
+    <line x1="120" y1="1140" x2="420" y2="1140"/>
+    <line x1="60" y1="1200" x2="300" y2="1200"/>
+    <line x1="200" y1="1270" x2="520" y2="1270"/>
+    <line x1="980" y1="1300" x2="1150" y2="1300"/>
+  </g>
+
+  <!-- Rocky headland under the lighthouse -->
+  <path d="M500,1800 C540,1600 600,1500 700,1450 L860,1450 C950,1470 1060,1520 1200,1600 L1200,1800 Z" fill="#0b1214"/>
+
+  <!-- Dark cliff on the left with a dead tree -->
+  <path d="M0,1800 L0,1360 C90,1320 190,1330 260,1420 C330,1500 400,1560 470,1800 Z" fill="#070b0d"/>
+  <g stroke="#070b0d" stroke-width="10" fill="none" stroke-linecap="round">
+    <path d="M250,1430 C245,1360 238,1300 226,1240"/>
+    <path d="M238,1330 C212,1300 188,1288 160,1290"/>
+    <path d="M236,1290 C258,1262 276,1250 300,1246"/>
+    <path d="M228,1248 C210,1230 200,1210 196,1184"/>
+  </g>
+
+  <!-- Lighthouse tower (tapered) -->
+  <polygon points="700,1460 860,1460 826,600 734,600" fill="#d4dadd"/>
+  <!-- Dark bands -->
+  <polygon points="715,1080 845,1080 841.8,1000 718.2,1000" fill="#15191c"/>
+  <polygon points="723.7,860 836.3,860 839.4,940 720.6,940" fill="#15191c"/>
+  <polygon points="729.2,720 830.8,720 833.9,800 726.1,800" fill="#15191c"/>
+  <!-- Shadowed side of tower for form -->
+  <polygon points="826,600 860,1460 800,1460 812,600" fill="#8c979d" opacity="0.45"/>
+  <!-- Base shadow -->
+  <rect x="690" y="1440" width="180" height="22" fill="#070b0d"/>
+
+  <!-- Gallery and railing -->
+  <rect x="712" y="588" width="136" height="14" fill="#0d1113"/>
+  <g stroke="#0d1113" stroke-width="3">
+    <line x1="712" y1="570" x2="848" y2="570"/>
+    <line x1="712" y1="570" x2="712" y2="588"/>
+    <line x1="744" y1="570" x2="744" y2="588"/>
+    <line x1="780" y1="570" x2="780" y2="588"/>
+    <line x1="816" y1="570" x2="816" y2="588"/>
+    <line x1="848" y1="570" x2="848" y2="588"/>
+  </g>
+
+  <!-- Lantern room with glowing glass -->
+  <rect x="744" y="500" width="72" height="72" fill="#1d2326"/>
+  <rect x="752" y="510" width="56" height="54" fill="#fff4bf"/>
+  <line x1="780" y1="510" x2="780" y2="564" stroke="#1d2326" stroke-width="3"/>
+  <line x1="752" y1="537" x2="808" y2="537" stroke="#1d2326" stroke-width="3"/>
+  <!-- Dome roof and finial -->
+  <polygon points="738,502 822,502 780,462" fill="#0d1113"/>
+  <line x1="780" y1="462" x2="780" y2="440" stroke="#0d1113" stroke-width="4"/>
+
+  <!-- Subtle mist drifting across the tower base and rocks -->
+  <ellipse cx="780" cy="1400" rx="260" ry="36" fill="#c9d8dc" opacity="0.13" filter="url(#soft)"/>
+  <ellipse cx="560" cy="1560" rx="380" ry="50" fill="#c9d8dc" opacity="0.08" filter="url(#soft)"/>
+</svg>

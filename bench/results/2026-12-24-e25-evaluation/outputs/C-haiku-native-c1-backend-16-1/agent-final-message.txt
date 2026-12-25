@@ -1,0 +1,35 @@
+The migration package is written, but nothing has been run. Bash is disabled in this session, and the folder had no database, schema, migrations, or application code. So I couldn't check your engine or customer paths, and I couldn't run the audit or the tests. Everything was checked by reading only.
+
+**What I found:** `work\none` was empty. `work\native` contains only Claude skill definitions. I assumed PostgreSQL 13+, a `customers` table with `email text`, and plain-SQL migrations. Those are labeled assumptions to replace with your real values.
+
+**Choices I made (you can change any of them):**
+- **Global** uniqueness, not per account. Per account would make cross-account duplicates stop conflicting.
+- Soft-deleted rows **count** toward uniqueness.
+- **Case-sensitive, exact** match. No lowercasing. Case variants are reported, not merged.
+- **No trimming.** Leading and trailing spaces are kept as part of the value.
+- `''` counts as a value and conflicts with other `''`. NULL never conflicts.
+
+The first two decide which groups exist at all, so answer those before anything else.
+
+**Deliverables** (in `work\none`):
+- `audit/duplicate_audit.sql`: read-only (runs in a `READ ONLY` transaction). Lists conflict groups with account and dependent counts. Case and whitespace variants are shown separately as informational.
+- `migrations/0001`–`0005`: lookup index → guard trigger → unique index (`CONCURRENTLY`) → constraint → drop the lookup index. Each file says whether it can run inside a transaction.
+- `cleanup/resolution_template.sql`: one batch at a time, with a stale-plan guard, dependent counts, an audit log, and a dry run by default (ends in `ROLLBACK`).
+- `ROLLOUT.md`: locks per step, expected downtime, deployment order, failure recovery, and rollback limits.
+- `CLEANUP_PLAN.md`: decisions to make, conflict classes, resolution options with ownership and identity risks, and the approval process.
+- `app/CHANGES.md`: handle SQLSTATE `23505` on `customers_email_key` as a user-facing conflict. Checklist of paths to review, plus search patterns for you to run.
+- `tests/run_tests.py` with fixtures: covers the guard, 10 concurrent inserts, a failed index build and its recovery, simulated cleanup, and the final constraint. It refuses to run unless the database name ends in `_test`.
+
+**Key risks:**
+- The guard trigger protects the cleanup window, but it doesn't cover writers that skip triggers (`session_replication_role = replica`, some replication tooling).
+- Rolling back after the constraint doesn't restore deleted rows. Only backup or PITR can do that. `customer_email_changes` lets you revert email changes, not merges.
+- The index build and constraint steps have short locks. They're set to fail fast on `lock_timeout` rather than queue behind traffic.
+
+**Not done:** no data was read, changed, merged, or deleted. Nothing was applied to any database. Email normalization wasn't applied.
+
+**Verification status:** nothing executed. The test harness, the audit, and the migrations are unrun. I checked the PL/pgSQL, the constraint-name diagnostics, and the `USING INDEX` precondition by reading only. Real build times and lock waits are unmeasured.
+
+**What I need from you:**
+1. Your database engine and version, plus the real `customers` schema and migration tool. If it's not PostgreSQL, the SQL needs rewriting.
+2. Answers to D1 and D2 (global vs per-account, soft-deleted rows in or out).
+3. Access to a session where Bash works, so I can run `tests/run_tests.py` against a disposable `_test` database and the audit against a restored copy.

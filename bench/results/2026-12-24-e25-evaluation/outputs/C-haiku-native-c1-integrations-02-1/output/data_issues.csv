@@ -1,0 +1,5 @@
+source_row,email,field,value,issue
+5,clara.nunez@example.org,phone,020 7946 0958,no country code (not guessed; left as entered)
+10,grace@navy-systems.com,phone,7700900555,no country code (not guessed; left as entered)
+10,grace@navy-systems.com,phone,7700900555,may have lost a leading zero in a spreadsheet; verify
+14,jun.park[at]example.kr,email,jun.park[at]example.kr,invalid email format; treated as no email

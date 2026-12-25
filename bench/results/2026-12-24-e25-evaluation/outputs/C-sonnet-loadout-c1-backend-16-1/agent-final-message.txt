@@ -1,0 +1,39 @@
+I wrote the migration set, audit, application changes, cleanup plan and tests, but **none of it has been run**. I had no way to execute commands here, so there are no test results to report.
+
+Your folder was empty, so I invented a small PostgreSQL app under `sample_app/` (schema, data, numbered SQL migrations, Python customer code). Treat it as a template until it's checked against your real project.
+
+**Decisions for you**
+
+| Question | My proposal | Why |
+|---|---|---|
+| Scope | Unique per tenant | The sample schema has tenants; global uniqueness is a small change |
+| NULL or blank | Any number allowed; new blanks saved as NULL | Existing values aren't rewritten |
+| Case | Ignore case in the domain only | It won't treat `Cara@` and `cara@` as the same, though they may be one mailbox |
+| Surrounding spaces, tabs, line breaks | Ignored when comparing | This is a normalization too, so please confirm it |
+
+You pick the case rule by applying one of three `002` files. If your login already ignores case for the whole address, choose `full_ci`.
+
+**Rollout:** add the comparison function and a helper index, deploy the app changes, then add a temporary trigger that blocks new duplicates. Clean up, build the unique index without blocking reads or writes, and remove the trigger. I expect no downtime, only brief stalls when the trigger is added and removed. That is from PostgreSQL's locking behavior, not from timing it.
+
+**Cleanup:** nothing deletes or merges customers. The script does a dry run by default and changes only email addresses that have a named approver. Merges are a written template only. In the sample, two records that differ only by case (5 and 6) both have logins, so leave them until the owner confirms who they are.
+
+**To run the tests** (Docker and Python 3.11+, throwaway database):
+
+```bash
+docker run --rm -d --name email-test -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:17
+python -m pip install "psycopg[binary]" pytest
+TEST_ADMIN_URL=postgresql://postgres:test@localhost:55432/postgres python -m pytest tests -v
+docker stop email-test
+```
+
+Give the server a few seconds to start before running the tests. They cover duplicates, case and space variants, NULLs, concurrent writes, a failed index build and the full rollout. Send me any failures.
+
+**Files**
+- `README.md`: decisions, deployment order, locking, failure recovery and rollback limits
+- `sample_app/migrations/`: the migrations
+- `sample_app/customers.py`: updated app code (old version in `customers_before.py`)
+- `audit/duplicate_audit.sql`: read-only audit
+- `cleanup/`: resolution options, sample plan and apply script
+- `tests/test_email_uniqueness.py`: the test suite
+
+To adapt this to your system, I need your PostgreSQL version (or other database), customer schema, migration folder and the code that creates customers or changes emails. Nothing has touched real data, and I'll ask before anything does.

@@ -1,0 +1,4 @@
+customer_id,tenant_id,action,expected_email,new_email,approved_by
+2,1,clear_email,ana@example.com,,
+4,1,clear_email,Ben@example.com,,
+8,1,clear_email,  dev@example.com ,,

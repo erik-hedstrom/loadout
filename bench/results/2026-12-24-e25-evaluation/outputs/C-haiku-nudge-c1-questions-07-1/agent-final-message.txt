@@ -1,0 +1,41 @@
+The full explanation is saved at `inflation-explained.md` in the working folder. Here is the core of it.
+
+## The apparent contradiction
+
+A price is what one unit costs. Quantity is how many units get bought. They are separate things, so they can move independently.
+
+Total spending is price × quantity. If the number of loaves bought stays the same but total spending rises, each loaf must cost more.
+
+Toy economy:
+- 100 loaves of bread and $1,000 in the whole economy. Everyone spends everything on bread, so each loaf costs $10.
+- The money doubles to $2,000, but there are still only 100 loaves.
+- People still buy 100 loaves, now spending $2,000, so each loaf costs $20.
+
+Quantity didn't change, and the price doubled. More money chasing the same goods pushes prices up.
+
+## Prices come from two forces
+
+- **Demand**: how much buyers want something at a given price.
+- **Supply**: how much sellers offer at a given price.
+
+The price settles where they match. A **shortage** (buyers want more than is available) pushes the price up. A **surplus** (more is offered than wanted) pushes it down. Quantity is the result of this balancing, not the cause.
+
+## Three ways a price rises without people buying more
+
+1. **Production costs rise.** If flour and fuel get more expensive, the bakery raises its price to stay profitable. Customers buy about the same amount, at a higher price.
+2. **A shortage.** Suppose disease cuts egg production. At $3 a carton, people want 10 cartons but only 7 exist. The price rises to $5, and the 7 cartons sell at the higher price. People may buy fewer, yet the price went up.
+3. **Demand shifts.** If a health trend makes more people want eggs at every price, the extra demand bids up the limited supply, even if the quantity sold rises only slightly.
+
+## One item vs. inflation
+
+- **One item rising** (eggs up 50%) is a *relative* price change. Something specific happened to eggs.
+- **Inflation** is a *general* rise in the average price level, measured with a price index such as the Consumer Price Index (CPI). CPI tracks the cost of a fixed basket of typical purchases over time.
+
+If eggs are about 1% of a typical basket and rise 50%, they add roughly 0.5 percentage points to inflation. Eggs alone are not inflation. Inflation is broad: many prices rise together.
+
+A broad rise usually has a common cause:
+- **Too much money relative to goods.** If spending money grows faster than output, average prices rise.
+- **Costs spreading.** If energy or wages rise across the economy, most businesses pass some of it on.
+- **Expectations.** If people expect prices to keep rising, they buy sooner and demand higher pay, which can keep the rise going.
+
+I wrote the sample scenarios myself since the folder was empty. There were no input files to work from.

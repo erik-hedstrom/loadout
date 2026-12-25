@@ -1,0 +1,22 @@
+target,gate,result,note
+A_Halden,G1,PASS,Sanctions and prohibited-party screen clear
+A_Halden,G2,PASS,EV 120 inside 50-250 band; sector and geography permitted
+A_Halden,G3,PASS,Ask 120 at or below approved ceiling 130
+A_Halden,G4,PASS,Audited FY-2 FY-1 and TTM
+A_Halden,G5,PASS,Largest customer 22% of revenue
+A_Halden,G6,PASS,IP assignments reviewed in data room; still verify change-of-control clauses
+A_Halden,G7,PASS,Downside loss 18% of price (limit 60%)
+B_Brightwater,G1,PASS,Screen clear
+B_Brightwater,G2,PASS,EV 85 inside band; sector and geography permitted
+B_Brightwater,G3,PASS,Ask 85 at or below ceiling 130
+B_Brightwater,G4,PASS,Audited FY-2 FY-1 and TTM
+B_Brightwater,G5,PASS,Largest customer 15% of revenue
+B_Brightwater,G6,PASS,IP and data ownership confirmed
+B_Brightwater,G7,PASS,Downside loss 3.5% of price
+C_QuarryPoint,G1,PASS,Screen clear
+C_QuarryPoint,G2,PASS,EV 60 inside band; sector and geography permitted
+C_QuarryPoint,G3,PASS,Ask 60 at or below ceiling 130
+C_QuarryPoint,G4,PASS,Reviewed (not audited) FY-2 FY-1 and TTM; acceptable under rule
+C_QuarryPoint,G5,FAIL,Largest customer 46% of revenue (limit 40%)
+C_QuarryPoint,G6,UNKNOWN,Rights to process customer data for analytics unclear; diligence pending
+C_QuarryPoint,G7,PASS,Downside loss 42% of price (limit 60%)

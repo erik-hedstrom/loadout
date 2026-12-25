@@ -1,0 +1,20 @@
+I built a sample Django app in `work/loadout` and applied the fix. The tests have not been run: this session has no shell, so I could only read the code. The run command is `pip install -r requirements.txt` then `python manage.py test documents`.
+
+The folder was empty, so there was no real endpoint to review. I wrote a small `documents` app with a download view at `/documents/<pk>/download/`, which was vulnerable at first: it looked up the document by pk alone, so any logged-in user could download anyone's file. The tests were written against that version first, and the "other user" test should have failed there (200 with the file). The check then moved into the view.
+
+**What changed**
+- `documents/views.py`: `download_document` now fetches the document through `documents_visible_to(request.user)`, which returns only the user's own documents (or all documents for staff). The file is opened only after that lookup succeeds, so a denied request never touches the file. Nonexistent and not-yours both return the same 404.
+- `documents/tests.py`: covers the owner (200 with the content), another authenticated user (404, file never opened, no title or content in the body), an unauthenticated request (302 to login, file never opened), a nonexistent ID (404), a check that the forbidden and nonexistent responses are identical, and staff access.
+- Supporting files: `manage.py`, `requirements.txt`, `docproj/` settings and URLs, and the `Document` model with an owner foreign key.
+
+**Choices I made, which you can change**
+- Unauthenticated requests redirect to login through `login_required`, which is Django's default.
+- Access denied returns 404, not 403, so the response doesn't reveal that a document exists.
+- Staff users keep access for administration. The sample has no sharing feature. If you add sharing, extend the queryset in `documents_visible_to` rather than adding checks in each view.
+- The sample has no migrations, so run `makemigrations documents` before using it for real.
+
+**Access paths to check in the real codebase**
+- Any other view that serves files: other download or preview views, and any that return `file.url` or redirect to a storage URL.
+- Whether `MEDIA_ROOT` or `MEDIA_URL` is served publicly (web server, `static()` helper, or S3 bucket policy). If it is, anyone with a file path can skip the view entirely.
+- Serializers and list endpoints that include file URLs for documents the user doesn't own.
+- The admin site's file links and any signed or presigned URLs, which must be generated only after the same ownership check.

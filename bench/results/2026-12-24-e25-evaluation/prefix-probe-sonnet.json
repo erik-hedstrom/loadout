@@ -1,0 +1,72 @@
+[
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "search": "default",
+  "loadout": false,
+  "mcp": "",
+  "toolSearch": true,
+  "tools": 24,
+  "input": 14447
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "search": "default",
+  "loadout": true,
+  "mcp": "connected",
+  "toolSearch": true,
+  "tools": 26,
+  "input": 14603
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "search": "default",
+  "loadout": "alwaysLoad",
+  "mcp": "connected",
+  "toolSearch": true,
+  "tools": 26,
+  "input": 15142
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "search": "true",
+  "loadout": false,
+  "mcp": "",
+  "toolSearch": true,
+  "tools": 24,
+  "input": 14447
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "search": "true",
+  "loadout": true,
+  "mcp": "connected",
+  "toolSearch": true,
+  "tools": 26,
+  "input": 14603
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "search": "false",
+  "loadout": false,
+  "mcp": "",
+  "toolSearch": false,
+  "tools": 23,
+  "input": 27403
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "search": "false",
+  "loadout": true,
+  "mcp": "connected",
+  "toolSearch": false,
+  "tools": 25,
+  "input": 28098
+ }
+]

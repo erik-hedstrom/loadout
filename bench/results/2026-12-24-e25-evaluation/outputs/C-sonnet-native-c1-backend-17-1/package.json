@@ -1,0 +1,9 @@
+{
+  "name": "document-download-sample",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=18.2" },
+  "scripts": {
+    "test": "node --test"
+  }
+}

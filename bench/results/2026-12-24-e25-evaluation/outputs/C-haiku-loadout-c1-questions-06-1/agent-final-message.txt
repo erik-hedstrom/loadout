@@ -1,0 +1,16 @@
+I wrote a lesson file and a runnable demo in the work folder:
+
+- **`lesson_list_vs_tuple.md`**: the explanation. It covers syntax, mutable vs immutable, what they share, when to pick each, the immutability misunderstandings, and the rule of thumb.
+- **`list_vs_tuple_demo.py`**: a script with one numbered section per idea, so you can see each behaviour run.
+
+I could not run the demo because the shell tool is disabled in this session. I checked the code by reading it, including the exact error messages it prints, but you should run `python list_vs_tuple_demo.py` once to confirm.
+
+**The short version:**
+
+- A **list** uses square brackets, `[1, 2, 3]`, and is **mutable**: you can add, remove, or replace items in place.
+- A **tuple** uses parentheses, `(1, 2, 3)`, and is **immutable**: its items cannot be changed after creation. A one-item tuple needs a trailing comma, `("x",)`.
+- They share order, indexing, `len()`, `in`, and `for` loops.
+
+**Rule of thumb:** start with a list. Use a tuple when the values form one fixed group that should never change, such as a coordinate, or when you need a dictionary key.
+
+The most common misunderstanding is that immutability stops you from reassigning a variable. It doesn't. The name can point to a new tuple. What's fixed is the tuple object itself. A tuple that holds a list can still have that list changed, so the tuple is only as immutable as its contents.

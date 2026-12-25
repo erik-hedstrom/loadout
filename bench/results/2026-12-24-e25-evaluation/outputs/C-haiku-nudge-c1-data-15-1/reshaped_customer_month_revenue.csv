@@ -1,0 +1,37 @@
+Customer,Month,Revenue
+Acme Corp,Jan,12000
+Acme Corp,Feb,12500
+Acme Corp,Mar,
+Acme Corp,Apr,13100
+Acme Corp,May,0
+Acme Corp,Jun,13800
+Blue Harbor Ltd,Jan,4300
+Blue Harbor Ltd,Feb,
+Blue Harbor Ltd,Mar,4550
+Blue Harbor Ltd,Apr,4600
+Blue Harbor Ltd,May,4650
+Blue Harbor Ltd,Jun,4700
+Acme Corp,Jan,800
+Acme Corp,Feb,750
+Acme Corp,Mar,900
+Acme Corp,Apr,
+Acme Corp,May,850
+Acme Corp,Jun,0
+Civic Works,Jan,0
+Civic Works,Feb,0
+Civic Works,Mar,0
+Civic Works,Apr,0
+Civic Works,May,0
+Civic Works,Jun,0
+,Jan,1200
+,Feb,1100
+,Mar,1150
+,Apr,1250
+,May,1300
+,Jun,1280
+Delta Foods,Jan,9800
+Delta Foods,Feb,9650
+Delta Foods,Mar,9900
+Delta Foods,Apr,10100
+Delta Foods,May,
+Delta Foods,Jun,10350
