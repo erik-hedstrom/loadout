@@ -20,7 +20,7 @@
 
 ### Security
 
-- On Windows, loadout no longer runs a program planted in the open project (for example `git.exe`) in place of the one on `PATH`, when it starts git, a library MCP server or a launched host. A library server's bare `command` must now be on `PATH` as a `.com`, `.exe`, `.bat` or `.cmd`; its `cwd` is not searched. `loadout claude|codex` ignores relative and empty `PATH` entries on every platform.
+- On Windows, loadout no longer runs a program planted in the open project (for example `git.exe`) in place of the one on `PATH`, when it starts git, a library MCP server or a launched host. A library server's bare `command` must now be on `PATH` as a `.com`, `.exe`, `.bat` or `.cmd`; its `cwd` is not searched. A server started through a `.cmd` shim such as `npx` runs with `NoDefaultCurrentDirectoryInExePath=1`, so `cmd.exe` finds no bare program name in that server's current folder. `loadout claude|codex` ignores relative and empty `PATH` entries on every platform.
 
 ## 0.1.0
 
