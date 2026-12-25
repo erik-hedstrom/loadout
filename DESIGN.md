@@ -204,7 +204,8 @@ literal, atomic questions; every decision rule is code (`decide()` in
    Plus one Choice among the 8 and `no_skill_needed`, for ordering (**share**).
 4. **Decide** (`decide()`, rules tuned on dev splits):
    - **need** = mean(procedure, ¬general, specificity of the top candidate);
-     below 0.5, nothing is loaded or offered;
+     below 0.3, nothing is loaded or offered (the value goes with the Jev
+     version, [C21](bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet));
    - **load** candidates with P(made for exactly this) ≥ 0.8 and share ≥ 0.1,
      plus the **winner** of the close comparison (share ≥ 0.5) when its
      expected fit is ≥ 0.7; at most 3 skills and 2 MCP servers. The winner

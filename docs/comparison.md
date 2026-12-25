@@ -73,7 +73,9 @@ Third-party benchmark results have not been reproduced.
   need none. 64% (55-72) of loaded skills were useful and 7% (4-13) would
   mislead (the last two intervals ignore within-request correlation). The C1
   table in RESULTS sets these against v4, whose numbers
-  overstated precision.
+  overstated precision. C1 ran on the earlier default, `jev-1.13.0`;
+  [C21](../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)
+  compares today's.
 - **Skills, MCP servers and a model tier from one routing decision, through
   the launcher only** (`loadout claude|codex`); the tier is set at launch and
   is untested ([hosts.md](hosts.md) note 2). Inside the stock CLIs, the prompt

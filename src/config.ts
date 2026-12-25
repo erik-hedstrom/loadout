@@ -66,9 +66,9 @@ export const DEFAULT_CONFIG: Config = {
   trial: 'off',
   jev: {
     baseUrl: 'https://api.typesafe.ai',
-    // A version, not an alias: the policy below fits this version's scores, and 1.16.0 loads fewer useful
-    // skills under it (bench/RESULTS.md, C17). Re-measure before changing it.
-    model: 'jev-1.13.0',
+    // A version, not an alias: needThreshold below fits this version's scores. Change the two together, and
+    // re-measure first (bench/RESULTS.md, C17 and C21).
+    model: 'jev-1.16.0',
     inputPricePerMTok: 0.042,
   },
   maxCandidates: 200,
@@ -78,7 +78,8 @@ export const DEFAULT_CONFIG: Config = {
   // Re-tuned on the judged sweep of detailed requests (bench/RESULTS.md, v4).
   threshold: 0.8,
   minShare: 0.1,
-  needThreshold: 0.5,
+  // For jev-1.16.0; it was 0.5 for jev-1.13.0 (bench/RESULTS.md, C21).
+  needThreshold: 0.3,
   winner: { share: 0.5, fit: 0.7 },
   inject: { enabled: true, wide: 0.5, share: 0.8, exact: 0.95 },
   maxSkills: 3,

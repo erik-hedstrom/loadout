@@ -99,9 +99,15 @@ All numbers, caveats and negative results: [bench/RESULTS.md](bench/RESULTS.md).
   that need one; 64% (55–72) of loaded skills were useful and 7% (4–13) would
   mislead (95% Wilson intervals; the last two ignore within-request correlation).
   On general business requests it loaded too readily
-  ([C1](bench/RESULTS.md#c1-2026-10-08-new-held-out-requests)).
+  ([C1](bench/RESULTS.md#c1-2026-10-08-new-held-out-requests)). That was the
+  earlier default, `jev-1.13.0`. Today's, `jev-1.16.0`, loaded a useful skill for
+  68% (57–77) and 67% (56–76) of the same requests in two runs, against 71%
+  (61–80) for a new 1.13.0 run. It injected a skill's text for 9 and 8 of those 84,
+  against 18, and loaded or offered a useful one for 61 and 60, against 67
+  ([C21](bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)).
 - **Do agents open the skills?** All runs were headless and capped at 4 minutes
-  (Claude Code on Sonnet 5.5, also at 8 turns); intervals are Wilson 95%. With
+  (Claude Code on Sonnet 5.5, also at 8 turns), before the change of Jev version;
+  intervals are Wilson 95%. With
   the current Claude Code plugin, Claude opened a useful skill in 3 of 10
   sessions (11–60%), and the hook injected a skill's full text in 6 of 10
   (31–83%); whether that text was followed is not shown. An earlier hook-only
