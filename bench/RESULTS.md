@@ -73,6 +73,14 @@ from two Jev requests.
 - In an earlier probe, a hooks file with an `mcp_tool` handler made 2.1.117 drop the command hook in the
   same file too, so the new handler has a file of its own.
 - Hook trust was bypassed in the Codex runs.
+- **Exactly once needs the prompt's text as well as its id** (2026-12-25, rows named "exactly once"). The id names a turn:
+  in Claude Code 2.1.358 a prompt sent while a tool ran came with the first prompt's `prompt_id`, and Codex's
+  [own test](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/core/tests/suite/hooks.rs) expects one
+  `turn_id` for three prompts. With the id alone, the second would have been dropped; both were routed.
+  The text reached both handlers alike: one prompt with line breaks, CRLF, non-ASCII, quotes, backslashes, `$&` and a
+  literal `${cwd}` was routed once in Claude Code 2.1.358, 2.1.345 and 2.1.270 and Codex 0.180.0. In a first
+  Codex run the server had not connected when the prompt was sent, so that row shows the command alone.
+  Claude Code 2.1.358 and Codex 0.180.0 did not list the hook's tool either.
 
 **Not shown:** interactive sessions, how a hook error looks there, a compaction, Linux, macOS,
 and any timing or live model turn in Codex.

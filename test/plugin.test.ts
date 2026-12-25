@@ -108,7 +108,9 @@ describe('Codex plugin', () => {
     expect(JSON.parse(readFileSync(join(dir, '.mcp.json'), 'utf8'))).toEqual({
       mcpServers: {
         loadout: {
-          command: 'loadout', args: ['mcp'], env: { LOADOUT_PROMPT_HOOK: 'codex' }, env_vars: ['TYPESAFE_API_KEY', 'TYPESAFE_BASE_URL', 'LOADOUT_HOME'],
+          command: 'loadout', args: ['mcp'], env: { LOADOUT_PROMPT_HOOK: 'codex' },
+          // The network settings Node reads: without them the server could fail to reach Jev where the command would not.
+          env_vars: ['TYPESAFE_API_KEY', 'TYPESAFE_BASE_URL', 'LOADOUT_HOME', 'NODE_EXTRA_CA_CERTS', 'NODE_USE_SYSTEM_CA', 'NODE_USE_ENV_PROXY', 'NODE_OPTIONS', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'],
           tools: Object.fromEntries(SEARCH_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }])),
         },
       },

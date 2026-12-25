@@ -80,7 +80,7 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, t
   if (trial !== 'off' && !isFollowUp(prompt)) {
     run.journal = (result) => {
       run.journal = undefined;
-      recordDecision(input, host, trial, result, performance.now() - started);
+      recordDecision(input, host, trial, result, performance.now() - started, by === 'server');
     };
   }
   const apiKey = config.router === 'jev' ? resolveApiKey(config) : undefined;

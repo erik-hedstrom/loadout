@@ -64,8 +64,8 @@ The contract covers three things:
   - loadout never sends `notifications/tools/list_changed`.
   - Search results, skill bodies and gateway listings arrive as tool results, after the prefix.
   - The plugins' servers have one tool more, `route_prompt`, for the prompt hook (D27). It is registered at
-    start-up, last, and marked app-only. Claude Code 2.1.357 and Codex 0.179.0 leave it out of the request: 0 tokens and an
-    unchanged prefix ([D27](../../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). Claude Code 2.1.270 lists it, once per process, at the end of loadout's tools (cost not
+    start-up, last, and marked app-only. Current hosts leave it out of the request: 0 tokens and an
+    unchanged prefix ([versions](../../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). Some older ones list it, once per process, at the end of loadout's tools (cost not
     measured; a smaller probe tool added 14 tokens in [E25](https://github.com/erik-hedstrom/loadout/pull/106)). Pinned by "puts the prompt hook's tool last and
     changes nothing else".
   - Pinned by D21's two tests in `test/loadout.test.ts`: byte-identical tool lists across inventories, and after

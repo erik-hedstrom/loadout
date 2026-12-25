@@ -50,8 +50,18 @@ rules covering only one set:
 claude mcp remove loadout --scope user
 ```
 
-`loadout doctor` flags the pair. Run `claude plugin update loadout@loadout`
-for the new files; the plugin has no version, so Claude Code takes the commit
+`loadout doctor` flags the pair.
+
+**Every update: loadout first, then the plugin.** They are installed apart. A plugin
+newer than loadout gives a [hook error on every prompt](#two-handlers-per-prompt). End your sessions first:
+on Windows, a running server can hold files that `npm ci` replaces. In the loadout checkout:
+
+```bash
+git pull && npm ci && npm run build
+claude plugin update loadout@loadout
+```
+
+Then start new sessions. The plugin has no version, so Claude Code takes the commit
 as its version ([versions](https://code.claude.com/docs/en/plugins/loading#versions-and-updates)).
 
 **If the server does not start.** The hook is `loadout hook claude` and the
@@ -91,6 +101,11 @@ plugin has three: two for `UserPromptSubmit` ([why](#two-handlers-per-prompt)) a
 [skills are not added again](#when-a-skill-is-added-again). `loadout doctor`
 checks the trust of the `loadout hook codex` command on `UserPromptSubmit` only.
 
+To update, run `git pull && npm ci && npm run build` in the loadout checkout, then `codex plugin marketplace upgrade
+loadout`. Codex 0.179.0 also refreshes marketplaces by itself when it starts
+([source](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/core-plugins/src/manager.rs)), so the
+plugin can get ahead of loadout; then the command answers.
+
 What the hook adds, and when: [DESIGN.md](../DESIGN.md#prompt-hook).
 
 When Jev fails, the keyword fallback is reported on stderr. For two causes the
@@ -111,11 +126,11 @@ and library again for every prompt.
 
 - **The command answers** when the server failed to start, crashed, is still starting, or
   belongs to a loadout without this tool. Claude Code then reports a hook error on every
-  prompt: `Tool route_prompt not found` means loadout is older than the plugin, so update it;
+  prompt: `Tool route_prompt not found` means loadout is older than the plugin, so pull and build it, then start a new session;
   `not connected` means the server is down, so see `/mcp`. How the error looks in an interactive session was not checked.
   A server that dies while it routes a prompt has already claimed it, so that one prompt gets nothing.
-- **The agent does not see the tool** in Claude Code 2.1.345 and 2.1.357 or Codex 0.179.0, so it
-  adds no tokens. Claude Code 2.1.270 and 2.1.117 list it. There the agent could call it, with your
+- **The agent does not see the tool** in current hosts, so it adds no tokens. Some older Claude Code
+  versions list it ([which](../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). There the agent could call it, with your
   approval, which would spend one routing and mark skills as already listed.
 - **Older hosts:** Claude Code before 2.1.118 has no such hooks, and runs the command alone.
 - **Codex** runs the server's hook only once you trust it. Until then the command answers.
@@ -231,7 +246,7 @@ The journal is `trial/journal.jsonl` in the loadout home, owner-only on Linux an
 macOS, and never uploaded. A record holds:
 
 - **a decision:** time, mode, host, the host's session and prompt ids, the
-  outcome, the hook's time (the running server's own time, or the age of the process),
+  outcome, whether the running server answered, the time (that server's own, or the age of the process),
   the need score, the three best skill keys with their fit, the keys it offered and injected, whether you named a skill, Jev's model and
   cost;
 - **an opened skill** (Claude Code, with the hook that `loadout trial hook` prints):

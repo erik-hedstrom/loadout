@@ -138,7 +138,7 @@ describe('the running server answers as the command does', () => {
       expect(answer).not.toMatch(/tests <\/skill_relevance>|Body of \w+\.<\/skill>/);
     }
     expect(state(byServer)).toEqual(state(byCommand));
-    const entries = (dir: string) => journal(dir).map((r) => ({ ...r, id: '', at: '', ms: typeof r.ms }));
+    const entries = (dir: string) => journal(dir).map(({ server: _, ...r }) => ({ ...r, id: '', at: '', ms: typeof r.ms }));
     expect(entries(byServer)).toEqual(entries(byCommand));
     expect(entries(byServer)).toHaveLength((config as { trial?: string })?.trial ? asked.length : 0);
     expect(running.said.stderr).not.toContain('CANARY');
@@ -173,8 +173,8 @@ describe('a prompt sent to both handlers', () => {
   it('is answered once, whoever comes first, and by the command when the server is gone', async () => {
     const dir = home({ trial: 'live' });
     const { ask, client } = await server(dir);
-    const both = async (session_id: string, order: 'server' | 'command' | 'together') => {
-      const input = event(dir, { session_id });
+    const both = async (session_id: string, order: 'server' | 'command' | 'together', more: Partial<Prompt> = {}) => {
+      const input = event(dir, { session_id, ...more });
       const calls = { server: () => ask(input), command: async () => (await command(dir, input)).stdout };
       const other = order === 'command' ? 'server' : 'command';
       const answers = order === 'together' ? await Promise.all([calls.server(), calls.command()]) : [await calls[order](), await calls[other]()];
@@ -184,7 +184,13 @@ describe('a prompt sent to both handlers', () => {
     expect(await both('b', 'command')).toEqual([true, false]);
     expect((await both('c', 'together')).filter(Boolean)).toHaveLength(1);
     expect(journal(dir).map((r) => r.session)).toEqual(['a', 'b', 'c']);
+    expect(journal(dir).slice(0, 2).map((r) => r.server)).toEqual([true, undefined]);
     expect(jevCalls(dir)).toHaveLength(6);
+    // The text is part of the claim, so it must survive both ways in. A prompt sent during a turn has that turn's id.
+    const awkward = `${PROMPT}\r\nåäö 日本語 😀 e\u0301\u2028"\\n" $& $$ \${cwd} \${prompt} \ud800 `;
+    expect(await both('e', 'server', { prompt_id: 'turn', prompt: awkward })).toEqual([true, false]);
+    expect(await both('e', 'command', { prompt_id: 'turn', prompt: '/webapp again please' })).toEqual([true, false]);
+    expect(jevCalls(dir)).toHaveLength(10);
     await client.close();
     expect((await command(dir, event(dir, { session_id: 'd' }))).stdout).toContain('Body of webapp');
   });

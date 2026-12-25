@@ -15,7 +15,7 @@ replaced first; any other secret goes as typed. The journal itself stays local.
 Steps 1 to 3 are done once, in PowerShell. They use a loadout home of its own on the
 Windows side, so a loadout in WSL is not affected.
 
-1. In a loadout checkout, and leave it on that commit for the whole trial:
+1. In a loadout checkout, and leave it on that commit, and the plugin as installed in step 4, for the whole trial:
 
    ```powershell
    npm ci; npm run build; npm link
@@ -67,8 +67,8 @@ Windows side, so a loadout in WSL is not affected.
    one, the trial starts with the next prompt.
 
 Each prompt waits for the routing although nothing is added ([latency](hook.md#latency)).
-Use a current Claude Code: 2.1.270 shows the agent the hook's own tool even in shadow, 2.1.345 and later
-versions checked do not ([details](hook.md#two-handlers-per-prompt)).
+Use a current Claude Code: some older versions show the agent the hook's own tool even in shadow
+([which](../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)).
 
 ## Pause
 
@@ -98,6 +98,8 @@ or name.
 - "Live could help" can be too low: it counts a decision as opened if any of its surfaced
   skills was, even when you found another one useful, or had asked for that one yourself.
 - In live, opens through `load_skill` after loadout surfaced the skill have their own row.
+- `server time` is what the plugin's running server took. `process time` also includes the start of
+  the process that answered instead, so do not compare the two. Neither includes the host's own part.
 - Not seen: a skill you type as `/name`, one the agent reads as a file, and whether the
   agent followed injected text.
 

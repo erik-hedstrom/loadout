@@ -164,7 +164,10 @@ const CLAIM_TTL_MS = 3600 * 1000;
  * The plugins give every prompt to two handlers at once: the running server, and `loadout hook` in case the server is
  * missing, still starting or older. The first to claim the prompt answers it.
  * True: this caller has it. False: the other one does. Undefined: nobody can tell, because the host sent no
- * ids or the marker cannot be written. The prompt is part of the claim, so an id used for two texts loses neither.
+ * ids or the marker cannot be written.
+ * The text is part of the claim because both hosts' ids name a turn, not a prompt: one sent while the agent works carries
+ * the running turn's id, and would be dropped. That needs both handlers to get the same text, which both hosts give
+ * them (bench/RESULTS.md, D27).
  */
 export function claimPrompt(input: HookInput, claimsDir: string): boolean | undefined {
   const id = input.prompt_id || input.turn_id;

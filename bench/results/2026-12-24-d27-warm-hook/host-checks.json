@@ -17,5 +17,12 @@
 {"setup":"shipped","host":"codex-cli 0.179.0","exit":0,"jevRequests":2,"hookToolInRequests":false,"contextBlocks":1,"searchToolInRequests":true},
 {"setup":"server handler alone","host":"codex-cli 0.179.0","exit":0,"jevRequests":2,"hookToolInRequests":false,"contextBlocks":1,"searchToolInRequests":true},
 {"setup":"main's loadout, new plugin","host":"codex-cli 0.179.0","exit":0,"jevRequests":2,"hookToolInRequests":false,"contextBlocks":1,"searchToolInRequests":true},
-{"setup":"older Codex","host":"codex-cli 0.160.1","exit":0,"jevRequests":2,"hookToolInRequests":false,"contextBlocks":1,"searchToolInRequests":true}
+{"setup":"older Codex","host":"codex-cli 0.160.1","exit":0,"jevRequests":2,"hookToolInRequests":false,"contextBlocks":1,"searchToolInRequests":true},
+{"setup":"exactly once: awkward text","host":"Claude Code 2.1.358","exit":0,"jevRequests":2,"turns":[{"answered":1,"errors":[],"handlers":2}],"hookToolInRequests":false,"contextBlocks":1,"firstRequest":"fc11150d9005986c"},
+{"setup":"exactly once: awkward text","host":"Claude Code 2.1.345","exit":0,"jevRequests":2,"turns":[{"answered":1,"errors":[],"handlers":2}],"hookToolInRequests":false,"contextBlocks":1,"firstRequest":"3f05b7dbab3c45fd"},
+{"setup":"exactly once: awkward text","host":"Claude Code 2.1.270","exit":0,"jevRequests":2,"turns":[{"answered":1,"errors":[],"handlers":2}],"hookToolInRequests":true,"contextBlocks":1,"firstRequest":"be3ac8967e711656"},
+{"setup":"exactly once: a second prompt during the turn, shadow","host":"Claude Code 2.1.358","exit":0,"jevRequests":4,"turns":[{"answered":0,"errors":[],"handlers":2},{"answered":0,"errors":[],"handlers":2}],"promptIds":[0,0],"hookToolInRequests":false,"contextBlocks":0,"firstRequest":"76776acc0d4faa95"},
+{"setup":"exactly once: awkward text","host":"codex-cli 0.180.0","exit":0,"jevRequests":2,"hookToolInRequests":false,"contextBlocks":1,"searchToolInRequests":false},
+{"setup":"exactly once in Codex: awkward text","host":"codex-cli 0.180.0","exit":0,"jevRequests":2,"hookToolInRequests":false,"contextBlocks":1,"searchToolInRequests":true},
+{"setup":"exactly once in Codex: awkward text, server handler alone","host":"codex-cli 0.180.0","exit":0,"jevRequests":2,"hookToolInRequests":false,"contextBlocks":1,"searchToolInRequests":true}
 ]

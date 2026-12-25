@@ -483,8 +483,8 @@ function registerPromptHook(server: McpServer, promptHook: NonNullable<SearchDep
     {
       description: "Internal: loadout's prompt hook calls this. Do not call it.",
       inputSchema: { session_id: z.string(), prompt_id: z.string().optional(), turn_id: z.string().optional(), prompt: z.string(), cwd: z.string() },
-      // App-only (MCP Apps, SEP-1865): the host must leave it out of the agent's tool list. Claude Code 2.1.357 and
-      // Codex 0.179.0 do, and still run the hook; Claude Code 2.1.270 listed it (bench/RESULTS.md, D27).
+      // App-only (MCP Apps, SEP-1865): the host must leave it out of the agent's tool list. Current hosts do, and still
+      // run the hook; some older ones listed it (versions: bench/RESULTS.md, D27).
       _meta: { ui: { visibility: ['app'] } },
     },
     async (input, { signal }) => text((await promptHook(input, signal)) ?? '{}'),

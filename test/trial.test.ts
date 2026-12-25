@@ -366,7 +366,13 @@ describe('summary and labels', () => {
     expect(row(output, 'without a name')).toBeUndefined();
     // Sessions left out of the counts were paid for too.
     expect(row(output, 'cost')).toContain('$0.0070');
-    expect(row(output, 'hook time')).toBe('hook time             median 100 ms, p95 20000 ms');
+    expect(row(output, 'process time')).toBe('process time          median 100 ms, p95 20000 ms over 7');
+    expect(row(output, 'server time')).toBeUndefined();
+  });
+
+  it('keeps the running server\'s times apart from those of a process, which include its start-up', () => {
+    const output = summary(journal({ decisions: [decision({ ms: 1_500 }), decision({ ms: 600, server: true }), decision({ ms: 700, server: true })] }), 'shadow');
+    expect([row(output, 'server time'), row(output, 'process time')]).toEqual(['server time           median 600 ms, p95 700 ms over 2', 'process time          median 1500 ms, p95 1500 ms over 1']);
   });
 
   it('says when the host stops naming the opened skills', () => {
