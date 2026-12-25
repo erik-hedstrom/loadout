@@ -24,7 +24,7 @@ discovery first, measured in stages.
    merged: C17, D25 and D26, with B15 and C18 alongside.
 2. **From E25.** Erik, 2026-12-24: "One important vector of improvements is implementing good
    changes in cashing usage from the labs and integrating well with harnesses. After the tests
-   and the analysis delegate the findings to new threads with new PRs." D29 first, then D27, C21, E26, F3 and F4. C22 needs Codex for
+   and the analysis delegate the findings to new threads with new PRs." D29 first, then D27, E26, F3 and F4; C21 is held. C22 needs Codex for
    its judge. This was read as lifting the freeze below for F1, F3 and F4; the quote does not name them.
 3. **After shadow data:** D28, C4, and any other router tuning.
 4. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
@@ -604,9 +604,9 @@ longer evidence, but as before it can affect the order and complete a mention
 | C4 | P0 | Demote generic "fits everything" skills | Codex | cloud | open; everyday prompts show the same generic skills loading, `git-workflow-and-versioning` first ([E25](../../bench/RESULTS.md#e25-a-jev-1160-on-short-prompts)); offline diagnostic ([#93](https://github.com/erik-hedstrom/loadout/pull/93)): a cutoff on the stored `specific` answer is a no-go ([RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irrelevant-loads-come-from-c1-dev)) |
 | C17 | P0 | Which Jev version loadout runs: pin one and re-measure | Claude | local | done ([#96](https://github.com/erik-hedstrom/loadout/pull/96)): `jev-1.13.0` pinned; 1.16.0 loads fewer useful skills with today's thresholds ([RESULTS](../../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)) |
 | C18 | P1 | Outcome study on public tasks: method, feasibility and cost | Claude | local | method done ([#101](https://github.com/erik-hedstrom/loadout/pull/101)): $0 spent; recommendation: do not run it now ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)). Before any run: Erik's decision and a Codex check of the premises |
-| C19 | P1 | Retune the policy for `jev-1.16.0` | Claude | local | offline part done ([#103](https://github.com/erik-hedstrom/loadout/pull/103)): without the need gate 1.16.0 recovers the useful loads on C1 dev ([RESULTS](../../bench/RESULTS.md#c19-results-2026-12-24-without-the-need-gate-1160-recovers-the-useful-loads-on-c1-dev)); default unchanged; the confirmation on new requests (about $8) waits for Erik |
+| C19 | P1 | Retune the policy for `jev-1.16.0` | Claude | local | offline part done ([#103](https://github.com/erik-hedstrom/loadout/pull/103)): without the need gate 1.16.0 recovers the useful loads on C1 dev ([RESULTS](../../bench/RESULTS.md#c19-results-2026-12-24-without-the-need-gate-1160-recovers-the-useful-loads-on-c1-dev)); default unchanged; the confirmation on new requests (about $8), with gate 0.3 as the policy to preregister ([C21](../../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)), waits for Erik |
 | C20 | P1 | Does Jev choose better than plain retrieval? | Claude | local | done ([#104](https://github.com/erik-hedstrom/loadout/pull/104)): yes, on C1 test a useful skill loaded 37 to 55 points more often than with embeddings; staying quiet is not shown to be better ([RESULTS](../../bench/RESULTS.md#c20-results-2026-12-24-jev-loads-more-useful-skills-than-plain-retrieval)) |
-| C21 | P1 | Move the default to `jev-1.16.0` with a need gate of 0.3 | Claude | local | todo: the evidence is in [E25](../../bench/RESULTS.md#e25-a-jev-1160-on-short-prompts); Erik decides at the merge whether it stands in for C19's confirmation run |
+| C21 | P1 | Move the default to `jev-1.16.0` with a need gate of 0.3 | Claude | local | held ([#107](https://github.com/erik-hedstrom/loadout/pull/107)): unconfirmed on fresh requests, nothing measured improves, and fewer skills are injected on full-length requests ([RESULTS](../../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)). Resume on a dated retirement notice for 1.13, or on C19's confirmation passing with gate 0.3 |
 | C22 | P1 | How much of loadout's gain is the router and how much is the instruction to check for a skill | Claude + Codex (judge) | local | todo, Codex part from 2026-12-28: one instruction gave a native listing 9 of 20 against loadout's 17 ([E25](../../bench/RESULTS.md#e25-c-which-skills-reach-the-agent)). Preregister it, add Sonnet and Codex as hosts, a small library, and a judge of another family for the stored outputs |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
@@ -678,8 +678,9 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c19-results-2026-12-24-w
 - Removing the gate does nearly all of it. 1.13.0 gains from that too.
 - Do not ship it on this. C1 has no short everyday requests, and on the gold tasks an
   earlier policy without the gate had 72% needless loads against 5%.
-- Next, if Erik approves about $8: 300 new requests plus 60 short everyday ones, this
-  policy fixed in advance, 1.13.0 as the control.
+- Next, if Erik approves about $8: 300 new requests plus 60 short everyday ones, 1.13.0 as
+  the control. Preregister the need gate at 0.3 with P(exact) at 0.8, not the policy above:
+  E25 shows that one should not ship.
 
 **C20. Jev against plain retrieval.** On one public benchmark two embedding
 retrievers did slightly better than Jev on held-out tasks

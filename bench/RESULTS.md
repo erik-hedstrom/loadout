@@ -1545,11 +1545,69 @@ leaves out.
 The arms and the comparison are computed by
 [retrieval-arms.ts](retrieval-arms.ts), committed with this section.
 
+## C21 (2026-12-24): `jev-1.16.0` with a need gate of 0.3, measured, not adopted yet
+
+[E25 A](#e25-a-jev-1160-on-short-prompts) found this policy safe on short prompts by a rule fixed
+beforehand. C21 replayed the same stored answers to try to refute that before changing the default.
+E25's result holds, but **the default stays `jev-1.13.0` with the gate at 0.5**:
+
+- **It is unconfirmed on fresh requests.** Gate 0.3 was the one of four candidates that passed on these
+  same test and everyday requests.
+- **Nothing measured improves.** None of the 30 comparisons shows a gain for 1.16.0.
+- **On full-length requests that need a skill, less reaches the agent.** A skill is injected on 9 and 8
+  of 84, against 18 (p = 0.004), and a useful one is loaded or offered on 61 and 60, against 67
+  (p = 0.031; p = 0.180 when unrated skills count as useful). Both comparisons were picked after the
+  fact from the 30, without correction, so the p-values are only a guide.
+- **1.13 has no retirement date.** TypeSafe's [blog](https://typesafe.ai/blog/jev-1-16) of 2026-12-16 expects
+  "to give deprecation notices for both 1.13 and 1.14 in the next month, unless there are some serious
+  surprises". Its [changelog](https://docs.typesafe.ai/changelog) of the same day says they "remain available
+  and are not being deprecated with this release" (both read 2026-12-25).
+
+**What would change this:** a dated retirement notice for 1.13, or a confirmation on new requests with
+this policy fixed in advance. That is [C19's proposed run](#c19-results-2026-12-24-without-the-need-gate-1160-recovers-the-useful-loads-on-c1-dev),
+about $8, with gate 0.3 in place of the policy C19 chose, which E25 shows should not ship.
+
+1.13.0 with the gate at 0.5 (today's defaults) against 1.16.0 with the gate at 0.3. Gained and lost
+count the requests on which both 1.16.0 runs agree; Wilson intervals are in the
+[full table](results/2026-12-24-c21-default/check.md):
+
+| C1 test split and everyday requests | 1.13.0 | 1.16.0, two runs | Gained / lost |
+|---|---:|---:|---|
+| Everyday, none needed: something loaded, of 90 | 26 | 26, 26 | 6 / 6, p = 1.000 |
+| Everyday, none needed: something loaded or offered, of 90 | 32 | 37, 38 | 10 / 5, p = 0.302 |
+| Short, skill needed: useful skill loaded, of 84 | 50 | 50, 49 | 3 / 3, p = 1.000 |
+| Short, none needed: something loaded, of 117 | 25 | 32, 32 | 10 / 3, p = 0.092 |
+| Full-length, skill needed: useful skill loaded, of 84 | 60 | 57, 56 | 2 / 5, p = 0.453 |
+| Full-length, skill needed: useful skill loaded or offered, of 84 | 67 | 61, 60 | 0 / 6, p = 0.031 |
+| Full-length, skill needed: a skill injected, of 84 | 18 | 9, 8 | 0 / 9, p = 0.004 |
+| Full-length, none needed: something loaded, of 117 | 28 | 24, 26 | 6 / 8, p = 0.791 |
+
+- **The replay is sound.** A second implementation of the rule gives the stored loads for all 2,070
+  decisions.
+- **That 1.16.0 loses no useful loads is not shown.** The full-length count leans against it, and 84
+  requests cannot exclude a real loss of a few.
+- **The version and the gate go together.** 1.13.0 with the gate at 0.3 loads something on 40 of 90
+  everyday requests, and 1.16.0 with the gate at 0.5 loads a useful skill on only 40 and 38 of 84 short
+  requests.
+- **Not measured:** `find_tools` with the new gate, whether agents still get a useful skill as often as in
+  [E25 C](#e25-c-which-skills-reach-the-agent), and whether the finished work changes.
+
+**If TypeSafe retires 1.13.0 while it is pinned** (traced in the code): the client marks an HTTP 400 whose
+message starts with "Unknown model:" and does not retry it ([jev.ts](../src/jev.ts)), and routing falls
+back to keywords ([route.ts](../src/route.ts)). The hook does not pass keyword picks on, so automatic
+suggestions stop; only skills the user names are still added ([hook.ts](../src/hook.ts)). The user gets
+one warning per session, and `loadout doctor` names `jev.model`. That a retired version is rejected this way is an
+assumption: the error is [recorded](results/2026-12-24-c17-jev-version/probe.txt) only for versions that
+never existed. Another error would give the same fallback without that warning.
+
+The table comes from [check.ts](results/2026-12-24-c21-default/check.ts): stored answers, $0.
+
 ## C19 results (2026-12-24): without the need gate, 1.16.0 recovers the useful loads on C1 dev
 
 **Update, E25 (2026-12-24):** the policy chosen here loads something on more than half of short everyday
 requests, so it should not ship. A need gate of 0.3 passes on short prompts and on C1 test
-([E25 A](#e25-a-jev-1160-on-short-prompts)).
+([E25 A](#e25-a-jev-1160-on-short-prompts)). It is the policy to preregister if the confirmation below is run
+([C21](#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)).
 
 By the [rule fixed beforehand](#c19-method-preregistered-2026-12-24-a-policy-for-jev-1160),
 a policy recovers the loss: no need gate, and P(exact) ≥ 0.5 instead of 0.8. That

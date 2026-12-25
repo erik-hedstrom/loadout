@@ -4,9 +4,9 @@
  *   npx tsx diagnose.ts <control sweep> <sweep>...
  */
 import { join } from 'node:path';
-import { DEFAULT_CONFIG } from '../../../src/config.js';
 import { closeOrder, fitOf, needScore } from '../../../src/route.js';
 import { readJsonl, RESULTS, splitOf } from '../../lib.js';
+import { storedPolicy } from '../../need-audit.js';
 import type { SweepRow } from '../../sweep.js';
 
 const C1 = join(RESULTS, '2026-10-08T13-13-52-sweep');
@@ -36,12 +36,12 @@ for (const dir of process.argv.slice(2)) {
     return r.shortlist.map((p, i) => ({ useful: useful(r.id, p.key), exact: fitOf(r.raw!.close.fit[order[i]!] ?? {}, 'exact') }));
   };
   const listed = needed.filter((r) => candidates(r).some((c) => c.useful));
-  const open = listed.filter((r) => needScore(r.raw!) >= DEFAULT_CONFIG.needThreshold);
+  const open = listed.filter((r) => needScore(r.raw!) >= storedPolicy.need);
   const loaded = open.filter((r) => r.loaded.some((p) => useful(r.id, p.key)));
   won.push(new Set(loaded.map((r) => r.id)));
   const lost = needed.filter((r) => won[0]!.has(r.id) && !won.at(-1)!.has(r.id));
-  const closed = lost.filter((r) => needScore(r.raw!) < DEFAULT_CONFIG.needThreshold);
-  const past = closed.filter((r) => candidates(r).some((c) => c.useful && c.exact >= DEFAULT_CONFIG.threshold));
+  const closed = lost.filter((r) => needScore(r.raw!) < storedPolicy.need);
+  const past = closed.filter((r) => candidates(r).some((c) => c.useful && c.exact >= storedPolicy.fit));
   losses.push(`| ${dir.split('/').pop()} | ${rows[0]!.raw!.model} | ${lost.length} | ${closed.length} | ${past.length} |`);
   const need = (none: boolean) => rows.filter((r) => (blind.get(r.id)!.need === 'none') === none).map((r) => needScore(r.raw!));
   const exact = (u: boolean) => needed.flatMap(candidates).filter((c) => c.useful === u).map((c) => c.exact);
