@@ -2094,7 +2094,7 @@ Learnings (2026-10-09):
 | E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | done ([#100](https://github.com/erik-hedstrom/loadout/pull/100)) |
 | E24 | P2 | [Windows test cleanup fails on a program file still held](#e24-windows-test-cleanup) | Claude | local | done ([#105](https://github.com/erik-hedstrom/loadout/pull/105)) |
 | E25 | P1 | Evaluate what is on main: quality, speed, tokens, caching, cost | Claude | local | done ([#106](https://github.com/erik-hedstrom/loadout/pull/106), [RESULTS](../../bench/RESULTS.md#e25-2026-12-24-quality-speed-tokens-caching-and-cost-of-what-is-on-main)); not done: judged outcomes and Codex as a host, see C22 |
-| E26 | P1 | Patch the advisories of 2026-12-24 (`cross-spawn` critical, `hono`, `@hono/node-server`, `semver`; `vite` in development) | Claude | cloud | todo |
+| E26 | P1 | Patch the advisories of 2026-12-24 (`cross-spawn` critical, `hono`, `@hono/node-server`, `semver`; `vite` in development) | Claude | cloud | done ([#110](https://github.com/erik-hedstrom/loadout/pull/110)); `hono` 4.13.28 fixes further advisories and waited because it was three days old on 2026-12-25 |
 | E27 | P0 | On Windows, never run a program planted in the open project in place of the one on `PATH`: git, library MCP servers, launched hosts. Left: a library server whose `command` is the path of a `#!` script | Claude | local | done ([#113](https://github.com/erik-hedstrom/loadout/pull/113)) |
 
 ### E24. Windows test cleanup
