@@ -1,0 +1,16 @@
+I made the illustration as a vector file: `$WORK\lighthouse_cover.svg`
+
+I couldn't render it to a PNG or view it here, since this environment has no image tools. I checked the composition by reading the SVG, not by looking at the result, so open it in a browser or Inkscape before relying on it.
+
+**Layout (2:3 vertical, 1600 × 2400 units)**
+- **Top third (roughly y 0–800):** Near-black sky with no objects, for the title. The gradient lightens only toward the horizon.
+- **Focal point:** A tapered tower centered at x=800, with a glowing lantern at about y=880–1000 and a light beam sweeping left across the mist. The light is the brightest element on the cover, which should help it read at thumbnail size.
+- **Atmosphere:** Three blurred mist bands cross the tower, plus a faint veil at its base. A half-hidden pale moon sits low at the right. A dead tree on the left and a few gulls add silhouette detail.
+- **Foreground:** Dark rocky headlands frame the bottom, with a lantern reflection on the water below the tower.
+
+**Choices I made**
+- Used 1600 × 2400 as a placeholder ratio. Print size, bleed, and resolution are open until you send the specs. Because it's vector, it can be scaled to any size without loss.
+- Used no lettering and no title, as you asked.
+- Kept a single warm light source against cold teal-grey tones, which is the main source of the eerie mood.
+
+If you want a raster file, I can't export one from here. Open the SVG in a browser, Inkscape, or Illustrator and export a PNG or PDF at your final dimensions. Once you send the cover specs, I can adjust the proportions, bleed, and title-zone height.

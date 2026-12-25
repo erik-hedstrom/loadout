@@ -613,8 +613,9 @@ export function addFromGitHub(spec: string, libraryDir: string): AddResult {
   try {
     const repoDir = join(tmp, 'repo');
     const args = ['-c', 'core.symlinks=false', 'clone', '--depth', '1', '--quiet', ...(gh.ref ? ['--branch', gh.ref] : []), `https://github.com/${gh.owner}/${gh.repo}.git`, repoDir];
-    execFileSync('git', args, { stdio: ['ignore', 'ignore', 'pipe'], timeout: LIMITS.cloneMs, env });
-    const revision = execFileSync('git', ['-C', repoDir, 'rev-parse', 'HEAD'], { encoding: 'utf8', env }).trim();
+    // In our own new folder: Windows looks for git in the cwd before PATH, and `loadout add` may run in a cloned project.
+    execFileSync('git', args, { cwd: tmp, stdio: ['ignore', 'ignore', 'pipe'], timeout: LIMITS.cloneMs, env });
+    const revision = execFileSync('git', ['-C', repoDir, 'rev-parse', 'HEAD'], { cwd: tmp, encoding: 'utf8', env }).trim();
     const scanDir = gh.subpath ? resolve(repoDir, gh.subpath) : repoDir;
     if (gh.subpath && (!existsSync(scanDir) || !isInside(realpathSync(repoDir), realpathSync(scanDir)))) {
       throw new Error(`path not inside the repository: ${gh.subpath}`);

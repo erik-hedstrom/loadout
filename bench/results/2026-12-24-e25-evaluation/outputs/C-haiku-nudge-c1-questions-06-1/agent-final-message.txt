@@ -1,0 +1,33 @@
+I wrote a full guide to `list_vs_tuple.md` and a demo script, `list_vs_tuple_demo.py`, in the working folder. I could not run the script: the shell tool is disabled in this session, so the examples are checked by reading only.
+
+## The short version
+
+**Syntax**
+```python
+fruits = ["apple", "banana"]   # list: square brackets
+point  = (3, 4)                # tuple: round brackets
+single = (5,)                  # one-item tuple needs the comma
+```
+
+**Mutable vs immutable**
+```python
+scores = [90, 75]
+scores[1] = 80        # OK: a list can change
+scores.append(95)     # OK
+
+coords = (10, 20)
+coords[0] = 99        # TypeError: tuples can't change
+```
+
+**What they share:** both are ordered sequences. Indexing (`x[0]`), slicing, `len()`, `in`, and `for` loops work the same way on both.
+
+**When to choose each**
+- **List:** a collection of similar items that changes, such as a shopping list or a set of scores.
+- **Tuple:** one fixed record where position matters, such as `(x, y)`, an RGB color, or a date. Tuples are also used for returning several values from a function and as dictionary keys.
+
+**Common misunderstandings**
+- Immutable applies only to the tuple's own slots. `t = ([1, 2], 3)` lets you do `t[0].append(9)`, because the list inside is still mutable.
+- Reassigning a variable (`pos = (3, 4)`) is not changing a tuple. The name is pointed at a new object.
+- `t += (3,)` on a tuple builds a new tuple. `lst += [3]` on a list changes the existing list.
+
+**Rule of thumb:** lists are for collections, tuples are for records. If you're not sure, start with a list.

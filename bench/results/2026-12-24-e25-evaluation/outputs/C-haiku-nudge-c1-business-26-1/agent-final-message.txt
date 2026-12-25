@@ -1,0 +1,21 @@
+I drafted the operating agreement as a discussion document for both team leads, plus a sample churn log that shows how the churn classification would work. Both are in the working folder.
+
+- `sales-support-operating-agreement-DRAFT.md`: the agreement. It covers:
+  - **Stage map:** for each of the six stages, the accountable owner, the other team's obligations, and the information exchanged.
+  - **Renewal assumptions:** the CSM owns renewal health and the risk call; the AE owns commercials and signs off on any move to "Commit" with the CSM.
+  - **Escalation:** triggers, three severity levels with response targets, and who coordinates resolution.
+  - **Disagreements:** named owners first, then the leads, then a named tie-breaker.
+  - **Review cadence:** weekly huddle, monthly churn review, quarterly agreement review, and a 90-day pilot.
+  - **Shared metrics:** each has two owners and a counter-metric to discourage gaming.
+  - **Churn classification:** a four-question evidence test that separates preventable, partially preventable, and external churn.
+  - **Sample scenario:** a fictional account walked through each stage, showing how the rules would have caught it.
+  - **Open questions** for the first meeting.
+- `sample-churn-log.csv`: eight fictional churn records, each classified with the evidence test.
+
+Choices I made that you should check:
+- **Renewal split:** the CSM owns renewal health and the AE owns commercials. If one person owns all renewals, the document needs a small change.
+- **Tie-breaker:** I left the executive owner as a placeholder. Naming that person is the most important open question.
+- **Numbers:** the thresholds are my starting points, such as 2 business days to accept a handoff, a 40% usage drop as a trigger, and 30 days of visible warning for "preventable." They are not calibrated to your data.
+- **Coverage:** I assumed Sev1 targets are business-hours only, unless you tell me otherwise.
+
+The bracketed placeholders need your company's names and figures. The sample data is fictional and is for illustration only.

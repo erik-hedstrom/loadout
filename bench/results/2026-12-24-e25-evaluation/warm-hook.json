@@ -1,0 +1,442 @@
+[
+ {
+  "arm": "mcp_tool",
+  "deny": false,
+  "exit": 0,
+  "version": "2.1.357",
+  "mcp": "connected",
+  "toolListed": true,
+  "firstInput": 11011,
+  "hooks": [
+   {
+    "ms": 2469,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 658,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 559,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 653,
+    "outcome": "success",
+    "contextChars": 3889,
+    "note": ""
+   },
+   {
+    "ms": 1065,
+    "outcome": "success",
+    "contextChars": 1071,
+    "note": ""
+   },
+   {
+    "ms": 652,
+    "outcome": "success",
+    "contextChars": 763,
+    "note": ""
+   }
+  ],
+  "ttft": [
+   4412,
+   1431,
+   4393,
+   3425,
+   3492,
+   2106
+  ]
+ },
+ {
+  "arm": "command",
+  "deny": false,
+  "exit": 0,
+  "version": "2.1.357",
+  "mcp": "connected",
+  "toolListed": false,
+  "firstInput": 10997,
+  "hooks": [
+   {
+    "ms": 1572,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1541,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1506,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1590,
+    "outcome": "success",
+    "contextChars": 4173,
+    "note": ""
+   },
+   {
+    "ms": 1519,
+    "outcome": "success",
+    "contextChars": 1071,
+    "note": ""
+   },
+   {
+    "ms": 1722,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   }
+  ],
+  "ttft": [
+   3513,
+   2368,
+   3406,
+   4638,
+   3912,
+   2955
+  ]
+ },
+ {
+  "arm": "command",
+  "deny": false,
+  "exit": 0,
+  "version": "2.1.357",
+  "mcp": "connected",
+  "toolListed": false,
+  "firstInput": 10997,
+  "hooks": [
+   {
+    "ms": 1789,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1914,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1578,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1517,
+    "outcome": "success",
+    "contextChars": 1376,
+    "note": ""
+   },
+   {
+    "ms": 1509,
+    "outcome": "success",
+    "contextChars": 1071,
+    "note": ""
+   },
+   {
+    "ms": 1473,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   }
+  ],
+  "ttft": [
+   3441,
+   2913,
+   4566,
+   2665,
+   3869,
+   2767
+  ]
+ },
+ {
+  "arm": "mcp_tool",
+  "deny": false,
+  "exit": 0,
+  "version": "2.1.357",
+  "mcp": "connected",
+  "toolListed": true,
+  "firstInput": 11011,
+  "hooks": [
+   {
+    "ms": 1169,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 589,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 570,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 509,
+    "outcome": "success",
+    "contextChars": 4173,
+    "note": ""
+   },
+   {
+    "ms": 662,
+    "outcome": "success",
+    "contextChars": 1071,
+    "note": ""
+   },
+   {
+    "ms": 790,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   }
+  ],
+  "ttft": [
+   3088,
+   1378,
+   3063,
+   4885,
+   3061,
+   2371
+  ]
+ },
+ {
+  "arm": "mcp_tool",
+  "deny": false,
+  "exit": 0,
+  "version": "2.1.357",
+  "mcp": "connected",
+  "toolListed": true,
+  "firstInput": 11011,
+  "hooks": [
+   {
+    "ms": 1136,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 591,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 518,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 520,
+    "outcome": "success",
+    "contextChars": 1376,
+    "note": ""
+   },
+   {
+    "ms": 546,
+    "outcome": "success",
+    "contextChars": 1071,
+    "note": ""
+   },
+   {
+    "ms": 561,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   }
+  ],
+  "ttft": [
+   2845,
+   1469,
+   1472,
+   3333,
+   2847,
+   1816
+  ]
+ },
+ {
+  "arm": "command",
+  "deny": false,
+  "exit": 0,
+  "version": "2.1.357",
+  "mcp": "connected",
+  "toolListed": false,
+  "firstInput": 10997,
+  "hooks": [
+   {
+    "ms": 1543,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1579,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1455,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1473,
+    "outcome": "success",
+    "contextChars": 4173,
+    "note": ""
+   },
+   {
+    "ms": 1947,
+    "outcome": "success",
+    "contextChars": 1071,
+    "note": ""
+   },
+   {
+    "ms": 1514,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   }
+  ],
+  "ttft": [
+   3371,
+   2285,
+   3224,
+   4781,
+   4658,
+   2905
+  ]
+ },
+ {
+  "arm": "command",
+  "deny": false,
+  "exit": 0,
+  "version": "2.1.357",
+  "mcp": "connected",
+  "toolListed": false,
+  "firstInput": 10997,
+  "hooks": [
+   {
+    "ms": 1520,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1608,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1814,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 1465,
+    "outcome": "success",
+    "contextChars": 1376,
+    "note": ""
+   },
+   {
+    "ms": 2731,
+    "outcome": "success",
+    "contextChars": 1071,
+    "note": ""
+   },
+   {
+    "ms": 1470,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   }
+  ],
+  "ttft": [
+   3424,
+   2484,
+   4542,
+   2625,
+   5182,
+   2868
+  ]
+ },
+ {
+  "arm": "mcp_tool",
+  "deny": false,
+  "exit": 0,
+  "version": "2.1.357",
+  "mcp": "connected",
+  "toolListed": true,
+  "firstInput": 11011,
+  "hooks": [
+   {
+    "ms": 1695,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 555,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 508,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   },
+   {
+    "ms": 567,
+    "outcome": "success",
+    "contextChars": 4173,
+    "note": ""
+   },
+   {
+    "ms": 553,
+    "outcome": "success",
+    "contextChars": 1071,
+    "note": ""
+   },
+   {
+    "ms": 537,
+    "outcome": "success",
+    "contextChars": 0,
+    "note": ""
+   }
+  ],
+  "ttft": [
+   3829,
+   1263,
+   2370,
+   3041,
+   4036,
+   1760
+  ]
+ }
+]

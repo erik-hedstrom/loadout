@@ -1,0 +1,29 @@
+The reshape is done, but as CSV, not .xlsx. Bash is disabled in this session, so I couldn't run Python or openpyxl, and I couldn't write the scripts outside the project folder. I wrote the table by hand instead and checked the counts against the sample input by reading it.
+
+**Files in `nudge-1`:**
+- `reshaped_customer_month_revenue.csv`: the reshaped table, with exactly three columns: Customer, Month, Revenue.
+- `sample_monthly_revenue.csv`: the sample input I created, since nothing was attached.
+- `reshape_notes.md`: the header inspection, flags, assumptions, and reconciliation in full.
+
+**Header inspection**
+- **Customer field:** `Customer`. It holds names, not IDs.
+- **Month columns:** `Jan` to `Jun`, in that order. Chronological order is the column order.
+- **Excluded:** `Total`. It isn't a month, and keeping it would double-count revenue.
+
+**Flags**
+1. One input row has a blank customer. It is kept with a blank Customer, not filled in. It needs a name or ID from the source.
+2. `Acme Corp` appears in two input rows. They are not aggregated, so Acme shows up 12 times in the output.
+3. Month labels have no year. I added none, so if the data spans more than one year the labels will be ambiguous.
+
+**Row-count reconciliation**
+- Input data rows: 6. Month columns: 6.
+- Expected output rows: 36. Rows written: 36.
+- Blank revenue (kept as missing): 4.
+- Zero revenue (kept as 0): 8.
+- Rows with a blank customer: 6.
+
+**Assumptions**
+- Each input row gives one output row per month, including blank revenue cells.
+- Blanks stay empty, zeros stay 0, and nothing is aggregated.
+
+If you need .xlsx, open the CSV in Excel and save it as a workbook. I can also rebuild it as a real .xlsx if you enable Bash for this session.

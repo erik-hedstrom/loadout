@@ -1,0 +1,6 @@
+email,rows_merged,base_row,actions
+ben.okafor@example.com,"3,4",4,"email variant 'Ben.Okafor@Example.com' (row 3) matched case-insensitively; Phone Number CONFLICT with row 3 (kept base value); Country/Region filled from row 3"
+carla.diaz@example.com,"5,6",5,"email variant 'CARLA.DIAZ@EXAMPLE.COM' (row 6) matched case-insensitively; Job Title filled from row 6"
+dev.patel@example.org,"7,8",8,"Phone Number CONFLICT with row 7 (kept base value); City filled from row 7"
+maria.lopez@example.com,"15,16",15,identical after normalisation
+nora.fischer@example.de,"17,18",17,Job Title CONFLICT with row 18 (kept base value)

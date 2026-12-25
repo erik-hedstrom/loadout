@@ -1,0 +1,14 @@
+[
+  {"key": "environment", "ignore": true, "reason": "Label, not configuration"},
+  {"key": "captured_at", "ignore": true, "reason": "Capture timestamp"},
+  {"key": "deployment.deployed_at", "ignore": true, "reason": "Deploy timestamp, not configuration"},
+  {"key": "app.LOG_LEVEL", "production": "info", "staging": "debug", "reason": "Staging runs verbose logging by policy"},
+  {"key": "app.PUBLIC_BASE_URL", "production": "https://app.example.com", "staging": "https://staging.app.example.com", "reason": "Environment hostname"},
+  {"key": "app.CORS_ORIGINS", "production": ["https://app.example.com"], "staging": ["https://staging.app.example.com"], "reason": "Environment hostname"},
+  {"key": "infrastructure.instances_min", "production": 4, "staging": 1, "reason": "Staging scaled down (cost)"},
+  {"key": "infrastructure.instances_max", "production": 12, "staging": 2, "reason": "Staging scaled down (cost)"},
+  {"key": "infrastructure.database.tier", "production": "large", "staging": "small", "reason": "Staging DB sized down (cost); still a perf confounder, see notes"},
+  {"key": "feature_flags.ui.new_dashboard.rollout_pct", "production": 50, "staging": 100, "reason": "Staging exposes new dashboard to all testers"},
+  {"key": "networking.vpc_connector", "production": "conn-prod-eu", "staging": "conn-stg-eu", "reason": "Per-environment connector; verify it sits in the same VPC routing scope"},
+  {"key": "secrets.PARTNER_API_TOKEN.resolved_version", "production": "9", "staging": "4", "reason": "Separate partner sandbox token in staging (verify with partner)"}
+]

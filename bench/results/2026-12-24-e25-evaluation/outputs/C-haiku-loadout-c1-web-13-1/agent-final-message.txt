@@ -1,0 +1,22 @@
+The filtering feature is built in `$WORK`, but I could not run it. This session has no shell and no browser, so the unit tests and the page have not been executed. I checked the logic by reading it against hand-computed expected results.
+
+The folder was empty, so there was no existing stack to follow. I built a dependency-free static page (HTML, CSS, vanilla JS) with 12 sample listings.
+
+**What's there**
+- **Filters:** rent minimum and maximum, neighborhood checkboxes, and bedroom radio buttons. Neighborhood and bedroom options are derived from the listing data.
+- **URL persistence:** filter state is stored in query parameters, e.g. `?neighborhood=Old+Town&bedrooms=1&minRent=1200&maxRent=1800`. Refresh, direct links, and back/forward all restore it.
+- **Invalid saved values:** unknown neighborhoods, bedroom counts not in the data, and malformed rent values are dropped. A notice says what was removed, and the URL is rewritten to match.
+- **Feedback:** a result count, removable chips for each active filter, and a count in the filter panel summary.
+- **Reset and empty state:** a reset button in the panel and one in the empty state. The empty state explains why nothing matched.
+- **Mobile:** the filter panel is collapsible below 52rem and open above it. Touch targets are at least 44px.
+
+**Choices I made that you may want to change**
+- Discrete changes push a history entry. Rent commits on blur or the "Apply rent range" button, not on each keystroke.
+- A minimum above the maximum shows an inline error and an empty result set, rather than swapping the values.
+- Bedroom filtering is an exact match ("2 bedrooms"), not "2 or more".
+
+**Verification status**
+- `npm test` has 16 tests covering parsing, serialization, combined filters, inclusive rent bounds, invalid values, and chip removal. They have not been run.
+- The README has a manual checklist for the browser and accessibility checks. Those have not been run either.
+
+Run `npm test` first, then serve the folder (e.g. `npx serve .`) and work through the checklist in the README.

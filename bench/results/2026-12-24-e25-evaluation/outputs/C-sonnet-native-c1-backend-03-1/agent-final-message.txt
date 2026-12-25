@@ -1,0 +1,20 @@
+I built the preference storage on a stand-in app, because your folder was empty. The user model, sign-in flow, database conventions and client are all invented samples, so **I haven't checked anything about your real app**. I couldn't execute code here, so **the tests haven't run**, and no migration has been applied anywhere.
+
+**What I need from you**
+1. **Which preferences should be stored?** I used `theme`, `locale`, `emailNotifications` and `itemsPerPage` as placeholders only.
+2. **Where is your real code?** I need the user model, session and sign-in code, and existing migrations to adapt this to.
+3. **Do you keep settings in the browser today?** If so, should they be imported? This version doesn't import them.
+
+**Recommended storage:** a separate `user_preferences` table, one row per user, with a typed column for each setting. The database can then enforce types and allowed values, but each new setting needs a migration. If your settings change often or are nested, a `JSONB` column would suit better.
+
+**Behavior**
+- **New users** get the defaults, and no row is written until they change something.
+- **Returning users** get their saved values at sign-in and on session load, with defaults for anything unset.
+- **Isolation:** the user ID comes only from the session, so a request can't name another user. The application enforces this, not PostgreSQL row-level security.
+- **If preferences can't be read,** sign-in still works, returning defaults with `preferencesAvailable: false`.
+
+**To check it:** run `npm test` for the tests that use a fake database. To also test the real SQL, run `npm install`, then run the tests with `TEST_DATABASE_URL` pointing at a disposable database.
+
+**Before any real database:** I'll need your approval. Don't run the sample migration runner there as it stands, because it would also try to apply the two stand-in migrations.
+
+Everything is in `$WORK`. Start with `README.md`; the main pieces are `migrations/003_create_user_preferences.sql` and `src/preferences.js`.

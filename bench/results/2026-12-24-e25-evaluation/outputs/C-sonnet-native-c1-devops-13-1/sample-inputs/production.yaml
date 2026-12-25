@@ -1,0 +1,27 @@
+# SYNTHETIC SAMPLE. Not a real environment. All identifiers are fake; no secret values.
+environment: production
+cloud: {account_id: "000000000000", region: eu-north-1}
+image: {tag: 2.40.3, digest: "sha256:bbbb2222"}
+dependencies: {python: 3.12.4, django: 5.0.6, psycopg: 3.1.19, celery: 5.4.0, weasyprint: "62.3"}
+deployment:
+  web: {replicas: 4, cpu_limit: "2", memory_limit: 4Gi}
+  worker: {replicas: 2}
+  service_account_role: "arn:aws:iam::000000000000:role/app-prod"
+app_config:
+  LOG_LEVEL: info
+  DB_HOST: db-prod.internal.example
+  DB_POOL_SIZE: 20
+  QUEUE_HOST: redis-prod.internal.example
+  EXPORT_BUCKET: example-exports-prod
+secret_refs:
+  DB_PASSWORD: prod/app/db
+  PAYMENTS_API_KEY: prod/app/payments
+  SMTP_PASSWORD: prod/app/smtp
+feature_flags: {async_export: true, new_invoice_layout: false}
+ingress: {host: app.example.com, proxy_read_timeout_seconds: 120}
+network_policy_egress_ports: [443, 5432, 6379]
+iam_allow:
+  - {action: "secretsmanager:GetSecretValue", resource: "secret:prod/app/*"}
+  - {action: "s3:GetObject", resource: "example-exports-prod/*"}
+  - {action: "s3:PutObject", resource: "example-exports-prod/*"}
+database: {engine: postgres, version: "16.3", class: db.r6g.large}

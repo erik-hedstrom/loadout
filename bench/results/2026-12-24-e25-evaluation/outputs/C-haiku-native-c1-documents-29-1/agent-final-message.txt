@@ -1,0 +1,24 @@
+The program is drafted as an editable HTML file with a Letter print layout, but I could not produce the PDF. This session had no shell or converter, so nothing was rendered or checked visually. To get the PDF, open `event_program.html` in Chrome or Edge, press Ctrl+P, choose Save as PDF, and follow the print steps in the review notes.
+
+The folder is in `$WORK`:
+
+- **`event_program.html`**: the editable program. It has a welcome page, a schedule page, and speaker bios (alphabetical, no pronouns). The print stylesheet is set for US Letter.
+- **`review_notes.md`**: assumptions to confirm, gaps, conflicts, and print steps.
+- **`input_schedule.csv`, `input_speakers.md`, `input_event_details.md`**: sample inputs I made up for this test run, since the folder was empty. Replace them with your real material.
+
+**Conflict:** Priya Raman and Tom Adeyemi are listed in both the 10:15 panel and the 10:30 procurement session, a 30-minute overlap. I kept the times as supplied and flagged it in the program.
+
+**Gaps:** I left these as yellow-highlighted placeholders rather than inventing content:
+- No facilitator for the Accessible Forms workshop.
+- No location for the networking reception.
+- No topics for the two lightning talks.
+- Several bios are thin, including Ben Cole's.
+- No accessibility services, on-the-day contact, or photos.
+
+**Choices I made without confirmation:**
+- US Letter paper. For A4, change one line in the `@page` rule.
+- No branding, so the layout uses a neutral palette.
+- A welcoming, professional tone.
+- Dana Okafor signs the welcome note as Forum Chair. Confirm that name and title.
+
+For the editable Word version, open the HTML in Word and use Save As, then check the layout because Word does not follow the print CSS exactly.

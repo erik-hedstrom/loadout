@@ -1,0 +1,77 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0 auto;
+  max-width: 70rem;
+  padding: 1rem;
+  font: 1rem/1.5 system-ui, sans-serif;
+  color: #111827;
+  background: #fff;
+}
+
+.layout { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+
+fieldset { margin: 0 0 1rem; border: 1px solid #6b7280; border-radius: 6px; }
+legend { font-weight: 600; }
+
+.range { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem; }
+input[type="text"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid #6b7280;
+  border-radius: 6px;
+}
+input[aria-invalid="true"] { border: 2px solid #b91c1c; }
+
+.choice { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+.choice input { width: 1.25rem; height: 1.25rem; }
+
+button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: #1d4ed8;
+  background: #fff;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:hover { background: #eff6ff; }
+:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+
+.error { color: #b91c1c; margin: 0.5rem 0 0; }
+.error:empty, .notice:empty { margin: 0; padding: 0; border: 0; }
+.notice { padding: 0.75rem; border-left: 4px solid #b45309; background: #fffbeb; }
+
+.active-heading { font-size: 1rem; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; list-style: none; }
+
+.cards {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  padding: 0;
+  list-style: none;
+}
+.card { border: 1px solid #d1d5db; border-radius: 8px; padding: 1rem; overflow-wrap: anywhere; }
+.card h3 { margin: 0; font-size: 1.05rem; }
+.card p { margin: 0.25rem 0 0; }
+.rent { font-weight: 700; }
+.empty { padding: 1.5rem; text-align: center; border: 1px dashed #6b7280; border-radius: 8px; }
+
+/* Mobile: collapsible filters. */
+.filters-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.toggle { width: 100%; }
+.panel { display: none; margin-top: 1rem; }
+.panel.is-open { display: block; }
+
+/* Desktop: filters always visible in a sidebar. */
+@media (min-width: 48rem) {
+  .layout { grid-template-columns: 17rem minmax(0, 1fr); align-items: start; }
+  .filters-heading { position: static; width: auto; height: auto; clip-path: none; }
+  .toggle { display: none; }
+  .panel { display: block; margin-top: 0; }
+}

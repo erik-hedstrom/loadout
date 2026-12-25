@@ -1,0 +1,32 @@
+# FICTIONAL SAMPLE: no real accounts, hosts or secrets
+app:
+  settings:
+    LOG_LEVEL: info
+    DB_HOST: orders-prd.cluster-xyz789.eu-west-1.rds.example.internal
+    DB_POOL_MAX: 20
+    EXPORT_BUCKET: acme-exports-prd
+    EXPORT_QUEUE_URL: https://sqs.eu-west-1.amazonaws.com/222222222222/exports-prd
+  secretRefs:
+    DB_PASSWORD: arn:aws:secretsmanager:eu-west-1:222222222222:secret:prod/db
+    SMTP_PASSWORD: arn:aws:secretsmanager:eu-west-1:222222222222:secret:prod/smtp
+flags:
+  EXPORT_ASYNC: true
+dependencies:
+  node: 22.11.0
+  report-renderer: 4.1.3
+  pg: 8.13.1
+deployment:
+  api:    {replicas: 3, cpuLimit: 1000m, memoryLimit: 2Gi}
+  worker: {replicas: 2, cpuLimit: 2000m, memoryLimit: 2Gi}
+infrastructure:
+  db: {class: db.r6g.large, engine: "postgres 16.4"}
+  loadBalancer: {idleTimeoutSeconds: 30}
+  queue: exports-prd
+network:
+  egress: [database:5432, object-storage:443, secrets:443, smtp:587, queue:443]
+iam:
+  role: arn:aws:iam::222222222222:role/orders-api-prd
+  allow:
+    - s3:PutObject on acme-exports-prd/*
+    - secretsmanager:GetSecretValue on prod/*
+    - sqs:SendMessage, sqs:ReceiveMessage, sqs:DeleteMessage on exports-prd

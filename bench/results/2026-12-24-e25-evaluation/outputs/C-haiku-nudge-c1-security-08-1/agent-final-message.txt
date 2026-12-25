@@ -1,0 +1,8 @@
+I wrote the guide, a checker script, and a sample input to rehearse on. Nothing has been run or opened yet, because Bash is disabled in this session. The sample PDF is hand-written without a cross-reference table, so a strict reader may complain about it. Please run the checker and open the sample once before relying on either.
+
+**Files in `nudge-0`:**
+- `PDF_redaction_and_sanitization_guide.md`: the visual-vs-permanent explanation, the checklist (text, copy/paste, metadata, comments, attachments, layers, forms, embedded content, revisions, images), redaction and sanitize steps that keep client-visible content, a final inspection of the saved and reopened file, and the limits of the checks.
+- `check_pdf.py`: lists metadata, XMP presence, annotations, attachments, JavaScript, layers, form fields, and revision count. It also searches for terms you pass in. Run it with `python -I check_pdf.py FILE.pdf "term" ...`. It needs `pip install pypdf`.
+- `sample_UNREDACTED_input.pdf`: one page with a black box over an SSN that is still in the text layer, a comment containing an internal salary note, and an author field. Use it to check that your steps remove what they should and keep "Project code" and "Revenue summary".
+
+**Your PDF application:** you asked me to ask which one you use. The guide is generic and uses Acrobat Pro menu names as examples, because I can't yet tell which app you use. Tell me which one and I'll tailor the steps to its menus and its sanitize options.

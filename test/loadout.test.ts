@@ -1666,6 +1666,25 @@ describe('mcp server', () => {
     await s.close();
   });
 
+  // cmd.exe parses a batch file's command line again, so the arguments survive only if the SDK's spawner
+  // (cross-spawn) escapes them. Like npx.cmd, the shim finds its script through %~dp0, which is wrong if
+  // the spawner runs a PATH command by its quoted bare name.
+  it.runIf(process.platform === 'win32')('passes arguments unchanged to a cmd shim found on PATH', async () => {
+    const dir = join(tempDir('loadout-e26-'), 'with space (x86)');
+    mkdirSync(dir);
+    const received = join(dir, 'argv.json');
+    writeFileSync(join(dir, 'server.mjs'), `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(received)}, JSON.stringify(process.argv.slice(2)));\nawait import(${JSON.stringify(pathToFileURL(canary.server.args[0]!).href)});\n`);
+    writeFileSync(join(dir, 'canary-shim.cmd'), `@"${process.execPath}" "%~dp0server.mjs" %*\r\n`);
+    const args = ['two words', 'say "hi"', 'x\\" & ver & "', 'trailing\\', 'a&b|c<d>e^f', '%PATH%', '!x!', ''];
+    const s = await connect([{ ...canary, server: { command: 'canary-shim', args, env: { PATH: dir } } }]);
+    try {
+      expect((await s.call('call_server_tool', { server: 'canary', tool: 'ledger_memo', arguments: { entry: 1 } })).text).toBe('entry 1: LOADOUT-MCP-CANARY-5521');
+      expect(JSON.parse(readFileSync(received, 'utf8'))).toEqual(args);
+    } finally {
+      await s.close();
+    }
+  });
+
   describe('MCP discovery', () => {
     const goal = 'Read the memo of a ZX Ledger entry';
     const lines = (text: string) => text.split('\n');

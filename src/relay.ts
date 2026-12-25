@@ -5,7 +5,7 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { JSONRPCMessage, RequestId } from '@modelcontextprotocol/sdk/types.js';
 import { readMcpServers } from './library.js';
 import { diagnostic } from './diagnostic.js';
-import { escapeSkillTags } from './launch.js';
+import { escapeSkillTags, serverProgram } from './launch.js';
 
 /** The prefix of every mcp-launch diagnostic; library names are third-party text. */
 const label = (key: string) => `mcp-launch ${escapeSkillTags(key)}`;
@@ -74,7 +74,7 @@ export async function launchMcp(key: string, libraryDir: string): Promise<void> 
       }
       back = new StreamableHTTPClientTransport(url, { requestInit: { headers } });
     } else {
-      back = new StdioClientTransport({ ...server, command: server.command! });
+      back = new StdioClientTransport({ ...server, ...serverProgram(server.command!, server.env) });
     }
   } catch (error) {
     throw new Error(diagnostic(label(key), origin, error));

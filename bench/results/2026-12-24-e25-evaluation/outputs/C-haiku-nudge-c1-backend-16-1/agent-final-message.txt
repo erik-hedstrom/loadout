@@ -1,0 +1,28 @@
+I wrote the migration package, audit, cleanup plan, and test fixtures in `nudge-2`, but I could not run any of it. Bash is disabled in this session and there is no database, so every SQL file is untested. Nothing was applied to any data.
+
+**What the workspace contained:** `nudge-2` was empty. `native` held only `.claude/skills`, with no schema, migrations, or app code. So the database engine, customer schema, migration conventions, and email write paths are all unverified. I assumed PostgreSQL 13+ and built against a sample schema.
+
+**Readings I chose (please confirm):**
+- **Scope:** global across all accounts, including soft-deleted rows.
+- **Comparison:** exact and case-sensitive. No trimming or lowercasing, because either could merge distinct addresses. The audit reports case and whitespace variants as informational only.
+- **NULL:** allowed, multiple NULLs don't conflict.
+- **Blank** (empty or whitespace-only): invalid, reported separately for a cleanup decision.
+
+**Files in `nudge-2`:**
+- `README.md`: assumptions, rollout order, locking and downtime, failure recovery, rollback limits.
+- `sql/01_audit_duplicates.sql`: read-only audit with dependent-record counts and a READY/NOT READY gate.
+- `sql/00_sample_schema.sql`, `sql/02_fixtures.sql`, `sql/03_assertions.sql`: test schema, representative data, and PASS/FAIL checks that roll back.
+- `migrations/001_stage1_email_guard.sql`: a guard trigger and a `NOT VALID` blank check. These block new duplicates during cleanup without scanning existing rows.
+- `migrations/002_stage3_unique_index.sql`: `CREATE UNIQUE INDEX CONCURRENTLY`, gated on the audit being READY, with recovery steps for an invalid index.
+- `migrations/003_stage4_drop_guard.sql`: marked do-not-run without separate approval.
+- `cleanup/RESOLUTION_PLAN.md`: decisions needed, resolution options per group (merge, null out, or change the rule), backup tables, and execution rules. Nothing is approved.
+- `app/CHANGES.md`: write paths to find, catching SQLSTATE 23505 as a 409 or 422, and a deploy order. Not implemented, since no code was found.
+- `test/CONCURRENCY.md`: two-session protocol for concurrent-write cases.
+
+**Known limits:**
+- The guard trigger does not cover superuser sessions or tools that disable triggers. The unique index covers those.
+- An empty-string insert returns 23505 rather than 23514, because the trigger runs before the CHECK. Both reject it.
+- `ON CONFLICT (email)` upserts will fail until the unique index exists, so they need to be found before stage 3.
+- Rolling back the migration does not restore data overwritten during cleanup. Only the backup tables can do that, so they must be created before any change.
+
+**Before applying anything to real data:** replace the sample schema with the real one, run the audit read-only, get owner decisions on each conflict group, and run the test sequence in the README. Record the output in `test/CONCURRENCY.md`.

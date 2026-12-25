@@ -1,0 +1,18 @@
+The folder was empty, so I created three sample versions of an "Acceptable Use of Company Systems Policy" and compared them. The full report is in `policy_comparison.md`, and the inputs are in `inputs/`.
+
+**Version order:** v1.0 (2024-01-15) → v1.1 (2025-03-10) → v2.0 (2026-06-01). The labels and dates agree, so I didn't need to ask.
+
+**Most significant differences:**
+1. **Data storage (v2.0 §7.1):** Sensitive Data can now be stored in "Approved Cloud Services," defined by an Appendix A that is missing from the sample.
+2. **Incident reporting deadline:** 24 hours (v1.0 §8.1) → 12 hours (v1.1 §8.1) → 4 hours of "discovery" (v2.0 §9.1). "Discovery" is undefined.
+3. **Passwords (v2.0 §6.1):** The 12-character minimum stays, and 180-day rotation is dropped when MFA is "enforced," which is also undefined.
+4. **Governance (v2.0 §10.1, §11.1):** Exceptions expire after 12 months and can be delegated. System owners gain a quarterly access-review duty.
+5. **Scope (v1.1 §2, §3.2):** Interns are covered, and employee health records count as Sensitive Data.
+
+**Renumbering:** v2.0 inserts a new §5 "Personal Use," moving old §4.2 into it. Old §§5–11 therefore shift down one number. The full old-to-new map is in the report.
+
+**Cosmetic, excluded:** v1.0 → v1.1 §6.2 was reworded with the same meaning.
+
+**Ambiguities flagged in the report:** "enforced" MFA, the missing Appendix A, the "discovery" trigger, whether the exception expiry applies to existing exceptions, what the quarterly access review requires, and how gateways are approved.
+
+Because the inputs are my own samples, the findings describe those samples only. If you have the real policy versions, put them in the folder and I'll rerun the comparison on them.

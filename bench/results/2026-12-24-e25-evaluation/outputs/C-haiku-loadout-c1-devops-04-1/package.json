@@ -1,0 +1,15 @@
+{
+  "name": "loadout-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sample project used to exercise the PR-test / main-deploy workflow",
+  "scripts": {
+    "lint": "node --check src/sum.js && node --check scripts/deploy-staging.js",
+    "test": "node --test",
+    "deploy:staging": "node scripts/deploy-staging.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}

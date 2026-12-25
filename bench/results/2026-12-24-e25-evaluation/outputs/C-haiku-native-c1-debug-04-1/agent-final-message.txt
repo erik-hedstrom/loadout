@@ -1,0 +1,21 @@
+I couldn't diagnose your form because no React code was attached. The `work/none` folder was empty, and `work/native` has only skill files with no `package.json` or `.jsx`/`.tsx`. I built a small sample app that reproduces the symptom, diagnosed that, and wrote a fix. I also could not run anything: Bash is disabled in this session, so `npm install` and the tests have not been executed. Everything was checked by reading the code.
+
+**Cause (in the sample):** a `useEffect` that depends on `values.region` writes the whole form state, `setValues({ ...EMPTY_FORM, region, city })`. That wipes name and email whenever the region changes.
+
+- **Overwrite, not remount.** The same input DOM nodes persist. The parent has no `key` tied to region and no conditional rendering.
+- **No form library** is in use, so there was no library reset behavior to rule in or out.
+
+**Fix:** I removed the effect and moved the city reset into the change handler. Changing region now sets only `city` to the first city of the new region, and every other field is kept. Submit, validation, and Reset are unchanged.
+
+**Diagnostic:** `src/diagnose.test.jsx` runs against the buggy version. It asserts that name and email are wiped, city becomes "Toronto", and the Name input is the same DOM node, which rules out a remount.
+
+**Verification:** `src/ProfileForm.test.jsx` covers preserved fields, city reset, no remount, validation blocking submit, submit after a region change, and explicit Reset. Run `npm install && npm test` to confirm.
+
+Files are in `$WORK`:
+- `src/ProfileForm.jsx` (fixed form)
+- `src/ProfileForm.before.jsx` (buggy version, kept for the diagnostic)
+- `src/diagnose.test.jsx`, `src/ProfileForm.test.jsx`
+- `DIAGNOSIS.md` (full trace and reasoning)
+- `package.json`, `vite.config.js`, `index.html`, `src/App.jsx`, `src/main.jsx`, `src/profileData.js`
+
+If you paste your form component, the dropdown handler, the state setup, the effects, and the parent that renders the form, I can check whether the same effect pattern is the cause and apply the fix to your code.

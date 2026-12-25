@@ -1,0 +1,27 @@
+I haven't written any code yet, because the request depends on things that aren't in the environment and on a decision only you can make.
+
+**What I checked**
+
+- **`nudge-0`** (the primary working folder) is empty. There is no user model, schema, migrations, or sign-in code to inspect.
+- **`native`** (the additional folder) has no application code either. Its only contents are Claude skill definitions under `.claude/skills/`. I searched for user models, `CREATE TABLE users`, and sign-in or login handlers, and found none. The same goes for `package.json`, `pyproject.toml`, `go.mod`, `*.csproj`, and ORM config files.
+- The preference fields aren't defined anywhere in the request. You asked me to ask rather than invent them, so I haven't.
+
+**What I need from you**
+
+1. **The preferences.** For each one: name, type (boolean, enum, string, number), allowed values, and default. For example, a theme choice with `system` as the default, or a notification opt-in that defaults to off. If some are user-editable and others are set by admins, tell me which.
+2. **The codebase.** Point me to the repo that holds the user model and sign-in flow, or tell me the stack: language, web framework, ORM or query library, and auth library or hand-rolled sessions. If you meant to attach files, they didn't come through. Otherwise I'd be designing against a model I can't see.
+3. **When preferences should load.** My recommendation is to load them once at sign-in and keep them in the session, so each request doesn't query the database. The trade-off is that a change made in one session takes effect in others only on their next sign-in or session refresh. Confirm that's acceptable, or tell me you want per-request reads.
+4. **Sensitivity.** Confirm that none of these preferences are secrets or personal data beyond what the UI already shows. If any are sensitive, I'll keep them out of the client-facing payload.
+
+**Recommended structure, pending your answers**
+
+- **One table, `user_preferences`**, with `user_id` as a primary key and a foreign key to `users` with `ON DELETE CASCADE`.
+- **Typed columns if the set is small and stable** (about 10 or fewer). Each column is `NOT NULL DEFAULT <value>` and has a `CHECK` constraint for its allowed values. The database enforces types and defaults, but each new preference needs a migration.
+- **A `JSONB` column if the set is large or changes often.** New keys don't need migrations, but validation has to live in application code against an allowlist. A stored key that isn't on the allowlist should be ignored, not returned.
+- **Defaults in code, not in rows.** A user with no row gets the default values, so new users don't need a row inserted at sign-up. The first save creates the row with an upsert.
+- **Access control:** the user ID always comes from the authenticated session and never from a request parameter or body. Every query is scoped with `WHERE user_id = <session user>`. The write path accepts only allowlisted keys.
+- **Returning users:** preferences load at sign-in, merged over defaults, and are stored in the session. The sign-in response includes only the allowlisted preference fields.
+
+**Migrations:** I'll write migration files but won't run them against any database. I'll wait for your approval before applying anything to a database with real data.
+
+Once you answer 1 and 2, I'll build the migration, the persistence and retrieval code, the sign-in integration, and the tests (including cross-user access checks).

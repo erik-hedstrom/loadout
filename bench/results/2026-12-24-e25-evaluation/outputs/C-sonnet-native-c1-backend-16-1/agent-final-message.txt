@@ -1,0 +1,41 @@
+I've written the migrations, audit, cleanup plan, app changes and tests, but **none of it has been run**. I had no shell, so there are no test results to report. The folder was also empty, so your engine, schema and code are unchecked: I invented a small PostgreSQL + Python project to build against.
+
+**Decisions for you**
+
+The files currently use these provisional answers:
+
+| Question | Provisional answer |
+|---|---|
+| Scope | Unique per tenant, not global |
+| Case | `Ana@x.com` and `ana@x.com` are the same; `É` and `é` stay different |
+| Spaces | Leading and trailing whitespace ignored |
+| Dots and `+tag` | Never merged |
+| Null or blank | Any number allowed |
+| Archived (soft-deleted) customers | They don't reserve their address |
+
+The case rule is the one to think hardest about. The mail standard lets the part before `@` be case-sensitive, so ignoring case assumes your users' providers ignore it too. The audit shows what each case and scope option would flag, and it changes no stored addresses.
+
+**Rollout**
+
+1. Add the matching function and a lookup index.
+2. Deploy the new app code and drain all old instances.
+3. Add a temporary trigger that blocks new duplicates.
+4. Audit again and clean up the groups you've approved.
+5. Build the unique index without blocking reads or writes, then remove the trigger.
+
+I plan for no downtime, only brief lock waits, but I haven't measured index build time. Schema rollback doesn't undo data cleanup, and account merges are practically irreversible, so I didn't automate merging. The cleanup script rolls back unless you explicitly tell it to commit.
+
+**To test it**
+
+With Docker running, from this folder:
+
+```
+pip install "psycopg[binary]"
+python tests/run_tests.py
+```
+
+It uses its own throwaway database. Treat the code as unverified until that passes, and send me the output if it fails.
+
+**To fit it to your real project**, I need the database engine and version, the customer schema including tables that reference it, your migrations folder, and the code that creates customers, changes emails or looks them up. If you're not on PostgreSQL, the migrations and locking plan would have to be redone.
+
+Everything is in `$WORK`. Start with `README.md`; the cleanup options are in `cleanup/PLAN.md`. I'll need your approval before anything is applied to real data.

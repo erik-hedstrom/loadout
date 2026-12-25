@@ -1,0 +1,33 @@
+Your logs weren't attached, so I built small synthetic samples and ran the analysis on those. The findings below describe the samples, not your system. Bash is disabled in this session, so I could not run the trace script. I checked its code by reading it, and the expected output is hand-computed in the report.
+
+**Likely cause in the samples (high confidence it's queue wait, medium that the schedule is the root):** records are received within about half a second of the Salesforce change, then sit in the queue until the next batch starts. Batches start at 14:00, 17:00 and 20:00 UTC. Queue wait accounts for over 99% of the 3-hour latency for the first two records.
+
+**Contributing factors:**
+- **Throttling retry:** one record got a 429 with `retryAfterSec=30`. The middleware ignored that and requeued it to the next batch, which added another 3 hours (6h total).
+- **Serial billing calls:** each call takes about 10–11 s. The logs don't show why, so I've flagged it as a hypothesis, not a finding.
+
+**Timezone trap:** the billing log has no offset. Read as UTC, one record shows −2h latency. The sample assumes America/New_York, and that assumption checks out: the billing timestamps match the middleware response times to within about 0.5 s only with a −5h offset.
+
+**Smallest checks:**
+1. Confirm the billing timezone by matching billing entries to middleware responses.
+2. Pull the scheduler config for the billing-sync worker, including its cron expression and timezone.
+3. Run `latency_trace.py` on 24 hours of logs and compare queue wait to total latency.
+4. Count 429s and requeues over 7 days.
+
+**Targeted fix:** shorten the batch interval, or process on arrival (this is the biggest lever). Honour `retryAfterSec` in-process instead of requeuing. Log UTC timestamps with `Z` and a `latencyMs` field. Check that billing updates are idempotent before making retries more aggressive.
+
+**Verification:** compare p50/p95 latency for 7 days before and 48 hours after the change. If p95 doesn't drop to roughly the new interval plus processing time, the hypothesis is wrong.
+
+**Files in the folder** (`$WORK`):
+- `REPORT.md` — full analysis: timeline, facts vs hypotheses with log line citations, checks, fix, verification.
+- `latency_trace.py` — joins the three logs per record and computes latency (not executed).
+- `sample_logs/salesforce_cdc.log`, `sample_logs/middleware.log`, `sample_logs/billing.log` — synthetic samples.
+
+**What I need to finish with your real data:**
+- Real log excerpts covering 24 hours from all three systems, including every batch start and end line.
+- The scheduler configuration for the worker, with its cron expression and timezone.
+- The Salesforce integration type (CDC, Platform Event, Outbound Message, or Flow/Apex callout).
+- The billing system's log timezone, and its rate-limit policy.
+- The code path between dequeue and the billing call.
+- Which timestamp you mean by "late" (`SystemModstamp`, `LastModifiedDate`, or the publish time).
+- Whether billing PATCH is idempotent.

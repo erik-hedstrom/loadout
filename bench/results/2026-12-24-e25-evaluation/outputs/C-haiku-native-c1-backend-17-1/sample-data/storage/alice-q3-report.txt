@@ -1,0 +1,5 @@
+Q3 summary (sample file)
+
+Revenue: 120,000
+Open items: 3
+Status: draft

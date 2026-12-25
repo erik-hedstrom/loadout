@@ -1,0 +1,19 @@
+I wrote a sanitized comparison with findings and prioritized read-only checks. Since there was nothing to inspect, **the symptom and both environments are invented**, so none of this says anything about your real system.
+
+The assumed symptom is that PDF export in staging sometimes returns a 504 after about 30 seconds, while production works. In the sample data:
+
+- **Leading explanation:** staging has `async_export` off and a 30 s ingress timeout (production: on, 120 s). Large exports would run inside the web request and get cut off. Ingress logs showing 504s at about 30 s would support this.
+- **Possible contributors:** staging has less CPU, a smaller database and connection pool, and a newer PDF library.
+- **Turning the flag on probably wouldn't fix it:** staging also has no workers, no network egress to the queue and no permission to upload exports.
+- **Security issue to check first:** staging references the production payments API key and is allowed to read it. This is unrelated to the 504.
+
+To run this on your real setup, I need:
+
+1. **The symptom:** what differs, when it started, what changed around then, and whether it happens with the same input data.
+2. **How configuration is defined:** for example Helm, Terraform, `.env` files, console edits or a flag service.
+3. **The files for both environments:** manifests, lockfiles, network and permission policies, and flag exports. Replace any inline secret values with a placeholder such as `<set>` before adding them.
+
+Files are in `$WORK\`:
+- `comparison.md`
+- `sample-inputs\staging.yaml`
+- `sample-inputs\production.yaml`

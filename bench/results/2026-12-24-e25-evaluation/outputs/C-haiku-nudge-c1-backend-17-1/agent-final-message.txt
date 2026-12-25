@@ -1,0 +1,27 @@
+I built the fix in `nudge-1`, but I could not run the tests. Bash is disabled in this session and the file tools can't execute code, so the suite is unverified. Run `npm test` (Node 18+, no dependencies) to check.
+
+**The folder had no application code.** `nudge-1` was empty, and `native` contains only skill definitions. I built a small sample service that reproduces the endpoint pattern and applied the fix there. Your real endpoint will need the same change ported in.
+
+**What changed in the sample (`nudge-1/`)**
+- `src/access.js`: one `canReadDocument(user, doc)` function that allows only the owner. Any future sharing or admin rule goes here so every route inherits it.
+- `src/app.js`: `/documents/:id/download` and `/documents/:id/preview` run in this order:
+  1. Authenticate. No valid bearer token returns `401 {"error":"unauthorized"}`.
+  2. Authorize. A nonexistent document and one owned by someone else both return `404 {"error":"not_found"}` with the same body, so IDs can't be probed.
+  3. Only then resolve the path, check it stays inside the storage directory, and stream the file.
+  Error responses never include document details or file content, and 500s are logged server-side only.
+- `src/store.js`, `src/auth.js`: the store and token lookup the handler uses.
+- `test/download.test.js`: covers the owner (download and preview), another authenticated user, no token, an invalid token, a nonexistent document, a nonexistent document requested without a token (returns 401, not 404), and a storage key that points outside the storage directory.
+- `fixtures/sample-report.txt`, `package.json`, `README.md`.
+
+**Choices I made that you should confirm**
+- 404 for not-owned rather than 403, so the response doesn't confirm an ID exists.
+- Owner-only access. I found no sharing or admin access in the code, because there was no code. If you have either, add it to `canReadDocument`.
+- Preview is served inline. If users can upload HTML or SVG, that can run scripts on your origin. Restrict preview to safe types or serve it from a separate origin.
+
+**Access paths to check in your real codebase**
+I couldn't inspect your code, so these are what to look for:
+- Any static file mount or direct URL to the storage directory or bucket.
+- Redirects or signed URLs issued by the endpoint. These need the same ownership check before the redirect, and the signed URL must expire.
+- Thumbnails, previews, exports, zip or bulk downloads, and version-history endpoints.
+- Search results or listings that embed file links.
+- Any admin or support tool that serves files.
