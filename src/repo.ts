@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import type { RepoSignals } from './types.js';
 import { withoutKey } from './config.js';
 import { leadsToNetwork } from './safefs.js';
@@ -10,7 +10,9 @@ const MAX_DEPS = 60;
 
 function gitFiles(cwd: string): string[] {
   try {
-    return execFileSync('git', ['ls-files'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: withoutKey() })
+    // Windows looks for git in the child's cwd before PATH, and a cloned project can hold a git.exe. Start it in
+    // Node's own folder, which already supplies the program running now; -C points git at the project.
+    return execFileSync('git', ['-C', resolve(cwd), 'ls-files'], { cwd: dirname(process.execPath), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: withoutKey() })
       .split('\n')
       .filter(Boolean);
   } catch {

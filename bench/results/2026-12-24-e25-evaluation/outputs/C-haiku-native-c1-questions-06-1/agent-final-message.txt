@@ -1,0 +1,38 @@
+I wrote the guide and a runnable examples file to your folder, but I could not run the examples because the shell tool is disabled in this session. I checked the expected output by reading the code, so please run `python list_vs_tuple_examples.py` to confirm.
+
+Files are in `$WORK\`:
+- `list_vs_tuple_guide.md`: the full explanation
+- `list_vs_tuple_examples.py`: runnable examples
+
+## The short version
+
+**Syntax**
+```python
+fruits = ["apple", "banana", "cherry"]   # list: square brackets
+point = (3, 4)                           # tuple: parentheses
+one_item = (5,)                          # one-item tuple needs the trailing comma
+not_a_tuple = (5)                        # this is just the number 5
+```
+
+**Mutable vs. immutable**
+- A **list** can change after you create it: `fruits.append("date")`, `fruits[0] = "avocado"`.
+- A **tuple** can't change its items: `point[0] = 10` raises `TypeError`.
+
+**What they share**
+Both are ordered sequences. You can use `len()`, indexing (`point[-1]`), slicing (`fruits[0:2]`), `in`, and `for` loops on either.
+
+**When to choose each**
+- **List** when the collection grows or changes, or holds many items of the same kind. Example: a shopping list you add to as you go.
+- **Tuple** when the values form one fixed record and position gives meaning. Examples: `(latitude, longitude)`, `(255, 0, 0)` for a colour, `(2026, 12, 24)` for a date, or a function returning several values.
+- **Tuple** when you need a dictionary key. Keys must be hashable, and tuples are while lists are not: `{(3, 4): "treasure"}` works, `{[3, 4]: "x"}` fails.
+
+**Common misunderstandings about immutability**
+1. Immutability covers the tuple's own slots, not what's inside them. `pair = ([1, 2], "label")` followed by `pair[0].append(3)` works, because the list inside can still change.
+2. Reassigning a name is not changing the object. `location = (30, 40)` gives the name a new tuple; the old one is untouched.
+3. `+=` depends on the type. `t += (3,)` on a tuple builds a new tuple. `nums += [3]` on a list changes the same list in place, so other names pointing to it see the change.
+
+**Rule of thumb**
+
+> If the items are a collection you'll add to, remove from, or change, use a **list**. If the values are one fixed group whose position gives meaning, use a **tuple**.
+
+If you're unsure, start with a list. Switch to a tuple when you want the data protected from change or need it as a dictionary key.

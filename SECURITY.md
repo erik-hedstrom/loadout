@@ -39,7 +39,7 @@ excerpts. `askJev` makes two requests through `jevClient` to
 Do not install the `UserPromptSubmit` hook, or remove its entry from your host
 configuration, to avoid automatic per-prompt routing. Setting `router` to
 `"lexical"` in loadout's config prevents Jev calls (`runHook`, `route`).
-Hook state stores offered/injected skill IDs, not prompt text (`writeState`).
+Hook state stores offered/injected/pointed skill IDs, not prompt text (`writeState`).
 The `SessionStart` hook only deletes the session's state file (`resetSession`);
 it sends nothing.
 The opt-in trial journal stores ids, skill names and numbers, never prompt text
@@ -55,6 +55,10 @@ library to skills, exposing only `find_tools` and `load_skill`, with no MCP gate
 ([cli.ts](src/cli.ts), [mcp.ts](src/mcp.ts)). Authorized clients can read
 library skills and spend Jev credit through searches. The server uses plain
 HTTP; remote access needs a trusted HTTPS tunnel or TLS terminator.
+
+### Programs loadout starts
+
+Windows looks for a bare program name in the current folder, often a cloned project, before `PATH`. loadout starts git from a folder outside the project, and resolves library MCP servers and launched hosts to files in absolute `PATH` folders (`gitFiles` in [repo.ts](src/repo.ts), `addFromGitHub` in [library.ts](src/library.ts), `serverProgram` in [launch.ts](src/launch.ts), `onPath` in [doctor.ts](src/doctor.ts)). Not covered: a library server whose `command` is a relative path, which runs from the open project as configured, or the path of a script with a `#!` line, whose interpreter is still looked up by name.
 
 ### Credentials
 

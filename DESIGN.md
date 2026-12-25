@@ -428,7 +428,9 @@ definitions are in every request ([cost](docs/mcp.md#cost-and-privacy)).
   loadout's: every printed setup attaches it. If the server failed to start,
   the context still names `load_skill`;
 - a clear winner or a named skill is injected once per session, except that
-  one named with `/`, `@` or `$` is injected on every such prompt;
+  one named with `/`, `@` or `$` is injected on every such prompt. One that
+  would take the context over the hosts' limit is
+  [left to `load_skill`](docs/hook.md#when-a-skill-is-too-long);
 - after a compaction, a `SessionStart` hook forgets what was listed
   and injected ([why](docs/hook.md#when-a-skill-is-added-again)).
 

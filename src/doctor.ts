@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, isAbsolute, join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { parse as parseToml } from 'smol-toml';
 import { paths, resolveApiKey, type Config } from './config.js';
 import { EmbeddingStore, hasTransformers } from './embed.js';
 import { UnknownModelError, type SystemOneClient } from './jev.js';
-import { escapeSkillTags, hostCommand, which } from './launch.js';
+import { absolutePath, escapeSkillTags, hostCommand, which } from './launch.js';
 import { scanLibrary } from './library.js';
 import type { Capability } from './types.js';
 
@@ -19,9 +19,6 @@ export interface Check {
 
 /** What a CLI needs to start (Node shims, Windows and WSL), and nothing that could hold a credential. */
 const VERSION_ENV = ['PATH', 'PATHEXT', 'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'SYSTEMROOT', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'WSL_DISTRO_NAME', 'WSLENV'];
-
-/** PATH's folders without empty or relative entries, which resolve in the current folder. */
-const absolutePath = () => (process.env.PATH ?? '').split(delimiter).filter((d) => isAbsolute(d));
 
 /** First line of `<bin> --version`, or undefined when it does not run. */
 function version(bin: string): string | undefined {

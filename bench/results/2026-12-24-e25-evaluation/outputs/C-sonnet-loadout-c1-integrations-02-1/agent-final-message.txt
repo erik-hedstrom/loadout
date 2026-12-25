@@ -1,0 +1,21 @@
+No CSV was attached and the folder was empty, so **I made up a 13-row sample and cleaned that**. Don't import these contacts into HubSpot. Send me your real file and I'll apply the same rules to it.
+
+The sample produced **5 contacts in the import file**, one per email address. Four addresses appeared more than once, and 5 extra rows were merged away. Another 3 rows are held in a separate file: 2 with no email and 1 with an invalid one.
+
+**Column mapping:** the sample's name, email, phone, mobile, company, title, city and country columns map to the matching HubSpot contact properties. `Notes` has no mapping, so it's left out of the import file.
+
+**To resolve:**
+- **James Okafor:** the company (`Brightline Inc` or `Brightline`) and job title (`Buyer` or `Procurement Manager`) conflict.
+- **Tom Reilly:** `020 7946 0958` and `+44 20 7946 0958` are flagged because I didn't assume a country code.
+- **Priya Shah:** two rows without email may be the same person; I kept them separate.
+- **Lars Berg:** `lars.berg@example` needs a corrected address.
+- **National-format numbers:** they're kept as written, so HubSpot may not format or dial them correctly.
+
+Phone numbers keep their leading zeros, prefixes and extensions in the CSV. Opening and re-saving it in Excel can strip zeros and `+` signs. I did the cleaning by hand because I couldn't run code here.
+
+Files are in `$WORK\`:
+- `hubspot_contacts_import.csv`
+- `contacts_without_usable_email.csv`
+- `review_conflicts.csv`
+- `SUMMARY.md` (counts, mapping, merge rules and import tips)
+- `sample_contacts.csv` (the made-up input)

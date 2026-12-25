@@ -1,0 +1,29 @@
+I wrote the workflow, a small sample project, and setup notes in `$WORK`. Nothing has run on GitHub, and I could not run any tests or linters, because this session has no shell.
+
+**Starting state:** The folder was empty, so there was no existing workflow, test command, deploy process, or branch rule to check. I created a sample project (`package.json` with `lint`, `test`, and `deploy:staging` scripts, plus a tiny tested module) and assumed `main` is the default branch and staging follows it. If your real repo differs, the notes say what to change.
+
+**Files:**
+- `.github/workflows/ci-and-staging.yml`: the workflow
+- `docs/ci-staging-setup.md`: secrets, branch rules, expected behaviour, and a verification checklist
+- `package.json`, `package-lock.json`, `src/sum.js`, `test/sum.test.js`, `scripts/deploy-staging.js`: sample project and placeholder deploy
+
+**How the workflow behaves:**
+- **Pull requests:** only the `Test` job runs. It has no `environment:` and references no secrets, and the token is read-only. Fork PRs get no secrets either.
+- **Deploy:** `deploy-staging` needs `test`, runs only on `push` to the default branch, and uses `environment: staging`. Staging credentials are reachable only from that job.
+
+**Push vs. merge:** A `push` to `main` fires for merges and for direct pushes, and the event doesn't say which. I handled it two ways:
+1. **Repository rule:** a branch ruleset on `main` requires a PR and the `Test` check, and blocks direct pushes. This is the main control.
+2. **Workflow check:** before deploying, the job asks the API whether a merged PR has this exact commit as its merge commit. A direct push has none, so the deploy fails before any staging secret is used.
+
+A repo admin on the bypass list can still merge without review, so keep that list empty.
+
+**Required settings:**
+- Environment `staging`: secret `STAGING_DEPLOY_TOKEN`, variable `STAGING_URL`, deployment branches limited to `main`. Keep staging secrets here, not as repo secrets.
+- Ruleset on `main`: require PR, require status check `Test`, block force pushes and deletion, no bypass.
+
+**Verification:** I checked the logic by reading it: the test job has no secrets or environment, and the deploy job's `needs`, `if`, and environment scoping are correct. The setup doc lists the checks to run in a test repo: `actionlint`, local `npm test`, a PR run, a merge run, a direct push attempt, and a failing-test merge.
+
+**Still open:**
+- Whether direct pushes are currently allowed on `main`. I can't see repo settings from here, so check Settings → Rules.
+- The real default branch name, if it isn't `main`. The `if` reads the default branch automatically, but the `on.push.branches` filter has to be edited by hand.
+- The real deploy command to replace the placeholder.

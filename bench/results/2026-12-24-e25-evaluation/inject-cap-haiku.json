@@ -1,0 +1,134 @@
+[
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 4000,
+  "repeat": 1,
+  "contextChars": 5125,
+  "codewordInHookOutput": true,
+  "input": 4446,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 4000,
+  "repeat": 2,
+  "contextChars": 5125,
+  "codewordInHookOutput": true,
+  "input": 4446,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 8000,
+  "repeat": 1,
+  "contextChars": 9125,
+  "codewordInHookOutput": true,
+  "input": 5486,
+  "answer": "MARIGOLD-8000-1",
+  "seen": true
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 8000,
+  "repeat": 2,
+  "contextChars": 9125,
+  "codewordInHookOutput": true,
+  "input": 5486,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 9000,
+  "repeat": 1,
+  "contextChars": 10125,
+  "codewordInHookOutput": true,
+  "input": 3619,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 9000,
+  "repeat": 2,
+  "contextChars": 10125,
+  "codewordInHookOutput": true,
+  "input": 3612,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 9800,
+  "repeat": 1,
+  "contextChars": 10925,
+  "codewordInHookOutput": true,
+  "input": 3616,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 9800,
+  "repeat": 2,
+  "contextChars": 10925,
+  "codewordInHookOutput": true,
+  "input": 3614,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 11000,
+  "repeat": 1,
+  "contextChars": 12125,
+  "codewordInHookOutput": true,
+  "input": 3615,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 11000,
+  "repeat": 2,
+  "contextChars": 12125,
+  "codewordInHookOutput": true,
+  "input": 3613,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 15000,
+  "repeat": 1,
+  "contextChars": 13361,
+  "codewordInHookOutput": false,
+  "input": 3616,
+  "answer": "UNKNOWN",
+  "seen": false
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "version": "2.1.357",
+  "skillChars": 15000,
+  "repeat": 2,
+  "contextChars": 13361,
+  "codewordInHookOutput": false,
+  "input": 3616,
+  "answer": "UNKNOWN",
+  "seen": false
+ }
+]

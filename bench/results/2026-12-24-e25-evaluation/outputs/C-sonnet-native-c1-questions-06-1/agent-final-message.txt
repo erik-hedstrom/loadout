@@ -1,0 +1,28 @@
+I saved the full explanation to `lists-vs-tuples.md` in your folder. It covers syntax, what the two have in common, mutability and when to use each, with examples. I didn't run the examples. Here's the core of it.
+
+```python
+shopping = ["milk", "eggs"]     # list: square brackets
+location = (59.33, 18.07)       # tuple: parentheses
+single = ("milk",)              # a one-item tuple needs the comma
+```
+
+Both keep items in order and let you index (`shopping[0]`), slice, loop, and use `len()` and `in`.
+
+The difference is that a list is **mutable** (you can change it) and a tuple is **immutable** (you can't):
+
+```python
+shopping.append("bread")    # works
+location[0] = 60.0          # TypeError
+```
+
+- **Choose a list** for things like a to-do list or shopping cart, where items come and go.
+- **Choose a tuple** for things like coordinates or a (day, month) birthday, where a fixed set of values belongs together.
+
+**The common misunderstanding:** immutable doesn't mean everything inside is frozen. A list stored in a tuple can still change:
+
+```python
+team = ("Red", ["Ana"])
+team[1].append("Ben")       # works: team is now ('Red', ['Ana', 'Ben'])
+```
+
+**Rule of thumb:** if you'll want to add, remove or replace items, use a list. If it's a fixed bundle of values, use a tuple. When unsure, start with a list.

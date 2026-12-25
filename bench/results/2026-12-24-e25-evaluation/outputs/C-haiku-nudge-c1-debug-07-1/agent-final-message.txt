@@ -1,0 +1,20 @@
+I could not find the root cause or make a fix. The nightly importer is not in this workspace, and Bash is disabled in this session, so I also couldn't run any tests.
+
+**What I checked**
+- `work\nudge-0` is empty.
+- `work\native` holds only `.claude\skills\*` definitions. A search for `csv` there, excluding `.claude`, returned nothing.
+
+**What I created in `nudge-0`**
+- `samples\nightly_import_sample.csv`: a synthetic UTF-8 file with accented names (José, Renée, Björn, Zoë, François, Søren, Jan). Rows 1001–1006 and 1009 should import. Row 1007 (missing email) and row 1008 (bad date) are genuinely invalid and should keep the existing rejection behaviour.
+- `README.md`: the status and the list of what I need.
+
+I did not write a fake importer or a regression test. Any root cause I invented would not match your code, so it would tell you nothing about the real skip.
+
+**What I need to continue**
+1. The importer source for the decode, parse, validate, transform, and persist steps, or the repo path it lives in.
+2. One affected row as raw bytes (for example `xxd` output), with the name anonymised but the accented character kept.
+3. How the file was exported: "CSV UTF-8" or plain "CSV" from Excel on Windows (usually Windows-1252), and whether it has a BOM.
+4. The import log lines for that run, or at least the rows-read and rows-persisted counts.
+5. The target column type and collation, and the DB connection charset.
+
+If you can enable Bash or run the suite yourself, I can write the regression test and fix once I have the code, then report the results from the test run.

@@ -1,0 +1,6 @@
+Source Lines,Contact,Field,Value Used,Other Value,Issue
+4 and 5,ben.okafor@example.com,First Name,Benjamin,Ben,Conflict: used value from the more complete record
+4 and 5,ben.okafor@example.com,Job Title,Head of Procurement,Buyer,Conflict: used value from the more complete record
+7 and 8,david.cho@example.com,Phone Number,(555) 010-4477 x12,555-010-9900,"Conflict: used the more complete record, but the other number is newer (2026-10-01 vs 2026-02-18)"
+9 and 11,Elin Berg,(whole record),Both kept,,Possible duplicate: same name and phone but no email
+12,Grace Njoroge,Email,(blank),grace.njoroge@example,Invalid address: domain has no suffix

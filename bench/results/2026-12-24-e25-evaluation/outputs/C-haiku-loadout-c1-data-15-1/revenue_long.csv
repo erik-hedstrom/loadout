@@ -1,0 +1,31 @@
+Customer,Month,Revenue
+Acme Ltd,Jan,1200
+Acme Ltd,Feb,1350
+Acme Ltd,Mar,
+Acme Ltd,Apr,900
+Acme Ltd,May,0
+Acme Ltd,Jun,1100
+Brightline Co,Jan,500
+Brightline Co,Feb,500
+Brightline Co,Mar,500
+Brightline Co,Apr,500
+Brightline Co,May,500
+Brightline Co,Jun,500
+Acme Ltd,Jan,
+Acme Ltd,Feb,75
+Acme Ltd,Mar,80
+Acme Ltd,Apr,0
+Acme Ltd,May,90
+Acme Ltd,Jun,95
+Delta Foods,Jan,2100.5
+Delta Foods,Feb,
+Delta Foods,Mar,1980
+Delta Foods,Apr,2050
+Delta Foods,May,2200
+Delta Foods,Jun,
+Chen & Partners,Jan,0
+Chen & Partners,Feb,0
+Chen & Partners,Mar,0
+Chen & Partners,Apr,0
+Chen & Partners,May,0
+Chen & Partners,Jun,0

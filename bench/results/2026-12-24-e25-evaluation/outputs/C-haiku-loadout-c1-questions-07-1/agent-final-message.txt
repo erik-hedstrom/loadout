@@ -1,0 +1,50 @@
+The full explanation is saved to `inflation-explained.md` in the working folder. Here's the core of it.
+
+## The apparent contradiction
+
+Every purchase is price times quantity. The money spent is how much you pay per unit multiplied by how many units you buy. If the price per unit rises and the quantity stays the same, people spend more money. Nothing requires them to buy more.
+
+Inflation isn't "people buying more." It's "each unit of money buys less than it used to."
+
+**Pizza party example:** Ten people each have $10 and there are 10 pizzas. Each person buys one for $10. Now give everyone an extra $10. There are still 10 pizzas and 10 buyers, but people now have $20 to bid with, so pizzas sell for about $20. The quantity didn't change, and the price doubled because the money chasing the pizzas doubled.
+
+## Other ways prices rise
+
+**Shortage (quantity falls, price rises):** A disease wipes out a third of the country's laying hens. Eggs are scarcer. Customers still want about the same number, so the store raises the price from $3 to $4.50 and sells fewer cartons. Here the quantity bought went down and the price went up.
+
+**Production costs (sales stay the same, price rises):** Diesel gets 20% more expensive. Trucks, fertiliser, and factory energy all cost more, so shops raise prices on bread, milk, and cereal. People may buy exactly as much as before.
+
+**Changes in demand:** A TV chef makes avocado toast famous. Everyone wants avocados, but farms can't grow more in a week, so the price rises. The amount sold is capped by how many avocados exist.
+
+The general rule: prices reflect how much people want something compared with how much is available, and what it costs to supply.
+
+## Single item vs. inflation
+
+- **One item getting more expensive** is a change in a *relative price*. Eggs rose, but bread and petrol may have stayed flat or fallen, so the average barely moved.
+- **Inflation** is a rise in the *general price level*: the average cost of a broad basket of goods and services over time.
+
+It's usually measured with the **Consumer Price Index (CPI)**, which tracks the cost of a typical shopping list (food, rent, fuel, clothing, and so on). If that basket costs 3% more than a year ago, inflation is 3%: a $100 shop becomes a $103 shop.
+
+## Why the whole economy can inflate
+
+Single-item rises have specific causes like the egg shortage. Economy-wide inflation needs something that touches everything:
+
+1. **Spending growing faster than output.** More money chasing the same amount of goods pushes prices up everywhere (the pizza example at national scale).
+2. **Broad cost increases.** If energy, wages, or imports get pricier across many industries, businesses pass it on widely.
+3. **Expectations.** If people expect prices to keep rising, they demand bigger pay rises and firms raise prices in advance, which can keep inflation going.
+
+## Key terms
+
+- **Price:** what one unit costs.
+- **Quantity:** how much is bought or sold.
+- **Demand:** how much buyers want at a given price.
+- **Supply:** how much sellers will provide at a given price.
+- **Shortage:** demand exceeds supply at the current price.
+- **Relative price:** one item's price compared with others.
+- **Inflation / deflation:** a sustained rise / fall in the general price level.
+- **Purchasing power:** how much a unit of money can buy. Inflation reduces it.
+- **CPI:** the tracked average cost of a typical basket of goods and services.
+- **Cost-push inflation:** prices rise because production costs rise.
+- **Demand-pull inflation:** prices rise because spending outpaces the supply of goods.
+
+**Summary:** Prices depend on how much money is chasing a given amount of goods and what those goods cost to produce. A price can rise without any increase in purchases, because the money per item changes or the items get scarcer or costlier to make. Inflation is when that happens across most of the economy, so each dollar buys less.

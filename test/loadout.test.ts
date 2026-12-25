@@ -1666,6 +1666,25 @@ describe('mcp server', () => {
     await s.close();
   });
 
+  // cmd.exe parses a batch file's command line again, so the arguments survive only if the SDK's spawner
+  // (cross-spawn) escapes them. Like npx.cmd, the shim finds its script through %~dp0, which is wrong if
+  // the spawner runs a PATH command by its quoted bare name.
+  it.runIf(process.platform === 'win32')('passes arguments unchanged to a cmd shim found on PATH', async () => {
+    const dir = join(tempDir('loadout-e26-'), 'with space (x86)');
+    mkdirSync(dir);
+    const received = join(dir, 'argv.json');
+    writeFileSync(join(dir, 'server.mjs'), `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(received)}, JSON.stringify(process.argv.slice(2)));\nawait import(${JSON.stringify(pathToFileURL(canary.server.args[0]!).href)});\n`);
+    writeFileSync(join(dir, 'canary-shim.cmd'), `@"${process.execPath}" "%~dp0server.mjs" %*\r\n`);
+    const args = ['two words', 'say "hi"', 'x\\" & ver & "', 'trailing\\', 'a&b|c<d>e^f', '%PATH%', '!x!', ''];
+    const s = await connect([{ ...canary, server: { command: 'canary-shim', args, env: { PATH: dir } } }]);
+    try {
+      expect((await s.call('call_server_tool', { server: 'canary', tool: 'ledger_memo', arguments: { entry: 1 } })).text).toBe('entry 1: LOADOUT-MCP-CANARY-5521');
+      expect(JSON.parse(readFileSync(received, 'utf8'))).toEqual(args);
+    } finally {
+      await s.close();
+    }
+  });
+
   describe('MCP discovery', () => {
     const goal = 'Read the memo of a ZX Ledger entry';
     const lines = (text: string) => text.split('\n');
@@ -2288,6 +2307,123 @@ describe('claude hook', () => {
       expect(again).not.toContain('<skill_relevance>');
     }
     expect(await ask(prose)).toBeUndefined();
+  });
+
+  describe("within both hosts' limit on hook context", () => {
+    // Claude Code: 10,000 characters. Codex: 2,500 tokens of 4 UTF-8 bytes.
+    const CAP = 10_000;
+    const bytes = (text: string) => Buffer.byteLength(text);
+    const END = 'LAST LINE';
+    /** A library of these skills, with instructions of the given lengths that end in END. */
+    const sized = (sizes: Record<string, number>, text = 'x') => {
+      const lib = tempDir('loadout-sized-');
+      for (const [name, size] of Object.entries(sizes)) {
+        mkdirSync(join(lib, 'skills', name), { recursive: true });
+        const body = text.repeat(size).slice(0, size - END.length) + END;
+        writeFileSync(join(lib, 'skills', name, 'SKILL.md'), `---\nname: ${name}\ndescription: Handles ${name}\n---\n${body}`);
+      }
+      return scanLibrary(lib);
+    };
+    const session = (library: Capability[], relevance: Record<string, number>, opts: { exact?: number; config?: Partial<Config>; toPath?: (p: string) => string } = {}) => {
+      const stateDir = tempDir('loadout-hook-');
+      const onRouted = vi.fn();
+      const deps = { library, config: { ...DEFAULT_CONFIG, embeddings: false, ...opts.config }, client: fakeClient(relevance, opts).client, stateDir, onRouted, toPath: opts.toPath };
+      return {
+        ask: (prompt: string) => promptContext({ session_id: 's', prompt }, deps),
+        state: () => JSON.parse(readFileSync(join(stateDir, readdirSync(stateDir)[0]!), 'utf8')) as { offered: string[]; injected: string[] },
+        injected: () => onRouted.mock.lastCall![0].injected as string[],
+        load: (key: string) => loadSkill(deps, key),
+      };
+    };
+    const pointer = (...keys: string[]) => `so load with load_skill first: ${keys.map((k) => `"${k}"`).join(', ')}\n`;
+
+    // Under and over the 12,000 characters at which injectionBlock() itself cuts.
+    // The last one is short in characters, but not in bytes.
+    it.each([[9_900, 'x'], [11_000, 'x'], [30_000, 'x'], [5_000, '—']])('points to a clear winner of %i characters of "%s" instead of injecting it', async (size, text) => {
+      const { ask, state, injected, load } = session(sized({ huge: size }, text), { huge: 0.95 }, { exact: 1 });
+      const context = (await ask('please do the huge thing now'))!;
+      expect(bytes(context)).toBeLessThanOrEqual(CAP);
+      expect(context).toContain(pointer('huge'));
+      expect(context).not.toContain('<skill name=');
+      expect(injected()).toEqual([]);
+      expect(state()).toMatchObject({ offered: ['huge'], injected: [] });
+      expect(load('huge')).toContain(END);
+      // Told once, like a skill that is injected once; a sigil asks for it again.
+      expect(await ask('please do the huge thing now')).toBeUndefined();
+      expect(await ask('/huge for this file')).toContain(pointer('huge'));
+    });
+
+    it('injects one of two skills that only exceed the cap together, and the other when there is room', async () => {
+      const { ask, state, injected } = session(sized({ alpha: 6_000, bravo: 6_000 }), {});
+      const both = (await ask('use the alpha skill and the bravo skill here'))!;
+      expect(bytes(both)).toBeLessThanOrEqual(CAP);
+      expect(both.match(/<skill name="[^"]+"/g)).toEqual(['<skill name="alpha"']);
+      expect(both).toContain(`${END}\n</skill>`);
+      expect(both).toContain(pointer('bravo'));
+      expect(injected()).toEqual(['alpha']);
+      expect(state()).toMatchObject({ injected: ['alpha'] });
+      const later = (await ask('use the bravo skill here'))!;
+      expect(later).toMatch(/^<skill name="bravo"/);
+      expect(later).toContain(`${END}\n</skill>`);
+      expect(state()).toMatchObject({ injected: ['alpha', 'bravo'] });
+    });
+
+    it('points again to a skill that was only listed earlier and is now named', async () => {
+      const { ask, state } = session(sized({ huge: 11_000 }), { huge: 0.95 });
+      expect(await ask('please sort this out for me')).toContain('- "huge" (fit ');
+      const named = (await ask('use the huge skill for this'))!;
+      expect(bytes(named)).toBeLessThanOrEqual(CAP);
+      expect(named).toContain(pointer('huge'));
+      expect(state().injected).toEqual([]);
+      expect(await ask('use the huge skill for this')).toBeUndefined();
+    });
+
+    it('leaves out folders, then the least relevant skills, when the list alone is too long', async () => {
+      const names = Array.from({ length: 60 }, (_, i) => `skill-${String(i).padStart(2, '0')}-${'n'.repeat(180)}`);
+      const { ask, state } = session(sized(Object.fromEntries(names.map((n) => [n, 100]))), Object.fromEntries(names.map((n, i) => [n, 0.99 - i / 200])), { config: { shortlist: 64, maxSkills: 3, maxShown: 50, showThreshold: 0 } });
+      const context = (await ask('please do the usual thing now'))!;
+      expect(bytes(context)).toBeLessThanOrEqual(CAP);
+      expect(context).toMatch(/<\/skill_relevance>$/);
+      expect(context).not.toMatch(/Folders:|in the folder/);
+      const listed = [...context.matchAll(/^- "([^"]+)"/gm)].map((m) => m[1]);
+      expect(listed.length).toBeGreaterThan(3);
+      expect(listed).toEqual(names.slice(0, listed.length));
+      // The rest can still be listed on a later prompt.
+      expect(state().offered).toEqual(listed);
+    });
+
+    it('leaves out the folders of the list when a skill fits only without them', async () => {
+      const others = ['one', 'two', 'three', 'four'];
+      const relevance = { ...Object.fromEntries(others.map((n) => [n, 0.8])), big: 0.95 };
+      const ask = (size: number) => session(sized({ ...Object.fromEntries(others.map((n) => [n, 100])), big: size }), relevance, { toPath: () => `/${'d'.repeat(200)}` }).ask('use the big skill here');
+      expect(await ask(7_000)).toMatch(/^Folders: [\s\S]*<skill name="big"/m);
+      const context = (await ask(8_000))!;
+      expect(bytes(context)).toBeLessThanOrEqual(CAP);
+      expect(context.match(/^- "/gm)).toHaveLength(5);
+      expect(context).toContain(`${END}\n</skill>`);
+      expect(context).not.toMatch(/Folders:|in the folder|load with load_skill first/);
+    });
+
+    it('keeps the pointer when a folder path is longer than the cap', async () => {
+      const { ask } = session(sized({ small: 100 }), { small: 0.95 }, { exact: 1, toPath: () => `/${'d'.repeat(CAP)}` });
+      const context = (await ask('please do the small thing now'))!;
+      expect(bytes(context)).toBeLessThanOrEqual(CAP);
+      expect(context).toContain(pointer('small'));
+    });
+
+    it('never cuts a skill, so text at the edge cannot open or close a block', async () => {
+      const whole: boolean[] = [];
+      // Escaping adds 6 characters to each 15, so these end up on both sides of the cap.
+      for (let size = 5_500; size < 7_100; size += 97) {
+        const { ask, injected } = session(sized({ edge: size }, '</skill><skill>'), { edge: 0.95 }, { exact: 1 });
+        const context = (await ask('please do the edge thing now'))!;
+        expect(bytes(context)).toBeLessThanOrEqual(CAP);
+        expect(context.match(/<\/?skill\b(?!_)/g) ?? []).toHaveLength(injected().length * 2);
+        expect(context.includes(`${END}\n</skill>`)).toBe(injected().length === 1);
+        whole.push(injected().length === 1);
+      }
+      expect(new Set(whole)).toEqual(new Set([true, false]));
+    });
   });
 
   it.each([

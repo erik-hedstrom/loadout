@@ -1,0 +1,27 @@
+No logs were attached and the folder was empty, so I built a synthetic sample and analysed that. The findings below describe the sample, not your system. A real diagnosis needs the entries listed in section 8 of the report.
+
+**Likely cause (high confidence for the sample, a hypothesis for your system):** the `billing-sync` consumer runs as a 4-hour batch (`billing-sync-4h`). Events are queued as they arrive and only released at the next batch tick. Billing calls are fast once a batch starts.
+
+**Key evidence from `sample-logs/integration.log`:**
+- Three events were enqueued at 14:02, 14:41 and 17:58 UTC. All three were dequeued within about 0.15 s of the batch start at 18:00:01 UTC (L3–L13, L16, L19).
+- For the first event, the Salesforce change at 14:02:11 UTC reached billing at 18:00:03 UTC, a gap of 3 h 58 m 52 s. Salesforce to middleware took about 3 s and enqueue took 13 ms, so the delay is in the queue.
+- Billing returned `status=200` about 0.5 s after each dequeue, and the batch cleared 489 items in 8.2 s.
+
+**Timezones:** Salesforce and the middleware log in UTC. Billing's `effective` value is America/New_York local time with no offset. Read naively, the billing timestamps can look like they were applied before the Salesforce edit. Converting to UTC removes that confusion. It is a reporting trap, not the cause.
+
+**Alternatives ranked lower:** queue backlog (depth 412–489, but the batch clears it quickly) and ingest latency (both steps are seconds or less).
+
+**Smallest checks:**
+1. Confirm the scheduler actually fires `billing-sync-4h` every 4 hours.
+2. On a real day of logs, compute dequeue minus enqueue per event. If the waits bunch just under multiples of 4 h, the hypothesis holds.
+3. Confirm the consumer reads only inside the batch job.
+
+**Targeted fix:** make the consumer event-driven (or poll every 1–5 min), keep the 4-hour job as a retry sweep only, and make the billing POST idempotent on `event_id`.
+
+**Verification:** measure Salesforce `LastModifiedDate` (UTC) to billing ACK (UTC) for each event over 7 days before and after the change, reporting p50, p95 and max. Add an alert on enqueue-to-dequeue wait.
+
+**Files in the working folder:**
+- `REPORT.md`: full analysis, with observed facts, hypotheses, confidence, checks, fix, verification and the entries I need.
+- `sample-logs/integration.log`: the synthetic input, with a header marking it as sample data.
+
+To continue, send: the Salesforce event record with its ID and `LastModifiedDate`; the middleware RECV, ENQ, DEQ, POST and ACK lines for that ID; the billing ACK with its timezone; and the `billing-sync` schedule config. With those I can replace the sample numbers with real ones and say whether the batch cadence explains the delay.

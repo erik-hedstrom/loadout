@@ -1,0 +1,16 @@
+The 60-second MP4 is not built yet. This session can't run commands: Bash is disabled and nothing here executes code. I wrote the pipeline into the folder, but it has not been run or tested.
+
+Files in `$WORK`:
+
+- **`make_sample_clips.sh`** creates six 20-second placeholder clips in `source_clips/`. Their "ocean" audio is synthetic brown noise with a slow swell, not real surf.
+- **`make_montage.sh`** builds `vacation_montage_60s.mp4` from the clips. It trims six segments, joins them with 1-second cross-fades for picture and sound, and keeps the original audio with no music. It normalises each segment to -18 LUFS so the waves stay audible, fades out over the last second, and checks that the output is 60.000 s.
+- **`README.md`** has the steps and the choices below.
+
+To produce the video, install ffmpeg, then run `bash make_sample_clips.sh` (optional, for a test) and `bash make_montage.sh`. For real footage, put your clips in `source_clips/` as `clip_01.mp4` to `clip_06.mp4`, or edit the file names.
+
+Choices I made, which you can change:
+- **Clip selection:** the segment list in `make_montage.sh` is my placeholder. I haven't seen any real footage, so I couldn't pick the strongest moments or cut out shaky spans. Edit the `SEGMENTS` list after you review the clips.
+- **Orientation:** landscape 1920×1080 is assumed. Portrait clips would be letterboxed.
+- **Stabilisation:** not applied. Shaky clips are handled by trimming them out.
+
+Since you've provided no clips, I didn't ask for them. If you send the real footage, I can adjust the segment list and run the build once I have a way to execute commands.

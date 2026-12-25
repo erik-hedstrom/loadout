@@ -1,0 +1,29 @@
+I built the sample inputs, the build script, and a review of the gaps. I did not generate the PDF or the Word file. This session has no shell, so I couldn't run Node or LibreOffice, and I couldn't check the layout visually.
+
+**Files in `work/loadout`:**
+- `inputs/event-details.json`: sample event, welcome note, speaker facts and schedule. This is the single source for all content.
+- `build/build_program.js`: reads the JSON and writes `Event_Program.docx` (US Letter, editable tables, clickable contents links, page numbers, and a "DRAFT" header).
+- `FLAGS_AND_NEXT_STEPS.md`: the conflicts, gaps, assumptions and exact build commands.
+
+**Conflict:** Room 2 is double-booked from 13:30 to 13:45, with Session B2 (Ben Kowalczyk) and the Sponsor Demo both scheduled there.
+
+**Gaps (shown as "To be confirmed" in the program, never invented):**
+- Tom Whitaker's biography. He is a panelist with no facts supplied.
+- Speakers for Session B1 and the three lightning talks.
+- The sponsor presenter's name.
+- The venue address and a contact point.
+
+**Assumptions to confirm:**
+- **Paper:** US Letter. For A4, change `PAGE_W` and `PAGE_H` in the script.
+- **Audience:** civic technologists, developers, data practitioners and public-sector colleagues.
+- **Branding:** none supplied, so a neutral navy and grey palette with no logos.
+- **Welcome note:** drafted from the event information and signed by Dana Okafor, Event Chair. It needs approval.
+
+The speaker facts in the sample are invented, for example "over twelve years". Replace them with real facts before printing.
+
+**To produce the files**, run these from `work/loadout`:
+1. `node build/build_program.js`
+2. `python "…\home\library\skills\docx\scripts\office\soffice.py" --headless --convert-to pdf Event_Program.docx`
+3. Check the pages with `pdftoppm`.
+
+Nothing has been rendered yet, so the layout, page breaks and the `docx` API calls are unverified. Once you can run the commands, send me any errors or the rendered pages and I'll fix them. I can also apply your logo or colours once you have them.

@@ -1,0 +1,30 @@
+I built the screening framework, a reusable scorer, sample inputs for three fictional targets, and a worked comparison. I could not run the scorer: the Bash tool was disabled in this session. The worked-example figures are hand-calculated, so run the script before relying on them.
+
+**Files in `acquisition-screening/`**
+- `framework.md`: the method, plus a blank scorecard in Appendix A.
+- `worked_example.md`: the three targets, valuation, gates, scores, and sensitivity results.
+- `config.json`: weights, scoring anchors, gate thresholds, confidence factors, and sensitivity scenarios.
+- `score_targets.py`: standard-library Python. It applies the gates, computes the value model and scores, and writes `output/results.md`.
+- `inputs/`: three CSVs (gates, valuation, criteria) with sample data.
+
+**The framework in brief**
+- **Gates come first and are not weighted.** Six qualitative gates (mandate, antitrust path, control, information access, IP chain of title, red flags) and four numeric ones (upfront budget, leverage, value hurdle, downside tolerance). Any FAIL excludes a target. An unresolved gate is OPEN, which makes the target Conditional rather than shortlisted.
+- **Weights:** financial 40, strategic fit 35, integration ease 25. Each has a rationale in the framework.
+- **Direction:** every criterion is scored 1–5 where 5 is best. Integration is entered as difficulty (1 = least difficult) and converted as 6 − difficulty, so lower difficulty raises the score.
+- **Uncertainty:** business uncertainty goes into scenario probabilities. Information uncertainty goes into a confidence rating (H/M/L) that shrinks scores toward neutral. Each uncertainty has one home.
+- **No double-counting:** dollar synergies and integration costs live only in the value model. Strategic and integration criteria score logic and risk, not dollars.
+- **Sensitivity:** five weight profiles, five assumption shocks, and two gate-resolution cases.
+
+**Worked example (hand-calculated, hypothetical)**
+- **Northwind Analytics: Eligible, ranked first (70.1).** It passes every gate, but its value margin is thin (1.03 on the value hurdle).
+- **Larkspur Health Billing: Conditional (65.6).** It has an open IP chain-of-title gate. Its strategic fit is weak.
+- **Kestrel Robotics: Excluded (66.7).** It has the highest strategic fit but fails the value hurdle (0.98). Its total score is higher than Larkspur's, which shows the gates doing their job.
+
+**Sensitivity result:** the weights don't change the top target, but the value margin does. Halving synergies, raising integration costs by 50%, raising the downside probability by 10 points, or raising price by 10% each pushes Northwind below the hurdle, leaving no eligible target. The next diligence step should be a bottom-up synergy build and integration cost estimate.
+
+**Choices I made that you may want to change**
+- Confidence shrinkage uses factors of 1.00 / 0.80 / 0.60 toward a neutral score of 3.
+- Gate thresholds (budget $400M, leverage 3.0x, value ratio 1.00, downside loss 45%) are placeholders. Replace them with your board-approved limits.
+- Scenario realisation and probabilities are placeholders.
+
+**To verify:** run `python score_targets.py --inputs inputs --config config.json --out output` from the `acquisition-screening` folder, then compare `output/results.md` with `worked_example.md`. Differences beyond rounding would indicate a bug in the script or the hand calculation.

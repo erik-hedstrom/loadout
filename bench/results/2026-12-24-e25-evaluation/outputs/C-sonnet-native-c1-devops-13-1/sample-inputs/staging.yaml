@@ -1,0 +1,25 @@
+# SYNTHETIC SAMPLE. Not a real environment. All identifiers are fake; no secret values.
+environment: staging
+cloud: {account_id: "000000000000", region: eu-north-1}
+image: {tag: 2.41.0-rc2, digest: "sha256:aaaa1111"}
+dependencies: {python: 3.12.4, django: 5.0.6, psycopg: 3.1.19, celery: 5.4.0, weasyprint: "63.0"}
+deployment:
+  web: {replicas: 1, cpu_limit: 500m, memory_limit: 1Gi}
+  worker: {replicas: 0}
+  service_account_role: "arn:aws:iam::000000000000:role/app-staging"
+app_config:
+  LOG_LEVEL: debug
+  DB_HOST: db-staging.internal.example
+  DB_POOL_SIZE: 5
+  QUEUE_HOST: redis-staging.internal.example
+  EXPORT_BUCKET: example-exports-staging
+secret_refs:            # env var -> secret store path
+  DB_PASSWORD: staging/app/db
+  PAYMENTS_API_KEY: prod/app/payments
+feature_flags: {async_export: false, new_invoice_layout: true}
+ingress: {host: staging.example.com, proxy_read_timeout_seconds: 30}
+network_policy_egress_ports: [443, 5432]
+iam_allow:
+  - {action: "secretsmanager:GetSecretValue", resource: "secret:*/app/*"}
+  - {action: "s3:GetObject", resource: "example-exports-staging/*"}
+database: {engine: postgres, version: "16.3", class: db.t4g.small}

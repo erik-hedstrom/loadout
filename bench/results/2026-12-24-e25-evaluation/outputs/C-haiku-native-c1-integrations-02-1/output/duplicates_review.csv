@@ -1,0 +1,4 @@
+email,source_rows,field,value_in_import,conflicting_value,conflicting_row,action
+ben.carter@acme.com,"3, 4",company,Acme Corp,Acme Corporation,4,Kept in import; confirm which value is correct
+ben.carter@acme.com,"3, 4",jobtitle,Procurement Lead,Head of Procurement,4,Kept in import; confirm which value is correct
+grace@navy-systems.com,"10, 11",phone,+1 202 555 0147 x204,7700900555,10,Kept in import; confirm which value is correct

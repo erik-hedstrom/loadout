@@ -18,6 +18,10 @@
 - [Adoption](docs/library.md#adoption) skips new restricted copies across overlapping host inventories and refreshes existing copies after native hiding.
 - The Claude Code plugin also declares the `loadout mcp` server so the hook can point to `load_skill`. [D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03) checked ten headless sessions on Claude Code 2.1.316. Interactive use and the plugin's token cost remain unmeasured. If you already added the server with `claude mcp add`, `loadout doctor` flags the duplicate.
 
+### Security
+
+- On Windows, loadout no longer runs a program planted in the open project (for example `git.exe`) in place of the one on `PATH`, when it starts git, a library MCP server or a launched host. A library server's bare `command` must now be on `PATH` as a `.com`, `.exe`, `.bat` or `.cmd`; its `cwd` is not searched. A server started through a `.cmd` shim such as `npx` runs with `NoDefaultCurrentDirectoryInExePath=1`, so `cmd.exe` finds no bare program name in that server's current folder. `loadout claude|codex` ignores relative and empty `PATH` entries on every platform.
+
 ## 0.1.0
 
 ### Added
@@ -66,6 +70,7 @@
 
 ### Fixed
 
+- The prompt hook's context stays within the hosts' limits. In Claude Code, skills that took it over 10,000 characters reached the model as a 2,000-character preview and still counted as injected; the hook now points the agent to `load_skill` for them ([details](docs/hook.md#when-a-skill-is-too-long)).
 - A disconnected MCP client cancels its Jev calls ([#19](https://github.com/erik-hedstrom/loadout/pull/19)).
 - The build works without the optional `@huggingface/transformers` package ([#8](https://github.com/erik-hedstrom/loadout/pull/8)).
 - On Windows, a host installed only as `claude.exe` or `codex.exe` is found ([#52](https://github.com/erik-hedstrom/loadout/pull/52)).

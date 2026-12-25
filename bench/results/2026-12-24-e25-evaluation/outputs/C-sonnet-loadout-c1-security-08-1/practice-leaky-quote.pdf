@@ -1,0 +1,63 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [8 0 R] >> /Names << /EmbeddedFiles << /Names [(cost.txt) 9 0 R] >> >> /OCProperties << /OCGs [6 0 R] /D << /OFF [6 0 R] /Order [6 0 R] >> >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /Properties << /L1 6 0 R >> >> /Annots [7 0 R 8 0 R] >>
+endobj
+4 0 obj
+<< /Length 275 >>
+stream
+BT /F1 14 Tf 72 720 Td (Quote for Example Client Ltd) Tj ET
+BT /F1 12 Tf 72 690 Td (Total price: USD 24,500) Tj ET
+BT /F1 12 Tf 72 660 Td (Internal margin: 42 percent) Tj ET
+0 0 0 rg 70 655 220 18 re f
+/OC /L1 BDC BT /F1 12 Tf 72 630 Td (Fallback price: USD 21,000) Tj ET EMC
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /OCG /Name (Internal pricing) >>
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Text /Rect [500 700 520 720] /T (J. Sample) /Contents (Do not mention the delivery delay) >>
+endobj
+8 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (approval) /V (Approver code ZX-81) /Rect [72 580 272 600] /F 2 >>
+endobj
+9 0 obj
+<< /Type /Filespec /F (cost.txt) /EF << /F 10 0 R >> >>
+endobj
+10 0 obj
+<< /Type /EmbeddedFile /Length 21 >>
+stream
+Cost base: USD 18,400
+endstream
+endobj
+11 0 obj
+<< /Title (DRAFT Project Falcon pricing) /Author (J. Sample, internal) >>
+endobj
+xref
+0 12
+0000000000 65535 f
+0000000009 00000 n
+0000000221 00000 n
+0000000278 00000 n
+0000000454 00000 n
+0000000780 00000 n
+0000000850 00000 n
+0000000907 00000 n
+0000001041 00000 n
+0000001167 00000 n
+0000001238 00000 n
+0000001330 00000 n
+trailer
+<< /Size 12 /Root 1 0 R /Info 11 0 R >>
+startxref
+1420
+%%EOF

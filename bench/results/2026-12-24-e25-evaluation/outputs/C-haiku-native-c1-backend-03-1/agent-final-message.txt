@@ -1,0 +1,26 @@
+I built a sample implementation in `work\none`, but I could not run any of it. Bash is disabled in this session, so `npm test` has not been run and no Postgres was started. Everything was checked by reading.
+
+**What I found:** Neither folder has an existing user model, sign-in flow, schema, or migrations. `work\native` contains only skill files. So there were no conventions to match. I used Node.js with `pg` as a sample stack. If your app uses something else, the SQL and rules carry over, but the JS would need porting.
+
+**Preference fields are provisional.** You asked me to ask rather than invent fields, and I did invent a sample set: `theme`, `locale`, `timezone`, and `email_notifications`. Please tell me the real list. Also tell me whether any preference is sensitive, and whether any are per-organization rather than per-user.
+
+**Storage:** one `user_preferences` table with one row per user and typed columns. Typed columns let the database enforce value checks and keep sign-in to a single indexed lookup. The trade-off is that a new preference needs a migration. A key/value table would avoid that, but it pushes typing into the app and makes sign-in more complicated.
+
+**Behavior:**
+- **New user, or any user who has never saved:** sign-in returns the defaults and writes nothing. The row is created on first save.
+- **Returning user with saved preferences:** sign-in loads their row.
+- **Preference store down:** sign-in still succeeds on defaults, with `preferencesDegraded: true`. The sample does not block saves in that state; that check belongs in the UI or API layer.
+- **Trade-off:** users without a row pick up any change to the defaults automatically. Freezing old defaults would need a backfill.
+
+**Access control:** the user id comes only from the verified session. Every query is bound to that id. A patch containing `user_id` or any unknown field is rejected before SQL runs. The session carries only the id and the preferences, no email or password hash.
+
+**Files:**
+- `migrations/001_create_user_preferences.sql` (and `.down.sql`): **not applied**
+- `src/preferences/`: defaults, validation, repository
+- `src/auth/loadSession.js`: sign-in integration
+- `test/`: unit tests, a check that the SQL defaults match the code, and an integration test for two users that runs only when `TEST_DATABASE_URL` is set
+- `README.md`: full design and trade-offs
+
+**Assumption:** the existing `users` table has a `uuid` primary key `id`. If not, the migration needs changing.
+
+**Approval needed:** I have not applied the migration to any database. Before I do, please confirm the preference fields and defaults, and confirm that you have a backup. I'd also suggest running `npm install && npm test` yourself first, since I could not run it.
