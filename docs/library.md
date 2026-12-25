@@ -201,6 +201,10 @@ your overrides are stored; everything else follows the defaults in
 with. Another [version](https://docs.typesafe.ai/models) or alias works, but
 scores differ between versions: with these thresholds, 1.16.0 loaded fewer
 useful skills ([C17](../bench/RESULTS.md#c17-results-2026-12-24-1160-loads-fewer-useful-skills-so-loadout-pins-1130)).
+Set `needThreshold`, the score below which nothing is loaded (default 0.5),
+together with the version; loadout does not adjust one to the other. For
+`jev-1.16.0` the value measured is 0.3, not yet confirmed on new requests
+([C21](../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)).
 When TypeSafe rejects the version, the hook says so once per session and
 `loadout doctor` names this setting.
 

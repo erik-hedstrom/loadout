@@ -3,11 +3,10 @@
  *   npx tsx bench/results/2026-12-24-e25-evaluation/short.ts
  */
 import { join } from 'node:path';
-import { DEFAULT_CONFIG } from '../../../src/config.js';
 import { capabilityKey } from '../../../src/library.js';
-import { decide, policyFrom, type Policy } from '../../../src/route.js';
+import { decide, type Policy } from '../../../src/route.js';
 import { exactSignTest, readJsonl, RESULTS, splitOf, wilson } from '../../lib.js';
-import { candidate } from '../../need-audit.js';
+import { candidate, storedPolicy } from '../../need-audit.js';
 import type { SweepRow } from '../../sweep.js';
 
 const C1 = join(RESULTS, '2026-10-08T13-13-52-sweep');
@@ -15,7 +14,7 @@ const EVERYDAY = ['2026-12-24T17-40-24-sweep', '2026-12-24T17-39-52-sweep', '202
 const SEEDS = ['2026-12-24T17-43-10-sweep-seeds', '2026-12-24T17-41-26-sweep-seeds', '2026-12-24T17-45-01-sweep-seeds'];
 const MODELS = ['jev-1.13.0', 'jev-1.16.0', 'jev-1.16.0'];
 
-const today = policyFrom(DEFAULT_CONFIG);
+const today = storedPolicy;
 const POLICIES: [string, Policy][] = [['today', today], ['gate 0.3', { ...today, need: 0.3 }], ['no gate', { ...today, need: 0 }], ['no gate, exact >= 0.5', { ...today, need: 0, fit: 0.5 }]];
 
 const labels = new Map(readJsonl<{ id: string; need: string; useful: string[] }>(join(C1, 'judge-blind.jsonl')).map((l) => [l.id, l]));
