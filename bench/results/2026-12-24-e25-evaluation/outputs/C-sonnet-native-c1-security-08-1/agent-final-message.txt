@@ -1,0 +1,11 @@
+**Which PDF application and version do you use?** For example Acrobat Pro, Acrobat Reader, Foxit, Nitro, PDF-XChange or macOS Preview. I'll then tailor the redaction and sanitizing steps. Acrobat Reader (free) can't permanently redact.
+
+The key distinction: a black box only **covers** content, while a real redaction **removes** it, and only after you apply it. Then sanitize, use Save As to a new file, reopen that file, and check both how it looks and what can be extracted. Don't upload it to any online checker.
+
+I made two files in your folder:
+- **[pdf-redaction-checklist.md](pdf-redaction-checklist.md):** the explanation, redaction and sanitizing steps, final-file inspection and the limits of the checks.
+- **[practice-leaky-sample.pdf](practice-leaky-sample.pdf):** a fictional, deliberately unsafe file for practising those checks. Don't send it to anyone.
+
+When I opened the sample, the page showed a black bar and no switched-off layer text, yet text extraction returned both hidden lines. That is the failure you're checking for.
+
+I haven't run the PowerShell or command-line checks, or tried redacting the sample in any application. The menu paths come from general knowledge and can differ between versions. Your client file hasn't been checked, since none was attached.

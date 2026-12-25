@@ -1,0 +1,40 @@
+The Playwright suite is written in `$WORK`, but I have not run it. This session has no shell, so I could only write the files and check them by reading. The folder was empty, so there was no existing auth flow or test setup to review, and the app itself isn't in the folder.
+
+**Test command** (once the environment below exists):
+```bash
+npm install
+npx playwright install chromium
+npm run test:auth
+```
+
+**Result:** not run. Nothing was executed, so there is no pass or fail result.
+
+**What the test does**
+- It makes a unique account per run, `qa-auth-<runId>@<domain>`, with a random password held only in memory.
+- Step 1: signup shows the confirmation state.
+- Step 2: the verification email arrives, and login is refused with a verification message. The account is confirmed unverified this way.
+- Step 3: the verification link from the email, read through the mail sink's API, shows the success state.
+- Step 4: login reaches the authenticated area, and that state survives a reload.
+- Locators use `data-testid` attributes, and waits are condition-based polls.
+- The suite refuses to run unless `TEST_ENV_ISOLATED=true`, so it can't create accounts on a live system by accident.
+
+**Choices I made**
+- **Stack:** `@playwright/test` in TypeScript, the standard runner. Your webapp-testing skill favours Python scripts, so say if you want the Python version instead.
+- **Test email:** a self-hosted Mailpit sink in the test environment, read through its HTTP API. No personal inbox is involved.
+- **Cleanup:** deletes the run's mail, and deletes the account if a test-only cleanup endpoint is configured.
+- **Credentials:** passwords never appear in logs or error messages. Traces are kept only for failing runs, and they can contain typed input, so they are marked sensitive in the README.
+
+**Missing environment requirements**
+- An isolated test deployment of the app, set as `APP_BASE_URL`.
+- A Mailpit-compatible sink reachable at `MAIL_API_URL`, with the app's SMTP pointed at it and a `TEST_EMAIL_DOMAIN` it accepts.
+- The app must expose the `data-testid` values and the `/signup` and `/login` routes listed in the README. Its verification email must link to the app's public base URL.
+- Optional: `ACCOUNT_CLEANUP_URL` and `ACCOUNT_CLEANUP_TOKEN` for account deletion. Without them, the environment has to reset its own data.
+- Node 18.17 or later, plus a Chromium install.
+
+**Files**
+- `package.json`, `tsconfig.json`, `playwright.config.ts`
+- `tests/auth/signup-verify-login.spec.ts`: the four-step journey
+- `tests/support/env.ts`, `mailpit.ts`, `accounts.ts`: environment checks, mail client, account helpers
+- `.env.example`, `.gitignore`, `README.md`
+
+The first run may fail on mismatched selectors or routes, since I had no app to check against. The `data-testid` contract in the README is what to compare against.

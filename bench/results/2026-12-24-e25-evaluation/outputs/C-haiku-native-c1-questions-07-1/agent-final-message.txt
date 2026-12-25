@@ -1,0 +1,36 @@
+The full explanation is saved at `$WORK\inflation_explained.md`. Here is the short version.
+
+## The apparent contradiction
+
+Prices don't rise because people buy more. They rise when sellers can charge more and still sell. That depends on what it costs to make and deliver the product, and on how much buyers want it compared with how much exists. How much people buy is a result of those forces, not the cause. When a price rises, the quantity sold often stays the same or even falls. The price is what moved.
+
+Example: a dozen eggs goes from $3 to $6. People still buy about the same number of dozens. The eggs just cost more.
+
+## Three ways a price rises with no increase in buying
+
+1. **Production costs rise.** Flour, gas, and wages go up, so the bakery raises the price of bread. People buy the same amount, at a higher price.
+2. **A shortage.** A disease kills many hens, so there are fewer eggs. Buyers still want their usual amount, but the supply is capped, so shops raise prices. The quantity can't rise because there isn't more to sell.
+3. **Demand rises faster than supply can follow.** Concert tickets or homes in a popular area have a fixed supply in the short run. When more people want them, the price climbs to ration the fixed amount, and the number sold barely changes.
+
+In general terms, **demand** is how much buyers want at each price, and **supply** is how much sellers offer at each price. The price settles where they meet. Higher costs make sellers offer less at any given price, which pushes the meeting point up.
+
+## One price rising is not inflation
+
+Eggs getting more expensive is a change in a **relative price**, meaning one price moving compared with the others. If eggs rise while TVs get cheaper and most other prices hold, the average price level barely moves.
+
+**Inflation** is a broad rise in the general price level, with many goods and services getting more expensive over time. Economists measure it with the **Consumer Price Index (CPI)**, which tracks the cost of a fixed basket of common purchases each month. If that basket costs 3% more than a year ago, inflation is about 3%.
+
+## How the two connect
+
+Inflation is usually broad because of something that touches almost everything:
+
+- **Spending grows faster than the output of goods and services.** If incomes and savings rise 10% but the amount produced stays flat, buyers have more money chasing about the same goods, so sellers raise prices across many categories.
+- **Costs rise across many industries at once.** A large energy price jump raises the cost of transport, farming, and manufacturing, so many prices rise together.
+
+Inflation doesn't require people to buy more units. It can mean they spend more money on the same units. Seen from the other side, the same paycheck buys fewer units, which is the same fact.
+
+## Summary
+
+- Prices rise when costs go up, supply gets scarce, or demand grows relative to supply. None of these requires more buying.
+- One price rising, like eggs, is a change in relative prices.
+- Inflation is when many prices rise together, so money buys less across the board.

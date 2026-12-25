@@ -1,0 +1,5 @@
+Project plan (sample file)
+
+Milestone 1: discovery
+Milestone 2: build
+Milestone 3: launch

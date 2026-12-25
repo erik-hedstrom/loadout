@@ -1,0 +1,68 @@
+[
+ {
+  "model": "haiku",
+  "kind": "named",
+  "error": false,
+  "opened": [
+   "pdf"
+  ],
+  "calls": [
+   "Skill"
+  ],
+  "usd": 0.0041827800000000005
+ },
+ {
+  "model": "haiku",
+  "kind": "asked",
+  "error": false,
+  "opened": [
+   "pdf"
+  ],
+  "calls": [
+   "Skill"
+  ],
+  "usd": 0.00404248
+ },
+ {
+  "model": "haiku",
+  "kind": "described",
+  "error": false,
+  "opened": [],
+  "calls": [],
+  "usd": 0.00312194
+ },
+ {
+  "model": "sonnet",
+  "kind": "named",
+  "error": false,
+  "opened": [
+   "pdf"
+  ],
+  "calls": [
+   "Skill"
+  ],
+  "usd": 0.07487060000000001
+ },
+ {
+  "model": "sonnet",
+  "kind": "asked",
+  "error": false,
+  "opened": [
+   "pdf"
+  ],
+  "calls": [
+   "Skill",
+   "Read!",
+   "Glob"
+  ],
+  "usd": 0.0840561
+ },
+ {
+  "model": "sonnet",
+  "kind": "described",
+  "error": false,
+  "opened": [],
+  "calls": [],
+  "usd": 0.0578177
+ }
+]

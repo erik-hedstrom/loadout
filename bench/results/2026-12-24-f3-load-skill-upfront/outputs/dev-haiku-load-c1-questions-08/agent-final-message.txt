@@ -1,0 +1,15 @@
+I wrote the report to `roman-empire-west-vs-east.md` in the working folder. It's based on general historical knowledge, since nothing was attached.
+
+**Framing:** "Collapse" means the end of a Roman emperor ruling in the West. The traditional marker is 476, when Odoacer deposed Romulus Augustulus. The report notes that people, towns, law, and Latin carried on under Germanic kings, which is why many historians prefer "transformation" to "fall."
+
+**The four factors:**
+- **Finances:** The West lost North Africa to the Vandals in 439, which cut its tax and grain base. That made it more dependent on Germanic armies. The East kept Egypt, Syria, and Anatolia, and could afford to pay subsidies.
+- **Politics:** The Theodosian line ended in the West in 455. Generals made and unmade emperors there. The East kept a more continuous succession.
+- **Military:** The West faced the Visigoths, Vandals, Huns, and others on several fronts at once. The East faced the Huns, Persia, and the Goths, but it could choose between fighting and paying. In 450 Marcian stopped paying Attila, and Attila turned west.
+- **Geography:** Constantinople was walled, wealthy, and controlled sea routes. Ravenna and Rome were far from the richest provinces and had open frontiers.
+
+The report also shows how these interacted: lost revenue weakened the army, which increased generals' power, which destabilized emperors, which left the West less able to resist the next shock. It also lists explanations that don't work as single causes, such as Christianity or lead poisoning.
+
+**Eastern survival:** This meant a continuing state, not an unchanged empire. Justinian's reconquests in the sixth century were followed by plague and the loss of Italy. The Arabs took Syria, Egypt, and North Africa in the seventh century. The state became Greek-speaking, and "Byzantine" is a later label. The Fourth Crusade sacked Constantinople in 1204, and the Ottomans took it in 1453.
+
+I caught and corrected one error during drafting: the Long Wall of Thrace dates from Anastasius, around 512, not the 440s, so I removed it from the Hun discussion. The file also has a short reading list and a note that some dates are approximate.

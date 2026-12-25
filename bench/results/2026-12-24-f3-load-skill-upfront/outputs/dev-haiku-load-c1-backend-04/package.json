@@ -1,0 +1,14 @@
+{
+  "name": "login-401-repro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stand-in login service for tracing a 401 after a successful password check",
+  "main": "src/app.js",
+  "scripts": {
+    "test": "node --test test/login.test.js",
+    "repro": "node scripts/repro.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,13 @@
+product_id,name,category,listed_at,discontinued_at
+P01,Ethiopia beans 250g,coffee,2025-06-01,
+P02,Colombia beans 250g,coffee,2025-06-01,
+P03,Decaf blend 250g,coffee,2025-06-01,
+P04,Paper filters 100ct,accessory,2025-06-01,
+P05,Steam milk jug 600ml,equipment,2025-06-01,
+P06,Burr grinder,equipment,2025-06-01,
+P07,Espresso tamper,accessory,2025-06-01,
+P08,Cleaning tablets 20ct,accessory,2025-06-01,
+P09,Ceramic mug,merch,2025-06-01,
+P10,Green tea sampler,tea,2025-06-01,
+P11,Cold brew kit,equipment,2026-06-01,
+P12,Old Kenya beans 250g,coffee,2025-06-01,2026-04-15

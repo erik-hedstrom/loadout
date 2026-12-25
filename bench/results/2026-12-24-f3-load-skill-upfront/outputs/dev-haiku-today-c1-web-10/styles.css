@@ -1,0 +1,57 @@
+/* Shared site styles (sample reproducing the reported bug) */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1f2328;
+  background: #fff;
+  line-height: 1.5;
+}
+
+/* Shared page shell wrapping header, main and footer */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh; /* at least the viewport; grows with long content */
+}
+
+/* Absorb spare height so the footer sits at the bottom on short pages */
+.site-main {
+  flex: 1 0 auto;
+}
+
+.site-header,
+.site-footer {
+  padding: 1rem clamp(1rem, 4vw, 2.5rem);
+  background: #f6f8fa;
+}
+
+.site-header {
+  border-bottom: 1px solid #d0d7de;
+}
+
+.site-header nav a {
+  margin-right: 1rem;
+  color: #0969da;
+}
+
+.site-main {
+  padding: 1.5rem clamp(1rem, 4vw, 2.5rem);
+  max-width: 72ch;
+}
+
+.site-footer {
+  border-top: 1px solid #d0d7de;
+  font-size: 0.875rem;
+  color: #57606a;
+}
+
+.long-section {
+  margin-bottom: 2rem;
+}

@@ -1,0 +1,36 @@
+The page is built in `$WORK`, but I have not run it. This session had no shell, so there was no build, no dev server, and no browser check at any viewport. The checks were done by reading the code.
+
+**What's missing**
+- **Your React project:** the folder was empty, so I couldn't inspect your existing components, styling, routing, or dependencies. I built a standalone sample (React 18, TypeScript, Vite, react-router-dom, plain CSS with custom properties). It will need to be moved into your project and reconciled with your conventions.
+- **Figma:** no URL, file, or Figma MCP tool was available. The visual values (colours, type scale, spacing) are placeholders in `src/styles/tokens.css`, and the copy is invented.
+- **Other assets:** no logo (the header uses text), no brand font files, no hero imagery, and no mobile frames.
+
+**Deliverables**
+- `src/`: header with a mobile menu, a button style shared by links and buttons, a feature card, and home, about, and 404 pages. Routing uses `BrowserRouter`.
+- `design-spec.md`: the placeholder values, the inferred breakpoints, and the list of missing assets.
+- `README.md`: run instructions, accessibility notes, and the checks still to do.
+
+**Assumptions I made for responsive behaviour**
+- Below 576px: single column, nav behind a "Menu" button, hero buttons full width.
+- From 768px: inline nav and two feature columns.
+- From 1024px: three feature columns.
+- Touch targets are at least 44px.
+
+**Accessibility**
+- Skip link to main content.
+- The menu is a disclosure button with `aria-expanded` and `aria-controls`. Escape closes it and returns focus to the button. It closes on navigation.
+- One `h1` per page, with no skipped heading levels.
+- Visible focus ring, and reduced-motion support.
+
+**Checks run (static only)**
+- Traced every import and confirmed each CSS file is loaded. This found `footer.css` was not imported, which I fixed.
+- Checked the TypeScript settings by reading (strict, unused locals flagged). Nothing was compiled.
+- Calculated contrast by hand: muted text about 6.8:1, button text about 7.6:1, focus ring about 4.7:1.
+- Walked the media queries at 320px, 768px, and 1024px+.
+
+**Still to run on a machine with Node and a browser**
+1. `npm install && npm run build`
+2. `npm run dev`, then check the layout at 320px and 1440px wide in DevTools device mode. Test the menu with mouse, keyboard, and Escape.
+3. Tab through the page and confirm the focus ring is visible on every control.
+4. Run axe or Lighthouse accessibility.
+5. Swap in the real tokens and copy once the Figma values are available.

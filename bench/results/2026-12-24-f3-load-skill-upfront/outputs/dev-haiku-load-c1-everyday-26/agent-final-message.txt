@@ -1,0 +1,13 @@
+I wrote the guide to `$WORK\one-box-session.md`. The folder was empty, so the worked example uses a sample shoebox of 10 items that I made up.
+
+The session is built around one box and about 25 minutes:
+
+- **Four spots:** Keep, Photograph & release, Pass on, and Not yet. "Let go" happens through the photo or the pass-on option, so you don't need a separate "discard" pile.
+- **Timer and stopping point:** you stop when the timer rings, even mid-item.
+- **Undecided items:** if you're still unsure after about two minutes, the item goes in a dated "Not yet" box to revisit in three months. That counts as a decision.
+- **Success:** a few thoughtful decisions. One counts, three is good, and nothing has to leave the house today.
+- **Questions:** a short set grouped by what they help you see, such as the memory behind an item, guilt or obligation, and whether it fits your life now. You only need one or two per item.
+- **Preserving memories:** photograph, scan, record a voice note, write a short story on the back, keep one representative item, make a small keepsake box with a size limit, or turn fabric into something useful.
+- **Permission to pause:** a list of signs it's time to stop, what to do next, and a line you can copy onto a card: "I am allowed to stop. This box will still be here. I am not behind."
+
+The file also has an optional session log table you can use to track progress over time.

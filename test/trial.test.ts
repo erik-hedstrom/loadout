@@ -9,11 +9,12 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG, loadConfig, type Config } from '../src/config.js';
-import { HOOK_FAILURE_NOTE, NO_KEY_WARNING, UNKNOWN_MODEL_WARNING } from '../src/hook.js';
+import { HOOK_FAILURE_NOTE, NO_KEY_WARNING, promptContext, UNKNOWN_MODEL_WARNING, type Routed } from '../src/hook.js';
+import type { SystemOneClient } from '../src/jev.js';
 import { scanLibrary } from '../src/library.js';
 import { createServer } from '../src/mcp.js';
 import { appendLine } from '../src/safefs.js';
-import { labelDecisions, readJournal, recordUse, summary, type Decision, type Journal, type Use } from '../src/trial.js';
+import { labelDecisions, readJournal, recordDecision, recordUse, summary, type Decision, type Journal, type Use } from '../src/trial.js';
 
 const CLI = join(import.meta.dirname, '../src/cli.ts');
 const PROMPT = 'Write a Playwright test for the login page PROMPT-CANARY';
@@ -64,8 +65,10 @@ function cli(dir: string, args: string[], input: object | string, opts: { need?:
     env: { ...process.env, LOADOUT_HOME: dir, TYPESAFE_API_KEY: ENV_KEY, TYPESAFE_BASE_URL: '', WSL_DISTRO_NAME: '', ...opts.env },
   });
 }
+let prompts = 0;
+/** Each call is a prompt of its own, so it gets an id of its own, as the host does. */
 const ask = (dir: string, input: object = {}, opts = {}) =>
-  cli(dir, ['hook', 'claude'], { session_id: 'session-1', prompt_id: 'prompt-1', prompt: PROMPT, cwd: join(dir, 'FOLDER-CANARY'), ...input }, opts);
+  cli(dir, ['hook', 'claude'], { session_id: 'session-1', prompt_id: `prompt-${++prompts}`, prompt: PROMPT, cwd: join(dir, 'FOLDER-CANARY'), ...input }, opts);
 const journalText = (dir: string) => readFileSync(join(dir, 'trial/journal.jsonl'), 'utf8');
 const records = (dir: string) => journalText(dir).split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
@@ -81,19 +84,19 @@ describe('trial hook', () => {
   it('shadow records what it would add, prints nothing and keeps no session state', () => {
     const dir = home({ trial: 'shadow' });
     expect(ask(dir)).toMatchObject({ status: 0, stdout: '', stderr: '' });
-    expect(existsSync(join(dir, 'sessions'))).toBe(false);
+    expect(existsSync(join(dir, 'sessions/hook'))).toBe(false);
     expect(ask(dir)).toMatchObject({ status: 0, stdout: '' });
     const [first, second] = records(dir);
     expect(first).toEqual({
       type: 'decision', id: expect.stringMatching(/^[0-9a-f-]{36}$/), at: expect.stringMatching(/^\d{4}-.*Z$/), trial: 'shadow', host: 'claude',
-      session: 'session-1', prompt: 'prompt-1', outcome: 'surfaced', ms: expect.any(Number), need: 1,
-      top: expect.arrayContaining([{ skill: 'webapp--acme', fit: 1 }]), offered: expect.any(Array), injected: expect.any(Array),
+      session: 'session-1', prompt: expect.stringMatching(/^prompt-\d+$/), outcome: 'surfaced', ms: expect.any(Number), need: 1,
+      top: expect.arrayContaining([{ skill: 'webapp--acme', fit: 1 }]), offered: expect.any(Array), injected: expect.any(Array), pointed: [],
       model: 'jev-1.2.3', costUsd: expect.any(Number),
     });
     expect(first.offered.length).toBeGreaterThan(0);
     expect(first.costUsd).toBeGreaterThan(0);
     // Nothing was added the first time, so the same prompt is decided the same way again.
-    expect({ ...second, id: 0, at: 0, ms: 0 }).toEqual({ ...first, id: 0, at: 0, ms: 0 });
+    expect({ ...second, id: 0, at: 0, ms: 0, prompt: 0 }).toEqual({ ...first, id: 0, at: 0, ms: 0, prompt: 0 });
   });
 
   it('live answers as when off, and records it', () => {
@@ -364,7 +367,13 @@ describe('summary and labels', () => {
     expect(row(output, 'without a name')).toBeUndefined();
     // Sessions left out of the counts were paid for too.
     expect(row(output, 'cost')).toContain('$0.0070');
-    expect(row(output, 'hook time')).toBe('hook time             median 100 ms, p95 20000 ms');
+    expect(row(output, 'process time')).toBe('process time          median 100 ms, p95 20000 ms over 7');
+    expect(row(output, 'server time')).toBeUndefined();
+  });
+
+  it('keeps the running server\'s times apart from those of a process, which include its start-up', () => {
+    const output = summary(journal({ decisions: [decision({ ms: 1_500 }), decision({ ms: 600, server: true }), decision({ ms: 700, server: true })] }), 'shadow');
+    expect([row(output, 'server time'), row(output, 'process time')]).toEqual(['server time           median 600 ms, p95 700 ms over 2', 'process time          median 1500 ms, p95 1500 ms over 1']);
   });
 
   it('says when the host stops naming the opened skills', () => {
@@ -398,6 +407,50 @@ describe('summary and labels', () => {
     expect(row(compacted, 'surfaced')).toContain('2 of 2');
     expect(row(compacted, 'opened  ')).toContain('2 of 2');
     expect(row(compacted, 'repeats')).toMatch(/^repeats +1 .*added again, for example after a compaction/);
+  });
+
+  // Live points to the first and has room for the second, whose list shadow repeats.
+  it.each([[11_000, 'pointed'], [8_500, 'injected']] as const)('counts a listed skill of %i characters when it becomes the clear winner, which live %s', async (size, live) => {
+    const dir = temp();
+    vi.stubEnv('LOADOUT_HOME', dir);
+    for (const name of ['winner', 'other-a', 'other-b', 'other-c', 'other-d']) {
+      mkdirSync(join(dir, 'library/skills', name), { recursive: true });
+      writeFileSync(join(dir, 'library/skills', name, 'SKILL.md'), `---\nname: ${name}\ndescription: ${'d'.repeat(160)}\n---\n${'x'.repeat(size)}`);
+    }
+    // All five fit well enough to be listed; the winner is an exact fit only when asked for clearly.
+    const client = (exact: number): SystemOneClient => ({
+      ask: async (_state, questions) => ({
+        model: 'jev-1.2.3', usage: { input_tokens: 1000, output_tokens: 0 },
+        answers: Object.fromEntries(Object.entries(questions).map(([id, q]) => {
+          if (q.type === 'noul') return [id, { type: 'noul', noul: id === 'general_enough' ? 0 : 1 }];
+          if (q.type === 'score') return [id, { type: 'score', score: 3, confidence: 1, probabilities: { 2: 1 - exact, 3: exact } }];
+          return [id, { type: 'choice', choice: 'winner', confidence: 1, probabilities: Object.fromEntries(Object.keys(q.criteria).map((k) => [k, k === 'winner' ? 0.9 : 0.02])) }];
+        })) as never,
+      }),
+    });
+    for (const trial of ['shadow', 'live'] as const) {
+      for (const exact of [0.8, 1, 1]) {
+        let routed: Routed | undefined;
+        // Shadow runs without a session, as in src/cli.ts.
+        await promptContext({ session_id: trial === 'live' ? trial : undefined, prompt: 'please sort this out now' }, {
+          library: scanLibrary(join(dir, 'library')), config: { ...DEFAULT_CONFIG, embeddings: false }, client: client(exact), stateDir: join(dir, 'sessions'), onRouted: (r) => { routed = r; },
+        });
+        recordDecision({ session_id: trial }, 'claude', trial, routed!, 0, false);
+      }
+    }
+    const recorded = readJournal();
+    const none = { offered: [], injected: [], pointed: [] };
+    const all = expect.objectContaining({ length: 5 });
+    expect(recorded.decisions.map(({ offered, injected, pointed }) => ({ offered, injected, pointed }))).toEqual([
+      { ...none, offered: all }, { ...none, offered: all, pointed: ['winner'] }, { ...none, offered: all, pointed: ['winner'] },
+      { ...none, offered: all }, { ...none, offered: live === 'pointed' ? ['winner'] : [], [live]: ['winner'] }, none,
+    ]);
+    const [shadow, lived] = summary(recorded, 'live').split('\nlive,') as [string, string];
+    // Only the third prompt adds nothing in live.
+    expect(row(shadow, 'repeats')).toContain('1 surfaced only');
+    expect(row(shadow, 'surfaced')).toContain('2 of 2');
+    expect(row(lived, 'repeats')).toBeUndefined();
+    expect(row(lived, 'surfaced')).toContain('2 of 3');
   });
 
   it('counts an opened skill whose own name could not be stored when its library match is known', () => {

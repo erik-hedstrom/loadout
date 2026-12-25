@@ -1,0 +1,27 @@
+I built the filtered listings page, but **I haven't run any of it**. This session had no way to execute code or open a browser, so combined filters, refresh persistence, invalid values and mobile and desktop accessibility are all still unverified.
+
+Your folder was empty, so there was no listing data, filtering behavior or project conventions to inspect. I made 14 fictional listings and a plain HTML, CSS and JavaScript page with no dependencies.
+
+**What it does**
+- **Filters:** a minimum and maximum rent, plus multiple neighborhoods and bedroom counts, with the options generated from the listing data. A listing must match every group, but any choice within a group.
+- **Persistence:** filters are stored in URL query parameters, to support refresh, shared links and Back/Forward.
+- **Feedback:** a result count, removable active-filter chips, "Reset all filters" and an empty-results message.
+- **Bad values:** unusable values in a link are ignored, explained in a notice and removed from the URL. A minimum above the maximum typed into the form shows an error and leaves the results as they were.
+- **Mobile and accessibility:** filters collapse behind a button on narrow screens. The page uses labeled controls, keyboard focus handling, screen-reader announcements and 44px-high buttons and fields.
+
+**To check it**
+1. Run `node --test` in the folder (Node 18 or later). The tests cover the filtering and URL logic only.
+2. Open `index.html` and work through the browser checklist in `README.md`, which covers refresh, Back/Forward, keyboard, screen reader and narrow screens.
+
+Opening the page without the query string starts with no filters. If you want selections remembered on a later visit too, that would need browser storage as well.
+
+To use this with your real site, share the listing code and data. The filtering logic in `filters.js` expects `rent`, `neighborhood` and `bedrooms` on each listing and may need adapting to your setup.
+
+Files are in `$WORK`:
+- `index.html`
+- `styles.css`
+- `app.js`
+- `filters.js`
+- `listings.js`
+- `tests/filters.test.js`
+- `README.md`

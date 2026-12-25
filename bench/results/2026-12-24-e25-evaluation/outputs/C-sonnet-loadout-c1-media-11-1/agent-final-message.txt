@@ -1,0 +1,23 @@
+**I haven't made your video: there is no MP4 yet.** This session can only read and write files, so I couldn't run any video tools. Your clips also aren't here.
+
+Instead I wrote [make_montage.py](make_montage.py), which does the edit on your computer. **I haven't run or tested it**, so treat the first run as the test.
+
+**To run it**
+1. Install Python and ffmpeg if you don't have them (`winget install Python.Python.3.12` and `winget install Gyan.FFmpeg`), then reopen the terminal.
+2. In this folder, run `python make_montage.py --demo`. It creates synthetic test clips (colour patterns with surf-like noise) and should produce `montage_sample.mp4`.
+3. Put your own videos in a `clips` folder here and run `python make_montage.py` to get `montage.mp4`.
+
+**What it's designed to do**
+- Make a 60-second MP4 in whichever orientation most of your footage uses, with no music.
+- Keep shots in recording order where the files carry a recording date, and by filename otherwise.
+- Use 1-second dissolves and audio crossfades, with a short fade in and out.
+- Even out volume between shots by up to 6 dB, so the waves don't jump in level.
+- Fill the edges with a blurred background when a clip's shape doesn't match the frame, rather than cropping it.
+
+**Limits**
+- **"Strongest moments" is a rough measure.** It favours sharp, steady, well-exposed footage. It can't recognise a great sunset or a funny moment, and may mistake lively waves for shake.
+- **Wind and voices stay in.** It keeps the original sound and does no noise cleanup.
+- **You need enough footage.** Allow at least 70 seconds in total, in clips of 4 seconds or longer.
+- **HDR phone video may look washed out.** The script warns you if it finds any.
+
+**Please send me your clips** by copying them into the `clips` folder. In this session I can't watch or render them, so also tell me any moments that must be included. I can then adjust the script to use them. If the script fails, paste the error here and I'll fix it.

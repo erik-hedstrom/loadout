@@ -1,0 +1,22 @@
+I built the framework, a 15-criterion scorecard, sample inputs for three fictional targets, a scoring script, and a worked comparison with sensitivity checks. The script has not been run: Bash is disabled in this session, so I checked its logic and the worked numbers by hand instead.
+
+All files are in `acquisition-screen/` under the working folder:
+
+- **`FRAMEWORK.md`**: the method, seven pass/fail gates, weights and rationale, uncertainty handling, the rules that prevent double-counting, how diligence changes the ranking, and the information checklist.
+- **`criteria.csv`**: the reusable scorecard, with each criterion's measure and 1/3/5 anchors.
+- **`gates.csv`** and **`scores.csv`**: sample inputs for the three targets, with confidence labels and evidence notes.
+- **`score_targets.py`**: standard library only. Run it with `python -I score_targets.py <folder>`. It writes `shortlist_results.md`.
+- **`WORKED_EXAMPLE.md`**: inputs, derived metrics, gates, the full scoring table, and sensitivity results.
+
+**Key choices**
+- Strategic fit is weighted 40, integration 30, and financial 30. Every criterion scores 1–5 with 5 always best. Integration criteria are reversed, so easier integration scores higher.
+- Gates are checked before scoring. Any fail excludes a target, and an unresolved item leaves it open.
+- Confidence shrinks a score toward 3 (high 1.0, medium 0.75, low 0.5), so weak evidence cannot earn a high score.
+- Each economic quantity is counted once. Standalone value is in F1, synergies net of integration cost are in F4, and downside is in F5. Price is a denominator in all three, so it is the most powerful lever and should be tested directly.
+
+**Worked result (hypothetical figures)**
+- Halden Systems (A) scores 64.4, Brightwater (B) 62.4, and Quarry Point (C) 54.8. C fails the 40% largest-customer gate at 46% and has an open IP and data-rights item.
+- A and B swap places under equal weights or when integration is weighted heavily. A leads only if integration weight is below about 0.52 × strategic weight + 0.13.
+- Raising A's ask from 120 to 132 drops it to 60.1, below B, and breaks the 130 price ceiling.
+
+**Recommendation:** take A and B to diligence in parallel. Hold C until its concentration and data-rights questions are resolved.

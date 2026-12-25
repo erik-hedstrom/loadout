@@ -1,0 +1,28 @@
+I built the upload-to-submission flow in this folder, but I could not run any of it. Bash is disabled in this session, so the tests and the app are unexecuted. I checked the expected test results by tracing the parser and validators by hand, which is weaker than running them.
+
+The folder was empty, so there was no existing submission flow, product spec, or sample data to review. I took the request as the spec and built a working contract with placeholder columns. Those choices are open for you to confirm.
+
+**What's there**
+- `shared/csv.js`: RFC 4180 parser. It handles quoted fields, embedded commas and line breaks, `""` escapes, CRLF/LF/CR, the BOM, and line numbers. An unclosed quote is a fatal file error.
+- `shared/schema.js`: the single validation contract, used by both the browser and the server.
+- `server.js`: `POST /api/submissions` re-validates everything and returns 201, 422 (with line and column per error), 400, 413, or 415. Nothing is stored unless every row is valid.
+- `public/`: upload, a paginated preview with inline editing, per-row revalidation without losing focus, an error summary with links, and submit. It has loading, file-failure, submit-failure, rejected, and success states.
+- `tests/`: parser, contract, and HTTP tests. `samples/`: `valid.csv`, `with-errors.csv`, `malformed.csv`.
+- `README.md`: run instructions, the flow, and the decisions below.
+
+**Contract decisions to confirm**
+1. **Columns:** `sku` (required), `quantity` (required, 1–10000), `unit_price` (required, up to 2 dp), `ship_date` (optional, `YYYY-MM-DD`), `notes` (optional, max 500, no line breaks). These are placeholders.
+2. **Submission rule:** all-or-nothing, every row must be valid. This is my default because no product rule was given.
+3. **Limits:** 5 MB, 5,000 rows, 8 MB request body.
+4. **Header matching:** case, space, and hyphen insensitive. Unknown columns are ignored and not submitted. A missing or duplicate required column rejects the file.
+5. **Wire format:** the browser sends trimmed JSON rows with their file line numbers, not the raw file. The server validates every value.
+6. **Wrong field count:** these rows are read-only and block submission, so the customer must fix the source file. Grid-level splitting is not built.
+7. **Empty optional values** are stored as `""`. The backend may want `null`.
+8. **Not built:** authentication and CSRF protection. The storage is an in-memory array you need to replace. Duplicate SKUs are allowed. Only UTF-8 and comma delimiters are accepted in the UI.
+
+**Verification**
+- Traced by hand: the parser cases (quotes, embedded commas, empty fields, CRLF, line numbers across multi-line quotes, unclosed quote, stray quotes), the validators, the header mapping, and the server's 201/422/400/415 paths.
+- Not run: the test suite, the server, the browser UI, and the parse time on a 5 MB file. Responsiveness is untested. The parse runs on the main thread, and I did not measure it.
+
+**Next steps**
+Run `npm test`, then `npm start` and load `samples/with-errors.csv` in a browser. Confirm the decisions above, since they drive the rest of the code.

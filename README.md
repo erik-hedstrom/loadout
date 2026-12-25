@@ -47,7 +47,7 @@ loadout add https://github.com/obra/superpowers       # or `loadout audit --adop
 
 # 3. Plugin, for the CLI you use
 claude plugin marketplace add erik-hedstrom/loadout && claude plugin install loadout@loadout
-codex plugin marketplace add erik-hedstrom/loadout && codex plugin add loadout-codex@loadout   # then trust both hooks in /hooks
+codex plugin marketplace add erik-hedstrom/loadout && codex plugin add loadout-codex@loadout   # then trust its hooks in /hooks
 ```
 
 - **After the release,** step 1 is `npm install -g @erik-hedstrom/loadout`.
@@ -55,8 +55,11 @@ codex plugin marketplace add erik-hedstrom/loadout && codex plugin add loadout-c
   as before. `npx` does not put it on `PATH`, so a hook cannot use it.
 - **Before step 2,** `loadout audit` estimates the size of each host's skill
   inventory before listing limits, at four characters per token. Actual
-  prompts may omit descriptions or whole entries. It also lists configured
-  MCP servers without counting their schemas. It only reads.
+  prompts may omit descriptions or whole entries. For Claude Code it also
+  gives the cached price per 1,000 listing tokens and the listing sizes to
+  compare with loadout and its Jev calls; depending on the model, the listing's
+  size and the session's length, loadout can cost more. It also lists
+  configured MCP servers without counting their schemas. It only reads.
 - **After step 3,** `loadout doctor` checks the key (one Jev call when Jev
   routing is on and a key is found), library, index and hosts, and prints a
   fix for each gap.
@@ -101,7 +104,7 @@ All numbers, caveats and negative results: [bench/RESULTS.md](bench/RESULTS.md).
   68% (57–77) and 67% (56–76) of the same requests in two runs, against 71%
   (61–80) for a new 1.13.0 run. It injected a skill's text for 9 and 8 of those 84,
   against 18, and loaded or offered a useful one for 61 and 60, against 67
-  ([C21](bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-is-the-default)).
+  ([C21](bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)).
 - **Do agents open the skills?** All runs were headless and capped at 4 minutes
   (Claude Code on Sonnet 5.5, also at 8 turns), before the change of Jev version;
   intervals are Wilson 95%. With

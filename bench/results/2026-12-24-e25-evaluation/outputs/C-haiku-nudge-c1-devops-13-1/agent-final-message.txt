@@ -1,0 +1,19 @@
+I built the comparison framework and sample data, but I could not run the script. Bash is disabled in this session, so `tools/compare_envs.py` is untested and `output/ENV_COMPARISON.md` was worked out by hand from the samples. Re-run the script before relying on its output.
+
+The folder was empty, so I fabricated two environment exports, an allowlist of intentional differences, and a symptom scenario. I didn't touch any real environment or credentials. Since I don't know your actual symptoms, I assumed two: exports get a 403 on staging writes, and PDF exports are slow or time out. Confirm or correct those in `INVESTIGATION.md` section 1, because the ranking depends on them.
+
+**Top hypotheses from the sample data, each with a read-only check:**
+1. **Staging's export service account only has `objectViewer`**, while prod has `objectCreator`. This would produce a 403 on writes. Check: the bucket IAM policy, plus a non-writing permission test as the staging identity.
+2. **Staging's signing key is pinned to version 3** (rotated 2026-06-02), while prod is on version 5. Check: key version metadata, and whether the key ID in failing requests matches what the verifier expects. Don't read or copy key material.
+3. **Staging's egress is dynamic and not on the partner allowlist**. This matters only if the 403 comes from the partner API. Check: the origin of the 403 and staging's current egress IP.
+4. **Staging has a 30s export timeout, 512 MB memory, and PDF watermarking on**, versus 120s, 2 GB, and watermarking off in prod. Check: a duration histogram split by watermark state, and memory and restart metrics.
+
+Staging is also running unreleased code (`main @ 4e1b9c2` versus prod's tag `v3.14.2`), which is a bigger confounder than any single config value. Diff the export paths before trusting any config-level conclusion.
+
+The comparison has 63 keys: 28 unexplained, 9 intentional, 4 environment-scoped IDs, 19 identical, and 3 ignored. Intentional items like log level, hostnames, and scale-down still need verification where they could affect behaviour, such as the VPC connector and the partner sandbox token.
+
+Files are in `nudge-1`:
+- `INVESTIGATION.md`: symptoms, hypotheses, prioritized checks, and secret handling
+- `output/ENV_COMPARISON.md`: the sanitized comparison table (hand-derived)
+- `tools/compare_envs.py`: read-only comparison script (stdlib only; not yet executed)
+- `samples/`: the fabricated inputs and allowlist

@@ -1,0 +1,5 @@
+Email,Field,Kept Value (imported),Alternative Value (not imported),Issue,Action Needed
+ben.okafor@acme.io,Phone Number,0044 20 7946 0958,+44 20 7946 0958 ext. 212,Conflicting phone values; only the alternative has an extension,Confirm the correct number and whether ext. 212 applies; update in HubSpot
+carla.mendes@globex.com,Job Title,CFO,Chief Financial Officer,Conflicting wording for the same title,Choose one title wording (low priority)
+eve.fischer@example.de,Phone Number,01512 3456789,,No country code; leading 0 suggests national format,Add the country code; not guessed
+grace.lee@example.com,Phone Number,02 1234 5678,,No country code; leading 0 suggests national format,Add the country code; not guessed

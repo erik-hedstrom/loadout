@@ -1,0 +1,12 @@
+id,category,assumption,impact_if_wrong_1_5,evidence_strength_1_5,uncertainty_(6-evidence),risk_score_(impact_x_uncertainty),current_evidence,evidence_type,priority_rank,test_id
+A2,Willingness to pay,Clinics will pay $149/month after a pilot,5,1,5,25,"3 interviewees said they would pay; none signed or paid",Stated interest only,1,T1
+A4,Customer access,We can reach qualified clinics at a cost that supports the business (CAC under ~$450 at $149/month),5,1,5,25,"None; no outbound campaign run yet",Belief,2,T1
+A8,Retention,Clinics stay past month 6 with churn under 3%/month,5,1,5,25,"None; no paying customers",Belief,3,T5
+A1,Demand,Independent clinics lose 15%+ of slots to no-shows and late cancellations,5,2,4,20,"Owner estimates in interviews; one industry blog figure",Self-reported estimate,4,T2
+A5,Distribution / feasibility,A practice-management vendor will grant API access within 6 months,4,1,5,20,"One non-committal email",Belief,5,T4
+A9,Measured impact,The product reduces no-shows by 20%+ versus a control period,5,2,4,20,"Vendor case study (self-reported, 30%)",Third-party claim,6,T3
+A3,Buyer / pain ownership,The owner (not front desk) is the buyer and feels the pain enough to switch,4,2,4,16,"9 of 12 interviews were owners; pain described in general terms",Interview (qualitative),7,T2
+A6,Feasibility,CSV-based MVP delivers reliable two-way SMS confirmation in 4 months with 1 engineer,4,2,4,16,"No prototype yet",Belief / team estimate,8,T4
+A10,Competition,Existing software reminders are not good enough for clinics to switch,4,2,4,16,"4 of 12 say built-in reminders are fine",Interview (qualitative),9,T3
+A11,Sales cycle,Decision made within 30 days with no committee,3,1,5,15,"None",Belief,10,T1
+A7,Delivery cost,SMS and infrastructure cost stays under $15/clinic/month (gross margin 80%+),3,3,3,9,"Vendor list prices; no usage data",Vendor quote,11,T6

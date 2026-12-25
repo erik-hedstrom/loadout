@@ -1,0 +1,4 @@
+source_row,firstname,lastname,email_as_entered,phone,company,jobtitle,city,country,extra_columns,reason
+6,Dev,Patel,,+91 98765 43210,Patel Consulting,Consultant,Mumbai,India,Notes: No email on file,no email
+12,Hiro,Tanaka,,,,,,,,no email
+14,Jun,Park,jun.park[at]example.kr,+82 2 555 0100,,,,,,invalid email

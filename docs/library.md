@@ -206,7 +206,7 @@ nothing is loaded, to 0.3. They belong together, because scores differ between
 ```
 
 loadout does not adjust one to the other. A config that sets only one of them gets the
-default for the other ([C21](../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-is-the-default)):
+default for the other ([C21](../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)):
 
 - **only `jev.model`, as `jev-1.13.0`:** more noise. Something loaded on 40 of 90
   everyday requests that need no skill, against 26 with both values set.

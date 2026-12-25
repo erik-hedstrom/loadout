@@ -1,0 +1,87 @@
+<?xml version="1.0" standalone="yes"?>
+<?mso-application progid="Word.Document"?>
+<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">
+ <pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
+  <pkg:xmlData>
+   <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+    <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+   </Relationships>
+  </pkg:xmlData>
+ </pkg:part>
+ <pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
+  <pkg:xmlData>
+   <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+    <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+    <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+   </Relationships>
+  </pkg:xmlData>
+ </pkg:part>
+ <pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml">
+  <pkg:xmlData>
+   <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+    <w:body>
+     <!-- Section 1: preliminary pages, lowercase Roman numerals (i, ii) -->
+     <w:p><w:pPr><w:spacing w:after="240"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="36"/></w:rPr><w:t>Customer Feedback Study: Sample Report</w:t></w:r></w:p>
+     <w:p><w:r><w:rPr><w:b/><w:sz w:val="28"/></w:rPr><w:t>Contents</w:t></w:r></w:p>
+     <!-- OUTDATED contents field (input). Errors: wrong pages, "Scope of Study" vs heading "Scope", "Data Analysis" vs heading "Analysis", "3.2 Limitations" obsolete, Discussion missing, Appendix wrongly indented, Preface shown as i. -->
+     <w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \o "1-2" \h \z \u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Preface</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>i</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr><w:r><w:t>1 Introduction</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>1</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="TOC2"/></w:pPr><w:r><w:t>1.1 Scope of Study</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>1</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr><w:r><w:t>2 Method</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>3</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="TOC2"/></w:pPr><w:r><w:t>2.1 Data Collection</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>3</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="TOC2"/></w:pPr><w:r><w:t>2.2 Data Analysis</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>4</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr><w:r><w:t>3 Results</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>4</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="TOC2"/></w:pPr><w:r><w:t>3.1 Summary of Findings</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>4</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="TOC2"/></w:pPr><w:r><w:t>3.2 Limitations</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>5</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="TOC2"/></w:pPr><w:r><w:t>Appendix A: Survey Questions</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>6</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:pageBreakBefore/></w:pPr><w:r><w:t>Preface</w:t></w:r></w:p>
+     <w:p><w:pPr><w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:pgNumType w:fmt="lowerRoman" w:start="1"/></w:sectPr></w:pPr><w:r><w:t>This sample report summarises a customer feedback survey.</w:t></w:r></w:p>
+     <!-- Section 2: body pages, decimal numbering from 1 -->
+     <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>1 Introduction</w:t></w:r></w:p>
+     <w:p><w:r><w:t>This section introduces the study and its aims.</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>1.1 Scope</w:t></w:r></w:p>
+     <w:p><w:r><w:t>The study covers feedback from retail customers over one quarter.</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:pageBreakBefore/></w:pPr><w:r><w:t>2 Method</w:t></w:r></w:p>
+     <w:p><w:r><w:t>The method combined an online survey with follow-up interviews.</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>2.1 Data Collection</w:t></w:r></w:p>
+     <w:p><w:r><w:t>Responses were collected through a web form.</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading3"/></w:pPr><w:r><w:t>2.1.1 Survey Instrument</w:t></w:r></w:p>
+     <w:p><w:r><w:t>The instrument contained twelve closed questions and one open question.</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>2.2 Analysis</w:t></w:r></w:p>
+     <w:p><w:r><w:t>Responses were coded and summarised by segment.</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:pageBreakBefore/></w:pPr><w:r><w:t>3 Results</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>3.1 Summary of Findings</w:t></w:r></w:p>
+     <w:p><w:r><w:t>Overall satisfaction was high, with delivery times the main concern.</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:pageBreakBefore/></w:pPr><w:r><w:t>4 Discussion</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>4.1 Interpretation</w:t></w:r></w:p>
+     <w:p><w:r><w:t>Delivery concerns point to a logistics issue rather than a product issue.</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>4.2 Limitations</w:t></w:r></w:p>
+     <w:p><w:r><w:t>The sample covers one quarter and one region only.</w:t></w:r></w:p>
+     <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:pageBreakBefore/></w:pPr><w:r><w:t>Appendix A: Survey Questions</w:t></w:r></w:p>
+     <w:p><w:r><w:t>The full question list is reproduced below.</w:t></w:r></w:p>
+     <w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:pgNumType w:fmt="decimal" w:start="1"/></w:sectPr>
+    </w:body>
+   </w:document>
+  </pkg:xmlData>
+ </pkg:part>
+ <pkg:part pkg:name="/word/footer1.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml">
+  <pkg:xmlData>
+   <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>
+   </w:ftr>
+  </pkg:xmlData>
+ </pkg:part>
+ <pkg:part pkg:name="/word/styles.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml">
+  <pkg:xmlData>
+   <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+    <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
+    <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>
+    <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>
+    <w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:i/></w:rPr></w:style>
+    <w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="9350"/></w:tabs><w:spacing w:after="80"/></w:pPr></w:style>
+    <w:style w:type="paragraph" w:styleId="TOC2"><w:name w:val="toc 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="9350"/></w:tabs><w:spacing w:after="80"/><w:ind w:left="220"/></w:pPr></w:style>
+   </w:styles>
+  </pkg:xmlData>
+ </pkg:part>
+</pkg:package>

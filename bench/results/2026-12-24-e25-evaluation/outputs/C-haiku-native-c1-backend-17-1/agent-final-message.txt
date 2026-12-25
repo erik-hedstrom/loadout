@@ -1,0 +1,35 @@
+I couldn't find your application in the workspace, so I wrote a small reference implementation of the fix in `none/`. It is not a patch to your real code. Bash is disabled in this session, so I could not run `npm test`. The tests are written but unexecuted.
+
+**What's in the folder**
+- `src/handler.js`: the fixed download handler.
+- `src/server.js`: loads users and documents, then starts the server.
+- `sample-data/`: two users, two documents, and their files.
+- `test/download.test.js`: the tests.
+- `package.json`: uses Node built-ins only, with `npm test`.
+
+**The fix**
+1. **Authenticate first.** A missing or invalid bearer token returns `401` before any document lookup, so unauthenticated callers learn nothing about which IDs exist.
+2. **Check ownership before touching disk.** The record's `ownerId` must equal the authenticated user's ID. Otherwise the handler returns `404`.
+3. **Same response for missing and not-owned.** A nonexistent document and another user's document return an identical `404` body and content type. This prevents ID probing.
+4. **Server-side storage path only.** The file path comes from the stored `storageName`, never from the request. It must resolve inside the storage directory, which blocks `../` escapes.
+5. **Safe headers when serving.** The response uses `attachment` with a sanitized filename, `nosniff`, and `no-store` caching.
+
+**Tests**
+- Owner gets `200`, the exact file bytes, and the safe headers.
+- Another authenticated user gets `404` with no file content.
+- No token gets `401`, and so does an invalid token.
+- A nonexistent document gets the same `404` as a not-owned one.
+- A record whose `storageName` escapes the storage directory gets `404`.
+
+**Decisions you should check**
+- **Sharing and admin access:** I implemented owner-only access. Neither exists in the sample. If your app has share links or admin roles, add those checks explicitly in step 2. Don't weaken the owner check for them.
+- **Status codes:** `401` for unauthenticated, `404` for both missing and not-owned. If your app's convention is `403` for not-owned, the trade-off is that `403` reveals the document exists.
+
+**Access paths to audit in your real codebase**
+- Any static route serving an uploads directory directly, which would bypass the handler entirely.
+- Pre-signed or CDN URLs: generate them only after the ownership check.
+- Thumbnail, preview, export, or zip endpoints that read the same files.
+- List or search endpoints that return storage paths or direct file URLs.
+- Version or history endpoints for older file revisions.
+
+If you share the real endpoint, auth middleware, and document model, I can port this check into that code and run the tests if Bash is available.

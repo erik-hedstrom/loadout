@@ -1,0 +1,26 @@
+I wrote the validation design and a split builder in the work folder. I could not run anything: Bash is disabled in this session, so the builder has not been executed and no sample data was generated. Its expected output is hand-derived in the doc, so run `python build_splits.py` to confirm it.
+
+**Files**
+- `validation_strategy.md`: the full design, including assumptions, split schedule, eligibility rules, baselines, metrics, leakage checks and acceptance criteria.
+- `build_splits.py`: standard-library script that writes `split_schedule.csv` and asserts that no backtest target overlaps the holdout.
+
+**Provisional assumptions** (no files were attached)
+- Horizon is 1–8 weeks. Forecasts are issued each Monday from the prior complete Mon–Sun week.
+- Target is weekly store sales, point forecast. Missing rows mean "no record", not zero.
+- Planned promotions and closures are known for the whole horizon. Actual prices, traffic and weather are not known at issue.
+
+Section 0 of the doc lists which decisions change if these are wrong. The most important is the promo lead time: if promo plans are known only 1–2 weeks ahead, promo features must be dropped beyond that.
+
+**Split design**
+- **Backtest:** expanding window from 2022-01-03. First origin is 2023-01-02 (52 weeks of history). Origins every 4 weeks, 46 in total, ending 2026-06-15 with targets through 2026-08-03. A 104-week rolling window runs as a sensitivity check.
+- **Purge gap:** weeks starting 2026-08-10 and 2026-08-17 are not scored.
+- **Holdout:** origins 2026-08-24, 09-21 and 10-19, covering targets from 2026-08-24 to 2026-12-07. Touch it once.
+- **Christmas 2026 cannot be scored yet.** The holdout ends before the peak. Score the Christmas weeks in January 2027 as a live check.
+
+**Store handling**
+- Stores are split into four tiers by history: mature (≥104 weeks), short (26–103 weeks, shrunk toward the pooled profile), new (1–25 weeks, cold-start protocol) and ineligible.
+- Cold-start is tested on simulated openings of mature stores, using calendar-aligned data from other stores that is available before each origin.
+
+**Metrics and acceptance**
+- Primary metric is pooled WAPE, which handles zero weeks and weights by store size. Per-store MASE and bias are also reported. MAPE and sMAPE are excluded.
+- The main bar is at least 5% lower WAPE than the best baseline, with no regression at h=1 or h=8. The holdout is a single pass with pre-set thresholds.

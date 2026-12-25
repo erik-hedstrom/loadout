@@ -1,0 +1,13 @@
+# SAMPLE ONLY - excerpt of a typical Ubuntu 24.04 /etc/ssh/sshd_config (not from a real server)
+Include /etc/ssh/sshd_config.d/*.conf
+
+#Port 22
+#PermitRootLogin prohibit-password
+#PubkeyAuthentication yes
+#AuthorizedKeysFile	.ssh/authorized_keys .ssh/authorized_keys2
+KbdInteractiveAuthentication no
+UsePAM yes
+X11Forwarding yes
+PrintMotd no
+AcceptEnv LANG LC_*
+Subsystem	sftp	/usr/lib/openssh/sftp-server

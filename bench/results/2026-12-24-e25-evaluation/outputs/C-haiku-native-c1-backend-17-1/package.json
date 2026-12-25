@@ -1,0 +1,14 @@
+{
+  "name": "document-download-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sample file download endpoint with server-side ownership checks",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/download.test.js"
+  },
+  "engines": {
+    "node": ">=18.2"
+  }
+}

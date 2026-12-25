@@ -1,0 +1,23 @@
+I built the shared list in `$WORK`, but I haven't run it. Bash is disabled in this session, so I could not start the server or run `npm test`. I checked the code by reading it. Please run `npm test` once before relying on it.
+
+**What it does**
+- One household list on a PC running `npm start`. Phones open it in the browser over the home Wi-Fi, with no app install.
+- Add items, tap to check them off, tap again to undo.
+- A history shows each change, for example "Sam bought "Oat milk"" with the time, newest first.
+- Phones refresh every 3 seconds and when the tab regains focus.
+
+**Simultaneous edits:** each item has a version number. A check-off carries the version the phone was showing. If someone changed that item first, the second tap is refused with "was just changed by someone else" and the phone refreshes. Edits to different items never conflict. Saves go to `data\list.json` through a temp file and rename, so a crash mid-save shouldn't corrupt the list.
+
+**Assumptions and choices I made**
+- **No accounts or passwords.** Each person types a name once, saved in their phone's browser. Anyone on the Wi-Fi can edit, so the list must not be exposed to the internet.
+- **Names are self-declared.** Two people with the same name would look identical in the history.
+- **Zero dependencies.** Only Node.js 18+ is needed. The PC must be on for the list to work.
+- **Not in v1:** deleting items, clearing bought items, quantities, and notifications.
+
+**Files**
+- `server.js` and `lib/store.js`: the server and the list logic.
+- `public/`: the phone page.
+- `test/store.test.js` and `test/flow.test.js`: tests covering the single-item conflict, simultaneous edits, persistence, and a two-housemate HTTP run.
+- `README.md`: Windows setup, firewall note, assumptions, and a manual two-phone checklist.
+
+**Next step:** run `npm test`, then `npm start`. The tests should report `# fail 0`. If they don't, send me the output and I'll fix it.

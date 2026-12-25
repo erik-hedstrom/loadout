@@ -1,0 +1,19 @@
+{
+  "name": "microsoft-signin-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sample Express app with Microsoft Entra ID sign-in (OpenID Connect, auth code + PKCE) via MSAL Node",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "test": "node --test test/auth.test.js"
+  },
+  "dependencies": {
+    "@azure/msal-node": "^3.0.0",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}

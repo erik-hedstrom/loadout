@@ -1,0 +1,44 @@
+review_id,product_id,review_text,sentiment
+1,P101,"Battery lasts all day and the screen is sharp. Easy setup, would buy again.",positive
+2,P101,"Stopped charging after three weeks. Support was slow to respond.",negative
+3,P102,"It's fine. Does what it says, nothing special.",neutral
+4,P102,"Absolutely love this blender! Crushes ice in seconds.",positive
+5,P103,"Arrived broken and the replacement took a month. Very disappointed.",negative
+6,P103,"Good value for the price. Shipping was quick.",positive
+7,P104,"Not bad, but the strap feels cheap for the money.",neutral
+8,P104,"Terrible instructions, I had to watch three videos to assemble it.",negative
+9,P105,"Five stars. My kids use it every single morning.",positive
+10,P105,"The app keeps disconnecting. Would not recommend until it is fixed.",negative
+11,P106,"Works as described. Average quality, average price.",neutral
+12,P106,"Best purchase this year, the noise cancelling is superb.",positive
+13,P107,"Zero stars if I could. Refund process is a nightmare.",negative
+14,P107,"Solid build and the colours match the photos.",positive
+15,P108,"It is okay I guess. Might keep it, might return it.",neutral
+16,P108,"Fits perfectly and the material is soft. Happy with it.",positive
+17,P109,"Smells strange out of the box and the seams are coming apart.",negative
+18,P109,"Great little gadget, cheaper than I expected for this quality.",positive
+19,P110,"Does the job. Nothing to write home about.",neutral
+20,P110,"Took two days to arrive and the box was crushed, though the item was fine.",neutral
+21,P111,"Loved it! Second one I have bought for my mum.",positive
+22,P111,"Died after a month. Extremely poor durability.",negative
+23,P112,"Really comfortable chair, assembly took about twenty minutes.",positive
+24,P112,"The motor is loud and it vibrates across the table.",negative
+25,P113,"Decent sound for the size, bass is a bit weak.",neutral
+26,P113,"Perfect gift, arrived early and the packaging was lovely.",positive
+27,P114,"Customer service refunded me without any fuss. Thank you.",positive
+28,P114,"Sizing runs small. Ordered a large and it fits like a medium.",neutral
+29,P115,"Cheap plastic, the hinge snapped on day two.",negative
+30,P115,"Really impressed with how quiet it is at night.",positive
+31,P116,"Not what I expected but it works, so I am keeping it.",neutral
+32,P116,"Exactly as pictured and works well. Five stars.",positive
+33,P117,"Overpriced for what you get. Expected much more.",negative
+34,P117,"Easy to clean and dishwasher safe. Very handy.",positive
+35,P118,"Honestly it is fine. Hard to say more than that.",neutral
+36,P118,"Waste of money. The charger stopped working immediately.",negative
+37,P119,"Lovely design and it holds plenty. Pleased overall.",positive
+38,P119,"Broke on the first use. Would not buy again.",negative
+39,P120,"Mixed feelings. Great when it works, frustrating otherwise.",neutral
+40,P120,"Brilliant product, I recommend it to everyone I know.",positive
+41,P102,"Absolutely love this blender! Crushes ice in seconds.",positive
+42,P102,"Absolutely love this blender! Crushes ice in seconds!!",positive
+43,P103,"Arrived broken and the replacement took a month. Very disappointed.",neutral

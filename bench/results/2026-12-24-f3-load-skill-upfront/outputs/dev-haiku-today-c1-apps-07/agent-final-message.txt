@@ -1,0 +1,27 @@
+I wrote the design and a PostgreSQL schema to the working folder. I did not run the schema, since no database is set up here.
+
+**Files**
+- `booking-design.md`: assumptions, architecture, screens, permissions, data model, booking rules, edge cases, conflict handling, workshop decisions, and acceptance criteria.
+- `schema.sql`: tables and the exclusion constraint that blocks overlapping active reservations.
+
+**Assumptions and choices I made**
+- **Admin role (flagged):** a single `admin` role manages equipment, members, and reservations. Please confirm this is enough.
+- **Database:** PostgreSQL with `tstzrange` and an `EXCLUDE` constraint. The database itself rejects overlaps, so two simultaneous requests cannot both succeed. SQLite and MySQL would need a different approach.
+- **Half-open periods `[start, end)`:** a 10:00–12:00 booking and a 12:00–14:00 booking do not overlap. Back-to-back bookings are allowed.
+- **Cancelled rows stay in the table** and drop out of the constraint, so cancelling frees the slot at once.
+- **Conflict message:** it names the equipment and the blocking time window, keeps the member's input, and does not reveal who holds the booking.
+- **Time zones:** stored in UTC; displayed and validated in one configured workshop zone. Bookings cannot cross midnight.
+
+**Decisions you need to make (section 9 of the design)**
+- Opening hours and holidays.
+- Minimum and maximum booking length (suggested 30 min and 4 h).
+- How far ahead members can book (suggested 14 days).
+- Bookings per member at once (suggested 3).
+- Which equipment needs an induction, and who grants it (suggested: admins only).
+- Whether members can see who booked a slot (suggested: no, show "Booked").
+- Self-edit and self-cancel cutoff (suggested: until start time).
+- Open sign-up or admin-invited accounts.
+- The workshop's actual time zone.
+- At least two admins, so one person is not a single point of failure.
+
+The acceptance criteria cover successful bookings, unauthorised changes, and overlap attempts, including a concurrency test where two members submit overlapping bookings at the same moment.

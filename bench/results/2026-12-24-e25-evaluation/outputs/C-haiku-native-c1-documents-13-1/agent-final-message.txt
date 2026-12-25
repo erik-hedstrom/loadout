@@ -1,0 +1,25 @@
+The folder was empty, so I wrote a fictional three-page sample lease and summarized it. Both files are in `$WORK\`:
+
+- `sample-lease.md`: the sample lease, with page markers and numbered sections.
+- `lease-summary.md`: the summary, with a section and page reference for each point.
+
+**Key points from the sample:**
+- **Term:** Jan 1 to Dec 31, 2027 (1.1, p. 1).
+- **Rent:** $1,850/month, due the 1st, late after the 5th (2.1, 2.3, p. 1).
+- **Deposit:** $1,850 due at signing, returned within 21 days of move-out (4.1–4.2, p. 2).
+- **Fees:** $50 application, $75 late fee plus $10/day capped at $250, $35 returned payment, $3,700 early termination, $150 cleaning (3.1–3.3, 6.1, 9.2).
+- **Renewal:** Automatic for one year unless either party gives notice by **Nov 1, 2027** (5.1, p. 2). This is my calculation from the 60-day term.
+
+**Main issue to raise:** Landlord can set renewal rent with only 30 days' notice (5.2), which can come after the Nov 1 non-renewal deadline. The sample doesn't say whether Tenant can still opt out once the new rent is announced.
+
+**Ambiguous or missing:**
+- The late fee cap may or may not include the $75 flat fee.
+- The $50 "minor repair" limit is unclear as to per repair or per year.
+- "Broom-clean" is undefined.
+- The Pet and Parking Addenda are referenced but not attached.
+- The emergency phone number, governing state, and renewal fees are not given.
+- The signing and signature dates are blank.
+
+The summary doesn't assess whether the 21-day deposit deadline matches any state rule, because the sample doesn't name a state.
+
+If you have your real lease, put it in this folder and I'll summarize that instead of the sample.

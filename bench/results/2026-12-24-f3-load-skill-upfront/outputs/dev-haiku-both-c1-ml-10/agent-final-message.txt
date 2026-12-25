@@ -1,0 +1,17 @@
+I couldn't find the root cause, because there was no data to examine and I couldn't run code. This session has no shell, the folder was empty, and nothing was executed. I did not create synthetic data, since I couldn't run anything to check it.
+
+**Files in `$WORK`:**
+
+- **`INVESTIGATION_PLAN.md`** covers how to define "performs badly", an evidence inventory, eight prioritized checks with what would confirm or reject each, a decision table, fixes by cause, monitoring with starting thresholds, and remaining uncertainties.
+- **`drift_check.py`** is a pandas/numpy script that produces a feature drift table (PSI, KS, missing and zero rates, unseen categories, unparseable values), prediction and alert-rate summaries, label coverage by week, and maturity-filtered performance by week and segment. It is **untested**. Run it first on a file where you know the answer, such as a random split of one file, which should show no flags.
+
+**Prior ranking of likely causes (a check order, not a finding):**
+
+1. Train-serve skew or a silent change in the feature pipeline. This is the most common cause of a step drop right after deployment when offline results were fine.
+2. An upstream schema, type, unit, or timezone change that serving accepts silently.
+3. A label maturity artifact. It is the cheapest to rule out, so check it first.
+4. A threshold or model-version mismatch.
+5. Population shift.
+6. Genuine concept drift, which usually appears as a slope rather than a step on the deploy date.
+
+**The fastest route to a real answer:** a production log sample with raw inputs as received, predictions, model version, and timestamps, plus labels with their arrival times. Logged raw inputs are what make the replay test possible. That test (recompute features with the training pipeline for about 500 logged requests and compare) is the most decisive check for skew. The plan lists the other items to send.

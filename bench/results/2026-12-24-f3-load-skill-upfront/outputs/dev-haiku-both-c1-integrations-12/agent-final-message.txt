@@ -1,0 +1,46 @@
+I've written the design and supporting files in the folder, but the validation sim has not been run. The shell was disabled, so I checked it by tracing the code by hand. Please run `python sim/sync_sim.py` before relying on it; the last line should read `ALL CHECKS PASSED`. The BigQuery and PostgreSQL SQL has not been executed either.
+
+**Assumptions** (no schema or volumes were attached, so these are mine; correct them, since several decisions depend on them):
+- `orders` (~5M rows, ~5k inserts and ~60k updates a day, ~500 hard deletes a day) and `customers` (~500k rows), both with stable `bigint` identity keys.
+- `updated_at` is set by the app on every update. This is not guaranteed.
+- BigQuery holds latest state only, with no history.
+- Each table is consistent with itself, but not across tables.
+- BigQuery on-demand, with no paid CDC.
+
+**Recommendation for change detection:** an `updated_at` watermark with a 6-hour lookback for inserts and updates, plus a full primary-key set each night to find hard deletes. Both reads come from one `REPEATABLE READ` snapshot, and no source schema change is needed. An `updated_at` watermark cannot see deletes, so the key diff is required. The lookback is needed because `now()` in PostgreSQL is the transaction start time, so a long transaction can commit after the watermark has passed its timestamp.
+
+**Checkpoints:** the watermark advances only inside the BigQuery apply transaction. That transaction runs staging sanity checks, a delete guard, the MERGE and DELETE, and a count/sum/XOR reconcile against the source snapshot. The checkpoint row is written last and commits with everything else. Any failure rolls back and leaves the watermark where it was.
+
+**Validation scenario** (in `sim/sync_sim.py`, traced by hand): an insert, an update, a hard delete, a run interrupted before commit, a retry, and a duplicate run. The sim also covers an update that skips `updated_at` (caught by the reconcile checksum, then fixed by a forced full reload) and a source that returns zero rows (the delete guard refuses).
+
+**Hand-trace fixes:** the trace found two bugs in the sim, both fixed. A 5% delete-ratio guard would have tripped on a single delete in a small table, so I added a 100-row floor. The missed-`updated_at` test also would never have failed, because the old timestamp still fell inside the lookback window, so I added a quiet run to move the watermark first.
+
+**Files** (all in `$WORK`):
+- `DESIGN.md`: the full design, including the option comparison, the Mermaid flow diagram, the failure matrix, scheduling, monitoring, reconciliation, and schema-change handling.
+- `sql/postgres_extract.sql`: snapshot extract.
+- `sql/bigquery_schema.sql`: target, staging, checkpoint, run-log, lock, and schema-registry tables.
+- `sql/bigquery_apply.sql`: the single-transaction apply.
+- `sql/reconciliation.sql`: checksum, freshness, delete-trend, integrity, and long-transaction checks.
+- `samples/source_schema.sql`: sample source DDL.
+- `sim/sync_sim.py`: the control-flow test.
+
+**Needs your approval before implementation:**
+
+Source schema changes (production DDL):
+1. An index on `updated_at` for `orders` and `customers` (`CREATE INDEX CONCURRENTLY`). Needed for the incremental read.
+2. An `updated_at` trigger. Recommended, and only needed if the app does not reliably set `updated_at`. It closes the main blind spot.
+
+Paid or infrastructure items:
+3. BigQuery billing. Estimated at roughly 1–3 GB scanned a night for `orders`. Check current pricing.
+4. A GCS staging bucket, with a 7-day lifecycle rule.
+5. A host for the job. I don't know your existing scheduler, so this is your choice: an existing VM or cron host, or Cloud Run Job plus Cloud Scheduler.
+6. A read-only PostgreSQL role, with credentials in Secret Manager or equivalent.
+
+Not recommended now: soft deletes, tombstone tables, or CDC tools such as Datastream or Debezium.
+
+**Questions that would change the design:**
+- Is `updated_at` set on every update, including raw SQL and bulk jobs?
+- What are the real volumes and delete rates? These set the guard thresholds.
+- Does any source transaction run longer than 6 hours?
+- Do reports join `orders` and `customers` and need them at the same moment? If so, the extracts must share one snapshot.
+- Is there a sandbox BigQuery dataset and a non-production PostgreSQL copy for the validation run?

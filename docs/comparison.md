@@ -74,7 +74,7 @@ Third-party benchmark results have not been reproduced.
   mislead (the last two intervals ignore within-request correlation). The C1
   table in RESULTS sets these against v4, whose numbers
   overstated precision. C1 ran on the earlier default, `jev-1.13.0`;
-  [C21](../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-is-the-default)
+  [C21](../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)
   compares today's.
 - **Skills, MCP servers and a model tier from one routing decision, through
   the launcher only** (`loadout claude|codex`); the tier is set at launch and
@@ -153,8 +153,8 @@ character or hyphen (`isFollowUp` in `src/hook.ts`)
     server's cost is not measured.
   - The 158 leaves out the Jev calls and the hook's context: about 1.6k
     characters in [one measured run](../bench/RESULTS.md#the-hook-plugin-in-the-claude-code-cli-2026-10-08),
-    plus up to 12,000 characters for each `SKILL.md` it injects
-    (`src/launch.ts`).
+    plus the `SKILL.md` it injects, up to 10,000 bytes per prompt in all
+    ([limit](hook.md#when-a-skill-is-too-long)).
 - **Jev routing needs a TypeSafe key and two Jev requests per routed
   decision.** Without a key, `find_tools` and the launcher fall back to
   keyword ranking (the launcher with the default medium tier), and the prompt

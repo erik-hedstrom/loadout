@@ -1,0 +1,13 @@
+{
+  "name": "signup-modal-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sample signup modal used to reproduce and verify Safari dismissal fixes",
+  "scripts": {
+    "serve": "python -m http.server 8080",
+    "check:webkit": "node repro/dismiss-check.mjs http://localhost:8080"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

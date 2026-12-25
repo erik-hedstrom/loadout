@@ -1,0 +1,9 @@
+{
+  "name": "apartment-listings-filter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static apartment listings page with URL-persisted filters",
+  "scripts": {
+    "test": "node --test tests/filters.test.js"
+  }
+}

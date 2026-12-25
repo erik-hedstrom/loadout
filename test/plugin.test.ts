@@ -31,11 +31,24 @@ describe('Claude Code plugin', () => {
   });
 
   // Claude Code gives a stdio server the user's environment (TYPESAFE_API_KEY, LOADOUT_HOME), so the file
-  // carries no `env` and no credential. It defines no way for a plugin to pre-approve tools.
-  it('declares only `loadout mcp` in .mcp.json, with no env or approval settings', () => {
+  // carries no credential. It defines no way for a plugin to pre-approve tools.
+  it('declares only `loadout mcp` in .mcp.json, with the prompt hook switched on and no approval settings', () => {
     expect(JSON.parse(readFileSync(join(ROOT, 'plugins/loadout/.mcp.json'), 'utf8'))).toEqual({
-      mcpServers: { loadout: { command: 'loadout', args: ['mcp'] } },
+      mcpServers: { loadout: { command: 'loadout', args: ['mcp'], env: { LOADOUT_PROMPT_HOOK: 'claude' } } },
     });
+  });
+
+  it('sends each prompt to its own server too, from a file of its own', () => {
+    const plugin = JSON.parse(readFileSync(join(ROOT, 'plugins/loadout/.claude-plugin/plugin.json'), 'utf8'));
+    expect(plugin.hooks).toBe('./hooks/server.json');
+    const { hooks } = JSON.parse(readFileSync(join(ROOT, 'plugins/loadout', plugin.hooks), 'utf8'));
+    // A Claude Code that does not know `mcp_tool` drops the whole file, so hooks.json must not have it (first test above).
+    expect(hooks).toEqual({ UserPromptSubmit: [{ hooks: [{
+      type: 'mcp_tool', server: 'plugin:loadout:loadout', tool: 'route_prompt', timeout: 30,
+      input: { session_id: '${session_id}', prompt_id: '${prompt_id}', prompt: '${prompt}', cwd: '${cwd}' },
+      // 2.1.353 blocked the prompt by default when the server was lost.
+      onFailure: 'continue',
+    }] }] });
   });
 
   it('starts the declared server without printing the key, and lists find_tools and load_skill', async () => {
@@ -45,11 +58,11 @@ describe('Claude Code plugin', () => {
     mkdirSync(skill, { recursive: true });
     writeFileSync(join(skill, 'SKILL.md'), '---\nname: canary\ndescription: Test skill\n---\nReference text.');
     writeFileSync(join(home, 'config.json'), JSON.stringify({ router: 'lexical' }));
-    const declared = JSON.parse(readFileSync(join(ROOT, 'plugins/loadout/.mcp.json'), 'utf8')).mcpServers.loadout as { args: string[] };
+    const declared = JSON.parse(readFileSync(join(ROOT, 'plugins/loadout/.mcp.json'), 'utf8')).mcpServers.loadout as { args: string[]; env: Record<string, string> };
     // The checkout's code stands in for the `loadout` on PATH that Claude Code would run.
     const transport = new StdioClientTransport({
       command: process.execPath, args: ['--import', 'tsx', join(ROOT, 'src/cli.ts'), ...declared.args],
-      env: { LOADOUT_HOME: home, TYPESAFE_API_KEY: key }, stderr: 'pipe',
+      env: { ...declared.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: key }, stderr: 'pipe',
     });
     let stderr = '';
     transport.stderr?.on('data', (chunk) => { stderr += chunk; });
@@ -57,7 +70,9 @@ describe('Claude Code plugin', () => {
     try {
       await client.connect(transport);
       const tools = await client.listTools();
-      expect(tools.tools.map((t) => t.name)).toEqual(SEARCH_TOOLS);
+      // The hook's tool is the only addition, and marked as not for the agent.
+      expect(tools.tools.map((t) => t.name)).toEqual([...SEARCH_TOOLS, 'route_prompt']);
+      expect(tools.tools.map((t) => t._meta)).toEqual([undefined, undefined, { ui: { visibility: ['app'] } }]);
       const loaded = await client.callTool({ name: 'load_skill', arguments: { skill: 'canary' } });
       expect(JSON.stringify([tools, loaded, client.getServerVersion(), client.getInstructions()])).not.toContain(key);
     } finally {
@@ -82,12 +97,20 @@ describe('Codex plugin', () => {
     expect(plugin.name).toBe('loadout-codex');
     expect(plugin.description).toContain("TypeSafe's Jev API");
     expect(plugin.description).toContain("find_tools goals and keywords, with file names from the folder the host starts the server in");
+    // The command's file is unchanged by the server's handler: its trust key and hash, which doctor reads, stay valid.
+    expect(plugin.hooks).toEqual(['./hooks/hooks.json', './hooks/server.json']);
     expect(JSON.parse(readFileSync(join(dir, 'hooks/hooks.json'), 'utf8'))).toEqual(claudeHookBlock('loadout hook codex'));
+    expect(JSON.parse(readFileSync(join(dir, 'hooks/server.json'), 'utf8')).hooks).toEqual({ UserPromptSubmit: [{ hooks: [{
+      type: 'mcp_tool', server: 'loadout', tool: 'route_prompt', timeout: 30,
+      input: { session_id: '${session_id}', turn_id: '${turn_id}', prompt: '${prompt}', cwd: '${cwd}' },
+    }] }] });
     // No `required`: Codex would accept it, but users cannot override it for a plugin server (D17).
     expect(JSON.parse(readFileSync(join(dir, '.mcp.json'), 'utf8'))).toEqual({
       mcpServers: {
         loadout: {
-          command: 'loadout', args: ['mcp'], env_vars: ['TYPESAFE_API_KEY', 'TYPESAFE_BASE_URL', 'LOADOUT_HOME'],
+          command: 'loadout', args: ['mcp'], env: { LOADOUT_PROMPT_HOOK: 'codex' },
+          // The network settings Node reads: without them the server could fail to reach Jev where the command would not.
+          env_vars: ['TYPESAFE_API_KEY', 'TYPESAFE_BASE_URL', 'LOADOUT_HOME', 'NODE_EXTRA_CA_CERTS', 'NODE_USE_SYSTEM_CA', 'NODE_USE_ENV_PROXY', 'NODE_OPTIONS', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy'],
           tools: Object.fromEntries(SEARCH_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }])),
         },
       },

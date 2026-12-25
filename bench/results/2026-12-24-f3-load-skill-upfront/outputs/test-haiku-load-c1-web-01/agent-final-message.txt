@@ -1,0 +1,29 @@
+The folder was empty, so I couldn't inspect your site. I built a small sample page with a typical broken mobile navbar, fixed it, and checked the result by reading the code. I could not run it in a browser, because Bash is disabled in this session.
+
+**What was broken in the sample (`before/`)**
+- **Hidden menu still reachable:** collapsing the menu with `max-height: 0` left the links in the tab order and in the accessibility tree. Keyboard users could tab into invisible links.
+- **Links clipped at 320px:** the mobile menu kept the desktop flex row with `nowrap`, so the links ran off to the side and `overflow: hidden` cut off Careers and Contact.
+- **Small touch targets:** the Menu button was 32px, and the link padding made each row about 28px tall.
+- **No accessible name or state:** the Menu button had no label, no `aria-expanded`, and no `aria-controls`. The nav had no landmark label.
+- **Focus ring removed:** `.menu-toggle:focus { outline: none }` left keyboard users with no visible focus.
+- **Incomplete JS:** the script toggled a class only. Escape did nothing, and focus was not returned to the button.
+
+**What changed (top-level `index.html`, `styles.css`, `nav.js`)**
+- **Menu button:** 44px target, visually hidden "Menu" label, `aria-controls`, and `aria-expanded` kept in sync by the JS.
+- **Closed menu:** uses `opacity` and `visibility: hidden`, so it leaves the tab order and the accessibility tree. It fades in and out, and the fade is disabled under reduced motion.
+- **Open menu:** the links stack vertically, each at least 44px tall, and the list scrolls if it is taller than the screen.
+- **Focus:** a visible yellow focus ring on the button, links, and brand.
+- **JS behaviour:** Escape closes the menu and returns focus to the button. Tapping a link, or tapping outside the header, closes it. Going above 767px resets the state.
+- **Desktop:** the desktop rules are unchanged. The only new rule outside the mobile query is `min-width: 0` on `.brand`, which has no visual effect.
+
+**Not verified**
+- No browser run at any width, so layout and overflow are checked by reading the CSS only.
+- Screen-reader announcements, axe-core results, and the animation feel are untested.
+- The menu is a disclosure, not a modal. Tabbing past the last link moves focus out but leaves the menu open. I chose that to keep the change small. Say if you want it to close on focus leaving.
+
+**Files**
+- `before/`: the sample with the problems
+- `index.html`, `styles.css`, `nav.js`: the fixed version
+- `VERIFICATION.md`: a checklist of widths and behaviours to test in a browser
+
+To fix your real site, send the navbar's HTML, CSS, and JS, plus what you see at a narrow width. I can then apply the same changes to your code.

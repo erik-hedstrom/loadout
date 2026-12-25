@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Household groceries</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Groceries</h1>
+    <div class="who">
+      <span id="who-label"></span>
+      <button id="change-name" type="button" class="link" hidden>Change name</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+    <section id="name-panel" hidden>
+      <form id="name-form" class="card">
+        <label for="name-input">What should your housemates call you?</label>
+        <input id="name-input" type="text" maxlength="30" autocomplete="given-name" required>
+        <p class="hint">This name is saved on this phone and shown next to your changes.</p>
+        <button type="submit" class="primary">Save name</button>
+      </form>
+    </section>
+
+    <section id="app-panel" hidden>
+      <form id="add-form" class="add-form">
+        <input id="add-input" type="text" maxlength="100" placeholder="Add an item, e.g. oat milk"
+               autocomplete="off" aria-label="Item to add" required>
+        <button type="submit" class="primary">Add</button>
+      </form>
+
+      <h2>To buy <span id="open-count" class="count"></span></h2>
+      <ul id="open-list" class="items"></ul>
+
+      <h2>Bought</h2>
+      <ul id="bought-list" class="items"></ul>
+
+      <h2>History</h2>
+      <ol id="history" class="history"></ol>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

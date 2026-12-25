@@ -1,0 +1,19 @@
+I wrote the checklist as guidance only. Nothing was connected to or changed in production, and I did not test any of the steps against a real database.
+
+**Files in `$WORK`:**
+- `db-credential-rotation-checklist.md`: the main checklist. It covers discovery, preparation, the rotation sequence, handling existing connections, rollback, stop conditions, and evidence per stage.
+- `consumer-inventory.sample.csv`: a fill-in inventory template with made-up services. It contains no secrets.
+
+**Main decisions:**
+- **Overlap is not assumed.** The recommended path creates a second database account (B) with identical grants. Consumers move from A to B one group at a time, while A stays valid as a rollback path.
+- **Revocation is split in two.** Step 1 disables A's login but keeps its password, so it can be restored. Step 2 removes A only after a further soak period. Removal is the point of no return.
+- **Soak time is gated.** A must show zero sessions for at least one full pool max lifetime and one full run of the longest scheduled job before revocation. Unknown sessions under A stop the rotation.
+- **Single-account fallback is included** for cases where a second account is not allowed. It has no overlap, so it needs a coordinated window and failed requests during the gap.
+
+**Things to confirm before using it:**
+- The database engine, whether it is managed, and whether a connection pooler sits in front of it. Poolers can hold credential hashes that need updating separately.
+- Which secrets manager you use, and whether it keeps prior versions for rollback.
+- Each service's secret loading method and pool lifetime. These decide whether a restart is needed and how long the soak must be.
+- Whether any services share one account, and whether an automated rotator is active on these secrets.
+
+The checklist ends with the open questions to answer these.

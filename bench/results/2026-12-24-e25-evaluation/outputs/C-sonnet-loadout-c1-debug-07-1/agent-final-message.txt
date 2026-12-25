@@ -1,0 +1,37 @@
+I couldn't run anything, because I only had file read, search and write tools here. **The tests have not been run**, and the fail-then-pass behaviour below comes from reading the code.
+
+The folder was empty, so I wrote a small Python and SQLite stand-in importer. **The root cause below is one I built into it, not a finding about your system.** It's a common cause of this symptom, but yours could differ.
+
+**Root cause in the stand-in**
+
+The importer assumed every line was UTF-8, and dropped any line that failed to decode without logging or counting it (`importer_before.py:15-18`). Excel on Windows often exports CSV as Windows-1252 instead.
+
+Tracing `1002,José Álvarez,jose.alvarez@example.com`:
+
+| Stage | Before the fix |
+|---|---|
+| File bytes | `é` is `E9` and `Á` is `C1` in Windows-1252 |
+| Decoding | UTF-8 decoding fails, and `continue` discards the line |
+| Parsing, validation, transformation, persistence | Never reached, so the accents aren't being rejected by any rule |
+
+**Fix (`importer.py`)**
+- **Encoding:** the file is read as UTF-8 if it has a byte-order mark or any valid non-ASCII UTF-8 line, and as Windows-1252 otherwise. Names are stored as decoded, apart from the existing trimming of surrounding spaces.
+- **Bad bytes:** a row that still can't be decoded now goes through the same path as other invalid rows: a warning with the line number, and a count in `rejected`.
+
+**Verification**
+
+`test_importer.py` has five tests. To run them in bash from this folder:
+
+```bash
+python -m unittest -v                              # expected: all 5 pass
+IMPORTER=importer_before python -m unittest -v     # expected: 2 fail, 3 pass
+```
+
+The two expected failures are the Windows-1252 names test (the regression test) and the damaged-line test. `python make_sample.py` writes a Windows-1252 sample file if you want to try an import by hand.
+
+**To check this against your real importer, send me:**
+1. The import code.
+2. The header plus one skipped row, as an attached file cut from the original CSV, with personal details replaced. Pasting the text loses the original bytes.
+3. The log from that run, if there is one.
+
+The Windows-1252 fallback is also an assumption to confirm. A file in another encoding, such as Mac Roman, would import with wrong characters and might raise no error. If you know what your source system exports, setting that encoding explicitly is safer than detecting it.

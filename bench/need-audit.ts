@@ -10,18 +10,23 @@ import { assertNoSecrets, heldSecrets, benchmarkFailure } from './redact.js';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { DEFAULT_CONFIG, loadConfig, resolveApiKey } from '../src/config.js';
+import { loadConfig, resolveApiKey } from '../src/config.js';
 import { capabilityKey } from '../src/library.js';
-import { decide, needScore, policyFrom } from '../src/route.js';
+import { decide, needScore, type Policy } from '../src/route.js';
 import type { Capability } from '../src/types.js';
 import { auc, exactSignTest, isEntry, readJsonl, splitOf, wilson } from './lib.js';
 import type { SweepRow } from './sweep.js';
 
 interface Label { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
 
-/** What the sweeps stored before C21 were decided with. The default gate moved to 0.3 with jev-1.16.0, and replaying
- * them with it would not reproduce their loads. A later sweep needs the policy it ran with. */
-export const storedPolicy = policyFrom({ ...DEFAULT_CONFIG, needThreshold: 0.5 });
+/**
+ * The policy behind the stored loads of the sweeps the committed replays read (2026-10-08 to 2026-12-24). Written out,
+ * not read from DEFAULT_CONFIG, so that a new default cannot change or break them. A sweep with another policy needs its own.
+ */
+export const storedPolicy: Policy = {
+  fitBy: 'exact', fit: 0.8, minShare: 0.1, need: 0.5, winner: { share: 0.5, fit: 0.7 }, maxSkills: 3, maxMcp: 2,
+  inject: { enabled: true, wide: 0.5, share: 0.8, exact: 0.95 }, show: 0.7, maxShown: 4,
+};
 
 const THRESHOLDS = [0, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6];
 

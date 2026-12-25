@@ -1,0 +1,21 @@
+I built the comparison and report in the folder, but I could not run the script and used sample data throughout, so nothing here is verified against your real environments.
+
+**Why it's not verified:** Bash is disabled in this session. I checked `tools/compare_envs.py` by reading it, and the diff table in the report was derived by hand. Run the script once on real snapshots to confirm.
+
+**Symptom:** You didn't describe one. I assumed "staging passes, production times out or rejects some requests," and the placeholder is in `inputs/symptoms.md`. Replace it with the real symptom, because the ranking depends on it.
+
+**Highest-priority findings (hypotheses to test):**
+1. **Staging masks timeouts and load.** Staging allows 30 s where production gives up at 5 s. Rate limiting is off, the DB pool is 5 instead of 20, and staging has 2 replicas with no autoscaling.
+2. **Feature flags split the code paths.** In staging, `async_invoice_queue` and `strict_schema_validation` are off and `legacy_tax_calc` is on. Staging can accept payloads production rejects, and invoices are created synchronously in staging but queued in production.
+3. **DB and driver versions differ.** Postgres 14.11 in staging versus 15.6 in production, and `pg` 8.13.1 versus 8.11.3.
+4. **Base image and TLS stack differ.** Alpine (musl) versus Debian (glibc), and OpenSSL 3.3.2 versus 3.0.13.
+
+**Security findings (separate from the symptom):** Staging's database is on a public IP, staging uses a long-lived service account key file, staging has `cloudsql.admin`, and staging's JWT key is unpinned.
+
+**Files in the folder:**
+- `report.md`: sanitized comparison, intentional-versus-suspicious classification, ranked findings with a read-only test for each, and prioritized next checks.
+- `inputs/production/environment.json`, `inputs/staging/environment.json`: fabricated snapshots in the shape the script expects.
+- `inputs/symptoms.md`: placeholder symptom intake.
+- `tools/compare_envs.py`: the comparison script. It redacts IPs, project IDs, and secret-like strings, and it flags any unexplained difference as `REVIEW`.
+
+**Choices I made:** Every difference not on the script's `INTENTIONAL` list is `REVIEW` by default. I treated `rate_limit_per_min: 0` as "disabled," which needs checking in the code. Nothing was changed in any environment, and no credentials were read or copied.

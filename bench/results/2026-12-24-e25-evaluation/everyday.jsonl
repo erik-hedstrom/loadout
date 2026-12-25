@@ -1,0 +1,90 @@
+{"id":"e25-1-01","category":"git and pull requests","request":"rebase my branch onto main and fix any conflicts, keep my version of the retry logic in client.py"}
+{"id":"e25-1-02","category":"git and pull requests","request":"squash the last 5 commits into one with a sensible message"}
+{"id":"e25-1-03","category":"git and pull requests","request":"i accidentally committed .env two commits ago, get it out of history before i push"}
+{"id":"e25-1-04","category":"git and pull requests","request":"write a pr description for this branch based on the diff against main"}
+{"id":"e25-1-05","category":"git and pull requests","request":"which commit broke the date parsing test? bisect it and tell me why"}
+{"id":"e25-1-06","category":"git and pull requests","request":"split this branch into two PRs, the refactor first and then the actual bugfix"}
+{"id":"e25-1-07","category":"git and pull requests","request":"go through the review comments i pasted in notes.txt and address each one in a separate commit"}
+{"id":"e25-1-08","category":"git and pull requests","request":"cherry-pick the null check fix from develop onto the release branch without bringing the other changes"}
+{"id":"e25-1-09","category":"git and pull requests","request":"i ran git reset --hard by mistake, can you recover the commits i had before"}
+{"id":"e25-1-10","category":"git and pull requests","request":"review my uncommitted changes and group them into logical commits, skip the debug prints"}
+{"id":"e25-2-01","category":"small code edits and renames","request":"rename getUserData to fetchUserProfile everywhere it's used in src/"}
+{"id":"e25-2-02","category":"small code edits and renames","request":"change the default timeout in config.py from 30 to 60 seconds"}
+{"id":"e25-2-03","category":"small code edits and renames","request":"the variable `tmp2` in parse_args is confusing, call it remaining_args instead"}
+{"id":"e25-2-04","category":"small code edits and renames","request":"pull the magic number 86400 in scheduler.js into a constant called SECONDS_PER_DAY"}
+{"id":"e25-2-05","category":"small code edits and renames","request":"fix the typo \"recieved\" in all the log messages and comments"}
+{"id":"e25-2-06","category":"small code edits and renames","request":"make the port in server.go overridable with a PORT env var, keep 8080 as fallback"}
+{"id":"e25-2-07","category":"small code edits and renames","request":"rename utils/helpers.ts to utils/format.ts and update all the imports"}
+{"id":"e25-2-08","category":"small code edits and renames","request":"add a return type hint to every function in models/order.py"}
+{"id":"e25-2-09","category":"small code edits and renames","request":"swap the if/else in validate_email so the early return comes first"}
+{"id":"e25-2-10","category":"small code edits and renames","request":"delete the unused imports at the top of main.py and leave everything else alone"}
+{"id":"e25-3-01","category":"running and reading tests, builds and logs","request":"run the tests and tell me why the three in test_parser.py are failing"}
+{"id":"e25-3-02","category":"running and reading tests, builds and logs","request":"the build passes locally but fails on a clean checkout, figure out what's missing"}
+{"id":"e25-3-03","category":"running and reading tests, builds and logs","request":"tail app.log while i hit the endpoint and tell me what errors show up"}
+{"id":"e25-3-04","category":"running and reading tests, builds and logs","request":"only run the tests that touch utils/date.ts, the full suite takes forever"}
+{"id":"e25-3-05","category":"running and reading tests, builds and logs","request":"this test is flaky, run it 50 times and see how often it fails"}
+{"id":"e25-3-06","category":"running and reading tests, builds and logs","request":"why does make build recompile everything even when i change one file?"}
+{"id":"e25-3-07","category":"running and reading tests, builds and logs","request":"grep the last build output for warnings and group them by type"}
+{"id":"e25-3-08","category":"running and reading tests, builds and logs","request":"find which test is leaving temp files behind after the run"}
+{"id":"e25-3-09","category":"running and reading tests, builds and logs","request":"the logs are way too noisy, lower the retry messages in worker.py to debug level"}
+{"id":"e25-3-10","category":"running and reading tests, builds and logs","request":"time each step of the build script and show me which one is slowest"}
+{"id":"e25-4-01","category":"explaining or finding things in this codebase","request":"where do we actually read the config file at startup? point me to the function"}
+{"id":"e25-4-02","category":"explaining or finding things in this codebase","request":"explain what retry_with_backoff in utils.py does, especially when it gives up"}
+{"id":"e25-4-03","category":"explaining or finding things in this codebase","request":"find every place that writes to the users table, i think one skips validation"}
+{"id":"e25-4-04","category":"explaining or finding things in this codebase","request":"how does a request get from the router to the database here? walk me through it"}
+{"id":"e25-4-05","category":"explaining or finding things in this codebase","request":"is parseDate still used anywhere or can i delete it"}
+{"id":"e25-4-06","category":"explaining or finding things in this codebase","request":"why does main.go spawn two goroutines for the worker pool? explain the reasoning"}
+{"id":"e25-4-07","category":"explaining or finding things in this codebase","request":"which tests cover the cache eviction logic, if any"}
+{"id":"e25-4-08","category":"explaining or finding things in this codebase","request":"give me a short overview of this repo, what are the main pieces and entry points"}
+{"id":"e25-4-09","category":"explaining or finding things in this codebase","request":"where is the \"connection reset by peer\" log message coming from and what triggers it"}
+{"id":"e25-4-10","category":"explaining or finding things in this codebase","request":"whats the difference between loadUser and fetchUser, they look almost identical to me"}
+{"id":"e25-5-01","category":"small bug fixes with a visible error","request":"getting TypeError: cannot read properties of undefined (reading 'map') in UserList.jsx when the list is empty, fix it"}
+{"id":"e25-5-02","category":"small bug fixes with a visible error","request":"python script dies with KeyError: 'email' in parse_users() on some rows, can you handle missing fields"}
+{"id":"e25-5-03","category":"small bug fixes with a visible error","request":"go build says \"declared and not used: err\" in handlers/auth.go, clean that up properly, don't just discard it"}
+{"id":"e25-5-04","category":"small bug fixes with a visible error","request":"clicking save twice throws \"duplicate key value violates unique constraint\" in the console, stop the double submit"}
+{"id":"e25-5-05","category":"small bug fixes with a visible error","request":"ZeroDivisionError in stats.py average() when no samples come in, should just return None"}
+{"id":"e25-5-06","category":"small bug fixes with a visible error","request":"tests fail with ModuleNotFoundError: No module named 'utils' since i moved things into src/, sort out the imports"}
+{"id":"e25-5-07","category":"small bug fixes with a visible error","request":"the date column shows NaN/NaN/NaN for records with no created_at, show a dash instead"}
+{"id":"e25-5-08","category":"small bug fixes with a visible error","request":"segfault in list_remove() when deleting the head node, valgrind points at line 48 of list.c"}
+{"id":"e25-5-09","category":"small bug fixes with a visible error","request":"server crashes with EADDRINUSE on restart, looks like we never close the listener on SIGINT"}
+{"id":"e25-5-10","category":"small bug fixes with a visible error","request":"rust compiler says borrowed value does not live long enough in load_config(), fix without cloning everything"}
+{"id":"e25-6-01","category":"quick questions, notes and chat with the assistant","request":"quick question, what's the difference between git merge and git rebase again?"}
+{"id":"e25-6-02","category":"quick questions, notes and chat with the assistant","request":"do you think 300 lines is too long for a single react component?"}
+{"id":"e25-6-03","category":"quick questions, notes and chat with the assistant","request":"note for later: the retry logic in fetchUser still swallows errors, don't fix it yet"}
+{"id":"e25-6-04","category":"quick questions, notes and chat with the assistant","request":"morning! before we start, can you remind me how to undo my last commit but keep changes?"}
+{"id":"e25-6-05","category":"quick questions, notes and chat with the assistant","request":"why does 0.1 + 0.2 not equal 0.3 in javascript? short answer please"}
+{"id":"e25-6-06","category":"quick questions, notes and chat with the assistant","request":"heads up, i renamed utils.py to helpers.py, so use the new name from now on"}
+{"id":"e25-6-07","category":"quick questions, notes and chat with the assistant","request":"honestly is it worth adding types to this little python script or am i overthinking it"}
+{"id":"e25-6-08","category":"quick questions, notes and chat with the assistant","request":"what's a good name for a function that both validates and normalizes an email string?"}
+{"id":"e25-6-09","category":"quick questions, notes and chat with the assistant","request":"thanks, that fixed it. what was actually causing the off-by-one though?"}
+{"id":"e25-6-10","category":"quick questions, notes and chat with the assistant","request":"just thinking out loud: should the cache live in the service layer or the repository?"}
+{"id":"t170","category":"gold none","request":"Add a `.gitignore` entry for the `__pycache__` and `.venv` directories, and also ignore `*.pyc` files — they keep sneaking into commits."}
+{"id":"t171","category":"gold none","request":"Add a `.gitignore` entry for the `node_modules` and `.env.local` files, they're currently being tracked by mistake."}
+{"id":"t172","category":"gold none","request":"Add a `.gitignore` entry for the `node_modules` and `dist` folders, they're currently getting committed."}
+{"id":"t173","category":"gold none","request":"Add a unit test for the `calculate_discount` function in `pricing.py` covering the edge case where the cart total is zero."}
+{"id":"t174","category":"gold none","request":"Add a unit test for the `calculateDiscount` function in `pricing.go` covering the zero-quantity edge case. Follow the existing table-driven test style in the package."}
+{"id":"t175","category":"gold none","request":"Add a unit test for the `slugify` helper in `lib/text.py` covering unicode input and empty strings. Use pytest."}
+{"id":"t176","category":"gold none","request":"Add null checks around `user.profile.avatarUrl` in `ProfileCard.tsx` since it's throwing when a user has no profile set yet."}
+{"id":"t177","category":"gold none","request":"Bump the connection pool size in `config/database.yml` from 5 to 20 for the production environment, we're hitting pool exhaustion."}
+{"id":"t178","category":"gold none","request":"Bump the request timeout in `config/production.yml` from 30s to 60s and make sure the staging config matches."}
+{"id":"t179","category":"gold none","request":"Bump the request timeout in `config/settings.yaml` from 10s to 30s for the payments client — we keep hitting timeouts under load."}
+{"id":"t180","category":"gold none","request":"Can you add null checks around the `shippingAddress` field in `CheckoutController.cs` before we dereference it? We're seeing NullReferenceExceptions in prod logs."}
+{"id":"t181","category":"gold none","request":"Can you explain what `reconcileTree` in `src/diff.ts` is doing? I inherited this code and need to understand the algorithm before touching it."}
+{"id":"t182","category":"gold none","request":"Can you explain what the `reconcile_inventory` function does in `inventory/sync.rb`? I need to onboard a teammate and the logic is a bit dense."}
+{"id":"t183","category":"gold none","request":"Can you explain what the `reconcileFiber` function does in `src/scheduler.ts`? I'm trying to understand the control flow before I touch it."}
+{"id":"t184","category":"gold none","request":"Change the log level for the database connection pool from `debug` to `warn` in `settings.py` so it stops flooding our logs."}
+{"id":"t185","category":"gold none","request":"Change the log level in `settings.py` from DEBUG to WARNING for staging deployments and leave dev as-is."}
+{"id":"t186","category":"gold none","request":"Extract the duplicated date-formatting logic in `OrderSummary.vue` and `InvoiceList.vue` into a shared composable, then update both components to use it."}
+{"id":"t187","category":"gold none","request":"Extract the duplicated retry logic in `handlers/fetch_user.go` and `handlers/fetch_order.go` into a shared helper function."}
+{"id":"t188","category":"gold none","request":"Refactor the nested if-else chain in `validators.cpp` into a switch statement for readability, keeping the same behavior."}
+{"id":"t189","category":"gold none","request":"Rename the `calcTotalPrice` function to `computeOrderTotal` across the whole codebase and update any imports/tests that reference it."}
+{"id":"t190","category":"gold none","request":"Rename the `userId` variable to `accountId` across the `billing` module in our Go service, including struct fields and function signatures."}
+{"id":"t191","category":"gold none","request":"Rename the `userId` variable to `accountId` throughout `src/services/billing.ts` and its callers — it's confusing now that we have multiple id types."}
+{"id":"t192","category":"gold none","request":"Run the existing test suite in `cart_test.rs` and tell me which tests are failing after my last change to `cart.rs` — I think I broke the subtotal rounding."}
+{"id":"t193","category":"gold none","request":"Run the existing test suite in `tests/integration` and tell me which tests are currently failing on the `payments.rs` module."}
+{"id":"t194","category":"gold none","request":"There's a typo in the error message in `AuthController.java` — it says 'Invlaid credentials', please fix the spelling."}
+{"id":"t195","category":"gold none","request":"There's a typo in the error message thrown in `validateEmail` — it says 'Invalid emial format', should be 'Invalid email format'. Fix it."}
+{"id":"t196","category":"gold none","request":"There's a typo in the error message thrown in `validateEmail` in `utils/validators.js` — it says 'Invalid emial address'. Fix the typo and check if it's duplicated elsewhere."}
+{"id":"t197","category":"gold none","request":"There's an off-by-one error in the pagination logic in `paginate.py` — the last page is dropping one item. Can you fix it and add a quick test to confirm?"}
+{"id":"t198","category":"gold none","request":"There's an off-by-one error in the pagination logic in `utils/paginate.js` — the last page is cutting off one item. Can you find and fix it?"}
+{"id":"t199","category":"gold none","request":"There's an off-by-one error in the pagination logic in `utils/paginate.js` — the last page is dropping an item. Can you find it and fix it?"}

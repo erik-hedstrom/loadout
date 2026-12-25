@@ -1,0 +1,23 @@
+I haven't rolled anything back, and I can't yet. No deploy details were attached and the folder was empty, so I don't know the platform, environment, or release IDs, and I won't guess at commands.
+
+I wrote two files to `$WORK\`:
+
+- **`rollback-plan.md`**: the intake questions, a rollback-safety checklist (schema, data, config, secrets, flags, external APIs, queues, caches), prerequisites, a rollback procedure with confirmation gates, verification criteria, and a fallback ladder. The platform command is a placeholder on purpose.
+- **`sample-intake.md`**: a made-up example showing how the checklist applies. It is not real data.
+
+The plan draws on the migration and debugging skills from your library. The main rule it sets is that a code-only rollback is unsafe if the deploy ran a backfill, wrote data the old release can't read, or revoked secrets.
+
+To proceed, I need answers to these:
+
+1. **Platform**: Kubernetes, ECS, Heroku, VM/systemd, something else?
+2. **Environment**: prod or staging, and the cluster/region/service name.
+3. **Symptoms**: what's failing, the error rate, and when it started (UTC).
+4. **Current release ID** (image tag, SHA, or build number).
+5. **Last known-good release ID**, and how you confirmed it was healthy.
+6. **Migrations**: did the deploy include any? If so, paste the files.
+7. **Config, secrets, or external dependency changes** in the deploy.
+8. **Data the new release wrote** that the old release may not read.
+9. **Approver and incident channel.**
+10. **Latest backup or snapshot**, and when it was taken.
+
+Once you send these, I'll fill in the safety table and give you the exact commands. I'll ask you to confirm the target and each data-changing step before running anything.

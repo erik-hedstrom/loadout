@@ -86,7 +86,7 @@ for (const split of ['test', 'dev'] as const) for (const [name, runs] of [['Shor
   line(`${at}, none needed: loads`, runs, none, loads);
 }
 
-// E25 C gave these prompts to agents, on the old defaults. This is only what the router would hand them.
+// E25 C gave these prompts to agents, on 1.13.0 with the gate at 0.5. This is only what the router would hand them.
 const agents = readJsonl<{ id: string }>(join(RESULTS, '2026-12-24-e25-evaluation', 'rows-c-haiku-loadout.jsonl')).map((r) => r.id).filter((id) => blind.get(id)!.need !== 'none');
 line('E25 C prompts, skill needed: useful skill loaded or offered', full, agents, usefulShown);
 line('E25 C prompts, skill needed: injects', full, agents, injects);
@@ -95,7 +95,7 @@ console.log('\nWhat a config gets that sets only one of the two values (loads; 1
 console.log('| Version, gate | Everyday: loads, of 90 | Everyday: loads or offers | Short, test, skill needed: useful load, of 84 | Full-length, test, skill needed: useful load, of 84 |');
 console.log('|---|---|---|---|---|');
 const needed = part('test', true);
-for (const [name, runs, gate] of [['1.13.0, 0.5 (the old defaults)', [0], 0.5], ['1.13.0, 0.3', [0], 0.3], ['1.16.0, 0.5', [1, 2], 0.5], ['1.16.0, 0.3 (the new defaults)', [1, 2], 0.3]] as const) {
+for (const [name, runs, gate] of [['1.13.0, 0.5 (the defaults at 9200812)', [0], 0.5], ['1.13.0, 0.3', [0], 0.3], ['1.16.0, 0.5', [1, 2], 0.5], ['1.16.0, 0.3 (the candidate)', [1, 2], 0.3]] as const) {
   const cell = (set: Rows[], ids: string[], test: Test) => runs.map((i) => ids.filter((id) => test(id, replay(set[i]!.get(id)!, gate))).length).join(', ');
   console.log(`| ${name} | ${cell(everyday, all, loads)} | ${cell(everyday, all, shows)} | ${cell(seeds, needed, usefulLoad)} | ${cell(full, needed, usefulLoad)} |`);
 }

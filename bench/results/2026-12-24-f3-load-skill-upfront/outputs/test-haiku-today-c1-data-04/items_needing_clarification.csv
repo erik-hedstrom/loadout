@@ -1,0 +1,12 @@
+Excel_Row,ID,Record,Date_Original,Status,Possible_Interpretations,What_is_needed
+8,A007,Contract C-19,05/06/2026,Ambiguous,"2026-05-06 (MM/DD) OR 2026-06-05 (DD/MM)","Confirm the source date format or the correct date"
+11,A010,Renewal R-4,7/8/26,Ambiguous,"2026-07-08 (M/D) OR 2026-08-07 (D/M); year read as 2026 from '26'","Confirm the day/month order and the four-digit year"
+18,A017,Visit log V-3,10.11.2026,Ambiguous,"2026-10-11 (MM.DD) OR 2026-11-10 (DD.MM)","Confirm the date order used for dotted dates"
+19,A018,Visit log V-4,2026/12/01,Ambiguous,"2026-12-01 (YYYY/MM/DD) OR 2026-01-12 (YYYY/DD/MM)","Confirm the date order"
+12,A011,Renewal R-5,2026-02-30,Invalid,None: February 2026 has 28 days,Supply the correct date
+15,A014,Quarterly review,Q3 2026,Invalid,"Not a single date; a quarter spans 2026-07-01 to 2026-09-30","Supply a specific date, or confirm a date range is acceptable"
+16,A015,Invoice 1015,02/29/2026,Invalid,None under MM/DD: 2026 is not a leap year,Check the invoice date
+17,A016,Invoice 1016,31/09/2026,Invalid,None under DD/MM: September has 30 days,"Check whether it should be 30/09/2026 or another date"
+20,A019,Visit log V-5,2026-13-01,Invalid,None: there is no month 13. If day and month were swapped, 2026-01-13 is one candidate, but that is a guess,Supply the correct date
+13,A012,Renewal R-6,(blank),Missing,n/a,Supply the date
+14,A013,Renewal R-7,TBC,Missing,n/a,Supply the date or confirm it should stay blank

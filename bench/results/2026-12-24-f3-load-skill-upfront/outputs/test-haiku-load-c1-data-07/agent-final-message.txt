@@ -1,0 +1,20 @@
+I built the grouping, mapped all 49 sample transactions, and flagged the unclear ones. The folder was empty, so the input is a made-up sample, and nothing here reflects your real spending. Swap in your export and the same process applies.
+
+**Files in the folder**
+- `01_sample_transactions.csv`: the input as given (date, description, amount, original category).
+- `02_proposed_categories.md`: 14 categories with definitions, tie-break rules, and a map from the old labels to the new ones.
+- `03_transaction_mapping.csv`: each transaction with its original category, proposed category, confidence, review flag, rationale, and alternatives.
+- `04_review_summary.md`: the category totals, the review list, and the decisions I need from you.
+
+**What I found:** 29 different labels across the 47 categorised transactions, plus two blanks. Several labels cover the same thing (`Car`, `Gas`, `Transport`, `Taxi`), and subscriptions were split between two categories.
+
+**Items needing your review (7):**
+- **Needs Review (5):** Venmo "dinner" ($40), Etsy ($28), Restaurant Depot ($103.75), Stripe "Camp Org" ($120), and an unlabelled "Misc debit" ($30).
+- **Flagged but categorised (2):** Target ($67.80) and an ATM withdrawal ($60).
+
+**Choices I made that you may want to change:**
+- Work & Business uses only the original `Work` tag as evidence. Business travel is currently in Travel.
+- ATM withdrawals count as spending when withdrawn, not when the cash is spent.
+- Amazon and Shopify default to Shopping at medium confidence, without a flag.
+
+I couldn't run a script to check the arithmetic because Bash is disabled in this session. I worked out the category totals by hand, so check them against a spreadsheet sum before you rely on them.

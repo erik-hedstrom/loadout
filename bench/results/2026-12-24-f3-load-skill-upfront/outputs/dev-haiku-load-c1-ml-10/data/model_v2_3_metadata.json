@@ -1,0 +1,29 @@
+{
+  "model": "churn_30d",
+  "model_version": "v2.3",
+  "previous_version": "v2.2",
+  "deployed_at": "2026-11-10",
+  "threshold": 0.5,
+  "label_window_days": 30,
+  "training_rows": 480000,
+  "features": {
+    "avg_order_value": {
+      "type": "numeric",
+      "train_null_rate": 0.03,
+      "imputation": "median",
+      "imputation_value": 42.0,
+      "train_zero_rate": 0.0
+    },
+    "channel": {
+      "type": "categorical",
+      "vocabulary": ["web", "app", "partner"],
+      "unknown_policy": "ignore (all-zero one-hot)"
+    },
+    "plan_type": {
+      "type": "categorical",
+      "vocabulary": ["monthly", "annual"],
+      "unknown_policy": "ignore (all-zero one-hot)"
+    }
+  },
+  "notes": "Imputer and encoder are fitted and stored inside the model artifact. Values above are copied from the training run log and are not independently verified."
+}

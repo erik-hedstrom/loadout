@@ -1,0 +1,28 @@
+I designed the feed as newest-first keyset pagination, with each browse pinned to a snapshot. Inserts that arrive during a browse never show up in it, so they can't cause duplicates or skips. New activity is counted in a banner, and refreshing starts a new snapshot. Nothing has been run: the shell tool is disabled in this session, so the SQL, Python module and tests are unexecuted.
+
+The folder was empty, so there was no real data model to inspect. I built a sample model: an append-only `activity_events` table scoped by workspace, with optional actor and type filters. The assumptions are listed in section 2 of the design doc.
+
+**The core guarantee:** the first page sets `as_of = db_now() − 5s`. Later pages filter `created_at <= as_of`. This holds only if every write transaction commits in under 5 seconds, since `created_at` is the transaction start time. The timeouts that enforce this are in `sql/schema.sql`. If a transaction runs longer, a row can be hidden from that browse. The test `test_uncommitted_row_inside_snapshot_is_skipped_documented_limit` demonstrates this failure.
+
+**Key decisions I made:**
+- Ordering is `(created_at DESC, id DESC)`, so tie groups page correctly.
+- An invalid `limit` (outside 1–100) returns 400, not a silent clamp.
+- Ordering and filter fields are immutable, enforced by a trigger. Corrections are new events.
+- Deleted rows drop out of later pages of an open browse.
+- Cursors are HMAC-signed and carry the snapshot time, the filter fingerprint and the last key.
+
+**Files** (in `work/load`):
+- `pagination-design.md`: the design, contract, guarantees, edge cases and test plan
+- `sql/schema.sql`, `sql/seed_sample.sql`, `sql/queries.sql`: schema, sample data and queries
+- `feed_pagination.py`: cursor handling, page and count queries
+- `tests/test_feed_pagination.py`: scenario tests; database tests need `FEED_TEST_DSN` pointing at a scratch Postgres
+- `examples/sample-responses.json`: worked page, last-page, new-count and error responses
+
+**Decisions needed from you before implementation** (section 13 of the doc has the full list):
+1. **Settle window**: 5s is my default. It trades banner latency against safety margin.
+2. **Per-viewer permissions**: if the feed filters by who can see each row, the index plan changes. This is the biggest open question.
+3. **Client-supplied `occurred_at`**: if the feed should sort by event time rather than insert time, the snapshot argument changes. Backfills must not write into an open browse.
+4. **Mutable events**: I assumed activity rows are never edited in place to change type or actor.
+5. **Deletes in an open browse**: I assumed they disappear immediately. The alternative is to keep showing them until refresh.
+
+Next step, once you can run it: create a scratch database, load `schema.sql` and `seed_sample.sql`, then run the tests with `FEED_TEST_DSN` set.

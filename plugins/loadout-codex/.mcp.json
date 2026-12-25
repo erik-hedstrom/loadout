@@ -3,7 +3,12 @@
     "loadout": {
       "command": "loadout",
       "args": ["mcp"],
-      "env_vars": ["TYPESAFE_API_KEY", "TYPESAFE_BASE_URL", "LOADOUT_HOME"],
+      "env": { "LOADOUT_PROMPT_HOOK": "codex" },
+      "env_vars": [
+        "TYPESAFE_API_KEY", "TYPESAFE_BASE_URL", "LOADOUT_HOME",
+        "NODE_EXTRA_CA_CERTS", "NODE_USE_SYSTEM_CA", "NODE_USE_ENV_PROXY", "NODE_OPTIONS",
+        "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy"
+      ],
       "tools": {
         "find_tools": { "approval_mode": "approve" },
         "load_skill": { "approval_mode": "approve" }

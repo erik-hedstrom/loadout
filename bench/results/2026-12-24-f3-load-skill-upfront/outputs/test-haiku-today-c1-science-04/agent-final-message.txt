@@ -1,0 +1,15 @@
+I wrote the walkthrough to `$WORK\exoplanet_atmosphere_signal_vs_noise.md`.
+
+The request didn't refer to any data files, so I didn't create sample inputs. The numbers in the guide are back-of-envelope estimates, labelled as such in the document.
+
+The guide covers:
+
+- **The method:** transit spectroscopy and how the transit depth changes with wavelength. It also gives a one-line note on radial velocity, direct imaging, and eclipse spectroscopy.
+- **The process:** calibrating raw photons, extracting and binning the spectrum, and comparing in-transit with out-of-transit flux.
+- **Why the signal is small:** a hot Jupiter's atmospheric signal is roughly 75 ppm, a sub-Neptune's about 10 ppm, and an Earth-like atmosphere's about 0.2 ppm.
+- **Confounders:** instrument drifts, Earth's own atmosphere for ground-based data, starspots and faculae (the transit light source effect), and clouds or haze.
+- **Tests:** repeated transits, varied analysis choices, statistical models with red-noise handling, and injection-recovery tests with simulated signals.
+- **Tentative vs. convincing:** a rough distinction based on significance, independence, and robustness. I noted that the sigma thresholds are conventions, not fixed rules.
+- **Molecule identification:** overlapping bands, degeneracies with temperature and abundance, cloud effects, incomplete line lists, and the fact that a "detection" means a model with the molecule fits better, not that it is uniquely identified.
+
+I also loaded the `scientific-critical-thinking` skill for guidance. Its emphasis on separating data from interpretation and keeping confidence proportional to evidence shaped the tentative-versus-convincing section.

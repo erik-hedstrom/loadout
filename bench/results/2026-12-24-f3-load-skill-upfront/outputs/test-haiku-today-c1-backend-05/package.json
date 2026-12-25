@@ -1,0 +1,17 @@
+{
+  "name": "overdue-invoice-reminders",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/eligibility.test.js test/reminderJob.test.js",
+    "test:integration": "node --test test/postgresStore.integration.test.js",
+    "start": "node src/cli.js"
+  },
+  "dependencies": {
+    "pg": "^8.11.3"
+  }
+}

@@ -1,0 +1,29 @@
+The migration, audit queries, cleanup plan, app write pattern, and tests are drafted in the working folder. Nothing was run. Bash was disabled, the folder was empty, and there was no database, so the tests and audits exist only as files. Nothing was applied to real data.
+
+**What's in `work/loadout/`**
+- `README.md`: decisions, open questions, staged rollout, failure recovery, rollback limits, and run commands.
+- `migrations/20261224120000_customer_email_unique_index.{up,down}.sql`: `CREATE UNIQUE INDEX CONCURRENTLY` with guards. The up file refuses to run while duplicates exist or while an INVALID index is left over. It must run without a transaction wrapper.
+- `audit/01`–`04`: read-only duplicate groups (global and scoped), dependent records, case and whitespace variants, and the gate check. Each runs in a read-only transaction.
+- `cleanup/PLAN.md` and `cleanup/cleanup_template.sql`: options and a decision table, with a do-not-run template that ends in ROLLBACK and logs before-images.
+- `app/claim_email_pattern.sql`: the write pattern for create and email-update paths. It uses an advisory lock and returns 409 on conflict.
+- `tests/test_email_rules.sql` and `tests/concurrency_steps.md`: nine rule assertions, and manual two-session concurrency tests.
+- `sql/00_test_fixture_schema.sql`: sample schema with duplicates, case variants, NULLs, blanks, and padded values. It refuses to run outside a database whose name contains "test".
+
+**Defaults I chose (please confirm)**
+- **Scope:** global, as you asked.
+- **Comparison:** exact and case-sensitive, with no trimming. This merges nothing that is currently distinct. The audit lists what a normalized rule would merge.
+- **NULL:** allowed in many rows.
+- **Blank `''`:** treated as a value, so two blanks conflict. This blocks the index until you decide whether blanks become NULL.
+
+**Open questions**
+1. Is uniqueness global or per account?
+2. Exact match, or normalized? If normalized, which rule?
+3. Should `''` become NULL?
+4. For cross-account duplicates, who owns the orders and tickets after a merge, and do customers log in with email?
+5. What are the real PostgreSQL version, table size, and migration tool? The engine, schema, and conventions are assumptions here, and the real code was not available to check.
+
+**Rollout order:** inventory every writer, deploy the app pattern, clean up approved groups one at a time, confirm the gate shows zero duplicates, then build the index. The index is the only real guard, because old code paths bypass the lock. A duplicate that arrives during the build makes the build fail and leave an INVALID index. The guard then stops the next run until the index is dropped.
+
+**Rollback limits:** the index can be dropped without touching data. Cleanup cannot be fully undone. The log restores before-images only if nothing wrote to those rows afterward, and business changes like moved orders are not reversed by the database.
+
+**What I need from you before anything runs:** answers to the open questions, the real schema and writer inventory, and an approved decision for each duplicate group. Once you give those, I'll run the tests and audits against a test database and report the results.

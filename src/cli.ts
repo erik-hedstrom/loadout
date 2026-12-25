@@ -3,19 +3,20 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey, writeDefaultConfig, type Config } from './config.js';
-import { jevClient, UnknownModelError, type SystemOneClient } from './jev.js';
+import { jevClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
-import { BATCH_REFUSAL, claudeArgs, CLAUDE_USE_HOOK, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, printable, which, windowsPath, type Agent, type Host } from './launch.js';
+import { BATCH_REFUSAL, claudeArgs, CLAUDE_USE_HOOK, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, printable, windowsPath, type Agent, type Host } from './launch.js';
 import { addFromGitHub, addSkills, librarySources, parseGitHub, scanLibrary, skillExcerpt, type AddResult } from './library.js';
 import { repoSignals } from './repo.js';
 import { route } from './route.js';
-import { cachedEmbeddings, libraryEmbeddings } from './embed.js';
+import { libraryEmbeddings } from './embed.js';
 import { doctor, formatDoctor, onPath } from './doctor.js';
 import { detectHosts, interactive, PACKS, packSources, wizard } from './init.js';
-import { HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, resetSession, unknownModelWarning, type HookInput, type Routed } from './hook.js';
+import { resetSession, type HookInput } from './hook.js';
+import { answerPrompt, warmPromptHook, withinDeadline } from './prompt-hook.js';
 import { reportJson, type Capability, type RouteDecision } from './types.js';
 import { systemError } from './system-error.js';
-import { labelDecisions, readJournal, recordDecision, recordUse, summary } from './trial.js';
+import { labelDecisions, readJournal, recordUse, summary } from './trial.js';
 
 const USAGE = `loadout — pick the model, skills and MCP servers for each agent session
 
@@ -163,101 +164,32 @@ function explain(decision: RouteDecision, model?: string): string {
   return lines.join('\n');
 }
 
-/** A prompt hook gives up after this long, adding nothing: the host waits for it before every prompt. */
-const HOOK_DEADLINE_MS = 20_000;
-
-/**
- * `loadout hook claude|codex`. Everything, config loading included, is inside
- * one boundary: any problem or the deadline means no output and exit 0.
- */
+/** `loadout hook claude|codex`. Always exits 0; config loading and reading stdin are inside the boundary too. */
 async function runHook(rest: string[]): Promise<number> {
-  // Set once a prompt is to be routed with a trial on; cleared by the first record, so a prompt has only one.
-  let journal: ((result: Routed | 'error' | 'deadline') => void) | undefined;
-  const deadline = setTimeout(() => {
-    console.error(HOOK_DEADLINE_NOTE);
-    journal?.('deadline');
-    process.exit(0);
-  }, HOOK_DEADLINE_MS);
-  try {
+  const output = await withinDeadline(async (run) => {
     const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { 'windows-paths': { type: 'boolean' } } });
     // Claude Code and Codex send the same fields (session_id, prompt, cwd) and read the same output.
     if (positionals[0] !== 'claude' && positionals[0] !== 'codex') {
       note('usage: loadout hook claude|codex');
-      return 0;
+      return undefined;
     }
     const chunks: Buffer[] = [];
     for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
     const input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as HookInput;
-    const stateDir = join(paths.sessions(), 'hook');
     if (input.hook_event_name === 'SessionStart') {
       // No output: the hosts would add it to the context.
-      resetSession(input, stateDir);
-      return 0;
+      resetSession(input, join(paths.sessions(), 'hook'));
+      return undefined;
     }
     const host: Agent = positionals[0];
     if (input.hook_event_name === 'PostToolUse') {
       const { trial } = loadConfig();
       if (trial !== 'off') recordUse(input, host, trial, scanLibrary(paths.library(), { cache: true }));
-      return 0;
+      return undefined;
     }
-    const prompt = input.prompt?.trim();
-    if (!prompt) return 0;
-    const config = loadConfig();
-    const { trial } = config;
-    const shadow = trial === 'shadow';
-    let routed: Routed | undefined;
-    if (trial !== 'off' && !isFollowUp(prompt)) {
-      journal = (result) => {
-        journal = undefined;
-        recordDecision(input, host, trial, result);
-      };
-    }
-    const apiKey = config.router === 'jev' ? resolveApiKey(config) : undefined;
-    // No retries and a short timeout: two Jev requests must fit well inside the deadline.
-    const jev = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 8_000, retries: 0, onUsage: jevUsageJournal(config.jev.inputPricePerMTok, 'hook') }) : undefined;
-    // route() turns every Jev failure into a keyword fallback; this one lasts until the user acts, so it is noted here.
-    let modelRejected = false;
-    const client: SystemOneClient | undefined = jev && {
-      ask: (...args) => jev.ask(...args).catch((err: unknown) => {
-        modelRejected ||= err instanceof UnknownModelError;
-        throw err;
-      }),
-    };
-    let context: string | undefined;
-    // Follow-ups add no context, so skip the library and embedding startup cost.
-    if (!isFollowUp(prompt)) {
-      const library = scanLibrary(paths.library(), { cache: true });
-      // Embeddings and repository signals only rank skills route() may pick by itself. Without one, skip
-      // loading the embedding package and running git; a manual skill can still be named.
-      const ranked = library.some((c) => c.kind === 'skill' && !c.disableModelInvocation);
-      const embeddings = ranked && client && config.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined;
-      // After that wait, in case the folder comes or goes meanwhile. Not skipped: process.cwd() throws if it is gone.
-      const cwd = input.cwd && existsSync(input.cwd) ? input.cwd : process.cwd();
-      // Shadow keeps no session state: nothing was added, so nothing may count as already added.
-      context = await promptContext(shadow ? { ...input, session_id: undefined } : input, {
-        library,
-        config,
-        client,
-        embeddings,
-        repo: ranked ? repoSignals(cwd) : undefined,
-        stateDir,
-        onRouted: (r) => { routed = r; },
-        ...(values['windows-paths'] ? { toPath: windowsPath } : {}),
-      });
-    }
-    // After promptContext, so a throw there cannot use up the once-per-session marker unseen.
-    const warning = modelRejected ? unknownModelWarning(input, stateDir) : noKeyWarning(input, { config, client, stateDir });
-    // Shadow adds nothing for the agent. The warning goes to the user only, and without it a trial could record
-    // nothing but keyword fallbacks unnoticed.
-    const answer = shadow ? undefined : context;
-    if (answer || warning) console.log(hookOutput(answer, warning));
-    if (routed) journal?.(routed);
-  } catch {
-    console.error(HOOK_FAILURE_NOTE);
-    journal?.('error');
-  } finally {
-    clearTimeout(deadline);
-  }
+    return answerPrompt(input, run, { host, by: 'process', ...(values['windows-paths'] ? { toPath: windowsPath } : {}) });
+  });
+  if (output) console.log(output);
   return 0;
 }
 
@@ -376,7 +308,7 @@ async function main(): Promise<number> {
       const conflict = values.isolate ? isolateConflict(agent, passthrough) : undefined;
       if (conflict) fail(`--isolate refuses ${conflict} after --: it would undo the isolation`);
 
-      const bin = which(agent);
+      const bin = onPath(agent);
       // Generated arguments can contain arbitrary routed context. Require a native host
       // before routing or writing a session; dry runs only print the command.
       if (!values['dry-run'] && bin && process.platform === 'win32' && /\.(cmd|bat)$/i.test(bin)) fail(BATCH_REFUSAL);
@@ -434,6 +366,10 @@ async function main(): Promise<number> {
         note(`MCP (skills only) at ${url}${token ? ', bearer token required' : ''}; stop with Ctrl+C`);
         await new Promise(() => {});
       }
+      // Set by the plugins' .mcp.json to the host whose hook asks this server. An environment variable, because an older
+      // loadout ignores it, while an unknown argument would stop its server from starting.
+      const hookHost = (['claude', 'codex'] as const).find((h) => h === process.env.LOADOUT_PROMPT_HOOK);
+      if (hookHost) void warmPromptHook(library, config);
       await serveStdio({
         library,
         config,
@@ -443,6 +379,7 @@ async function main(): Promise<number> {
         // Loaded in the background: the host's startup timeout must not wait for the model.
         embeddings: client ? embeddingsFor(library, config) : undefined,
         ...(toPath ? { toPath } : {}),
+        ...(hookHost ? { promptHook: (input, signal) => withinDeadline((run) => answerPrompt(input, run, { host: hookHost, by: 'server', ...(toPath ? { toPath } : {}) }), signal) } : {}),
       });
       return 0;
     }

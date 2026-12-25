@@ -1,0 +1,14 @@
+{
+  "name": "login-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal login service used to reproduce a 401 after a successful password check",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

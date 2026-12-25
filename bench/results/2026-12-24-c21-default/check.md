@@ -39,10 +39,10 @@ What a config gets that sets only one of the two values (loads; 1.16.0 as run 1,
 
 | Version, gate | Everyday: loads, of 90 | Everyday: loads or offers | Short, test, skill needed: useful load, of 84 | Full-length, test, skill needed: useful load, of 84 |
 |---|---|---|---|---|
-| 1.13.0, 0.5 (the old defaults) | 26 | 32 | 50 | 60 |
+| 1.13.0, 0.5 (the defaults at 9200812) | 26 | 32 | 50 | 60 |
 | 1.13.0, 0.3 | 40 | 65 | 53 | 62 |
 | 1.16.0, 0.5 | 13, 14 | 15, 17 | 40, 38 | 45, 44 |
-| 1.16.0, 0.3 (the new defaults) | 26, 26 | 37, 38 | 50, 49 | 57, 56 |
+| 1.16.0, 0.3 (the candidate) | 26, 26 | 37, 38 | 50, 49 | 57, 56 |
 
 `jev-latest` meant 1.14.0 on 2026-12-24. Its only stored answers are full-length dev requests: useful load of 44 that need a skill, loads on 55 that need none.
 

@@ -1,0 +1,14 @@
+{
+  "name": "csv-upload-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser CSV preview with row-level correction, and server-side validated submission.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

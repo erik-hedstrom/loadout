@@ -1,0 +1,29 @@
+Nothing was attached, so I invented a sample plan (a shift-fill app for home-care agencies) and ran the analysis on it. The three files are in `$WORK`:
+
+- `00_SAMPLE_business_plan_input.md`: the invented plan the analysis is based on. Replace it with your real one.
+- `assumptions_register.csv`: 12 assumptions, each with its evidence grade, impact, a priority score, and the test that covers it.
+- `assumptions_review.md`: the evidence grading, the ranking, the test sequence with hypotheses, kill thresholds and next decisions, and the build gate.
+
+**What the sample analysis found**
+
+- Almost all current evidence is compliments or stated interest (grade 1–2). None of it counts as purchasing behavior. That includes "I'd pay for that" and the 41% who said they would try it.
+- The eight critical assumptions are willingness to pay, caregiver response to texts, month-2 retention, caregiver supply per metro, problem value, the status quo, customer acquisition cost, and legal permission for credential checks.
+- The two biggest unknowns are two-sided supply (do caregivers respond?) and retention. Both score as high as possible and have no data at all.
+
+**Recommended test order**
+
+1. **T0 (weeks 1–2, about $1–2k):** a lawyer consult on the legal question, and a 500-message SMS cost check.
+2. **T1 (weeks 1–4):** outreach to 60 qualified owners with a paid pilot offer. Pass means at least 5 signed.
+3. **T2 (weeks 2–4, alongside T1):** a two-week call-out log with 12–15 owners to measure the dollar cost of the problem.
+4. **T3 (weeks 4–8):** manual caregiver response on 6 real call-outs. Pass means at least 60% filled within 2 hours.
+5. **T4 (weeks 6–12):** a concierge pilot with 3+ agencies to check week-6 usage and paid conversion.
+
+Build spending waits until all the gates in the review pass.
+
+**Choices I made that you can change**
+
+- The thresholds (for example, 5 of 60 signed, 60% fill rate) are starting points I picked for the sample, not benchmarks. Set your own before running each test.
+- I used a simple priority score: impact × (6 − evidence strength).
+- I did not run any scripts from the skill library. I loaded the hypothesis-generation skill for its method only. Reading its files directly was denied, so I used the loader instead.
+
+If you send the real plan, I'll replace the sample, re-score the register, and update the test order.

@@ -1,0 +1,23 @@
+**Recommendation: Draft B.** Your two logo files weren't in the folder, so I made two stand-in SVGs and critiqued those. Please send the real files and I'll redo the comparison against them.
+
+- **Draft B** (solid leaf, heavier uppercase wordmark, about 10.9:1 contrast) keeps its shape and legibility when reduced or printed on ordinary coated board.
+- **Draft A** (hairline vein, pale sage text, about 2.7:1 contrast, tagline at about 1.7:1) loses its vein and tagline first. Its tagline would print at about 2 pt on a 40 mm pack.
+
+**Trade-off:** A has more character at large sizes, and B looks plainer. B's main risk is that a leaf-and-vein motif is common in the category.
+
+**Targeted fixes for B:**
+1. Widen the cream vein knockout from 2.5 to about 3.5–4 units, and check trap or spread with the printer.
+2. Add a solid-leaf small-size mark with no vein, for packs under about 15–20 mm or screens under about 32 px.
+3. Set a minimum wordmark width of about 25 mm, where the wordmark's em is about 6 pt.
+4. Proof the tracking at 30 mm and 25 mm on the real board, and check the L–I and I–N pairs.
+5. Proof the reversed version on the actual board colour.
+
+**Caveats:**
+- The measurements are hand calculations. Bash is disabled in this session, so I couldn't run `scripts/measure.py`. Run `python -I scripts/measure.py 40 24` to confirm them.
+- The print minimums (0.25 pt positive lines, 0.5 pt knockouts, 6 pt text) are typical values. Confirm them with your printer, because they depend on the process and substrate.
+- Foil, embossing, kraft, or screen printing would change the thresholds.
+
+Files are in `$WORK`:
+- `logo-critique.md` (full critique and trade-offs)
+- `sample-draft-a.svg` and `sample-draft-b.svg` (stand-in inputs)
+- `scripts/measure.py` (contrast and size checker, not yet run)

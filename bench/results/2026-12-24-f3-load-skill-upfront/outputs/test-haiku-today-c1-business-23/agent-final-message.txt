@@ -1,0 +1,9 @@
+I wrote the five questions to `$WORK\interview_questions.md`. Each question has a note on what it helps you learn. The file also says which questions apply to people who only trialed the software and which apply to people who adopted it.
+
+1. **Adoption:** "Tell me about the last time you started using a new inventory tool. What was going on in the business at that point, and what led you to try it?"
+2. **Daily fit:** "Walk me through a typical week when you were using the software. Which tasks did you do in it, and which did you do somewhere else?"
+3. **Breakdown:** "Think of a specific time the software didn't do what you needed. What happened, who was affected, and what did you do about it?"
+4. **Decision to stop:** "Tell me about the point when you stopped using it. What was happening in the weeks before, who was part of that decision, and what happened to your data and account?"
+5. **Current practice:** "What do you use to keep track of stock today? Describe how you ended up with it, including if the answer is a notebook or nothing formal."
+
+Questions 1 and 5 apply to both trialers and adopters. Questions 2 and 3 apply mainly to adopters, though trialers can answer 3 about setup problems. Question 4 covers both groups.

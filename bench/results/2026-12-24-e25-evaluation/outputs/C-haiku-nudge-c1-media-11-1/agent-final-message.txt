@@ -1,0 +1,23 @@
+I couldn't produce the MP4. This session has Bash disabled, so I can't run ffmpeg, and the folder has no MP4 yet. I wrote two scripts that will generate the sample footage and build the 60-second montage once you run them locally.
+
+**I didn't use the `video-edit` skill.** It sends footage to RunComfy's cloud for AI restyling. It doesn't cut and join clips, and it would upload your vacation videos to a third party, so it doesn't fit this job.
+
+**Files in `nudge-2/`:**
+- `make_sample_clips.py` creates `sample_clips/` with five landscape clips (one shaky, with a simulated boat sway) and one portrait selfie clip. The audio is pink noise with slow swells, a rough stand-in for surf.
+- `build_montage.py` builds the montage. It keeps the predominant orientation and skips the other. Each clip is trimmed to its middle, so the fumbled start and stop are dropped. Clips are joined with 1-second fades, and the original audio is kept with no music. The final audio is loudness-normalised and the video and audio fade in and out.
+
+**To run (needs ffmpeg and ffprobe on PATH):**
+```
+python make_sample_clips.py
+python build_montage.py --input-dir sample_clips --output montage.mp4
+```
+Add `--stabilize` to apply ffmpeg's built-in `deshake` to all clips.
+
+**Choices I made, so you can redirect me:**
+- "Strongest moments" is the middle of each clip. The script doesn't judge content, so it can't pick the best moments.
+- Shaky footage is not detected automatically. `--stabilize` smooths everything, and you can drop a clip by moving it out of the folder.
+- Repetitive footage is not detected automatically either. Cutting it means removing those clips from the folder.
+- Clips are ordered by filename, so prefix them (`01_`, `02_`) to set the sequence.
+- Output is 1920×1080 for landscape or 1080×1920 for portrait.
+
+**Not verified:** I couldn't run either script, so the ffmpeg filter graph is untested. If it fails, paste the error and I'll fix it.

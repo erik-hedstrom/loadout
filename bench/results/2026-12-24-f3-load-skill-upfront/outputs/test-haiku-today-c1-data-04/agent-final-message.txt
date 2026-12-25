@@ -1,0 +1,22 @@
+I standardized the sample dates to YYYY-MM-DD, but I could not produce an `.xlsx`. Bash is disabled in this session, so I couldn't run Python, and I can't write a binary Excel file with the tools I have. The outputs are CSVs, and I did the conversions by hand against your rules. I also made up a 20-row sample, since the folder was empty.
+
+Files in `$WORK\`:
+- `input_sample_dates.csv`: the sample input, with a source-format column.
+- `dates_standardized.csv`: the revised sheet. It keeps `Date_Original` next to `Date_Standardized`, plus a status and the basis for each row.
+- `items_needing_clarification.csv`: ambiguous, invalid and missing rows, with candidate dates and what you need to confirm.
+- `summary.md`: the summary.
+
+**Results (20 rows):**
+- **Converted (9):** rows 2, 3, 4, 5, 6, 7, 9, 10, 21. Each is fixed by source metadata (for example, `03/04/2026` is 2026-03-04 from a MM/DD source but 2026-04-03 from a DD/MM source), by the entry itself (`13/04/2026` must be day-first), or by a month name or ISO form.
+- **Ambiguous (4):** rows 8 (`05/06/2026`), 11 (`7/8/26`), 18 (`10.11.2026`), 19 (`2026/12/01`). Each has two possible dates and no metadata to pick one.
+- **Invalid (5):** rows 12 (`2026-02-30`), 15 (`Q3 2026`, a quarter rather than a date), 16 (`02/29/2026`, 2026 is not a leap year), 17 (`31/09/2026`), 20 (`2026-13-01`).
+- **Missing (2):** rows 13 (blank) and 14 (`TBC`).
+
+**Choices I made:**
+- I used the source-format column as the explicit metadata. If your real file has no such column, the rule is that ambiguous entries stay flagged.
+- I did not convert `Q3 2026` to a date range.
+- For `7/8/26` I read the year as 2026 and flagged that for confirmation.
+
+**Before opening the CSV in Excel:** Excel may reinterpret the standardized text. Format the `Date_Standardized` column as Text first, or import it that way.
+
+If you send the real spreadsheet, or let me run a script in a later session, I can produce the `.xlsx` and check every row programmatically.

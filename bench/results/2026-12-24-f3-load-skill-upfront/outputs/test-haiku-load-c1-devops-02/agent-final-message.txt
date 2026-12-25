@@ -1,0 +1,14 @@
+I can't roll back yet. The folder is empty and I don't know your platform, release IDs, or symptoms, so I haven't run anything or guessed at commands.
+
+I wrote two files in `$WORK`:
+
+- **`ROLLBACK_PLAN.md`** has:
+  - **Intake questions** covering platform, environment, symptoms, current and last-known-good release, what the deploy changed, migrations run, backup availability, and access.
+  - **A safety table** for schema, data, config, secrets, feature flags, external APIs, queue formats, and cache changes. Each row says whether it blocks an app-only rollback.
+  - **Prerequisites** to check before rolling back.
+  - **A procedure** with placeholders. It starts with a feature flag if one exists, then snapshots state, backs up the database, and rolls back the app. It does not run down-migrations by default. Each step needs your confirmation of the exact target.
+  - **Verification criteria:** the right release on every instance, healthy traffic, passing health checks and smoke tests, and error rates back to baseline.
+  - **A fallback:** stop, enable maintenance mode, check the schema, forward-fix or restore with approval, and escalate.
+- **`SAMPLE_INTAKE.md`** is a filled-in example with fake values, plus a worked safety check. It shows a likely trap: a NOT NULL column added without a default in a migration. An old release that inserts without that column would fail, so a simple revert to the previous release would be unsafe.
+
+To continue, send me answers to the 10 intake questions in `ROLLBACK_PLAN.md`, or just the platform, the current and last-good release IDs, and the deploy notes. I'll replace the placeholders with commands for your platform and confirm the target with you before anything runs.

@@ -1,0 +1,17 @@
+I wrote the notice to `maintenance-notice.md` in the working folder. It's about 75 words, and every detail you haven't supplied is a bracketed placeholder.
+
+---
+
+**Subject: Planned maintenance for [SERVICE NAME] on [DATE]**
+
+Hello,
+
+We will perform planned maintenance on [SERVICE NAME] on [DATE] from [START TIME] to [END TIME] [TIME ZONE]. The window is expected to last about 30 minutes, and [SERVICE NAME] will be unavailable during this time.
+
+We apologize for any inconvenience. Access should return once maintenance is complete. If you still have trouble after [END TIME] [TIME ZONE], please check [STATUS PAGE LINK].
+
+Thank you for your patience.
+
+---
+
+The notice doesn't promise data preservation or any other outcome you haven't confirmed. If you want a different tone or a shorter version, tell me and I'll adjust it.

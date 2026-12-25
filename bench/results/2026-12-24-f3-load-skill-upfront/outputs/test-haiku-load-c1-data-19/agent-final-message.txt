@@ -1,0 +1,26 @@
+I wrote the assessment, a synthetic 40-row sample to test it on, and an audit script for your real file. Bash is disabled in this session, so I could not run Python. The numbers below are hand tallies from the sample, and the script has not been executed.
+
+**Main findings (sample):**
+- **Missing:** age 6 of 40 (15%), income 10 of 40 (25%). Both missing in 2 rows; either missing in 14 (35%).
+- **Placeholders:** age `999` (2 rows); income `-1` and `.` (4 rows). Income `0` (2 rows) is ambiguous, so I flagged it but did not treat it as missing. Counting blanks alone would understate the problem.
+- **Patterns:** income missingness varies by region (North 45%) and wave (wave 2 at 40%), and it is higher among employed respondents (29% vs 17%). Age missingness is higher among unemployed respondents (33% vs 7%). Cells are 8–15 rows, so I ran no significance tests.
+- **Mechanisms:** placeholders are recorded non-response. The blanks are consistent with MAR, but the data cannot rule out MCAR or MNAR. Whether income missingness depends on income itself cannot be tested from this file.
+
+**Proposed treatment:**
+1. Confirm the meaning of `0`, `999`, `-1`, and `.` before recoding anything.
+2. Use multiple imputation (PMM, about 20 imputations, log-income) as the default for inference. Keep the predictor set small given the sample size.
+3. Compare against complete-case analysis. Listwise deletion would drop 35% of rows and shift the remaining sample toward South and West.
+4. Add an MNAR sensitivity analysis on income.
+5. Avoid mean imputation and missing-indicator-only approaches.
+
+**Questions that would change this:**
+- What is the analysis: is income an outcome, a predictor, or descriptive? Is it inference or prediction?
+- Is income employment income? If so, would non-workers be structurally missing?
+- Does `0` mean no income or not reported?
+- Are `999` and `-1` survey codes used elsewhere?
+- How large is the real dataset?
+
+Files are in `$WORK`:
+- `missingness_assessment.md`: the full report
+- `data/sample_survey.csv`: synthetic sample
+- `scripts/missingness_audit.py`: read-only audit script (untested)

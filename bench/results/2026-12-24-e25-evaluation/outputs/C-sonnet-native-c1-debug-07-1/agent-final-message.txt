@@ -1,0 +1,28 @@
+I wrote a fix and regression tests for a stand-in importer, but **I haven't run any of it**, because I have no tool here for executing code. The folder was also empty, so I haven't seen your importer, data or logs.
+
+**Root cause in the stand-in** (a likely explanation for yours, not a confirmed one): the file is saved as Windows-1252, but the importer decodes each line as UTF-8. In `1002,José Núñez,…`, `é` is the single byte `E9`, which isn't valid UTF-8 there. An `except UnicodeDecodeError: continue` then drops the row before CSV parsing or validation, with no log entry and no rejected count.
+
+**Fix:**
+- The importer picks UTF-8 or Windows-1252 once per file, so accented names are decoded as written.
+- Lines that can't be decoded are now logged and counted as rejected, the same way other invalid rows are.
+- CSV parsing, validation and persistence are unchanged.
+
+**Verification:** from reading the code, I expect all 4 tests to pass with the fix. Against the old version I expect 3 to fail, with the UTF-8 check passing both times. To confirm in bash, from this folder:
+
+```
+python -m unittest -v test_importer
+IMPORTER=importer_before python -m unittest -v test_importer
+```
+
+**To check your real importer**, I need:
+1. The import code, from file reading to the database write.
+2. One affected file, or the raw bytes of its header and one skipped row. Replace personal data but keep the accented characters, and don't copy the text out of an editor, which can change the encoding.
+3. The log from that run, if there is one.
+
+Rows dropped by earlier nightly runs won't come back on their own. Before replaying old files, check that they won't overwrite newer records; the stand-in's `INSERT OR REPLACE` would.
+
+Files are in `$WORK`:
+- `importer.py` (fixed)
+- `importer_before.py` (with the bug)
+- `test_importer.py`
+- `REPORT.md` (the row trace and the fix's limitations)

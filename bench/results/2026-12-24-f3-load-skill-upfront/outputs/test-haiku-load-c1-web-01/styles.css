@@ -1,0 +1,29 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;color:#1d2a33;background:#f7f5f0}
+.site-header{display:flex;align-items:center;justify-content:space-between;background:#1f4e5f;color:#fff;padding:0 16px;height:56px;position:relative}
+.brand{color:#fff;font-weight:700;text-decoration:none;min-width:0}
+.site-nav ul{list-style:none;margin:0;padding:0;display:flex;gap:24px}
+.site-nav a{color:#fff;text-decoration:none;white-space:nowrap}
+.menu-toggle{display:none;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-12px;padding:0;border:0;background:none;cursor:pointer}
+.bars{display:block;width:20px;height:2px;background:#fff;box-shadow:0 -6px 0 #fff,0 6px 0 #fff}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.menu-toggle:focus-visible,
+.site-nav a:focus-visible,
+.brand:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+main{padding:24px 16px}
+
+@media (max-width:767px){
+  .menu-toggle{display:inline-flex}
+
+  /* Closed menu is removed from the tab order and accessibility tree (visibility),
+     not just collapsed visually. */
+  .site-nav{position:absolute;top:100%;left:0;right:0;z-index:10;max-height:calc(100vh - 56px);overflow-y:auto;background:#1f4e5f;border-top:1px solid rgba(255,255,255,.15);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+  .site-nav.open{opacity:1;visibility:visible}
+
+  .site-nav ul{flex-direction:column;gap:0;padding:8px 0}
+  .site-nav a{display:flex;align-items:center;min-height:44px;padding:0 16px;white-space:normal}
+}
+
+@media (max-width:767px) and (prefers-reduced-motion:reduce){
+  .site-nav{transition:none}
+}

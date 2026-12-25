@@ -1,0 +1,13 @@
+I wrote the walkthrough to `exoplanet_atmosphere_signal_guide.md` in the working folder. The folder was empty and nothing was attached, so there was no data to analyse. The guide is conceptual and has no sample datasets or code.
+
+The guide follows the path from starlight to a possible molecular feature:
+
+- **The problem and the method:** a transit dims the star by about 1% for a Jupiter-sized planet, and an atmosphere adds a change of roughly 150 ppm per scale height for a hot Jupiter. For a small rocky planet, the feature is only a few ppm or less.
+- **The pipeline:** photon collection, detector calibration, spectrum extraction, wavelength-binned light curves, transit fitting, and comparison with atmosphere models.
+- **What is compared:** a featureless model against a model with a molecular dip, with a penalty for extra free parameters.
+- **Confounders:** instrument drift, Earth's water and oxygen, starspots and faculae that change with wavelength, limb-darkening errors, clouds that mute features, and correlated noise.
+- **Reliability checks:** repeated transits, independent instruments and pipelines, calibration against constant stars, statistics that handle red noise, injection-recovery tests, and blind analysis.
+- **Tentative versus convincing:** a 2–3 sigma feature from one dataset is a lead. A convincing result reproduces across independent data and survives injection tests and changes in assumptions.
+- **Molecule identification:** overlapping absorbers, limited wavelength coverage, temperature–abundance degeneracies, incomplete line lists, and model choice all leave the identification model-dependent.
+
+The sigma thresholds (roughly 2–3 for tentative, 4–5 for convincing) are common practice rather than a fixed rule, and the guide says so. I did not check the current status of any specific published claim, so it contains no named example results.

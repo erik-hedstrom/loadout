@@ -1,0 +1,68 @@
+{
+  "items": [
+    {
+      "id": "3f1c2a7e-4b9d-4c1a-9e2b-1a2b3c4d5e01",
+      "name": "Oat milk",
+      "bought": false,
+      "version": 1,
+      "addedBy": "Sam",
+      "addedAt": "2026-12-22T18:05:00.000Z",
+      "boughtBy": null,
+      "boughtAt": null
+    },
+    {
+      "id": "3f1c2a7e-4b9d-4c1a-9e2b-1a2b3c4d5e02",
+      "name": "Eggs (12)",
+      "bought": false,
+      "version": 1,
+      "addedBy": "Priya",
+      "addedAt": "2026-12-22T18:06:00.000Z",
+      "boughtBy": null,
+      "boughtAt": null
+    },
+    {
+      "id": "3f1c2a7e-4b9d-4c1a-9e2b-1a2b3c4d5e03",
+      "name": "Bananas",
+      "bought": true,
+      "version": 2,
+      "addedBy": "Alex",
+      "addedAt": "2026-12-21T09:00:00.000Z",
+      "boughtBy": "Priya",
+      "boughtAt": "2026-12-23T19:30:00.000Z"
+    }
+  ],
+  "events": [
+    {
+      "id": "9a8b7c6d-0001-4000-8000-000000000001",
+      "at": "2026-12-21T09:00:00.000Z",
+      "by": "Alex",
+      "action": "added",
+      "itemId": "3f1c2a7e-4b9d-4c1a-9e2b-1a2b3c4d5e03",
+      "itemName": "Bananas"
+    },
+    {
+      "id": "9a8b7c6d-0002-4000-8000-000000000002",
+      "at": "2026-12-22T18:05:00.000Z",
+      "by": "Sam",
+      "action": "added",
+      "itemId": "3f1c2a7e-4b9d-4c1a-9e2b-1a2b3c4d5e01",
+      "itemName": "Oat milk"
+    },
+    {
+      "id": "9a8b7c6d-0003-4000-8000-000000000003",
+      "at": "2026-12-22T18:06:00.000Z",
+      "by": "Priya",
+      "action": "added",
+      "itemId": "3f1c2a7e-4b9d-4c1a-9e2b-1a2b3c4d5e02",
+      "itemName": "Eggs (12)"
+    },
+    {
+      "id": "9a8b7c6d-0004-4000-8000-000000000004",
+      "at": "2026-12-23T19:30:00.000Z",
+      "by": "Priya",
+      "action": "bought",
+      "itemId": "3f1c2a7e-4b9d-4c1a-9e2b-1a2b3c4d5e03",
+      "itemName": "Bananas"
+    }
+  ]
+}

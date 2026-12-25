@@ -1,0 +1,41 @@
+I wrote the proposal, a stdlib-only baseline with a time-correct evaluator, and a synthetic sample. I could not run any of it: the shell was disabled in this session, so `baseline.py` is checked only by reading. Run the command in the doc first.
+
+**Files in `work/load/`**
+- `RECOMMENDATIONS_DESIGN.md`: the full proposal.
+- `baseline.py`: popularity and item co-occurrence baselines, a leakage check, and bootstrap-interval evaluation.
+- `data/purchases_sample.csv` and `data/products_sample.csv`: 24 customers, 12 products, about 170 purchases. One product launches mid-period and one is discontinued before validation. The sample is for smoke-testing only.
+
+**The baseline**
+- **Popularity:** distinct buyers in the 90 days before the recommendation time.
+- **Co-occurrence (the one to beat):** for each product pair, count customers who bought both, normalized by each product's buyer count. At recommendation time, score each candidate by summing its similarity to the customer's five most recent distinct products. Ties, including all-zero scores, fall back to popularity, so cold customers degrade to popularity automatically.
+
+**Time model**
+- Weekly anchors `t`, each with a 28-day target window `[t, t+28)`. Anchors are kept only where the full window fits inside their period, so labels never cross into the next period.
+- Validation and test are chronological. The model for each period is fit only on purchases before that period starts.
+- Recommendations at `t` use only purchases before `t` and the catalog as of `t`.
+
+**Leakage controls**
+- Preprocessing: every filter, count, and threshold is computed from pre-cutoff data only. No whole-dataset features.
+- Availability: candidates are products listed by `t` and not yet discontinued. Targets still count if unavailable, which shows up in the candidate-ceiling metric.
+- Customer history: only events before `t`. `leak_check` removes all purchases at or after `t` and fails if recommendations change.
+
+**Repeats and cold start**
+- Targets are distinct products. Two modes are reported: `all` (repeats allowed) and `new` (owned products excluded). Pick the primary before looking at test.
+- Cold customers get popularity. New products have no co-purchase links, so they never reach the top K until bought. The doc lists two production fixes.
+
+**Metrics**
+- Primary: NDCG@10. Secondary: Recall@10 and Hit@10.
+- Diagnostic: candidate ceiling, the share of targets reachable by any ranker.
+- Customer-level bootstrap intervals, with paired comparisons against the baseline.
+
+**When to try a more complex model**
+- Fix candidates first if the candidate ceiling is below about 0.5.
+- Stop if co-occurrence doesn't beat popularity beyond the interval.
+- Otherwise try a more complex model only if the candidate model beats co-occurrence by at least about 5% relative NDCG@10, with an interval excluding zero on validation and on at least two of three rolling test folds. The gain must also hold for warm, cold, and new-product segments, and the data should be large enough to support it.
+
+The 5% margin, the 0.5 ceiling, and the data-size thresholds are starting points. Set them before you run the comparison.
+
+**Choices I made that you may want to change**
+- Co-occurrence is fit once per period rather than refit weekly. This is conservative for later anchors.
+- Popularity is recomputed per anchor. That's fine for the sample but should be precomputed daily at scale.
+- The sample dates are placeholders: validation starts 2026-05-04, test starts 2026-07-01, and the test period ends 2026-09-01.
