@@ -1258,7 +1258,7 @@ order Jev sees, which needs a paid comparison.
 | D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | done ([#97](https://github.com/erik-hedstrom/loadout/pull/97)): `"trial"` setting, journal, `loadout trial` and `loadout trial label`; [steps to start](../trial.md). Left: Erik's plan and start, a Codex review, one live check that the use hook gets the skill's name |
 | D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | todo, moved ahead of the shadow data after E25: later prompts take 0.56 s instead of 1.53 s in Claude Code ([E25](../../bench/RESULTS.md#e25-d-a-prompt-hook-on-the-running-server-d27)) |
 | D28 | P2 | Route at better moments than prompt submission: a subagent's task, a failed command | Claude | local | todo (design from the shadow data, not before) |
-| D29 | P0 | [Injected skills over the host's 10,000-character cap](#d29-injected-skills-over-the-hosts-cap) reach the agent as a preview | Claude | local | todo |
+| D29 | P0 | Injected skills over the host's 10,000-character cap reach the agent as a preview | Claude | local | done ([#108](https://github.com/erik-hedstrom/loadout/pull/108)): a skill that does not fit is pointed to instead ([RESULTS](../../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-the-hosts-hook-cap)). Not shown: a live Codex session, and how often an agent follows the pointer when the router picked the skill |
 | D1 | P0 | Validate on the new native Linux machine | Claude | local | todo (machine pending) |
 | D7 | P1 | `loadout doctor` | Claude | cloud | done ([#20](https://github.com/erik-hedstrom/loadout/pull/20)) |
 | D2 | P0 | Live Codex hook test | Claude | local + erik | partial ([#78](https://github.com/erik-hedstrom/loadout/pull/78)): README walk 2026-11-03 in a throwaway WSL home; the plugin's hook injected a skill into `codex exec` before the model call; the live model turn needs a Codex login in that home (Erik). Doctor review Lows: [#82](https://github.com/erik-hedstrom/loadout/pull/82) |
@@ -1362,17 +1362,6 @@ tool on a connected MCP server
 the process start and the model load that D11 left. Open: the routing tool must
 not reach the model's tool list or change the request prefix, and the first prompt
 may arrive before the server is ready. Measure before replacing the command hook.
-
-### D29. Injected skills over the host's cap
-
-Claude Code gives the model a 2,000-character preview of hook context over 10,000 characters.
-`INJECT_MAX_CHARS` in `src/launch.ts` is 12,000, before the relevance block is added
-([E25](../../bench/RESULTS.md#e25-injected-skills-that-claude-code-cuts)).
-
-Acceptance:
-- One prompt's `additionalContext` stays within the cap, whatever is injected and listed.
-- A skill that does not fit is offered through `load_skill` and is not recorded as injected.
-- A test fails on today's code. The launcher's own limit is unchanged unless it has the same cap.
 
 **D18. The hook and `load_skill` can offer `load_skill` only, with no folder.**
 Both currently suggest reading skill files directly, even when the host's

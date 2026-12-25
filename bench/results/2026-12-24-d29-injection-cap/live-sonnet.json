@@ -1,0 +1,112 @@
+[
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "servers": [],
+  "skillChars": 8875,
+  "repeat": 1,
+  "contextChars": 10000,
+  "injected": true,
+  "pointed": false,
+  "codewordInHookOutput": true,
+  "calls": [],
+  "answer": "MARIGOLD-8875-1",
+  "seen": true,
+  "usd": 0.0194609
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "servers": [],
+  "skillChars": 8875,
+  "repeat": 2,
+  "contextChars": 10000,
+  "injected": true,
+  "pointed": false,
+  "codewordInHookOutput": true,
+  "calls": [],
+  "answer": "MARIGOLD-8875-2",
+  "seen": true,
+  "usd": 0.012955999999999999
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "servers": [
+   "loadout: connected"
+  ],
+  "skillChars": 8876,
+  "repeat": 1,
+  "contextChars": 798,
+  "injected": false,
+  "pointed": true,
+  "codewordInHookOutput": false,
+  "calls": [
+   "ToolSearch",
+   "mcp__loadout__load_skill"
+  ],
+  "answer": "MARIGOLD-8876-1",
+  "seen": true,
+  "usd": 0.0246505
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "servers": [
+   "loadout: connected"
+  ],
+  "skillChars": 8876,
+  "repeat": 2,
+  "contextChars": 798,
+  "injected": false,
+  "pointed": true,
+  "codewordInHookOutput": false,
+  "calls": [
+   "ToolSearch",
+   "mcp__loadout__load_skill"
+  ],
+  "answer": "MARIGOLD-8876-2",
+  "seen": true,
+  "usd": 0.018053
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "servers": [
+   "loadout: connected"
+  ],
+  "skillChars": 11000,
+  "repeat": 1,
+  "contextChars": 798,
+  "injected": false,
+  "pointed": true,
+  "codewordInHookOutput": false,
+  "calls": [
+   "ToolSearch",
+   "mcp__loadout__load_skill"
+  ],
+  "answer": "MARIGOLD-11000-1",
+  "seen": true,
+  "usd": 0.020085
+ },
+ {
+  "model": "claude-sonnet-5-6",
+  "version": "2.1.357",
+  "servers": [
+   "loadout: connected"
+  ],
+  "skillChars": 11000,
+  "repeat": 2,
+  "contextChars": 798,
+  "injected": false,
+  "pointed": true,
+  "codewordInHookOutput": false,
+  "calls": [
+   "ToolSearch",
+   "mcp__loadout__load_skill"
+  ],
+  "answer": "MARIGOLD-11000-2",
+  "seen": true,
+  "usd": 0.0200602
+ }
+]

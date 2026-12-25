@@ -97,13 +97,31 @@ hook also tells you once per session: no key, and a
 [Jev version](library.md#configuration) that TypeSafe rejects. `loadout doctor`
 shows the fix. Neither plugin changes the agent's model tier.
 
+## When a skill is too long
+
+Both hosts give the model a preview instead of long hook context: Claude Code
+[over 10,000 characters](https://code.claude.com/docs/en/hooks), Codex
+[over about 2,500 tokens](https://learn.chatgpt.com/docs/hooks#large-hook-output),
+which it counts as [UTF-8 bytes divided by 4](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/utils/string/src/truncate.rs).
+The hook keeps each prompt's context within 10,000 bytes, which covers both. A named skill or clear winner that does not fit whole is not
+injected. The context tells the agent to load it with `load_skill`, once per
+session, or on every prompt that names it with `/`, `@` or `$`. If it was only
+crowded out by another skill, a later prompt can still inject it. A list that is
+too long by itself loses its folders first, then its least relevant skills. The
+folders also go when a skill fits only without them.
+
+[Checked live in Claude Code](../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-the-hosts-hook-cap):
+a context of exactly 10,000 characters arrived whole, and both models tested
+loaded the skill they were pointed to. Not run live in Codex.
+
 ## When a skill is added again
 
 The hook lists a skill once per session and injects its instructions once.
 Exceptions:
 
 - **You name it with `/`, `@` or `$`:** its instructions are injected on that
-  prompt, every time. A name in prose is not repeated.
+  prompt, every time, or pointed to if they are [too long](#when-a-skill-is-too-long).
+  A name in prose is not repeated.
 - **After a compaction:** every skill can be listed and injected again. Claude
   Code [summarizes context that hooks added](https://code.claude.com/docs/en/context-window#what-survives-compaction)
   with the rest of the conversation, so the instructions may be gone. The
@@ -198,7 +216,7 @@ macOS, and never uploaded. A record holds:
 
 - **a decision:** time, mode, host, the host's session and prompt ids, the
   outcome, the hook's time, the need score, the three best skill keys with their
-  fit, the keys it offered and injected, whether you named a skill, Jev's model and
+  fit, the keys it offered, injected and pointed to, whether you named a skill, Jev's model and
   cost;
 - **an opened skill** (Claude Code, with the hook that `loadout trial hook` prints):
   time, mode, host, ids, the skill's name, whether it came from the library or the
