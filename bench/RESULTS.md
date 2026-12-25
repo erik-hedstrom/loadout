@@ -153,6 +153,91 @@ injection on Windows, reached through the MCP SDK's stdio client that the gatewa
 quota, $6.64 of it in the committed rows.
 Rows, scripts and outputs: [results/2026-12-24-e25-evaluation/](results/2026-12-24-e25-evaluation/).
 
+## D27 results (2026-12-24): the running server answers the prompt hook
+
+The plugins now send each prompt to their running `loadout mcp` server and to
+`loadout hook` at once, and the first to claim it answers
+([how](../docs/hook.md#two-handlers-per-prompt)). Measured in Claude Code 2.1.357 with
+the shipped plugin, before (`main` at `9200812`) and after: E25's six prompts per session
+(three that need a skill, three that do not), Haiku, real Jev, the 1,204-skill library,
+arms interleaved. One Windows 11 laptop on mains, shared with other agents' work. The wait
+runs from the first handler's start to the last one's end. Nearest-rank percentiles, ms.
+
+| Arm | Sessions | First prompt, sent at once: p50 (max) | Later prompts: p50 / p95 |
+|---|---:|---:|---:|
+| Before: a process per prompt | 6 | 1,543 (1,879) | 1,493 / 1,856 (n = 30) |
+| After: server and command | 6 | 868 (2,100) | 643 / 885 (n = 30) |
+| Server without the command, not shipped | 6 | 896 (1,050) | 690 / 983 (n = 30) |
+
+| Arm | Sessions | First prompt, 6 s after start: p50 (max) | Later prompts: p50 / p95 |
+|---|---:|---:|---:|
+| Before | 6 | 1,522 (1,686) | 1,469 / 1,687 (n = 30) |
+| After | 6 | 845 (875) | 680 / 940 (n = 30) |
+
+- **The fallback costs no measurable wait.** The command that loses a prompt was done after
+  176 to 179 ms at p50 and 202 to 210 ms at p95, well before the server had Jev's answer. It
+  still costs a process start per prompt. For a follow-up ("go on"), which needs no Jev, the
+  command is the whole wait, as before.
+- **What is left is mostly Jev.** In one run with a stand-in that takes 270 ms per request, the
+  server added about 150 ms, half of it to scan the library (rows not kept).
+- **Same routing.** For 30 prompts, `main`'s command and the new server sent Jev
+  byte-identical requests and returned identical output
+  ([same-requests.ts](results/2026-12-24-d27-warm-hook/same-requests.ts)). With the real Jev the arms
+  still differ in how many prompts got context (18, 13 and 16 of 36 in the first run; 13 and
+  13 in the second), mostly on one prompt. The identical requests point to Jev's own variation.
+- **Requests and cache.** The hook's tool was listed in no session. With the first prompt
+  sent after six seconds, the first request was 11,028 tokens in all 12 sessions of both arms,
+  and against a stand-in for the model it was byte-identical in both, ids aside. Sent at once, it was
+  10,988 tokens in five of six sessions before and 11,027 after: Claude Code sometimes builds it
+  before the server has connected and then says so instead of listing the server's two
+  tools. That also happened to `main`. In `"trial": "shadow"` the first request was
+  byte-identical, ids aside, to that of a session without loadout.
+- A repeat at `e38d22f`, after Codex was added: two more sessions per arm, later prompts 1,440 / 1,929
+  before and 672 / 778 after (n = 10). Review fixes after that commit were not timed: the model
+  now loads at start only with a key and an index, which these runs had, and git gets one more option.
+
+Behaviour checked with [host-checks.ts](results/2026-12-24-d27-warm-hook/host-checks.ts): the real
+hosts, headless, with stand-ins for the model and Jev, at no cost
+([rows](results/2026-12-24-d27-warm-hook/host-checks.json)). A Claude Code session had two prompts to
+route and a follow-up, a Codex one had one prompt. Outside shadow, each prompt to route got context exactly once,
+from two Jev requests.
+
+| Setup | Hook errors | Hook's tool in the model's request |
+|---|---|---|
+| Claude Code 2.1.357, shipped plugin; also with the server's handler alone | none | no |
+| new plugin, `main`'s loadout | every prompt: `Tool route_prompt not found` | no |
+| `main`'s plugin, new loadout | none | no |
+| server cannot start | every prompt: `not connected` | no |
+| server 5 s late, its handler alone: the prompt waits | none | no |
+| server 12 s late, hook timeout cut to 3 s: the command answers | `not connected` | no |
+| Claude Code 2.1.345 | none | no |
+| Claude Code 2.1.270 | none | **yes** |
+| Claude Code 2.1.117, before `mcp_tool` hooks: the command answers | none | **yes** |
+| Codex 0.179.0, shipped plugin; also with the server's handler alone, and with `main`'s loadout | not recorded | no |
+| Codex 0.160.1 | not recorded | no |
+
+- When the stand-in model called the hidden tool in 2.1.357, with a permission rule allowing it, no
+  Jev request followed.
+- In an earlier probe, a hooks file with an `mcp_tool` handler made 2.1.117 drop the command hook in the
+  same file too, so the new handler has a file of its own.
+- Hook trust was bypassed in the Codex runs.
+- **Exactly once needs the prompt's text as well as its id** (2026-12-25, rows named "exactly once"). The id names a turn:
+  in Claude Code 2.1.358 a prompt sent while a tool ran came with the first prompt's `prompt_id`, and Codex's
+  [own test](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/core/tests/suite/hooks.rs) expects one
+  `turn_id` for three prompts. With the id alone, the second would have been dropped; both were routed.
+  The text reached both handlers alike in Claude Code; the Codex rows do not record which handlers ran, so there it is inferred. One prompt with line breaks, CRLF, non-ASCII, quotes, backslashes, `$&` and a
+  literal `${cwd}` was routed once in Claude Code 2.1.358, 2.1.345 and 2.1.270 and Codex 0.180.0. In a first
+  Codex run the server had not connected when the prompt was sent, so that row shows the command alone.
+  Claude Code 2.1.358 and Codex 0.180.0 did not list the hook's tool either.
+
+**Not shown:** interactive sessions, how a hook error looks there, a compaction, Linux, macOS,
+and any timing or live model turn in Codex.
+
+Raw rows, without text: [results/2026-12-24-d27-warm-hook/](results/2026-12-24-d27-warm-hook/), from
+[measure.ts](results/2026-12-24-d27-warm-hook/measure.ts). Cost, with an 18-prompt pilot whose
+rows were not kept: Haiku $0.12 at list price ($0.11 in the rows); Jev about $0.27, estimated from one
+routing's $0.0012 and 224 routings (204 in the rows, 18 in the pilot, two single `loadout route` calls).
+
 ## E23 (2026-12-24): runs where a failed hook would have gone unnoticed
 
 `loadout hook` exits 0 when it fails or reaches its 20 s deadline, and says so

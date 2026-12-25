@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "loadout",
+            "tool": "route_prompt",
+            "input": { "session_id": "${session_id}", "turn_id": "${turn_id}", "prompt": "${prompt}", "cwd": "${cwd}" },
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

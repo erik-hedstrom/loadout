@@ -1499,6 +1499,29 @@ describe('mcp server', () => {
     }
   });
 
+  it('puts the prompt hook\'s tool last and changes nothing else in tools/list or initialize', async () => {
+    const listing = async (config: Config, library: Capability[], promptHook?: () => Promise<undefined>) => {
+      const { server } = createServer({ library, config, ...(promptHook ? { promptHook } : {}) });
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      const mcp = new Client({ name: 'test', version: '0' });
+      await Promise.all([server.connect(a), mcp.connect(b)]);
+      const tools = mcp.getServerCapabilities()?.tools ? (await mcp.listTools()).tools : [];
+      await mcp.close();
+      return { tools, instructions: mcp.getInstructions() };
+    };
+    const hook = async () => undefined;
+    for (const library of [skills, [...skills, canary]]) {
+      const plain = await listing(DEFAULT_CONFIG, library), hooked = await listing(DEFAULT_CONFIG, library, hook);
+      expect(hooked.instructions).toBe(plain.instructions);
+      expect(JSON.stringify(hooked.tools.slice(0, -1))).toBe(JSON.stringify(plain.tools));
+      expect(hooked.tools.at(-1)).toMatchObject({ name: 'route_prompt', _meta: { ui: { visibility: ['app'] } } });
+    }
+    // Shadow: nothing for the agent, so only the tool that the host hides from it.
+    const shadow = await listing({ ...DEFAULT_CONFIG, trial: 'shadow' }, skills, hook);
+    expect(shadow.instructions).toBeUndefined();
+    expect(shadow.tools.map((t) => t.name)).toEqual(['route_prompt']);
+  });
+
   it('keeps initialize and tools/list byte-identical after discovery and loading without list-change notifications', async () => {
     const { client } = fakeClient({ canary: 0.9 });
     const s = await connect([...skills, canary], client, tempDir('loadout-toolindex-'));

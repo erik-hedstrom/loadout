@@ -30,6 +30,12 @@ export function toolEvents(stream: string): { events: Event[]; hooks: HookExecut
       // A malformed init counts as no inventory, so the row is still saved as invalid.
       inventory = Array.isArray(e.plugins) ? { plugins: e.plugins, mcpServers: Array.isArray(e.mcp_servers) ? e.mcp_servers : [] } : undefined;
     } else if (e.type === 'system' && e.hook_event === 'UserPromptSubmit' && (e.subtype === 'hook_started' || e.subtype === 'hook_response')) {
+      // --strict-mcp-config drops the plugin's server, so the plugin's handler for it (D27) cannot run, and the
+      // plugin's command, which the shim counts, answers every prompt.
+      if (e.subtype === 'hook_response' && e.stderr === "MCP server 'plugin:loadout:loadout' not connected") {
+        hooks.delete(e.hook_id);
+        continue;
+      }
       const hook: HookExecution = hooks.get(e.hook_id) ?? { id: e.hook_id, name: e.hook_name, context: false, injected: [] };
       if (e.subtype === 'hook_response') {
         hook.exit_code = e.exit_code;

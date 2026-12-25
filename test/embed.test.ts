@@ -46,6 +46,23 @@ it('keeps model-load text out of embeddings stderr', async () => {
   }
 });
 
+it('loads the model again after a failed load', async () => {
+  vi.resetModules();
+  const { EmbeddingStore, warmEmbeddings } = await import('../src/embed.js');
+  const dir = mkdtempSync(join(tmpdir(), 'loadout-embed-'));
+  lib.failLoad = true;
+  try {
+    await warmEmbeddings(dir);
+    await expect(new EmbeddingStore(dir).query('q')).rejects.toThrow('model download');
+    lib.failLoad = false;
+    // The mock's loaded model always fails to run, so this error means it did load.
+    await expect(new EmbeddingStore(dir).query('q')).rejects.toThrow('inference failed');
+  } finally {
+    lib.failLoad = false;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 it.each(['models', 'models/Xenova', 'models/Xenova/bge-small-en-v1.5'])('does not download the model through a link at index/%s', async (level) => {
   vi.resetModules();
   const { libraryEmbeddings } = await import('../src/embed.js');

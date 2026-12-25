@@ -30,8 +30,10 @@ export interface Decision extends HostIds {
   id: string;
   /** `keyword`: Jev is off or did not answer, so only a skill the user named can be in `offered`. */
   outcome: 'quiet' | 'surfaced' | 'keyword' | 'error' | 'deadline';
-  /** Age of the hook process, start-up included: what the prompt waited, give or take the shell. */
+  /** What the prompt waited: the hook process's age, start-up included but not the shell, or with `server` that server's own time. */
   ms: number;
+  /** The plugin's running server answered, not a hook process. */
+  server?: true;
   need?: number;
   /** Jev's best candidates, surfaced or not. */
   top?: { skill: string; fit: number }[];
@@ -98,8 +100,8 @@ function append(record: Decision | Use | Label): boolean {
   return true;
 }
 
-export function recordDecision(input: HookInput, host: Agent, trial: Mode, result: Routed | 'error' | 'deadline'): void {
-  const record: Decision = { type: 'decision', id: randomUUID(), ...hostIds(input, host, trial), outcome: 'quiet', ms: Math.round(performance.now()) };
+export function recordDecision(input: HookInput, host: Agent, trial: Mode, result: Routed | 'error' | 'deadline', ms: number, server: boolean): void {
+  const record: Decision = { type: 'decision', id: randomUUID(), ...hostIds(input, host, trial), outcome: 'quiet', ms: Math.round(ms), ...(server ? { server } : {}) };
   if (typeof result === 'string') record.outcome = result;
   else {
     const { decision: d, offered, injected, pointed } = result;
@@ -258,10 +260,13 @@ export function summary(journal: Journal, trial: Config['trial']): string {
         row('router missed', `${share(by('missed').length, valid.length)}: labelled missed; going live would not change these`);
       }
     }
-    const ms = kept.map((d) => d.ms).sort((a, b) => a - b);
-    const at = (p: number) => ms[Math.ceil(p * ms.length) - 1] ?? 0;
     row('cost', `$${costUsd.toFixed(4)} for the hook's completed decisions; failed ones and find_tools are not in it`);
-    row('hook time', `median ${at(0.5)} ms, p95 ${at(0.95)} ms`);
+    // Apart, because only a process's time includes its start-up.
+    for (const [name, of] of [['server time', kept.filter((d) => d.server)], ['process time', kept.filter((d) => !d.server)]] as const) {
+      const ms = of.map((d) => d.ms).sort((a, b) => a - b);
+      const at = (p: number) => ms[Math.ceil(p * ms.length) - 1];
+      if (ms.length) row(name, `median ${at(0.5)} ms, p95 ${at(0.95)} ms over ${ms.length}`);
+    }
   }
   if (lines.length === 1) lines.push('', 'nothing recorded yet');
   if (journal.unreadable) lines.push('', `${journal.unreadable} unreadable lines skipped`);

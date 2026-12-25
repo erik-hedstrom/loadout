@@ -8,6 +8,7 @@
  *   load_skill        a skill's instructions, or one of its files
  *   server_tools      the tools of an MCP server from the library   (only if the library has servers)
  *   call_server_tool  call one of them through loadout              (only if the library has servers)
+ *   route_prompt      answers the prompt hook; hidden from the model                   (only for the plugins)
  *
  * stdout is the protocol channel: nothing here may print to it.
  */
@@ -29,6 +30,7 @@ import { diagnostic } from './diagnostic.js';
 import { systemError } from './system-error.js';
 import { canAutoInvoke, capabilityKey, hasTagText, KEY_CHARS, readConfined, resolveSkill, skillExcerpt } from './library.js';
 import { asJson, attr, escapeSkillTags, injectionBlock, oneLine, serverProgram } from './launch.js';
+import type { HookInput } from './hook.js';
 import { route } from './route.js';
 import { rememberTools, withTools } from './toolindex.js';
 import type { Capability, RepoSignals } from './types.js';
@@ -44,6 +46,8 @@ export interface SearchDeps {
   toPath?: (p: string) => string;
   /** Folder for the gateway's remembered tool lists. Without it nothing is read or written. */
   toolIndex?: string;
+  /** Answers the prompt hook with its JSON output. Only the plugins' servers have it. */
+  promptHook?: (input: HookInput, signal: AbortSignal) => Promise<string | undefined>;
 }
 
 /** Matches below this expected fit are not worth the agent's context. */
@@ -391,7 +395,12 @@ export function createServer(deps: SearchDeps): { server: McpServer; gateway: Ga
   const servers = deps.library.filter((c) => c.kind === 'mcp' && c.gateway);
   const gateway = new Gateway(servers, deps.toolIndex);
   // Shadow: the session must be as without loadout, so nothing here may reach the agent's tools or system prompt.
-  if (deps.config.trial === 'shadow') return { server: new McpServer({ name: 'loadout', version: '0.1.0' }), gateway };
+  // The hook's tool may: current hosts do not show it to the agent.
+  if (deps.config.trial === 'shadow') {
+    const bare = new McpServer({ name: 'loadout', version: '0.1.0' });
+    if (deps.promptHook) registerPromptHook(bare, deps.promptHook);
+    return { server: bare, gateway };
+  }
   // Only a library with gateway servers pays for the MCP wording.
   const mcp = servers.length > 0;
   const server = new McpServer(
@@ -462,7 +471,24 @@ export function createServer(deps: SearchDeps): { server: McpServer; gateway: Ga
       },
     );
   }
+  // Last, so a host that does list it keeps the other tools where they were.
+  if (deps.promptHook) registerPromptHook(server, deps.promptHook);
   return { server, gateway };
+}
+
+/** The tool behind the plugins' `mcp_tool` hooks (plugins/<name>/hooks/server.json), which name it and its arguments. */
+function registerPromptHook(server: McpServer, promptHook: NonNullable<SearchDeps['promptHook']>): void {
+  server.registerTool(
+    'route_prompt',
+    {
+      description: "Internal: loadout's prompt hook calls this. Do not call it.",
+      inputSchema: { session_id: z.string(), prompt_id: z.string().optional(), turn_id: z.string().optional(), prompt: z.string(), cwd: z.string() },
+      // App-only (MCP Apps, SEP-1865): the host must leave it out of the agent's tool list. Current hosts do, and still
+      // run the hook; some older ones listed it (versions: bench/RESULTS.md, D27).
+      _meta: { ui: { visibility: ['app'] } },
+    },
+    async (input, { signal }) => text((await promptHook(input, signal)) ?? '{}'),
+  );
 }
 
 export interface HttpOptions {

@@ -82,7 +82,7 @@ describe('E16 hygiene', () => {
     });
     syncBuiltinESMExports();
     expect(repoSignals(root).languages).toEqual({ ts: 1 });
-    expect(git).toHaveBeenCalledWith('git', ['-C', root, 'ls-files'], expect.any(Object));
+    expect(git).toHaveBeenCalledWith('git', ['-C', root, '-c', 'core.fsmonitor=false', 'ls-files'], expect.any(Object));
     expect(Object.keys(inherited!).some((k) => k.toUpperCase() === 'TYPESAFE_API_KEY')).toBe(false);
     expect(inherited!.E16_GIT_CANARY).toBe('retained');
   });

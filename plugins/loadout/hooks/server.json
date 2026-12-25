@@ -1,0 +1,19 @@
+{
+  "description": "The running loadout server answers each prompt without starting a process; the command in hooks.json answers when the server cannot. A separate file, because a Claude Code older than 2.1.118 drops a whole hooks file with an mcp_tool hook in it.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:loadout:loadout",
+            "tool": "route_prompt",
+            "input": { "session_id": "${session_id}", "prompt_id": "${prompt_id}", "prompt": "${prompt}", "cwd": "${cwd}" },
+            "timeout": 30,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ]
+  }
+}

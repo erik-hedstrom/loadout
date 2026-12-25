@@ -24,8 +24,8 @@ discovery first, measured in stages.
    merged: C17, D25 and D26, with B15 and C18 alongside.
 2. **From E25.** Erik, 2026-12-24: "One important vector of improvements is implementing good
    changes in cashing usage from the labs and integrating well with harnesses. After the tests
-   and the analysis delegate the findings to new threads with new PRs." D29 first, then D27, E26, F3 and F4; C21 is held. C22 needs Codex for
-   its judge. This was read as lifting the freeze below for F1, F3 and F4; the quote does not name them.
+   and the analysis delegate the findings to new threads with new PRs." This was read as lifting the freeze below for F1, F3 and F4; the quote does not name them.
+   D27, D29, E26, E27 and F4 are done, F3 was not adopted, and C21's switch is held. Next: C22, which needs Codex for its judge.
 3. **After shadow data:** D28, C4, and any other router tuning.
 4. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
    D15's live check. D11's remainder moves to D27.
@@ -1257,7 +1257,7 @@ order Jev sees, which needs a paid comparison.
 | D11 | P0 | Cut the hook's per-prompt start cost | Codex | cloud + local | in progress ([#14](https://github.com/erik-hedstrom/loadout/pull/14), [#24](https://github.com/erik-hedstrom/loadout/pull/24) merged: the hook's new process p50 1,781 → 1,543 ms, scan 136 → 22 ms, [RESULTS](../../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)); [#89](https://github.com/erik-hedstrom/loadout/pull/89) merged: the child's steps timed offline, and libraries with nothing to rank skip the embedding package and git, [RESULTS](../../bench/RESULTS.md#the-hooks-own-steps-timed-in-the-child-d11-2026-12-23); left: real-Jev timing, and the embedding model load (needs a long-lived process: Erik decides) |
 | D25 | P0 | Offer and inject skills again when the session has lost them | Claude | local | done ([#99](https://github.com/erik-hedstrom/loadout/pull/99)): `/`, `@` and `$` mentions repeat, and a `SessionStart` hook resets after a compaction; not yet seen in a live session |
 | D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | done ([#97](https://github.com/erik-hedstrom/loadout/pull/97)): `"trial"` setting, journal, `loadout trial` and `loadout trial label`; [steps to start](../trial.md). Left: Erik's plan and start, a Codex review, one live check that the use hook gets the skill's name |
-| D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | todo, moved ahead of the shadow data after E25: later prompts take 0.56 s instead of 1.53 s in Claude Code ([E25](../../bench/RESULTS.md#e25-d-a-prompt-hook-on-the-running-server-d27)) |
+| D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | done ([#111](https://github.com/erik-hedstrom/loadout/pull/111)): in Claude Code a later prompt waits 643 ms at the median instead of 1,493 ([RESULTS](../../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). Not checked: how the hook error looks in an interactive session, and Codex timing |
 | D28 | P2 | Route at better moments than prompt submission: a subagent's task, a failed command | Claude | local | todo (design from the shadow data, not before) |
 | D29 | P0 | Injected skills over the host's 10,000-character cap reach the agent as a preview | Claude | local | done ([#108](https://github.com/erik-hedstrom/loadout/pull/108)): a skill that does not fit is pointed to instead ([RESULTS](../../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-the-hosts-hook-cap)). Not shown: a live Codex session, and how often an agent follows the pointer when the router picked the skill |
 | D1 | P0 | Validate on the new native Linux machine | Claude | local | todo (machine pending) |
@@ -1356,13 +1356,12 @@ when he agrees, before any data exists:
 - If prompts were independent, this goes live 6% of the time at a true rate of 5%, 56%
   at 8% and 86% at 10%. Prompts in one session are related, so it is less certain.
 
-**D27. Route through the running server.** Both hosts document hooks that call a
-tool on a connected MCP server
-([Claude Code](https://code.claude.com/docs/en/hooks#mcp-tool-hook-fields),
-[Codex](https://learn.chatgpt.com/docs/hooks#mcp-tool-hooks)). That could remove
-the process start and the model load that D11 left. Open: the routing tool must
-not reach the model's tool list or change the request prefix, and the first prompt
-may arrive before the server is ready. Measure before replacing the command hook.
+**D27. Route through the running server.** Learned: an app-only tool stays out of
+the model's request in current hosts; one unknown hook type can drop a whole hooks
+file; a claim per prompt makes a parallel fallback safe, but it needs the prompt's
+text, because the hosts' ids name a turn. Possible follow-up: `loadout doctor`
+compares the installed plugin with the build, since a plugin newer than loadout
+reports an error on every prompt.
 
 **D18. The hook and `load_skill` can offer `load_skill` only, with no folder.**
 Both currently suggest reading skill files directly, even when the host's
@@ -2772,3 +2771,4 @@ first; change start-up or paths only where the measurement shows a cost.
 | 2026-12-24 | [#88](https://github.com/erik-hedstrom/loadout/pull/88) A7, D22, D23, B14; [#89](https://github.com/erik-hedstrom/loadout/pull/89) D11; [#91](https://github.com/erik-hedstrom/loadout/pull/91) D24; [#92](https://github.com/erik-hedstrom/loadout/pull/92) E22; [#93](https://github.com/erik-hedstrom/loadout/pull/93) C4; [#94](https://github.com/erik-hedstrom/loadout/pull/94) C16 | Goals moved to discovery; new items B15, C17, C18, D25 to D28, E23 | Jev $0 / Claude: subscription, amount not known / Codex: out until 2026-12-28 | Erik: start the shadow trial once D26 merges (it sends real prompts to TypeSafe); C18's cost when its method is ready; the relaunch stays paused |
 | 2026-12-24 (later) | [#95](https://github.com/erik-hedstrom/loadout/pull/95) goals; [#98](https://github.com/erik-hedstrom/loadout/pull/98) B15; [#99](https://github.com/erik-hedstrom/loadout/pull/99) D25; [#101](https://github.com/erik-hedstrom/loadout/pull/101) C18; [#96](https://github.com/erik-hedstrom/loadout/pull/96) C17; [#97](https://github.com/erik-hedstrom/loadout/pull/97) D26; [#100](https://github.com/erik-hedstrom/loadout/pull/100) E23. All on `pr-reviewer`'s approval; Codex reviews owed | New items C19, C20 | Jev $0.83 (C17) / Claude: subscription, amount not known / Codex: none | Erik: the trial's plan, repositories and start ([trial.md](../trial.md)); C19's paid part, once its replay gives an estimate; whether to remove the stored `jev.model`; C18: run it or not |
 | 2026-12-24 (evening) | [#102](https://github.com/erik-hedstrom/loadout/pull/102) status; [#103](https://github.com/erik-hedstrom/loadout/pull/103) C19 offline; [#104](https://github.com/erik-hedstrom/loadout/pull/104) C20. All on `pr-reviewer`'s approval; Codex reviews owed | — | $0 of Jev / Claude: subscription, amount not known / Codex: none | Erik: C19's confirmation, about $8 ($1.50 of Jev and $10 of judging as caps); the trial, the stored `jev.model` and C18 as above |
+| 2026-12-25 | [#106](https://github.com/erik-hedstrom/loadout/pull/106) E25; [#113](https://github.com/erik-hedstrom/loadout/pull/113) E27; [#110](https://github.com/erik-hedstrom/loadout/pull/110) E26; [#109](https://github.com/erik-hedstrom/loadout/pull/109) F4; [#108](https://github.com/erik-hedstrom/loadout/pull/108) D29; [#112](https://github.com/erik-hedstrom/loadout/pull/112) F3; [#114](https://github.com/erik-hedstrom/loadout/pull/114) C21's evidence; [#111](https://github.com/erik-hedstrom/loadout/pull/111) D27. All on `pr-reviewer`'s approval; Codex reviews owed, with a security focus for #111 and #113 | [#107](https://github.com/erik-hedstrom/loadout/pull/107) C21's switch, held | E25: Jev about $1.10, Claude about $7.70 at list price; D27: Jev about $0.27; F3: Jev $0.20, Claude about $2.55; merging: $0 / Codex: none | Erik: the trial's plan, repositories and start, now on a build with D27 and D29; the $8 confirmation, with gate 0.3 as the policy; C18 as above |

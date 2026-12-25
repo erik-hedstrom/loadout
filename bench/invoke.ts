@@ -121,6 +121,10 @@ function pluginCopy(into: string): string {
   const shipped = JSON.parse(readFileSync(file, 'utf8'));
   shipped.mcpServers.loadout = { ...shipped.mcpServers.loadout, ...searchServer(windowsAgent) };
   writeFileSync(file, JSON.stringify(shipped, null, 2));
+  // Without the plugin's handler for its running server (D27): the PATH shim sees only the command, which gives the same answer.
+  const manifest = join(copy, '.claude-plugin', 'plugin.json');
+  const { hooks: _server, ...rest } = JSON.parse(readFileSync(manifest, 'utf8'));
+  writeFileSync(manifest, JSON.stringify(rest, null, 2));
   return copy;
 }
 

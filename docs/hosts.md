@@ -71,6 +71,9 @@ Notes:
    `-c hooks.UserPromptSubmit=…` and `--dangerously-bypass-hook-trust`; it ran
    once in every loadout run and added context in 6 of 20 primary runs
    ([RESULTS](../bench/RESULTS.md#c15-results-2026-11-04-the-same-library-natively-and-through-loadout-on-codex)).
+   On 2026-12-24 the installed plugin, including its handler for the running server, routed one prompt each
+   in Codex 0.179.0 and 0.160.1 against a stand-in for the model
+   ([RESULTS](../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)).
    The plugin-installed hook in a live model turn is untested. There is no
    tested setup path for the
    Codex tab of the ChatGPT desktop app or T3 Code yet: plugin support is
