@@ -34,11 +34,13 @@ export interface HookInput {
   tool_input?: { skill?: unknown };
 }
 
-/** What the hook decided for a prompt: the routing, and the keys of the skills it lists and injects. */
+/** What the hook decided for a prompt: the routing, and the keys of the skills it lists, injects and points to. */
 export interface Routed {
   decision: RouteDecision;
   offered: string[];
   injected: string[];
+  /** Listed, and too long to inject on this prompt. */
+  pointed: string[];
 }
 
 export interface HookDeps {
@@ -191,7 +193,7 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
   // Only warn on actual fallback. d.warning can carry names from the prompt.
   if (deps.client && d.router === 'lexical') console.error(JEV_FALLBACK_NOTE);
   // Keyword-only routing (no key, Jev down) is too noisy to push into every prompt.
-  const nothing = () => deps.onRouted?.({ decision: d, offered: [], injected: [] });
+  const nothing = () => deps.onRouted?.({ decision: d, offered: [], injected: [], pointed: [] });
   if (d.router !== 'jev' && !d.selected.some((s) => s.inject === 'mentioned')) return void nothing();
 
   type Scored = (typeof d.selected)[number];
@@ -235,10 +237,10 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
   if (!fits(context)) context = compose([], (folders = false), Infinity);
   while (!fits(context)) context = compose([], folders, context.listed.length - 1);
   const maxListed = context.listed.length;
-  // A skill that does not fit whole is left to load_skill: the agent could take the start of one for all of it.
+  // A skill that does not fit whole, even without the folders, is left to load_skill: the agent could take the start of one for all of it.
   for (const s of blocks.keys()) {
-    const more = compose([...context.injected, s], folders, maxListed);
-    if (fits(more)) context = more;
+    const more = [folders, false].map((f) => compose([...context.injected, s], f, maxListed)).find(fits);
+    if (more) context = more;
   }
   const { listed, pointed, injected, text } = context;
   if (!text) return void nothing();
@@ -247,7 +249,7 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
   for (const s of pointed) state.pointed.add(key(s));
   for (const s of injected) state.injected.add(key(s));
   if (stateFile) writeState(deps.stateDir, stateFile, state);
-  deps.onRouted?.({ decision: d, offered: listed.map(key), injected: injected.map(key) });
+  deps.onRouted?.({ decision: d, offered: listed.map(key), injected: injected.map(key), pointed: pointed.map(key) });
   return text;
 }
 

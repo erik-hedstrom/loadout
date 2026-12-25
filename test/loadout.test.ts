@@ -2373,6 +2373,18 @@ describe('claude hook', () => {
       expect(state().offered).toEqual(listed);
     });
 
+    it('leaves out the folders of the list when a skill fits only without them', async () => {
+      const others = ['one', 'two', 'three', 'four'];
+      const relevance = { ...Object.fromEntries(others.map((n) => [n, 0.8])), big: 0.95 };
+      const ask = (size: number) => session(sized({ ...Object.fromEntries(others.map((n) => [n, 100])), big: size }), relevance, { toPath: () => `/${'d'.repeat(200)}` }).ask('use the big skill here');
+      expect(await ask(7_000)).toMatch(/^Folders: [\s\S]*<skill name="big"/m);
+      const context = (await ask(8_000))!;
+      expect(bytes(context)).toBeLessThanOrEqual(CAP);
+      expect(context.match(/^- "/gm)).toHaveLength(5);
+      expect(context).toContain(`${END}\n</skill>`);
+      expect(context).not.toMatch(/Folders:|in the folder|load with load_skill first/);
+    });
+
     it('keeps the pointer when a folder path is longer than the cap', async () => {
       const { ask } = session(sized({ small: 100 }), { small: 0.95 }, { exact: 1, toPath: () => `/${'d'.repeat(CAP)}` });
       const context = (await ask('please do the small thing now'))!;
