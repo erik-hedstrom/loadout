@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up (sample)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; min-height: 200vh; }
+    main { padding: 24px; }
+    body.modal-open { overflow: hidden; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      cursor: pointer; /* lets iOS Safari dispatch taps to the backdrop */
+      display: none;
+      align-items: center; justify-content: center;
+    }
+    .modal-backdrop.is-open { display: flex; }
+
+    .modal {
+      position: relative;
+      background: #fff; border-radius: 8px;
+      width: min(90vw, 360px); padding: 24px;
+      box-sizing: border-box;
+    }
+    .modal-close {
+      position: absolute; top: 8px; right: 8px;
+      border: 0; background: none; font-size: 24px; line-height: 1;
+      width: 44px; height: 44px; padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sample page</h1>
+    <button type="button" id="open-signup">Sign up</button>
+    <p>Filler content so the page can scroll behind the modal.</p>
+  </main>
+
+  <div class="modal-backdrop" id="signup-backdrop">
+    <div class="modal" id="signup-modal" role="dialog" aria-modal="true" aria-labelledby="signup-title">
+      <button type="button" class="modal-close" id="signup-close" aria-label="Close">&times;</button>
+      <h2 id="signup-title">Create your account</h2>
+      <form>
+        <label>Email <input type="email" name="email" required></label>
+        <button type="submit">Create account</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="modal.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+I could not reproduce the Safari failure or verify the fix in any browser. This session has no shell, so I could not run Safari, WebKit, or any test. The folder was also empty, so there was no real modal to inspect. I built a sample modal and worked from that.
+
+**Cause (in the sample):**
+- **Close control:** it was a `<span role="button">`, which has no keyboard handler and no cursor hint. iOS Safari only sends `click` to elements it treats as clickable.
+- **Backdrop:** a plain `div` click listener with no cursor hint may never fire on iOS.
+- **Escape:** bound to the modal element, but opening the modal never moved focus into it, so the key press never reached the listener. This fails in every browser.
+- **Focus:** not moved in on open, not returned on close, not trapped.
+
+**Changes (in the project folder):**
+- `index.html` and `signup-modal.js`: real `<button>` close control. Escape handled at document level. Focus moves in on open, returns on close, and is trapped with Tab. Scroll lock restores the previous `overflow` value.
+- `styles.css`: `cursor: pointer` on the backdrop, and `.modal[hidden]` set to `display: none`.
+- `before.html` and `signup-modal.before.js`: the original code, kept as a baseline.
+- `repro/dismiss-check.mjs`: Playwright WebKit checks for desktop Safari and iPhone profiles, run against both pages.
+- `REPORT.md`: full write-up. `package.json` adds the script commands.
+
+**Checks run:** none. I only read the code. The expected results are predictions I have not observed: the original page should fail the Escape and focus checks, and the fixed page should pass all checks.
+
+**Still needed on your machine:**
+1. `npm install`, `npx playwright install webkit`, `npm run serve`, then `npm run check:webkit`.
+2. A manual pass in real Safari on macOS and iOS, since Playwright's WebKit is not Safari.
+3. Chrome, Firefox, and Edge regression runs. The script covers WebKit only.
+
+**Not verified:** the iOS tap-to-click behaviour, since desktop WebKit emulation may not match it. I also did not change the iOS background-scroll behaviour, since `overflow: hidden` on `body` does not stop scrolling on older iOS Safari.
+
+If you can share the real modal code and the Safari version and device from the bug report, I can check these causes against it.

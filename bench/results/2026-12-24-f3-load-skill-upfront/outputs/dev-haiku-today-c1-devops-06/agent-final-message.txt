@@ -1,0 +1,23 @@
+I wrote the rotation checklist and a sample consumer inventory to the work folder. Nothing touches production. The folder was empty, so the inventory rows are illustrative and need your real data.
+
+**Files**
+- `db-credential-rotation-checklist.md`: the full checklist, covering discovery, preparation, introducing new credentials, per-consumer switches, health verification, existing connections, two-step revocation, rollback, stop conditions and evidence.
+- `sample-consumer-inventory.csv`: a template with four example consumers and bracketed placeholders for values you need to fill in.
+
+**Main assumption: overlap is not assumed.** Most engines allow only one password per user, so the default plan uses two database roles (A and B) and alternates between them. MySQL 8.0.14+ has a retained secondary password that can replace the second role; PostgreSQL does not. If you cannot create a second role and your engine lacks dual passwords, the checklist says to stop and redesign, because a single-user swap causes a connection gap.
+
+**The sequence in brief**
+1. Discover the database, secret locations, consumers and their pool lifetimes. Stop if any login source is unexplained.
+2. Create role B with matching grants and verify it authenticates. The old role is untouched.
+3. Switch consumers one at a time with a soak period. Each has stop conditions on auth failures, error rate and health.
+4. Wait out the longest pool lifetime, then find and clear any remaining sessions on role A. Terminating sessions needs owner approval and cannot be undone.
+5. Disable role A's login first (`NOLOGIN` or `ACCOUNT LOCK`) and observe for 24–72 hours. Drop it and delete the old secret only after that.
+
+Rollback is cheap until step 4. Terminated sessions cannot be restored, and that is the one step with no rollback.
+
+**Open questions for you**
+1. Which database engine and version?
+2. Which secret store, and does it keep version history?
+3. Is automatic rotation already configured?
+4. What pool library and max-lifetime settings does each service use?
+5. Who approves the session-termination step, and what is the maintenance window?

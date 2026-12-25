@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f7d4f">
+  <title>Household groceries</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main class="wrap">
+  <h1>Groceries</h1>
+
+  <section id="gate" class="card" hidden>
+    <h2>Who's shopping?</h2>
+    <p class="muted">Use the name your housemates will recognise. It is saved on this phone only.</p>
+    <form id="name-form" class="stack">
+      <label for="name-input">Your name</label>
+      <input id="name-input" maxlength="40" autocomplete="given-name" required>
+      <p id="name-error" class="status error" role="alert"></p>
+      <button type="submit" class="primary">Continue</button>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="who-row">
+      <span>Signed in as <strong id="who"></strong></span>
+      <button type="button" id="change-name" class="link">Change</button>
+    </div>
+
+    <form id="add-form" class="add-row">
+      <label for="item-input" class="sr-only">Add an item</label>
+      <input id="item-input" maxlength="200" placeholder="Add an item, e.g. oat milk" autocomplete="off" required>
+      <button type="submit" class="primary">Add</button>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <h2>List</h2>
+    <ul id="items" class="items"></ul>
+
+    <h2>History</h2>
+    <ol id="history" class="history"></ol>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

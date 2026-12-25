@@ -1,0 +1,28 @@
+I wrote the design proposal and supporting files in the work folder. The shell tool was disabled in this session, so I could not run the simulation or any SQL. The simulation's six steps were traced by hand against the code, not executed.
+
+**Recommendation:** Incremental upserts by `updated_at` over an overlapping window, plus a full primary-key comparison each night to find hard deletes. Both read from one source snapshot. This needs no source schema change and no paid CDC service. The checkpoint is stored in BigQuery and advances in the same transaction as the data, so a failed run leaves it where it was. The next attempt retries the same window.
+
+**Assumptions I made, since nothing was attached:**
+- One table, `orders`, with a stable bigint primary key.
+- About 5M rows, roughly 60k inserts or updates a day, and about 500 hard deletes a day.
+- Deletes are hard deletes with no tombstone or soft-delete column.
+- Target is latest state only. History is out of scope.
+- The source is PostgreSQL with `timestamptz` timestamps in UTC.
+
+**Files in the work folder:**
+- `DESIGN.md`: the design. It covers the change-detection comparison, a flow diagram, initial load, failure behaviour, edge cases, schema-change policy, schedule and alerts, reconciliation checks, and the validation scenario.
+- `sql/postgres_extract.sql`: one repeatable-read snapshot for changed rows and the full key list.
+- `sql/bigquery_ddl.sql`: target, staging, checkpoint and run-log tables.
+- `sql/bigquery_apply.sql`: one transaction that runs the guards, MERGE, delete, checkpoint and run status.
+- `sample/source_schema.sql`: sample source data.
+- `sim/sync_sim.py`: runnable simulation of the run logic. Run it with `python sim/sync_sim.py`.
+
+**Validation scenario:** insert, update, hard delete, a run that crashes after the upsert but before commit, a retry, a duplicate re-run, and a guard test. The traced expectations are in `DESIGN.md` Section 13.
+
+**Needs your approval before implementation:**
+- **Source changes:** a `CREATE INDEX CONCURRENTLY` on `updated_at` is recommended. A trigger to set `updated_at` is needed only if the app doesn't set it reliably. A tombstone table or `deleted_at` column is needed only if the key scan grows too large.
+- **Paid or billable items:** BigQuery storage and queries, a GCS staging bucket, a scheduler (Cloud Scheduler plus Cloud Run, or an existing cron host), and possibly a read replica for the nightly key scan. The replica is the largest possible cost.
+
+**Next steps:**
+1. Run `python sim/sync_sim.py` and check that it prints "ALL CHECKS PASSED".
+2. Answer the open questions in `DESIGN.md` Section 15, especially the table list, real volumes, and whether every write path sets `updated_at`.

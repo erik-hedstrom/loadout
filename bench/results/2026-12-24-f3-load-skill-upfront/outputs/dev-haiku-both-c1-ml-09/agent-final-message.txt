@@ -1,0 +1,31 @@
+I wrote the validation design, a split schedule, and a harness, but I could not run the harness: Bash is disabled in this session. The split dates were checked by hand, and the code has not been executed.
+
+**Files in the folder**
+- `VALIDATION_STRATEGY.md`: the full design, including the assumptions, splits, leakage rules, eligibility, cold start, baselines, metrics, reporting and acceptance criteria.
+- `split_schedule.csv`: the concrete schedule.
+- `validation_harness.py`: generates sample data for 40 stores, builds the splits, and computes baselines and metrics. Run `python validation_harness.py out` and check the printed summary against `split_schedule.csv`.
+
+**Splits**
+- Training is expanding from 2023-01-02. Origins are every 4 weeks, and each origin forecasts weeks +1 to +4.
+- There are 22 dev folds (origins 2025-01-06 to 2026-08-17, targets ending 2026-09-20). A supplementary fold covers the 2024 Christmas.
+- The holdout is 13 target weeks (2026-09-21 to 2026-12-14), split across four origins. It is scored once, after the model is frozen.
+
+**Provisional assumptions to confirm**
+- Weeks run Monday to Sunday. Forecasts are issued on the Tuesday after a week closes, with horizons 1 to 4 and weekly reissue.
+- Planned promo calendars are known at least 4 weeks ahead. Weather, footfall and unplanned closures are not known in advance and are excluded.
+- Missing rows are data gaps, not zero sales.
+
+If any of these differ, the fold layout, holdout length or promo features change. The document lists which decisions depend on each.
+
+**Store history**
+- Stores are tiered by observed open weeks at each origin: mature (52 or more), short (8 to 51), new (1 to 7), and none (0).
+- Short and new stores are judged by simulation on mature stores: truncated history at 4, 8, 13 and 26 weeks.
+- A separate leave-stores-out test checks cold start from store attributes against a format-median baseline.
+- Cross-store sharing is partial pooling toward format profiles.
+
+**Metrics**
+- WAPE for the portfolio, MASE per store, and bias. MAPE and sMAPE are excluded because they break on zero-sales weeks.
+
+**Christmas is live.** Today is 2026-12-24, so the forecasts being issued now cover the Christmas and New Year weeks. No fold validates those weeks at a full horizon, and the holiday pattern has only three seasons of data. I recommend treating those forecasts as lower confidence and comparing them with last year's same week before ordering.
+
+The acceptance thresholds in Section 9 are starting values for you to agree before the holdout is opened.

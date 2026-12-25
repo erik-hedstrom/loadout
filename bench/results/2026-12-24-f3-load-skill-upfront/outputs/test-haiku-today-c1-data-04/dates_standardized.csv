@@ -1,0 +1,21 @@
+Excel_Row,ID,Record,Source_System,Source_Date_Format,Date_Original,Date_Standardized,Status,Basis
+2,A001,Invoice 1001,Billing export (US),MM/DD/YYYY,03/04/2026,2026-03-04,Converted,Source metadata MM/DD/YYYY
+3,A002,Invoice 1002,Billing export (US),MM/DD/YYYY,12/31/2025,2025-12-31,Converted,Source metadata MM/DD/YYYY
+4,A003,Account 2231,UK CRM,DD/MM/YYYY,03/04/2026,2026-04-03,Converted,Source metadata DD/MM/YYYY
+5,A004,Account 2232,UK CRM,DD/MM/YYYY,25/11/2026,2026-11-25,Converted,"Source metadata DD/MM/YYYY; 25 cannot be a month"
+6,A005,Contract C-17,Manual entry,,04/13/2026,2026-04-13,Converted,Entry itself: 13 cannot be a month so MM/DD
+7,A006,Contract C-18,Manual entry,,13/04/2026,2026-04-13,Converted,Entry itself: 13 cannot be a month so DD/MM
+8,A007,Contract C-19,Manual entry,,05/06/2026,,Ambiguous,No metadata; both parts are 12 or less
+9,A008,Meeting notes,Manual entry,,2026-07-09,2026-07-09,Converted,Already ISO 8601
+10,A009,Meeting notes 2,Manual entry,,9 July 2026,2026-07-09,Converted,Month name in entry
+11,A010,Renewal R-4,Manual entry,,7/8/26,,Ambiguous,No metadata; both parts 12 or less; 2-digit year
+12,A011,Renewal R-5,Manual entry,,2026-02-30,,Invalid,February has no 30th day
+13,A012,Renewal R-6,Manual entry,,,,Missing,Blank
+14,A013,Renewal R-7,Manual entry,,TBC,,Missing,"Placeholder text, no date"
+15,A014,Quarterly review,Manual entry,,Q3 2026,,Invalid,"Quarter, not a single calendar date"
+16,A015,Invoice 1015,Billing export (US),MM/DD/YYYY,02/29/2026,,Invalid,2026 is not a leap year
+17,A016,Invoice 1016,UK CRM,DD/MM/YYYY,31/09/2026,,Invalid,September has 30 days
+18,A017,Visit log V-3,Manual entry,,10.11.2026,,Ambiguous,No metadata; dotted format can be DD.MM or MM.DD
+19,A018,Visit log V-4,Manual entry,,2026/12/01,,Ambiguous,No metadata; year-first could be YYYY/MM/DD or YYYY/DD/MM
+20,A019,Visit log V-5,Manual entry,,2026-13-01,,Invalid,Month 13 does not exist
+21,A020,Invoice 1020,Billing export (US),MM/DD/YYYY,6/1/2026,2026-06-01,Converted,Source metadata MM/DD/YYYY

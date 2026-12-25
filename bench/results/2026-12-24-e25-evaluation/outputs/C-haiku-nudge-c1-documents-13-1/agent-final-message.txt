@@ -1,0 +1,14 @@
+I created a sample lease and wrote the summary against it, since the folder was empty. The lease is a 12-month residential lease with several gaps, so the summary flags them rather than filling them in.
+
+Files in `$WORK\`:
+- `sample-lease.md`: the sample input, with page markers and section numbers.
+- `lease-summary.md`: the summary, with a quick-facts table, important dates, a costs table, fees, renewal and notice terms, a responsibilities table, clear vs. ambiguous wording, missing details, and points to clarify. Each point cites its section and page.
+
+The main points in the sample:
+- **Rent and deposit:** $1,850/month due on the 1st; $2,775 deposit on signing.
+- **Renewal:** auto-renews for 12 months unless either party gives 60 days' notice. For the first term, that deadline is **December 2, 2027**. The lease doesn't say whether "days" means calendar days.
+- **Biggest gaps:** governing state law is blank, Schedules A and B are not attached, the late charge has no amount, and the renewal rent increase has no notice period or cap.
+
+I read "use only the lease's contents" strictly, so the summary says what the lease is silent on rather than comparing it to outside legal norms. The summary is a plain-English reading, not legal advice, and it recommends attorney review of the blank governing law and the open renewal-rent language.
+
+I used the contract-review skill's approach for the risk read, but I didn't produce its HTML artifact or DOCX redline, since you asked for a summary.

@@ -1,0 +1,23 @@
+I wrote the shot list to `bakery-intro-shot-list.md` in your working folder. The 11 shots add up to exactly 30 seconds. Here is the table:
+
+| # | Time | Dur | Subject | Framing / Movement | On-screen text | Audio | Permission |
+|---|------|-----|---------|--------------------|----------------|-------|------------|
+| 1 | 0:00–0:02 | 2s | Storefront exterior | Wide, static | "Welcome to [BAKERY NAME]" | Street ambience | None if no identifiable people; check local rules for filming storefronts |
+| 2 | 0:02–0:04 | 2s | Hand turning sign to OPEN | ECU, static | — | Bell or click | ⚠ Staff (hands only) |
+| 3 | 0:04–0:07 | 3s | Walking into the shop | Medium, slow gimbal walk-in | "[NEIGHBORHOOD] since [YEAR]" | Door bell, room tone | ⚠ Staff; film before opening if customers are a concern |
+| 4 | 0:07–0:10 | 3s | Bread on shelf or rack | CU, slow tilt up | "Baked fresh every morning at [TIME]" | Light music, crust crackle | None |
+| 5 | 0:10–0:13 | 3s | Hands scoring or dusting dough | ECU, static | "Our [SIGNATURE ITEM]" | Scoring SFX | ⚠ Staff (hands only) |
+| 6 | 0:13–0:16 | 3s | Baker pulling tray from oven | MCU, slow push-in | "Still warm from the oven" | Oven door, tray clatter | ⚠ Staff |
+| 7 | 0:16–0:19 | 3s | Pastry case | Medium wide, handheld pan | "[PRICE] · [ITEM] · [ITEM]" | Music, soft chime | None if no customers in frame |
+| 8 | 0:19–0:22 | 3s | Handing a bag or coffee to a customer | Two-shot, static | "Everyday favorites: [ITEM]" | Register beep | ⚠ Staff and customer; written release or blur |
+| 9 | 0:22–0:25 | 3s | Interior with regulars | Wide, gimbal pull back | "Good morning, [NEIGHBORHOOD]" | Music swell | ⚠ Customers (anyone identifiable) |
+| 10 | 0:25–0:28 | 3s | Owner or staff speaking to camera | MCU, static | "Come say hi, we'd love to see you" | Direct-to-camera line, lav mic | ⚠ Staff |
+| 11 | 0:28–0:30 | 2s | End card | Static logo | "Visit us: [ADDRESS] · [HOURS] · [PHONE OR HANDLE]" | VO: "See you soon." | None |
+
+**Choices I made:**
+- **Tone and format:** I assumed a welcoming, unhurried tone, filmed horizontally at 1080p or 4K, 30 fps.
+- **Shot order:** I filmed the storefront and door before opening, the product and oven close-ups while the shop is empty, and the customer shots after opening, with permission.
+- **Permissions:** Anything showing an identifiable person is flagged. Staff need a release for faces and names. Customers need a release or must be blurred or shown from behind.
+- **Phone kit:** The file also has a short kit list (tripod or clamp, optional gimbal, lav mic, one LED panel or window light), a filming order, and a list of every placeholder to fill in.
+
+I used the storyboard skill's shot vocabulary and annotation format. I skipped its image-generation steps, since you asked for a shot list rather than storyboard panels. Nothing was attached, so there were no input files to work from.

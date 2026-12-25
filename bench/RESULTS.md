@@ -5,6 +5,153 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## E25 (2026-12-24): quality, speed, tokens, caching and cost of what is on main
+
+Erik asked for an evaluation of the recent changes, with cache-aware tokens and total cost.
+[Method](results/2026-12-24-e25-evaluation/METHOD.md), fixed before the runs, with its corrections.
+Claude Code 2.1.357 on Windows, 1,204 skills (part A: 1,262), `main` at `9200812`.
+
+- **loadout puts a useful skill in front of the agent far more often than the native listing:**
+  17 of 20 prompts against 0 of 20 on Haiku 5.5, 8 of 10 against 0 of 10 on Sonnet 5.6. About half
+  of that is available without a router, in an exploratory arm added after the native result: the
+  native listing plus one instruction reached 9 of 20 on Haiku.
+- **It keeps the prompt cache.** No cached token was lost between turns in any arm.
+- **It costs less than a listing of this size, Jev included, except on Haiku in short chats.**
+- **It adds 1.5 to 1.7 s to every prompt.** Two thirds of that is starting a process.
+- **A defect:** Claude Code cuts hook context above 10,000 characters to a preview. 48% of the
+  library's skills are longer than that once wrapped, and loadout still counts them as delivered.
+
+**Not shown:** whether the finished work is better. The outputs are stored for a judge of another
+family; Codex is out until 2026-12-28. Codex as a host was not run.
+
+### E25 A: `jev-1.16.0` on short prompts
+
+`jev-1.16.0` is half the price of 1.13.0 until 2026-12-31. C19 left open whether it is safe on short
+prompts. Test split of the C1 seeds (84 need a skill), and 90 everyday requests written to need none:
+
+| Policy | Everyday: something loaded | Seeds: useful skill loaded | Useful, gained / lost against today | Safe by the rule |
+|---|---:|---:|---:|---|
+| 1.13.0, today | 26 of 90 (21–39%) | 50 of 84 (49–69%) | | |
+| 1.16.0, today's thresholds | 13, 14 | 40, 38 | 2 / 12, p = 0.013 | no |
+| **1.16.0, need gate 0.3** | **26, 26** | **50, 49** | **3 / 3, p = 1.0** | **yes** |
+| 1.16.0, no gate | 36, 36 | 52, 51 | 4 / 2 | no |
+| 1.16.0, no gate, P(exact) ≥ 0.5 (C19's choice) | 48, 50 | 53, 53 | 4 / 1 | no |
+
+- Two numbers are the two runs. Gate 0.3 also holds on C1's full-length test requests, from C17's stored
+  sweeps: 57 and 56 of 84 against 60 (gained 2, lost 5, p = 0.453), needless loads 24 and 26
+  against 28 of 117.
+- On the 117 seeds that need no skill, gate 0.3 loads something on 32 and 32, against 25 today (gained 10,
+  lost 3, p = 0.09). The rule does not cover these. "Safe by the rule" means no significant loss of useful
+  loads and at most 5 points more everyday loads; it does not show that the two are equivalent.
+- Gate 0.3 is the one of four candidates that passed, on these same test requests. It is not confirmed on
+  fresh ones.
+- C19's choice loads something on more than half of the everyday requests, so **it should not ship**.
+- 29% of everyday requests load something today. Generic skills do it: `git-workflow-and-versioning` on
+  8 of the 26. The label "needs none" is the writer's instruction, and the git prompts are debatable.
+- Both Jev requests together take 0.53–0.60 s at p50 and 0.9–1.3 s at p95, for about 28,000
+  tokens. The versions do not differ visibly.
+
+[Full table](results/2026-12-24-e25-evaluation/short.md).
+
+### E25 B: six cached turns on Claude Code (F1)
+
+Haiku 5.5, median of three sessions per arm:
+
+| Per session | No skills | Native, 1,204 skills | loadout, same skills |
+|---|---:|---:|---:|
+| First request, input tokens | 10,842 | 23,775 | 11,000 |
+| Input tokens, all six requests | 72,972 | 149,713 | 79,271 |
+| of which read from cache | 70,134 | 147,063 | 74,303 |
+| Cached tokens lost between turns | 0 | 0 | 0 |
+| Time to first token per turn | 2.1 s | 2.0 s | 3.7 s |
+| Input cost, Haiku 5.5 | $0.0033 | $0.0065 | $0.0038 + $0.0072 Jev |
+| Input cost, Sonnet 5.6 | $0.061 | $0.118 | $0.070 + $0.007 Jev |
+| Input cost, Opus 5.6 | $0.121 | $0.236 | $0.140 + $0.007 Jev |
+
+- Costs price Haiku's token buckets at each model's list price (1-hour writes, no prefix cached
+  beforehand). Only Haiku ran. On Haiku, Jev costs more than the model's input.
+- The saving is all in the first request. Requests 2 to 6 together cost more with loadout, Jev included, because of
+  the text it adds: Haiku $0.0076 against $0.0018, Sonnet $0.031 against $0.023, Opus $0.056 against $0.046.
+- loadout's two tools add 156 tokens to the first request with Claude Code's default tool search, and
+  695 without it ([probe](results/2026-12-24-e25-evaluation/prefix-probe-haiku.json); the same on Sonnet).
+
+### E25 C: which skills reach the agent
+
+C1 test requests, one run per arm and prompt, blind labels. *In context* means opened or injected.
+
+| | Native | Native + one instruction (exploratory) | loadout |
+|---|---:|---:|---:|
+| Haiku: useful skill in context, when needed | 0 of 20 (0–16%) | 9 of 20 (26–66%) | **17 of 20** (64–95%) |
+| Haiku: any skill, when none needed | 0 of 8 | 1 of 8 | 2 of 8 |
+| Sonnet: useful skill in context, when needed | 0 of 10 (0–28%) | not run | **8 of 10** (49–94%) |
+| Sonnet: any skill, when none needed | 0 of 2 | not run | 2 of 2 |
+
+- Paired against native: 17 to 0 on Haiku (p < 0.001), 8 to 0 on Sonnet (p = 0.008). The native arm can
+  open skills here: it did when a prompt named one or asked for one
+  ([control](results/2026-12-24-e25-evaluation/native-control.json)).
+- **The instruction explains part of the gap.** It read "Before starting on a request, check whether an
+  installed skill fits it. If one does, open it with the Skill tool first." loadout still did
+  better, 9 to 1 (p = 0.021). This arm was added after seeing the native result.
+- C1's requests are long (median 100 words). With 1,204 skills, a native listing shows mostly names.
+
+| loadout minus native, median of pairs (95% bootstrap) | Haiku, 28 pairs | Sonnet, 12 pairs |
+|---|---:|---:|
+| Cache-weighted input tokens (write 2×; read 0.1× on Haiku, 0.05× on Sonnet) | −35,579 (−41,829 to −25,341) | −20,461 (−23,174 to −14,784) |
+| Model requests | +2 (1 to 3) | +1 (1 to 2) |
+| Wall time | +2.1 s (−11.6 to 5.1) | +5.3 s (1.8 to 11.3) |
+| Claude and Jev, per run | −$0.0018 (−0.0039 to −0.0009) | −$0.038 (−0.050 to −0.022) |
+
+- The saving is the native listing's cost, so it shrinks with the library. A small library was not tested.
+- Of the 28 runs that called `load_skill`, 20 called `ToolSearch` first: 18 of 18 on Haiku, 2 of 10 on
+  Sonnet. In the other eight Sonnet runs the first `load_skill` call failed; six then called `ToolSearch`
+  and two did not ([output](results/2026-12-24-e25-evaluation/analyse.md)).
+- Five native Sonnet runs hit the subscription limit and were repeated two hours later.
+
+### E25: injected skills that Claude Code cuts
+
+Claude Code's hook context is [capped at 10,000 characters](https://code.claude.com/docs/en/hooks) (read
+2026-12-24); above it the model gets a file path and a 2,000-character preview. loadout allows 12,000 per skill.
+
+- Live check, with a code word at the end of the skill. Sonnet repeated it in 4 of 4 runs up to 9,125
+  characters and in 0 of 6 from 10,125 to 12,125 ([rows](results/2026-12-24-e25-evaluation/inject-cap-sonnet.json)).
+  Haiku repeated it in only 1 of 4 below the cap and 0 of 6 above, so its answers show little
+  ([rows](results/2026-12-24-e25-evaluation/inject-cap-haiku.json)). Two more runs per model, at 13,361
+  characters, do not count: loadout's own limit had already cut the code word.
+- Input tokens show the cut on both models. From 9,125 to 10,125 characters the request shrank from 5,486 to
+  at most 3,619 tokens on Haiku, and from at least 5,286 to at most 3,422 on Sonnet.
+- 585 of 1,231 skills (48%) exceed the cap once wrapped, and so do 24 of the 57 injections in three
+  stored 1.13.0 sweeps ([sizes](results/2026-12-24-e25-evaluation/injection-size.txt),
+  [script](results/2026-12-24-e25-evaluation/injection-size.ts)).
+- loadout records the skill as injected, so it is not injected again in that session.
+
+### E25 D: a prompt hook on the running server (D27)
+
+The same six prompts inside Claude Code, four sessions per arm, p50 / p95:
+
+| | Today: a process per prompt | `mcp_tool` hook on the running server |
+|---|---:|---:|
+| Hook, first prompt | 1,558 / 1,756 ms | 1,432 / 2,353 ms |
+| Hook, later prompts | 1,530 / 1,986 ms | **564 / 804 ms** |
+| Time to first token, later prompts | 3,090 / 4,801 ms | 2,609 / 4,418 ms |
+
+- What remains is almost all Jev. All 48 hooks succeeded; 9 of 24 on the server and 8 of 24 as a process
+  returned context. Whether the model received it was not recorded.
+- The routing tool shows up in the model's tool list and adds 14 tokens. Hiding it with a permission
+  rule (`warm-hook.ts --deny`) has no committed rows, so it is not shown.
+- Not tested: a server that is not ready at the first prompt, SessionStart, the trial journal, and Codex.
+  The `hook-latency.ts` runs that the method planned on WSL and Windows were dropped.
+- Scratch prototype ([warm-server.ts](results/2026-12-24-e25-evaluation/warm-server.ts)), not product code.
+
+### E25: repository checks
+
+At `9200812`: typecheck clean, 1,602 tests passed and 156 skipped, build clean, package 95 kB.
+`npm audit --omit=dev` reports four advisories. One is critical: `cross-spawn` below 7.1.1, command
+injection on Windows, reached through the MCP SDK's stdio client that the gateway uses.
+
+**Spend.** Jev about $1.10 with 1.16.0's discount. Claude about $7.70 at list price, on subscription
+quota, $6.64 of it in the committed rows.
+Rows, scripts and outputs: [results/2026-12-24-e25-evaluation/](results/2026-12-24-e25-evaluation/).
+
 ## D27 results (2026-12-24): the running server answers the prompt hook
 
 The plugins now send each prompt to their running `loadout mcp` server and to
@@ -120,6 +267,109 @@ that any hook failed.
   durations only, so a failing hook would have been timed as a success. The
   [hook-latency.ts](hook-latency.ts) runs could detect one: it requires exit 0
   and empty stderr.
+
+## D29 (2026-12-24): injected skills stay within the hosts' hook cap
+
+Both hosts give the model a preview of hook context over a limit (docs read 2026-12-24): Claude Code
+[over 10,000 characters](https://code.claude.com/docs/en/hooks), Codex
+[over about 2,500 tokens](https://learn.chatgpt.com/docs/hooks#large-hook-output), which 0.179.0
+[counts as UTF-8 bytes / 4](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/utils/string/src/truncate.rs).
+The hook allowed 12,000 characters per skill and added the list on top. Its whole context now stays
+within 10,000 bytes, and it points the agent to `load_skill` for a skill that does not fit whole.
+
+One made-up skill (ASCII) with a codeword in its last line, named in the prompt, two runs per size and
+model. Claude Code 2.1.357 on Windows, keyword routing, no Jev:
+
+| Hook context | How the skill arrives | Haiku 5.5 gave the codeword | Sonnet 5.6 gave the codeword |
+|---|---|---:|---:|
+| 10,000 characters | injected, no MCP server attached | 2 of 2 | 2 of 2 |
+| 798, skill one character longer | pointer, then `load_skill` | 2 of 2 | 2 of 2 |
+| 798, skill of 11,000 characters | pointer, then `load_skill` | 2 of 2 | 2 of 2 |
+
+- The prompts asked for the skill by name. How often an agent follows the pointer when the router
+  picked the skill is not measured. Each load took two more tool calls, `ToolSearch` and `load_skill`.
+- In the real library, 593 of 1,231 automatic skills (48%) do not fit with their wrapper alone. Next to a
+  list of 1,000 bytes it is 670 (54%), of 2,000 bytes 769 (62%). The hook points to those
+  ([count](results/2026-12-24-d29-injection-cap/size.json)).
+- Not shown: Codex in a live session, or whether finished work improves.
+- Discarded, rows not kept: a Haiku pass whose pointer runs had no MCP server through a harness mistake
+  (0 of 4), and one in which a run called `load_skill` for a skill it already had, so the injected case
+  now runs without the server. A third Haiku pass, with the same outcomes, was replaced after the limit
+  changed from characters to bytes. The Sonnet rows are from before that change, which ASCII text does not see.
+- Cost: $0.14 of Claude at list price, $0.12 of it in the rows. [Script and rows](results/2026-12-24-d29-injection-cap/).
+
+## F3 (2026-12-24): loading `load_skill` upfront saves a request; not adopted, inconclusive on skill opening
+
+Claude Code defers MCP tools, so an agent calls `ToolSearch` before its first `load_skill`. A tool can opt
+out with `_meta: {"anthropic/alwaysLoad": true}` ([docs](https://code.claude.com/docs/en/mcp)).
+[Method and rule](results/2026-12-24-f3-load-skill-upfront/METHOD.md), fixed before the runs. Claude Code
+2.1.357 on Windows, 1,204 skills, `main` at `9200812`, the hook on.
+
+**Not adopted under the rule as written; nothing in `src/` changed.** The rule allowed a net loss of one useful
+skill per split. On test the change lost two and gained none. That may be chance (p = 0.50): 18 prompts cannot
+settle it.
+
+**Inconclusive:** the one failed criterion flips when skills cut by the host's cap are not counted. Claude Code
+shows the model only a preview of hook context over 10,000 characters, and the rule's measure counts an injected
+skill even then. On test prompt `c1-ml-02` both contexts were 13,713 characters: today's arm never opened
+`scikit-learn`, the upfront arm did. Counting only skills that arrived whole or were opened, test is 15 of 18
+today and 14 upfront, one gained and two lost: a net loss of one, which the rule allows. Dev does not change.
+This count was added after review and does not replace the rule. Rerun after
+[D29](https://github.com/erik-hedstrom/loadout/pull/108).
+
+| Haiku 5.5, `load_skill` upfront against today | Dev, 24 prompts | Test, 24 prompts |
+|---|---:|---:|
+| Useful skill in context, when needed: today, upfront | 12, 13 of 18 | 16, 14 of 18 |
+| ...gained / lost | 2 / 1 | 0 / 2 |
+| Sensitivity, skills cut by the host's cap not counted: today, upfront | 12, 13 of 18 | 15, 14 of 18 |
+| ...gained / lost | 2 / 1 | 1 / 2 |
+| Any skill, when none needed: today, upfront | 1, 0 of 6 | 3, 3 of 6 |
+| Runs that opened a skill: today, upfront | 16, 13 | 16, 16 |
+| `ToolSearch` calls: today, upfront | 19, 2 | 20, 4 |
+| Requests until the skill arrives | −1 (−1 to 0) | −1 (−2 to −1) |
+| Time until the skill arrives | −0.57 s (−1.30 to −0.33) | −1.67 s (−2.52 to −0.23) |
+| Wall time, whole run | +3.1 s (−1.4 to 6.7) | +1.3 s (−0.2 to 17.3) |
+| Claude and Jev, per run | +$0.0004 (−0.0002 to 0.0011) | +$0.0001 (−0.0006 to 0.0024) |
+
+Differences are medians of pairs with a 95% bootstrap interval; the two "until the skill arrives" rows use the
+13 and 14 pairs where both arms opened one.
+
+- **Prefix cost.** `load_skill` alone adds 211 tokens to the first request, both search tools 539. No cached token
+  was lost between requests in any run.
+- **The detour goes away, the run does not get shorter.** The request and the second or so it takes are saved. Whole-run
+  time and cost show no gain, and their intervals are wide: they depend on how much the agent writes.
+- **Both tools upfront** failed the rule on dev: whole runs took longer (+3.9 s, 1.8 to 21.4) and the skill did not
+  arrive reliably sooner.
+- **Sonnet 5.6**, eight dev prompts, stopped when the skill arrived: `ToolSearch` came first in 7 of 7 openings
+  today and in 1 of 7 upfront, and the skill arrived 1.09 s sooner (0.40 to 6.51, six pairs).
+- **Exploratory.** Jev does not answer identically each time, so the hook offered the two arms different skills in 11 of 48
+  pairs. In the other 37 the change gained no useful skill and lost two, one per split. The second test loss
+  (`c1-data-07`) came where the hook offered `xlsx` to today's arm and nothing to the other, so the change may not be
+  to blame. The rule counts it all the same.
+- **When the server is late.** If the plugin's server is still connecting at the first request, the opt-out does
+  nothing. That happened without the hook. With it, the first request was 211 to 250 tokens larger in both probes, as
+  expected if `load_skill` was in it
+  ([with](results/2026-12-24-f3-load-skill-upfront/plugin-probe.json),
+  [without](results/2026-12-24-f3-load-skill-upfront/prefix-probe.json)).
+
+**Break-even**, if opening were intact. It is a model from Haiku's token counts, not a measured saving:
+
+| Prices | Added, per 1,000 sessions | Share of sessions that must open a skill |
+|---|---:|---:|
+| Haiku 5.5 | $0.05 to $0.10 | 9% to 25% |
+| Sonnet 5.6 | $0.95 to $1.46 | 9% to 25% |
+| Opus 5.6 | $1.90 to $2.91 | 9% to 25% |
+
+The ranges cover sessions of 6 and 30 requests, and for the share also the smallest and the median detour. The
+median also holds a parallel `Glob` that both arms make, so 9% is optimistic. The prefix counts as uncached, with 1-hour
+writes. A user who never opens a skill pays the middle column and gets nothing for it.
+
+**Not shown:** whether finished work is as good (it needs a judge of another family; the
+[outputs](results/2026-12-24-f3-load-skill-upfront/outputs/) are kept), whole Sonnet runs, any Opus run, and Codex. Codex
+0.179.0 listed the tool with the field and without an error
+([probe](results/2026-12-24-f3-load-skill-upfront/codex-probe.json)); no model call was made there.
+Cost: Claude $2.29 on Haiku and at least $0.26 on Sonnet, whose output was not reported; Jev $0.20.
+[Full analysis](results/2026-12-24-f3-load-skill-upfront/analysis.md).
 
 ## B12 method: native listing remeasurement
 
@@ -1380,7 +1630,69 @@ leaves out.
 The arms and the comparison are computed by
 [retrieval-arms.ts](retrieval-arms.ts), committed with this section.
 
+## C21 (2026-12-24): `jev-1.16.0` with a need gate of 0.3, measured, not adopted yet
+
+[E25 A](#e25-a-jev-1160-on-short-prompts) found this policy safe on short prompts by a rule fixed
+beforehand. C21 replayed the same stored answers to try to refute that before changing the default.
+E25's result holds, but **the default stays `jev-1.13.0` with the gate at 0.5**:
+
+- **It is unconfirmed on fresh requests.** Gate 0.3 was the one of four candidates that passed on these
+  same test and everyday requests.
+- **Nothing measured improves.** None of the 30 comparisons shows a gain for 1.16.0.
+- **On full-length requests that need a skill, less reaches the agent.** A skill is injected on 9 and 8
+  of 84, against 18 (p = 0.004), and a useful one is loaded or offered on 61 and 60, against 67
+  (p = 0.031; p = 0.180 when unrated skills count as useful). Both comparisons were picked after the
+  fact from the 30, without correction, so the p-values are only a guide.
+- **1.13 has no retirement date.** TypeSafe's [blog](https://typesafe.ai/blog/jev-1-16) of 2026-12-16 expects
+  "to give deprecation notices for both 1.13 and 1.14 in the next month, unless there are some serious
+  surprises". Its [changelog](https://docs.typesafe.ai/changelog) of the same day says they "remain available
+  and are not being deprecated with this release" (both read 2026-12-25).
+
+**What would change this:** a dated retirement notice for 1.13, or a confirmation on new requests with
+this policy fixed in advance. That is [C19's proposed run](#c19-results-2026-12-24-without-the-need-gate-1160-recovers-the-useful-loads-on-c1-dev),
+about $8, with gate 0.3 in place of the policy C19 chose, which E25 shows should not ship.
+
+1.13.0 with the gate at 0.5 (today's defaults) against 1.16.0 with the gate at 0.3. Gained and lost
+count the requests on which both 1.16.0 runs agree; Wilson intervals are in the
+[full table](results/2026-12-24-c21-default/check.md):
+
+| C1 test split and everyday requests | 1.13.0 | 1.16.0, two runs | Gained / lost |
+|---|---:|---:|---|
+| Everyday, none needed: something loaded, of 90 | 26 | 26, 26 | 6 / 6, p = 1.000 |
+| Everyday, none needed: something loaded or offered, of 90 | 32 | 37, 38 | 10 / 5, p = 0.302 |
+| Short, skill needed: useful skill loaded, of 84 | 50 | 50, 49 | 3 / 3, p = 1.000 |
+| Short, none needed: something loaded, of 117 | 25 | 32, 32 | 10 / 3, p = 0.092 |
+| Full-length, skill needed: useful skill loaded, of 84 | 60 | 57, 56 | 2 / 5, p = 0.453 |
+| Full-length, skill needed: useful skill loaded or offered, of 84 | 67 | 61, 60 | 0 / 6, p = 0.031 |
+| Full-length, skill needed: a skill injected, of 84 | 18 | 9, 8 | 0 / 9, p = 0.004 |
+| Full-length, none needed: something loaded, of 117 | 28 | 24, 26 | 6 / 8, p = 0.791 |
+
+- **The replay is sound.** A second implementation of the rule gives the stored loads for all 2,070
+  decisions.
+- **That 1.16.0 loses no useful loads is not shown.** The full-length count leans against it, and 84
+  requests cannot exclude a real loss of a few.
+- **The version and the gate go together.** 1.13.0 with the gate at 0.3 loads something on 40 of 90
+  everyday requests, and 1.16.0 with the gate at 0.5 loads a useful skill on only 40 and 38 of 84 short
+  requests.
+- **Not measured:** `find_tools` with the new gate, whether agents still get a useful skill as often as in
+  [E25 C](#e25-c-which-skills-reach-the-agent), and whether the finished work changes.
+
+**If TypeSafe retires 1.13.0 while it is pinned** (traced in the code): the client marks an HTTP 400 whose
+message starts with "Unknown model:" and does not retry it ([jev.ts](../src/jev.ts)), and routing falls
+back to keywords ([route.ts](../src/route.ts)). The hook does not pass keyword picks on, so automatic
+suggestions stop; only skills the user names are still added ([hook.ts](../src/hook.ts)). The user gets
+one warning per session, and `loadout doctor` names `jev.model`. That a retired version is rejected this way is an
+assumption: the error is [recorded](results/2026-12-24-c17-jev-version/probe.txt) only for versions that
+never existed. Another error would give the same fallback without that warning.
+
+The table comes from [check.ts](results/2026-12-24-c21-default/check.ts): stored answers, $0.
+
 ## C19 results (2026-12-24): without the need gate, 1.16.0 recovers the useful loads on C1 dev
+
+**Update, E25 (2026-12-24):** the policy chosen here loads something on more than half of short everyday
+requests, so it should not ship. A need gate of 0.3 passes on short prompts and on C1 test
+([E25 A](#e25-a-jev-1160-on-short-prompts)). It is the policy to preregister if the confirmation below is run
+([C21](#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)).
 
 By the [rule fixed beforehand](#c19-method-preregistered-2026-12-24-a-policy-for-jev-1160),
 a policy recovers the loss: no need gate, and P(exact) ≥ 0.5 instead of 0.8. That

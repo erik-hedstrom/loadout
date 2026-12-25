@@ -1,0 +1,6 @@
+service,owner,environment,db_account,secret_ref,secret_version_now,load_method,pool_max_lifetime,reload_without_restart,auth_failure_behavior,health_check_uses_db,schedule_notes,rotation_order,notes
+orders-api,team-commerce,production,app_orders,prod/db/app_orders,v7,env_at_startup,30m,no,crash_loop,yes,none,3,Needs rolling restart; readiness probe uses same account
+reporting-worker,team-data,production,app_reporting,prod/db/app_reporting,v3,fetch_at_connect,60m,yes,retry_with_backoff,no,nightly 02:00 and monthly close (longest run ~4h),5,Monthly job must complete under B before revoke
+billing-sync-cron,team-finance,production,app_billing,prod/db/app_billing,v2,mounted_file,unbounded_idle,unknown,silent_skip,no,every 15 min,4,Loading method and pool lifetime unconfirmed; stop condition until verified
+session-cache-pooler,platform,production,pooler_svc,prod/db/pooler_svc,v5,config_file_and_auth_query,10m,yes,fail_closed,no,none,1,Stores credential hash; update before any consumer moves
+ops-admin-human,dba-team,production,human_admin_shared,not_in_store,n/a,manual,n/a,n/a,n/a,no,n/a,later,Shared human account: out of scope for this pass; flagged for separate remediation

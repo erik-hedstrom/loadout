@@ -1,0 +1,33 @@
+I had no CSV to work from, so I **made up a 14-record sample** and cleaned that. These results say nothing about your real contacts. Send me your file and I'll run the same process on it.
+
+**Results for the sample**
+
+| | Count |
+|---|---|
+| Source records | 14 |
+| Duplicated email addresses | 4 (covering 8 records) |
+| Duplicate records removed | 4 |
+| Contacts ready to import | 6 |
+| Held separately: 3 with no email, 1 with an invalid email | 4 |
+
+**Changes made**
+- Trimmed and lowercased email addresses, then merged duplicates, filling gaps in the fuller record from the other one.
+- Treated "UK" and "United Kingdom" as the same value.
+- Kept phone numbers exactly as written, with no country codes added.
+- Mapped the contact columns to HubSpot properties. `Last Updated` and `Source` are left out; `Source` would need a custom property if you want it.
+
+**To check**
+- **David Cho:** there are two different phone numbers. I kept the one from the fuller record, `(555) 010-4477 x12`, but `555-010-9900` is newer.
+- **Ben Okafor:** I used "Benjamin" and "Head of Procurement" over "Ben" and "Buyer".
+- **Elin Berg:** two records without email look like the same person. I kept both.
+- **Grace Njoroge:** `grace.njoroge@example` is incomplete. I left the email blank in the held-back file and recorded the original in the review file.
+- **Country codes:** some numbers have none; `summary.md` lists whose.
+
+Don't open and re-save the CSVs in Excel before importing, because it can drop leading zeros.
+
+Files are in `$WORK`:
+- `hubspot_contacts_import.csv`: the file to import
+- `contacts_without_email.csv`: the 4 held-back records
+- `review_flags.csv`: conflicts and data issues
+- `summary.md`: column mapping and full notes
+- `sample_contacts.csv`: the made-up input

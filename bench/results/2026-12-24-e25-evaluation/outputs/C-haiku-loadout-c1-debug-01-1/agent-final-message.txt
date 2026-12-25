@@ -1,0 +1,23 @@
+I couldn't run anything: the Bash tool is disabled in this session. The files are written and checked by reading only, so run the steps below to confirm them.
+
+Since nothing was attached, I built a reproduction of the pattern you described. The client prints `connected.` after the TCP connect, then blocks on a read the peer never answers. Your real code may differ, so the diagnosis still depends on your excerpt.
+
+**Files in `work/loadout/`:**
+- `DIAGNOSIS.md`: the full guide. It covers what I need from you, six ranked hypotheses with the prediction and smallest check for each, how to tell I/O wait from a busy loop, deadlock, or buffering, the fix, and verification.
+- `server_stub.py`: a test peer with `silent`, `greet`, and `garbage` modes.
+- `sample_app.py`: the hanging client.
+- `diagnose_probe.py`: an instrumented copy with `[DEBUG-a4f2]` timestamps, a stack dump of all threads after `DUMP_AFTER` seconds, and timeouts. It's throwaway.
+- `fixed_app.py`: bounded connect and reads, a newline-delimited read loop, validation of the reply, and distinct exit codes.
+- `check_fixed.py`: four cases (healthy, silent, refused, bad reply) that should print `4/4 passed`.
+
+**Run it:**
+```
+python server_stub.py 9500 silent
+python sample_app.py 9500              # should print "connected." and hang
+DUMP_AFTER=5 RECV_TIMEOUT=10 python diagnose_probe.py 9500
+python check_fixed.py                  # should exit 0
+```
+
+**What I need from you to narrow it:** the line that prints `connected.` plus the next 5–10 lines, your exact run command and Python version, and whether it hangs every time. A stack dump from `diagnose_probe.py` against your real host would settle which hypothesis applies.
+
+**Choices I made:** the fix uses a 5-second connect timeout and a 10-second per-call I/O timeout, and treats `connected.` as progress output rather than success. Both timeouts are constants you should adjust to your protocol.

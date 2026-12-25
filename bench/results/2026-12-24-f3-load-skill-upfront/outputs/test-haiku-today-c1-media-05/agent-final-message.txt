@@ -1,0 +1,25 @@
+I wrote the shot list to `bakery_intro_shot_list.md` in the working folder. It has 10 shots that add up to exactly 30 seconds.
+
+**Shot summary**
+
+| # | Time | Dur | Subject | Framing / movement | Permission |
+|---|------|-----|---------|--------------------|------------|
+| 1 | 0:00–0:04 | 4s | Storefront and street | Wide, static on tripod | Check if people are visible |
+| 2 | 0:04–0:07 | 3s | Sign and door | Medium, slow push-in | Check (landlord or owner) |
+| 3 | 0:07–0:10 | 3s | Interior counter | Gimbal pan along counter | Staff if anyone is in frame |
+| 4 | 0:10–0:13 | 3s | Hands shaping dough or pulling a tray | Medium close-up, tilt | Staff |
+| 5 | 0:13–0:16 | 3s | Product close-up | Extreme close-up, rack focus | None |
+| 6 | 0:16–0:19 | 3s | Display case | Medium, slow slide | None if no people in frame |
+| 7 | 0:19–0:22 | 3s | Handing a bag to a customer | Over-the-shoulder | Customer and staff |
+| 8 | 0:22–0:25 | 3s | Greeting a regular | Medium, gimbal follow | Customer and staff |
+| 9 | 0:25–0:27 | 2s | Owner speaks to camera | Medium close-up, locked off | Staff (owner) |
+| 10 | 0:27–0:30 | 3s | End card with address, hours, handle | Wide, static | Check (should be public info) |
+
+The file also has placeholders for the bakery name, neighborhood, address, hours, and signature item. It includes a phone kit list, a suggested shooting order that groups shots by location and light, and a permissions checklist.
+
+**Choices I made that you may want to change**
+- **Vertical (9:16) video.** I suggested this for phone-first posting. Switch to 16:9 if it's for a website or YouTube.
+- **Varied shot lengths.** I used 4s, 3s, and 2s rather than ten equal 3s shots to give the edit some rhythm.
+- **Shot 9 is optional.** If the owner doesn't want to be on camera, the file explains how to drop it and give its 2 seconds to shot 8.
+
+I also loaded the storyboard skill from your library. It focuses on AI image generation for storyboard panels, which you didn't ask for, so I used only its shot-type vocabulary and did not install or run anything.

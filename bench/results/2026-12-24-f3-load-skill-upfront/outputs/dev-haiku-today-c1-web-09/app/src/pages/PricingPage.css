@@ -1,0 +1,198 @@
+/* Mobile-first. Breakpoints: 768px (tablet), 1024px (desktop). */
+
+.pricing-hero {
+  max-width: 40rem;
+  padding: var(--space-12) var(--space-4) var(--space-8);
+  margin: 0 auto;
+  text-align: left;
+}
+
+.pricing-eyebrow {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.pricing-hero__lead {
+  margin-top: var(--space-4);
+  font-size: 1.125rem;
+  color: var(--color-text-muted);
+}
+
+.pricing-section {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
+}
+
+/* Plan selector */
+.plan-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.plan-fieldset__legend {
+  padding: 0;
+  margin-bottom: var(--space-4);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.plan-card:hover {
+  border-color: var(--color-accent);
+}
+
+.plan-card.is-selected {
+  border: 2px solid var(--color-accent);
+  padding: calc(var(--space-6) - 1px);
+}
+
+/* Native radio is visually hidden but still focusable; show focus on the card. */
+.plan-card__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.plan-card:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.plan-card__name {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.plan-card__price {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.plan-card__summary {
+  color: var(--color-text-muted);
+  font-size: var(--font-small);
+}
+
+/* Features */
+.pricing-features {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-12);
+}
+
+.pricing-features__title {
+  font-size: var(--font-h2);
+}
+
+.feature-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+}
+
+.feature-list__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  color: var(--color-accent);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+/* FAQ */
+.pricing-faq {
+  padding-bottom: var(--space-16);
+}
+
+.pricing-faq__title {
+  font-size: var(--font-h2);
+  margin-bottom: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .pricing-hero {
+    padding-left: var(--space-8);
+    padding-right: var(--space-8);
+  }
+
+  .plan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Third card spans the full row, centered, so the grid stays balanced. */
+  .plan-grid > .plan-card:last-child {
+    grid-column: 1 / -1;
+    max-width: 28rem;
+    justify-self: center;
+    width: 100%;
+  }
+
+  .pricing-features {
+    grid-template-columns: 1fr;
+  }
+
+  .feature-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-8);
+  }
+}
+
+@media (min-width: 1024px) {
+  .plan-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .plan-grid > .plan-card:last-child {
+    grid-column: auto;
+    max-width: none;
+  }
+
+  .pricing-section {
+    padding-left: var(--space-8);
+    padding-right: var(--space-8);
+  }
+}

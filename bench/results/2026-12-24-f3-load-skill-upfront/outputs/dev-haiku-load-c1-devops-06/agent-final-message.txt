@@ -1,0 +1,22 @@
+I wrote the rotation checklist and a fictional sample inventory to the working folder. Nothing was run against production.
+
+**Files**
+- `db-credential-rotation-checklist.md`: the checklist, covering inventory, preparation, introducing the new credential, consumer updates, connection handling, verification, revocation, rollback, stop conditions, evidence per stage, and sign-off.
+- `sample-credential-inventory.yaml`: a fictional inventory with secret-store paths only, no values. Replace it with your real data.
+
+**Approach**
+The checklist uses alternating-user (A/B) rotation. Each application has two database roles with identical grants. Consumers switch from A to B one at a time, and A is only disabled and then dropped after evidence shows nothing uses it.
+
+**Assumptions I made (please confirm)**
+- **Overlap:** Overlapping credentials are supported only through a second database role with matching privileges. A single user cannot hold two valid passwords.
+- **Engine:** PostgreSQL 13+. MySQL notes are included.
+- **Consumers:** Services read their credential at startup, and some use connection pools that keep old connections open until their max lifetime.
+- **Poolers:** If you use PgBouncer or a similar proxy, it has to be updated as its own consumer.
+- **Secret store:** It supports versioned secrets, so the old value stays available for rollback.
+- **Visibility:** You can see per-role activity in `pg_stat_activity` or audit logs. Without this, the checklist says not to revoke.
+
+**Points to note**
+- Existing connections on A keep working after the switch. Revoking A requires a login-disable step first, then an observation window, then the drop.
+- `DROP OWNED` and `DROP ROLE` are irreversible for that role, so the checklist requires explicit sign-off before them.
+- The SQL in the checklist is untested. I could not run it here.
+- The loadout `runbook` and `migration` skills informed the structure. I loaded them through the loadout tool because direct file reads were denied.

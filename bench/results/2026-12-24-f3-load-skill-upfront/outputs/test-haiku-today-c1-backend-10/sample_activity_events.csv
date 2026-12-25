@@ -1,0 +1,13 @@
+id,workspace_id,actor_id,verb,object_id,created_at,visibility,deleted_at
+1,ws_1,u_ana,created,task_101,2026-12-23T08:00:00.000000Z,workspace,
+2,ws_1,u_ben,commented,task_101,2026-12-23T08:05:10.250000Z,workspace,
+3,ws_1,u_ana,liked,task_101,2026-12-23T08:05:10.250000Z,workspace,
+4,ws_1,u_cy,commented,task_207,2026-12-23T09:00:00.000000Z,private,
+5,ws_1,u_ben,commented,task_207,2026-12-23T09:30:00.500000Z,workspace,2026-12-23T09:31:00.000000Z
+6,ws_1,u_ana,created,task_300,2026-12-23T10:00:00.000000Z,workspace,
+7,ws_2,u_dee,created,doc_9,2026-12-23T10:00:00.000000Z,workspace,
+8,ws_1,u_cy,commented,task_300,2026-12-23T10:00:00.000000Z,workspace,
+9,ws_1,u_ben,liked,task_300,2026-12-23T10:12:44.000001Z,workspace,
+10,ws_1,u_ana,commented,task_101,2026-12-24T07:45:00.000000Z,workspace,
+11,ws_1,u_dee,commented,task_300,2026-12-24T07:45:00.000000Z,workspace,
+12,ws_1,u_cy,created,task_410,2026-12-24T08:00:00.000000Z,workspace,

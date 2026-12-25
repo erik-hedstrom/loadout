@@ -1,0 +1,107 @@
+:root {
+  --ink: #1d2330;
+  --paper: #fbfaf7;
+  --accent: #c4552b;
+  --rule: #e5e2da;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  height: 64px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.brand { font-weight: 700; color: var(--ink); text-decoration: none; }
+
+.site-nav { display: flex; align-items: center; }
+
+.nav-links {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-links a { color: var(--ink); text-decoration: none; font-size: 15px; }
+
+.nav-links .cta {
+  background: var(--accent);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 6px;
+}
+
+/* Hidden on desktop: the desktop nav is unchanged */
+.menu-toggle {
+  display: none;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Keyboard focus indicator (visible on all sizes, no change to resting look) */
+.brand:focus-visible,
+.nav-links a:focus-visible,
+.menu-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (max-width: 767px) {
+  .site-header { padding: 0 16px; position: relative; }
+
+  .menu-toggle { display: inline-flex; }
+
+  /* Dropdown panel below the header; hidden until toggled */
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 0;
+    padding: 8px 16px 16px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    z-index: 10;
+  }
+
+  .nav-links.is-open { display: flex; }
+
+  /* 44px touch targets for each link */
+  .nav-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+  }
+
+  .nav-links .cta {
+    justify-content: center;
+    margin-top: 8px;
+    padding: 0 14px;
+  }
+}

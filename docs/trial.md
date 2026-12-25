@@ -94,7 +94,8 @@ or name.
 - Live lists a skill once per session, and [again after a compaction](hook.md#when-a-skill-is-added-again).
   Shadow adds nothing and so finds it on each fitting prompt; only its first time in the
   session counts. `repeats` are decisions with nothing new: left out in shadow, counted in
-  live. Shadow does not see compactions, so it misses what live would add again after one.
+  live. Shadow does not see compactions, so it misses what live would add again after one. A skill that shadow
+  first points to as too long and later has room to inject can count twice in a session.
 - "Live could help" can be too low: it counts a decision as opened if any of its surfaced
   skills was, even when you found another one useful, or had asked for that one yourself.
 - In live, opens through `load_skill` after loadout surfaced the skill have their own row.

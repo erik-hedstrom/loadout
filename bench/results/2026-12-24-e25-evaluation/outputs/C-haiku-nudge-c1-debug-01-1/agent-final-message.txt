@@ -1,0 +1,35 @@
+No script was attached, so I built a stand-in that has the same shape: it prints `connected.` after TCP connects, then blocks on a read. The diagnostic method works the same way on your real code once you swap in your call and message names. I could not run anything here because I have no shell tool, so the commands are untested. Everything is in `nudge-0/`.
+
+**Likely cause:** the sample's `read_line()` waits for a `\n` with no socket timeout. The fake server sends the banner without a newline and then goes silent. The TCP connection is up, but the protocol handshake never completes. That is the "connected doesn't mean usable" case you described.
+
+**Diagnostic sequence** (details in `README.md`):
+
+1. **Reproduce.** Run `python fake_server.py stall` in one terminal and `python -u sample_client.py` in another. `-u` rules out buffered output, which can make a working script look hung.
+2. **Locate the blocking call.** The last printed line plus the next I/O statement is the suspect.
+3. **Get a stack dump.** `python diagnose.py sample_client.py 10` prints every thread's stack after 10 seconds. A top frame in `recv`/`sendall` means waiting on I/O. Python code with no I/O frame at 100% CPU means a loop. `acquire`/`join`/`get` means waiting on another thread.
+4. **Separate the cases with evidence.** Check CPU in Task Manager and `netstat -ano | findstr 9009`. Low CPU with `ESTABLISHED` connections and a `recv` frame means protocol-level waiting, which is this case.
+5. **Confirm.** Run `python fake_server.py ok`. If the client completes with that peer, the cause is the peer's framing, not the client's logic.
+
+**Hypotheses ranked:**
+- H0: buffered output, not a hang. Check: re-run with `-u`.
+- H1 (most likely): blocking read with no timeout, waiting for a delimiter the server never sends. Check: print `repr(buf)` before the loop. It should show `b"WELCOME 1.0"` with no newline.
+- H2: both sides waiting for each other. Check: server stack or logs.
+- H3: busy loop, e.g. `recv` returning `b""` without a check. Check: 100% CPU with the same frame across dumps.
+- H4: thread deadlock. Check: a lock or `join` as the top frame in the dump.
+
+**Fix** (`client_fixed.py`):
+- `settimeout()` after connect, so `recv` raises instead of blocking.
+- A bounded read (`MAX_LINE`) and explicit EOF handling.
+- Exit codes: 0 success, 2 connect failed, 3 timeout, 4 protocol/EOF error.
+
+One open point for your real protocol: `read_line` drops bytes after the first newline. Keep them if the server pipelines messages.
+
+**Verification:**
+- `python -m unittest -v test_client` should show 4 passing tests in about 3–4 seconds: success, stall-times-out, server-close, refused.
+- Manual: `ok` → exit 0; `stall` → exit 3 after about 5 seconds; nothing listening → exit 2. Check with `echo $?` (or `$LASTEXITCODE` in PowerShell).
+
+**To confirm this on your real script, send:**
+1. The 10–20 lines around the `connected.` print, including the next socket call.
+2. How you run it (command line, IDE, or from another script) and the Python version.
+3. Whether the hang is every time or intermittent. Consistent points to H1; intermittent points to a race (H4) or a server that sometimes sends the delimiter.
+4. What the peer is (your own service, a vendor API, a local app), if you can say.

@@ -1,0 +1,7 @@
+SKU,Quantity,Unit_Price,Ship_Date,Notes
+ABC-100,2,19.99,2027-01-15,"Fragile, handle with care"
+bad sku!,0,abc,2027-13-01,
+,3,10.5,2027/01/02,"Multi-line
+note"
+DEF-9,1.5,1.001,,
+GHI-3,2,20,,"x"""

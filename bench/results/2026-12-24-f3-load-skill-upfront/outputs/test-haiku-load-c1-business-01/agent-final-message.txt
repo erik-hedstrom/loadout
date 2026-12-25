@@ -1,0 +1,37 @@
+I built the plan from invented sample inputs, since the folder was empty and this is a test run. The plan is in `weekly_plan.md`, and the samples are in `inputs/`. Replace the samples with your real data and the ranking will change.
+
+**Reading I took:** "next week" is Mon 28 Dec to Fri 1 Jan, with 1 Jan a company holiday. Owners are roles, because no names were given.
+
+**Commit (10.0 of about 13.5 plannable person-days):**
+1. **T02** Rotate API keys and renew TLS cert (Ops, Mon AM). The cert expires Sun 3 Jan.
+2. **T01** Fix duplicate charges (Backend 1). Ship a mitigation Mon, then the root-cause fix by Wed.
+3. **T05** Clear GDPR deletion backlog (Backend 2). The oldest request hits its 30-day limit on 6 Jan.
+4. **T04** Year-end revenue report (Data). Finance closes 5 Jan.
+5. **T08** API v2 deprecation notice (PM). Draft this week, send Mon 4 Jan, no later than 8 Jan.
+6. **T03** Pricing page A/B test (Frontend 1). Build this week, launch 4 Jan once design signs off.
+7. **T09** On-call runbook update (Ops, Wed).
+
+**Stretch, in order:** T06 latency diagnosis (only if Data's on-call is quiet), T10 accessibility quick wins (only if the pricing build is done by Wed), T12 runtime upgrade scoping, and T13 onboarding email draft (once T08 is sent).
+
+**Defer:** T07 (depends on T06), the rest of T10 and T12 and T13, T11 cron migration, T14 hiring tool, and T15 reporting refactor. None has a consequence this week, but each needs a named Q1 slot so it doesn't just drift.
+
+**Tradeoffs I made:**
+- **T01 is ranked second, below T02,** because T02 has a fixed deadline and T01 does not. T01 causes the most harm, though, so it's the first thing the team works on after T02.
+- **T08 is ranked above T03** because its send window is hard and tied to Legal. T03's cost is a shorter Q1 test read, and a few days' slip costs less.
+
+**Decisions I need from you** (full list and recommendations in section 8 of the plan):
+- **D1:** Data has zero slack and only one on-call person. I'd have Ops cover on-call for Mon–Tue so the Finance report is protected.
+- **D2:** FE1 can only do the pricing test or the accessibility fixes. I recommend the pricing test, unless there's a compliance date for accessibility that I don't know about.
+- **D3:** If design sign-off slips past 30 Dec, do we launch the test 4 Jan regardless, hold it, or cancel the Q1 read?
+- **D4:** For T01, do you approve shipping the retry mitigation before the full fix? The payments owner needs to sign off.
+- **D5:** Can Legal review the API v2 notice by 31 Dec during the holiday?
+- **D6:** Confirm that 1 Jan is a company holiday and that Data is the only on-call person.
+- **D7:** Confirm no stakeholder needs a date on the deferred items.
+- **D8:** Who owns the refund job for T01? I'd suggest Finance, with Backend 1 supplying the list of affected charges.
+
+I'd send D1, D3, D5, and D7 today, since the other teams may be hard to reach over the holiday.
+
+**Files** (in `$WORK\`):
+- `weekly_plan.md`: ranking, tradeoffs, owners, completion criteria, day-by-day outline, risks, and decisions
+- `inputs/tasks.csv`: sample task list with effort, impact, urgency, deadlines, dependencies, and cost of delay
+- `inputs/availability.md`: sample availability and constraints

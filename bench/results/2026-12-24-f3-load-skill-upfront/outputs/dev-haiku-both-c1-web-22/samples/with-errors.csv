@@ -1,0 +1,8 @@
+SKU,Quantity,Unit Price,Ship Date,Notes
+AB-2001,4,9.99,2027-01-20,Standard
+AB 2002,0,5.00,2027-01-20,Space in SKU and zero quantity
+AB-2003,,7.25,2027-13-01,Missing quantity and bad month
+AB-2004,2,$15.00,2027-02-30,Currency symbol and impossible date
+AB-2005,1,3.50,2027-02-01,"Stray "quote" in notes"
+AB-2006,3,12.00
+AB-2007,1,8.00,2027-02-14,Valid row

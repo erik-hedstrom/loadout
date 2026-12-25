@@ -13,12 +13,12 @@ import { assertNoSecrets, heldSecrets, benchmarkFailure, redact } from './redact
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { DEFAULT_CONFIG, loadConfig, resolveApiKey } from '../src/config.js';
+import { loadConfig, resolveApiKey } from '../src/config.js';
 import { capabilityKey } from '../src/library.js';
-import { decide, policyFrom, type Policy } from '../src/route.js';
+import { decide, type Policy } from '../src/route.js';
 import type { Capability, ScoredCapability } from '../src/types.js';
 import { auc, exactSignTest, isEntry, readJsonl } from './lib.js';
-import { candidate, median, pct, readSweeps } from './need-audit.js';
+import { candidate, median, pct, readSweeps, storedPolicy } from './need-audit.js';
 import type { Pick_, SweepRow } from './sweep.js';
 
 /** The midpoint of a yes/no answer. Trying other values here would be tuning on 99 used requests. */
@@ -31,7 +31,7 @@ type Rating = (typeof RATINGS)[number];
 interface Verdict { id: string; loaded: { key: string; rating: Exclude<Rating, 'unrated'> }[] }
 interface Load { key: string; rating: Rating; specific: number; path: string; inject: boolean }
 
-const policy = policyFrom(DEFAULT_CONFIG);
+const policy = storedPolicy;
 
 /** The stored decision replayed, and the same answers with the rule. Throws unless the replay is exact. */
 function replay(row: SweepRow, rate: (key: string) => Rating) {

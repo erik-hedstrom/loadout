@@ -1,0 +1,30 @@
+I haven't produced the PDF, and I couldn't test anything. This session has no shell, so I can't run Python, Tesseract, or PDF tools. I also can't create image files, so there are no sample scans. Nothing was in the folder to work from.
+
+**What's in the folder:** `tools/build_receipts_pdf.py`, a script you can run on your own scans:
+
+```
+pip install pillow pytesseract pypdf      # plus the Tesseract OCR program
+python tools/build_receipts_pdf.py scans receipts_searchable.pdf
+```
+
+Put the scans in a `scans/` folder first. The script writes the PDF and a `receipts_searchable_issues.txt` next to it.
+
+**What the script does:**
+- **Rotation:** straightens sideways pages using Tesseract's orientation detection.
+- **Searchable text:** each page keeps its scanned image with an invisible OCR text layer, so you can search for dates, merchants and amounts.
+- **Grouping:** a page with a date starts a new receipt, and a page without one joins the receipt before it. So multi-page receipts stay together.
+- **Date detection:** it reads only dates labelled as transaction, purchase, sale or date. It ignores due, printed, expiry and similar dates.
+- **Ordering:** receipts with a clear date go oldest to newest. Anything missing, ambiguous, conflicting or unlabelled goes at the end, marked UNRESOLVED and listed in the issues file.
+- **Bookmarks:** each receipt gets a bookmark with its date.
+
+**Choices I made that you may want to change:**
+- **Slash dates:** a date like `03/04/2026` could be 3 April or 4 March, so it is flagged rather than guessed. If your receipts are all one format, tell me which and I'll resolve these automatically.
+- **Unlabelled dates:** a receipt whose only date has no label is treated as unresolved, not sorted.
+- **Image quality:** I haven't checked whether Tesseract's PDF step keeps the original resolution and JPEG compression. Compare one page against its scan before you rely on it.
+
+**What I could not verify:**
+- **Rotation direction:** the sign of the rotation is unverified. If a corrected page comes out upside down, change `img.rotate(-angle)` to `img.rotate(angle)` in `upright()`.
+- **Grouping:** a continuation page that has its own body date (not a footer) would be treated as a new receipt. The script flags that receipt for review rather than merging it silently.
+- **OCR:** whether the OCR is accurate on your scans is unknown until you run it on real ones.
+
+Once you run it, send me the issues file or a sample scan that comes out wrong and I'll adjust the script.

@@ -1,0 +1,14 @@
+ID,Category,Assumption (stated as a falsifiable claim),Current evidence (grade and source),Evidence strength (1-5),Impact if wrong (1-5),Uncertainty (6 - strength),Priority score (impact x uncertainty),Priority tier,Test ID
+A2,Willingness to pay,Owners will pay $149/month for shift-fill before any pilot exists,"3 of 14 said 'I'd pay' with no price shown; 41% of survey said 'would try' (stated interest only)",1,5,5,25,Critical,T1
+A4,Delivery / feasibility (core mechanism),Caregivers respond to SMS and accept shifts fast enough that at least 60% of call-outs are filled within 2 hours,None. No caregiver has been contacted through this flow,1,5,5,25,Critical,T3
+A10,Retention,At least 70% of paying agencies still use the product in month 2,None. No pilots,1,5,5,25,Critical,T4
+A11,Market density (two-sided),Each target metro has enough caregivers willing to join for fill rates to work,None,1,5,5,25,Critical,T3
+A1,Demand / problem value,Unfilled or late-filled call-out shifts cost a typical agency at least $1,000/month,"9 of 14 said 'painful' (stated, unquantified); no hours or revenue measured",2,5,4,20,Critical,T2
+A3,Competition / status quo,Owners do not already solve this adequately with phone trees or existing scheduling software's text tools,None on current tools,1,4,5,20,Critical,T2
+A5,Customer access (CAC),Founder can reach 30+ qualified owners per month at CAC of $600 or less,"14 interviews all came from founder's network; outbound reply rate unknown",2,5,4,20,Critical,T1
+A8,Legal / regulatory,Storing caregiver credentials and messaging caregivers through the platform is permitted without extra licensing,None. No legal review,1,4,5,20,Critical,T0
+A6,Distribution (partnership),A state home-care association will promote the product to members,"One informal contact, no agreement",1,3,5,15,Important,T1
+A12,Pricing model,The $5 per-shift add-on adds revenue without making owners avoid the product,None,1,2,5,10,Monitor,T1
+A7,Feasibility (cost and time),MVP can be built for $70k in 3 months,One contractor quote; no fixed-scope spec,2,3,4,12,Important,Build gate (after T1-T4)
+A13,Competitive response,Incumbents will not add a free shift-fill feature within 12 months,Founder judgment only,2,3,4,12,Important,T2 (notes)
+A9,Delivery cost,SMS cost stays at or below $0.04 per message and support stays at or below 0.5 FTE per 50 agencies,"SMS: vendor price list (not measured). Support: estimate only",2,2,4,8,Monitor,T0

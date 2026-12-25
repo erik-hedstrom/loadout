@@ -1,0 +1,35 @@
+No code was attached, so I wrote a small Express auth sample with realistic flaws and reviewed that. **The findings apply to the sample, not your routes.** Send the real files and I'll redo the review against them. I also could not run anything: Bash is disabled in this session, so I did not install dependencies, run the tests, or run `npm audit`. Every finding was verified by reading the code.
+
+**Confirmed, most severe first** (line numbers are in `sample-auth-app/src/`):
+
+1. **Forged tokens from `/refresh`** (`routes/auth.js:36`): uses `jwt.decode`, which skips signature checks. An unauthenticated caller can mint a valid token for any user ID, admins included.
+2. **Self-registration as admin** (`routes/auth.js:14`, `store.js:6`): the whole request body is stored, so `"role":"admin"` is accepted. The admin-only `DELETE /api/users/:id` is then reachable.
+3. **Registration overwrites existing accounts** (`store.js:7`): posting an existing username replaces that user's record, which locks out the victim and hands the username to the attacker.
+4. **IDOR on email change** (`routes/users.js:17-21`): any logged-in user can change any other user's email. That is usually the first step of a reset-based takeover.
+5. **Plaintext passwords, returned by the API** (`routes/auth.js:23`, `routes/users.js:13`): `GET /api/users/:id` returns the full record, password included, to any authenticated user.
+6. **Reset tokens never expire** (`routes/auth.js:48` sets `resetExpires`, line 60 never checks it), and they are 6 digits from `Math.random` with no attempt limit.
+
+**Conditional on deployment config:**
+- The reset endpoint echoes the token unless `NODE_ENV` is exactly `production`. The default is unset, so this is the common case. Two requests then reset any password.
+- `JWT_SECRET` falls back to a hardcoded `dev-secret` (`middleware/auth.js:3`). This is critical if the variable is missing in production.
+
+**Medium and lower:** password reset and logout do not revoke existing tokens; reset-request enumeration (404 vs 200); no rate limiting anywhere in the code; the reset compare uses `!=`. That last one is not a bypass here, because the token must still match.
+
+**Checked and not vulnerable in this sample:** `requireAuth` verifies correctly with `algorithms: ['HS256']`, and the `alg:none` forgery is rejected. The `Map` lookup can't be injected by an object `username`, though that changes if the store moves to a query-based database.
+
+**Tests:** `test/auth.test.js` has 13 tests. Two controls should pass; the other 11 are regression targets and should fail on the current code, by my reading. Running them is the first thing to do once you have Bash or a shell.
+
+**Dependencies:** I only know the declared versions (`express@4.21.2`, `jsonwebtoken@9.0.2`). I did not check them against advisories.
+
+**Files** (all in `$WORK`):
+- `REVIEW.md`: full findings with fixes, attack chains, a fix order, and the regression-test table
+- `sample-auth-app/`: the sample app and its test file
+
+**To review your real code,** send these with secrets replaced by `<REDACTED>` (env var names are fine):
+- the auth route files, and every route that takes a user ID
+- the auth and authorization middleware
+- token or session creation and verification, including the secret source
+- the user model, with any unique indexes and the hashing code
+- `package.json` and the lockfile
+- existing auth tests
+- whether a reverse proxy or gateway applies rate limits

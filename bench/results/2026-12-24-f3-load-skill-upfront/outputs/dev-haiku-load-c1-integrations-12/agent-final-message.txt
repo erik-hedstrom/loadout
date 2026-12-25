@@ -1,0 +1,45 @@
+I drafted the design and supporting files in the folder, but nothing is implemented or run against a real database. The shell was disabled in this session, so the simulation has not been executed. I checked it by reading it through, and you should run it to confirm.
+
+**Recommendation:** latest-state target in BigQuery, with two mechanisms working together:
+- **Upserts:** read rows where `updated_at >= last checkpoint − 1 hour`, then apply a `MERGE` on the primary key. The one-hour overlap catches late-committing transactions, and the guarded `MERGE` means re-reads are harmless.
+- **Hard deletes:** compare the full set of source ids against the target ids nightly, taken from the same snapshot. An `updated_at` watermark cannot see deletes, so this is required. It needs no source schema change.
+- **Consistency:** the whole extract runs in one `REPEATABLE READ READ ONLY` transaction on a replica.
+- **Checkpoint:** the watermark is written inside the same BigQuery transaction as the data. A failed or interrupted run leaves it where it was, so the next run re-covers the same window.
+
+**Files**
+- `README.md`: index and verification status.
+- `docs/design.md`: assumptions, options comparison (watermark, soft delete, tombstone trigger, key-set diff, full reload, CDC), flow diagram, initial load, checkpoint structure, failure and retry table, schema drift handling, scheduling and monitoring, runbook, validation scenario, approvals.
+- `sample/source_schema.sql`: sample PostgreSQL schema and seed rows.
+- `sample/proposed_source_changes.sql`: proposed source changes. **Not applied.**
+- `sql/bigquery_ddl.sql`, `sql/extract_postgres.sql`, `sql/apply_changes.sql`, `sql/reconciliation.sql`: target and checkpoint tables, extract, apply, and reconciliation SQL.
+- `sim/sync_sim.py`: logic simulation using SQLite in place of both databases. It runs the validation scenario: insert, update, hard delete, an injected crash after staging, retry, a write during extraction, and an idempotent replay. Run it with `python -I sim/sync_sim.py`.
+
+**Assumptions I made** (all listed in section 1.1 of the design doc; correct any that are wrong):
+- Latest state only, no history.
+- Three tables: `customers` (~300k rows), `orders` (~12M), `order_items` (~40M).
+- Primary keys are never reused or changed.
+- The app sets `updated_at` on every update. This is the weakest assumption. If it's false, updates are silently missed.
+- Nightly at 02:30 UTC, on GCP, with the source in PostgreSQL 15+.
+
+**Needs your approval before implementation**
+- **Source schema:**
+  - Triggers that set `updated_at` using `clock_timestamp()`, only needed if the app doesn't reliably set it.
+  - Indexes on `updated_at`, built concurrently (adds write and storage overhead).
+  - Tombstone table and delete triggers. Not recommended now; this is the fallback if the nightly key scan gets too expensive.
+  - A read-only role for the extractor.
+- **Infrastructure:**
+  - BigQuery query and storage costs. Estimate with a dry run before enabling.
+  - A GCS staging bucket.
+  - Cloud Run Job, Cloud Scheduler, and Secret Manager, or your existing orchestrator.
+  - A read replica for the snapshot, if you don't already have one. This is the largest potential cost.
+  - I did not propose CDC (Datastream, Debezium), which adds a permanent component.
+
+**Not verified:**
+- The BigQuery SQL has not run against BigQuery. The transaction, `ASSERT`, and temp-table behaviour in `apply_changes.sql` need testing in a scratch dataset.
+- Pricing and free-tier figures are not confirmed. Check current values before enabling anything.
+
+**Questions that would change the design:**
+1. Where is PostgreSQL hosted, and is a read replica available?
+2. Is `updated_at` set by the app or a trigger, and are there any paths that bypass it, such as migrations or bulk scripts?
+3. Actual row counts and change rates, and the acceptable nightly runtime.
+4. Is there an existing orchestrator?

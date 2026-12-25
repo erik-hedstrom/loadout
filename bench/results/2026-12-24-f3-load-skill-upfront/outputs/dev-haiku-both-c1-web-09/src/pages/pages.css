@@ -1,0 +1,19 @@
+.page-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding-block: var(--space-12);
+}
+
+.page-section__lead {
+  max-width: 60ch;
+  font-size: var(--text-lg);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 48rem) {
+  .page-section {
+    padding-block: var(--space-16);
+  }
+}

@@ -1,0 +1,26 @@
+**Recommendation: REST over JSON/HTTP, described by an OpenAPI spec, with a shared service layer on PostgreSQL.**
+
+The full decision record is in `$WORK\inventory-api-decision.md`. It has the comparison table, the concurrency design, REST and GraphQL examples for six workflows, and the switch criteria.
+
+**Why REST for this scope**
+- There is one client, built by a 2–3 person team. GraphQL's main advantage is letting many clients shape their own reads, which doesn't apply here. Its setup cost (schema, resolvers, DataLoader, codegen) falls on the smallest team.
+- Most of the important operations are actions: receive, issue, count, transfer. These map directly to `POST` with an `Idempotency-Key` and clear status codes.
+- Stock correctness lives in the database, not the API style. Either style needs the same design.
+
+**Correctness design (applies to both)**
+- Stock is stored as `on_hand` with `CHECK (on_hand >= 0)`. Adjustments are an append-only ledger.
+- Receipts and issues are signed deltas. They commute, so concurrent updates are safe. Each delta is one conditional `UPDATE ... RETURNING`, not read-then-write in application code.
+- Physical counts (absolute values) require `expectedOnHand`. A mismatch returns `409 STOCK_CHANGED` instead of silently overwriting a newer value.
+- Transfers are two ledger rows updated in one transaction, with rows locked in a fixed order to avoid deadlocks.
+- The idempotency key is claimed with a unique constraint. Reuse with a different body fails. Retention is at least 7 days.
+
+**Switch to GraphQL if any of these become true**
+- A second client with different data shapes, such as a mobile app or BI tool.
+- Partner or third-party consumers who need to query without backend changes.
+- Composite reads sprawl beyond what a few `?include=` options can cover.
+- The frontend team grows larger than the backend team.
+
+**Assumptions and caveats**
+- No code, schema, or data was attached, so I assumed an internal React SPA, single tenant, OIDC auth, PostgreSQL, and about 10k–50k SKUs. Section 7 of the document lists requirements that would change the answer.
+- The effort ratio (REST about 1x, GraphQL about 1.5x) is a rough estimate, not a measurement.
+- The examples are design-level sketches. They are not tested against a running service.

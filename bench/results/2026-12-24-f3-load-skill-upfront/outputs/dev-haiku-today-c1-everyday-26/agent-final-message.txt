@@ -1,0 +1,16 @@
+I wrote the session guide and a sample box to the working folder. Nothing was attached, so I made up the box contents.
+
+**Files**
+- `one-box-session.md` is the guide. It covers:
+  - **Setup:** pick one box, set a 25-minute limit, and use four piles: Keep, Photograph then let go, Pass along, and Not sure yet.
+  - **Success:** three to five thoughtful decisions. Leaving the box closed is also a choice.
+  - **Questions:** short prompts about feeling, memory, the person who gave the item, and the future.
+  - **Unsure items:** five options, including a sealed "maybe" box with a date to revisit.
+  - **Memory options:** photograph or scan items, keep one representative piece, write a short note, make a small display, repurpose fabric, or share with family.
+  - **Pausing:** explicit permission to stop, with a way to mark where you left off, plus an optional decision log.
+- `sample-box-contents.md` is a made-up box of ten items, each with a starter question and an example outcome that comes to five decisions.
+
+**Choices I made**
+- I kept the categories to four so the sorting stays simple.
+- The 25-minute limit is a suggestion you can ignore.
+- I didn't check the skills library for a specific format, since these are plain Markdown files.

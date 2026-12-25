@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220" width="600" height="220">
+  <title>Juniper Lane - Draft B (bold sans, dark green on kraft) - SAMPLE</title>
+  <rect width="600" height="220" fill="#C9A97A"/>
+  <!-- solid sprig: three leaves, no hairlines -->
+  <path d="M300 18 C318 32 318 56 300 72 C282 56 282 32 300 18 Z" fill="#1F3A2E"/>
+  <path d="M300 52 C280 45 264 51 256 64 C273 72 292 68 300 52 Z" fill="#1F3A2E"/>
+  <path d="M300 52 C320 45 336 51 344 64 C327 72 308 68 300 52 Z" fill="#1F3A2E"/>
+  <text x="300" y="184" text-anchor="middle" font-family="'Arial Black', Arial, Helvetica, sans-serif" font-weight="800" font-size="56" letter-spacing="-0.5" fill="#1F3A2E">JUNIPER LANE</text>
+</svg>

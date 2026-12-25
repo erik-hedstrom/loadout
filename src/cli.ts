@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey, writeDefaultConfig, type Config } from './config.js';
 import { jevClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
-import { BATCH_REFUSAL, claudeArgs, CLAUDE_USE_HOOK, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, printable, which, windowsPath, type Agent, type Host } from './launch.js';
+import { BATCH_REFUSAL, claudeArgs, CLAUDE_USE_HOOK, codexArgs, hostSetup, HOSTS, isolateConflict, launch, materialize, pathTranslator, printable, windowsPath, type Agent, type Host } from './launch.js';
 import { addFromGitHub, addSkills, librarySources, parseGitHub, scanLibrary, skillExcerpt, type AddResult } from './library.js';
 import { repoSignals } from './repo.js';
 import { route } from './route.js';
@@ -308,7 +308,7 @@ async function main(): Promise<number> {
       const conflict = values.isolate ? isolateConflict(agent, passthrough) : undefined;
       if (conflict) fail(`--isolate refuses ${conflict} after --: it would undo the isolation`);
 
-      const bin = which(agent);
+      const bin = onPath(agent);
       // Generated arguments can contain arbitrary routed context. Require a native host
       // before routing or writing a session; dry runs only print the command.
       if (!values['dry-run'] && bin && process.platform === 'win32' && /\.(cmd|bat)$/i.test(bin)) fail(BATCH_REFUSAL);

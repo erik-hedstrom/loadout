@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { accessSync, constants, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, delimiter, extname, join } from 'node:path';
+import { basename, delimiter, extname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tierTarget, withoutKey, type Config } from './config.js';
 import { isPlainFolder } from './safefs.js';
@@ -122,7 +122,7 @@ export function claudeHookSettings(windowsAgent: boolean): object {
 }
 
 const PLUGIN_NAME = 'loadout';
-/** Cap per injected skill (~3k tokens); longer skills point at their file for the rest. */
+/** Cap per injected skill (~3k tokens); longer skills point at their file for the rest. The hook has a lower limit for its whole context. */
 const INJECT_MAX_CHARS = 12_000;
 
 /** Third-party text cannot open or close loadout's wrappers (<skill>, <skill_file>, …). */
@@ -391,6 +391,38 @@ export function hostSetup(host: Host, windows: boolean): { where: string; snippe
         snippet: json({ mcp: { loadout: { type: 'local', command: cmd, enabled: true, ...(s.env ? { environment: s.env } : {}) } } }),
       };
   }
+}
+
+/** PATH's folders without empty or relative entries, which resolve in the current folder. Windows allows quotes around one. */
+export const absolutePath = (path = process.env.PATH ?? '') =>
+  path.split(delimiter).map((d) => d.replace(/^"(.*)"$/, '$1')).filter((d) => isAbsolute(d));
+
+/**
+ * What to start for a library MCP server's command. The server runs in the open project, and on Windows the SDK's
+ * cross-spawn, Node and cmd.exe each look for a bare name there before PATH, so it is resolved here instead.
+ */
+export function serverProgram(command: string, env?: Record<string, string>): { command: string; env?: Record<string, string> } {
+  if (process.platform !== 'win32') return { command, env };
+  // Not which(): it tries no extension on a dotted name such as python3.12, and could pick a script whose
+  // interpreter cross-spawn would again look up by bare name.
+  const dirs = absolutePath(env?.PATH);
+  const program = /[\\/]/.test(command) ? command : dirs
+    .flatMap((dir) => ['', '.com', '.exe', '.bat', '.cmd'].map((ext) => join(dir, command + ext)))
+    .find((file) => {
+      if (!/\.(com|exe|bat|cmd)$/i.test(file)) return false;
+      try {
+        // Not existsSync: it is false for the Microsoft Store's app aliases.
+        accessSync(file);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  if (!program) throw Object.assign(new Error('MCP server program not on PATH'), { code: 'ENOENT' });
+  if (/\.(com|exe)$/i.test(program)) return { command: program, env };
+  // cmd.exe looks for a batch shim's interpreter in the current folder first too, as in hostCommand(). With the
+  // variable set it finds nothing at all on a PATH that starts with an empty entry, so PATH is cleaned as well.
+  return { command: program, env: { ...env, PATH: dirs.join(delimiter), NoDefaultCurrentDirectoryInExePath: '1' } };
 }
 
 /** Locate an executable on PATH. */

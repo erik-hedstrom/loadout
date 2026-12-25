@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apartment listings</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Apartment listings</h1>
+    <p>Sample data. Rents are per month.</p>
+  </header>
+
+  <noscript><p>Turn on JavaScript to see and filter listings.</p></noscript>
+
+  <main>
+    <details id="filter-panel" open>
+      <summary id="filter-summary">Filters</summary>
+      <form id="filters" aria-label="Filter listings" autocomplete="off" novalidate>
+        <fieldset>
+          <legend>Monthly rent ($)</legend>
+          <div class="range">
+            <label for="min-rent">Minimum
+              <input id="min-rent" type="text" inputmode="numeric" placeholder="No minimum" aria-describedby="rent-error">
+            </label>
+            <label for="max-rent">Maximum
+              <input id="max-rent" type="text" inputmode="numeric" placeholder="No maximum" aria-describedby="rent-error">
+            </label>
+          </div>
+          <p id="rent-error" class="error" role="alert"></p>
+          <button type="submit">Apply rent</button>
+        </fieldset>
+        <fieldset>
+          <legend>Neighborhood</legend>
+          <div id="neighborhood-options"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Bedrooms</legend>
+          <div id="beds-options"></div>
+        </fieldset>
+      </form>
+    </details>
+
+    <section aria-labelledby="results-heading">
+      <h2 id="results-heading" tabindex="-1">Results</h2>
+      <p id="count" role="status"></p>
+      <p id="notice" class="notice" role="status"></p>
+
+      <div id="active" hidden>
+        <h3 id="active-heading">Active filters</h3>
+        <ul id="chips" aria-labelledby="active-heading"></ul>
+        <button type="button" id="reset">Reset all filters</button>
+      </div>
+
+      <div id="empty" class="empty" hidden>
+        <h3>No apartments match these filters</h3>
+        <p>Widen the rent range, remove a filter, or start over.</p>
+        <button type="button" id="empty-reset">Reset all filters</button>
+      </div>
+
+      <ul id="listings"></ul>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="filters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

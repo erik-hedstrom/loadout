@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import type { RepoSignals } from './types.js';
 import { withoutKey } from './config.js';
 import { leadsToNetwork } from './safefs.js';
@@ -10,9 +10,11 @@ const MAX_DEPS = 60;
 
 function gitFiles(cwd: string): string[] {
   try {
+    // Windows looks for git in the child's cwd before PATH, and a cloned project can hold a git.exe. Start it in
+    // Node's own folder, which already supplies the program running now; -C points git at the project.
     // The folder's own .git/config can name programs that git would run here: core.fsmonitor, and core.sshCommand
     // when a partial clone lacks an object. No fetch and no protocol, in case an older git ignores the first.
-    return execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: { ...withoutKey(), GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: 'none' } })
+    return execFileSync('git', ['-C', resolve(cwd), '-c', 'core.fsmonitor=false', 'ls-files'], { cwd: dirname(process.execPath), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, env: { ...withoutKey(), GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: 'none' } })
       .split('\n')
       .filter(Boolean);
   } catch {

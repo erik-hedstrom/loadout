@@ -29,7 +29,7 @@ import type { SystemOneClient } from './jev.js';
 import { diagnostic } from './diagnostic.js';
 import { systemError } from './system-error.js';
 import { canAutoInvoke, capabilityKey, hasTagText, KEY_CHARS, readConfined, resolveSkill, skillExcerpt } from './library.js';
-import { asJson, attr, escapeSkillTags, injectionBlock, oneLine } from './launch.js';
+import { asJson, attr, escapeSkillTags, injectionBlock, oneLine, serverProgram } from './launch.js';
 import type { HookInput } from './hook.js';
 import { route } from './route.js';
 import { rememberTools, withTools } from './toolindex.js';
@@ -315,7 +315,7 @@ export class Gateway {
         ? s.type === 'sse'
           ? new SSEClientTransport(url, { requestInit: { headers: s.headers ?? {} } })
           : new StreamableHTTPClientTransport(url, { requestInit: { headers: s.headers ?? {} } })
-        : new StdioClientTransport({ command: s.command!, args: s.args ?? [], env: { ...getDefaultEnvironment(), ...(s.env ?? {}) }, stderr: 'ignore' });
+        : new StdioClientTransport({ ...serverProgram(s.command!, { ...getDefaultEnvironment(), ...(s.env ?? {}) }), args: s.args ?? [], stderr: 'ignore' });
     } catch (err) {
       return gatewayFailure(c.name, origin)(err);
     }

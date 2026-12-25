@@ -1,0 +1,15 @@
+Here is the notice. I saved it to `maintenance-notice.md` in the working folder.
+
+---
+
+**Subject:** Scheduled maintenance for [SERVICE NAME] on [DATE]
+
+We will perform planned maintenance on [SERVICE NAME] on [DATE] from [START TIME] to [END TIME] [TIME ZONE]. During this window, [SERVICE NAME] will be unavailable for about 30 minutes.
+
+Access is expected to return once maintenance is complete. If you still cannot access [SERVICE NAME] after [END TIME] [TIME ZONE], please try again shortly or check [STATUS PAGE LINK] for updates.
+
+We apologize for any inconvenience and appreciate your patience.
+
+---
+
+The body is about 75 words. I avoided promising data preservation or a guaranteed restoration time, and I wrote "expected to return" rather than a firm commitment. If you confirm the service name, date, times, time zone, and status-page link, I can fill them in.

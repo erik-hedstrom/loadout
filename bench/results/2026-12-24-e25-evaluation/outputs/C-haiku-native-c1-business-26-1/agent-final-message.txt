@@ -1,0 +1,22 @@
+I drafted the agreement and a small sample dataset. Both are in `$WORK\`:
+
+- **`ownership-agreement-DRAFT.md`** is the discussion draft for both team leads. It covers:
+  - the stage-by-stage ownership map (sales promises, handoff, onboarding, support, renewal risk, churn review)
+  - escalation triggers, four severity levels with response targets, and the coordinator rule
+  - a three-level disagreement process
+  - a worked risk scenario
+  - eight shared metrics, each with a guardrail
+  - the review cadence
+  - a test for preventable versus external churn
+  - open questions and adoption steps
+- **`sample-churn-records.csv`** has six fictional churn records. They show each classification, and they are the input the churn review would work from.
+
+Choices I made that the leads should check:
+
+- **Renewals:** CS owns the renewal outcome, and AEs own pricing exceptions and expansion. If your AEs must own renewals, Section 2 (A2-alt) says what to swap.
+- **Coordinator:** The CSM side coordinates by default, including for sales-originated promise gaps. Sales owns the promise itself. This stops problems from bouncing back and forth.
+- **Tiebreak:** Each domain owner decides its own items. Disputes go to the team leads, then to a common executive. The default is that a customer-protective, in-policy action proceeds while the disagreement is open.
+- **Churn default:** A churn is "Unknown" until there is dated evidence, not "External."
+- **Thresholds:** The $50k ARR, $5k dispute, and day-count triggers are placeholders marked [tune].
+
+I did not check these against real data, since none was provided. The scenario (Bluebird Logistics) and the CSV records are fictional. The first CSV row is a hypothetical record dated after today, so treat it as illustrative only.

@@ -1,0 +1,21 @@
+I wrote a local edit script, but I haven't produced an edited portrait. Nothing was attached, the folder was empty, and Bash is disabled in this session, so I couldn't run Python or create a realistic sample photo. The script is untested.
+
+**Deliverable:** `$WORK\portrait_warm_edit.py`
+
+**What it does:**
+- **Warmth:** a small red-up, blue-down shift (about 2.5% and 4.5%). It fades out on already-saturated pixels so skin shouldn't turn orange. `--warmth` controls the strength, default 0.5.
+- **Glare:** finds bright, low-saturation specular pixels and replaces them with the blurred colour of the nearby non-glare pixels. Dark eye detail is not touched. Use `--glare-box x0,y0,x1,y1` to limit this to the lenses so forehead or cheek highlights stay as they are.
+- **Output:** saved as a lossless PNG at the input's exact width and height, with no crop or resize. The original file is not modified.
+
+**To run it** (needs `pip install pillow numpy`):
+```
+python portrait_warm_edit.py your_original.jpg --glare-box 180,220,820,430
+```
+Adjust the box to your glasses' pixel coordinates. Raise `--glare-strength` if reflections remain, and lower `--warmth` if the result looks too warm.
+
+**Not done:**
+- I didn't use the RunComfy image-edit skills. They would upload your photo to an external service, and you hadn't asked for that.
+- I didn't create a sample input, since I can't write a realistic photo with the tools I have.
+- No glasses detection is built in, so the glare box has to be set by hand. The fixed thresholds may also need tuning for your lighting.
+
+If you attach the original photo, I can run the script on it, check the result, and tune the settings. I'd need someone with Python installed to run it here, or permission to run it myself.

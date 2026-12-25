@@ -1,0 +1,27 @@
+I didn't produce the PDF. This session has no shell, so I couldn't run Python or Tesseract. What I did produce is an unrun build script that will make the sample receipts and the PDF when you run it.
+
+**Files**
+- `work/today/build_receipts_pdf.py` is the script. The first write attempt went to `work/scripts/`, but that was blocked by a permission prompt, so I put it in the working folder instead.
+- No `receipts_searchable.pdf` or `receipt_issues.md` exists yet. The script creates both.
+
+**To run it** (needs Python with `pillow pytesseract pypdf` and the Tesseract binary on PATH):
+
+```
+python -I build_receipts_pdf.py --folder "$WORK" --make-samples
+```
+
+`--make-samples` writes seven synthetic receipts. They include a two-page receipt with page 2 scanned sideways, an ambiguous `03/04/2026`, and a receipt with no date. Leave the flag off when you have real scans.
+
+**What the script does**
+- **Order:** sorts by the printed transaction date, oldest first. Receipts without a usable date go at the end. File names and scan dates aren't used.
+- **Grouping:** files named `<key>_p1.jpg`, `<key>_p2.jpg` are treated as one receipt. Any other image is a single-page receipt. If your files are named differently, this is the part to change.
+- **Orientation:** tries all four rotations, keeps the one that OCRs best, and rotates losslessly.
+- **Date handling:** flags ambiguous day/month dates (`03/04/2026`), conflicting dates, future dates, and receipts with no date. It doesn't guess.
+- **Searchable text:** Tesseract adds an invisible text layer over each page image. Each receipt also gets a bookmark showing its date, merchant and total.
+- **Issues file:** `receipt_issues.md` lists each receipt with its date, merchant, total, source files, any problems, and the pages that were rotated.
+
+**Things I haven't verified**
+- The script has not run, so it may have bugs. The first run is the real test.
+- The image quality claim is unchecked. Tesseract's PDF output should keep the original pixels, but I haven't confirmed the file sizes or look.
+- Scans with no DPI tag are assumed to be 300 DPI.
+- Merchant and total detection are rough heuristics.

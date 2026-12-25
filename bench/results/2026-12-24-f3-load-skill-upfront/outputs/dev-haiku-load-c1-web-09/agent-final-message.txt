@@ -1,0 +1,33 @@
+I built a small React page in this folder, but I could not run it. This session has no shell, so nothing was installed, built, or opened in a browser. The checks were by reading the code only.
+
+**What I found**
+- The folder was empty, so there was no existing React project to match. I set up Vite, React, TypeScript, and React Router, and defined the conventions in the README.
+- There was no Figma file or URL, and the Figma MCP server isn't connected. I wrote a sample spec at `design/design-spec.md` to stand in for the design. Its values are placeholders, not real Figma measurements.
+
+**What's in the folder**
+- The page is a pricing page at `/`: a skip link, a header, an H1 intro, a Monthly/Annual toggle, three plan cards (Team highlighted), a status line, and a footnote. A catch-all route shows a "Page not found" page.
+- Components use CSS Modules, with colours, spacing, and type set as tokens in `src/styles/tokens.css`.
+
+**Responsive assumptions (no mobile or tablet frames were given)**
+- Under 768px: one column, cards capped at 28rem.
+- 768px to 1023px: the same single column, centred.
+- 1024px and up: three equal-height columns.
+
+**Accessibility**
+- Skip link, one H1, and H2 for plan names.
+- The billing toggle is two buttons with `aria-pressed` in a labelled group.
+- Each CTA includes its plan name in a visually hidden span, so the buttons have unique names.
+- Visible focus rings, a live status region, and reduced-motion support.
+- Contrast was checked by hand. The muted text is 6.4:1 and the primary button text is 6.0:1.
+
+**Checks run**
+- Read-through only: every CSS class referenced in the components exists in its module, every token used is defined, and the imports and TypeScript strict settings look correct.
+- Not run: `npm install`, `npm run build`, the dev server, a keyboard walkthrough, an axe or Lighthouse scan, and screenshots at 375px and 1440px.
+
+**Missing**
+- The Figma file or node URL and Figma MCP access, so the design is not matched to the real frame.
+- The brand logo (the header uses text) and the Inter font files (the system fallback is used).
+- Real copy, prices, and plan data.
+
+**Next steps**
+Run `npm install && npm run build && npm run dev`, then check the page at 375px and 1440px and run an axe scan. If you give me the Figma URL and connect the Figma MCP, I can replace the sample spec with the real values.

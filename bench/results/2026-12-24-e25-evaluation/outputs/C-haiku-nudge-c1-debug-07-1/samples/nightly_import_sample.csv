@@ -1,0 +1,10 @@
+id,first_name,last_name,email,signup_date
+1001,José,Núñez,jose.nunez@example.com,2026-12-01
+1002,Renée,Lavoie,renee.lavoie@example.com,2026-12-01
+1003,Björn,Åkesson,bjorn.akesson@example.com,2026-12-02
+1004,Zoë,Ferreira,zoe.ferreira@example.com,2026-12-02
+1005,François,Dubois,francois.dubois@example.com,2026-12-03
+1006,Søren,Kjær,soren.kjaer@example.com,2026-12-03
+1007,Anna,Smith,,2026-12-03
+1008,Hanna,Schmidt,hanna.schmidt@example.com,not-a-date
+1009,Jan,Kowalski,jan.kowalski@example.com,2026-12-04

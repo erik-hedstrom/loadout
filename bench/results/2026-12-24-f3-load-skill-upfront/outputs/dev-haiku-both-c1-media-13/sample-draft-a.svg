@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120">
+  <!-- SAMPLE stand-in for "Draft A" (lighter, line-based). Not the user's artwork. -->
+  <rect width="400" height="120" fill="#F4F1EA"/>
+  <path d="M30 90 C30 40 70 20 100 25 C100 70 70 95 30 90 Z" fill="none" stroke="#8A9A7B" stroke-width="1.5"/>
+  <path d="M32 88 L80 40" fill="none" stroke="#8A9A7B" stroke-width="0.6"/>
+  <text x="120" y="75" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="300" letter-spacing="-1" fill="#8A9A7B">fernline</text>
+  <text x="122" y="95" font-family="Arial, Helvetica, sans-serif" font-size="7" letter-spacing="2" fill="#B5BCA8">EST. 2026 · SMALL BATCH</text>
+</svg>

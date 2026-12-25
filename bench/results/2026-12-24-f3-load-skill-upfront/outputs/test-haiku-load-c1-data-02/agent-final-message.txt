@@ -1,0 +1,10 @@
+I made the table from sample meeting notes, since the folder was empty. The notes are in `meeting_notes_sample.txt` and the table is in `decisions_table.md`, both in the working folder.
+
+The table has two sections. "Agreed outcomes" covers the confirmed decisions and their owners. "Proposals and unresolved questions" covers the pricing tier, SMS vendor, analytics schema and accessibility audit. A list of unresolved items follows.
+
+Choices I made:
+- **"by Fri"** became Fri 25 Dec 2026, which is Christmas Day. I flagged that in the table.
+- **"in two weeks"** became Mon 5 Jan 2027, counted from the 22 Dec meeting. I flagged that as well.
+- **"19 Jan"** has no year in the notes, so I assumed 2027 and flagged it.
+- **"end of next week"** and **"revisit next week"** stay unconverted, because "next week" from 22 Dec runs into the New Year.
+- **Robin's beta FAQ** is a stated commitment rather than a decision. I kept it in the agreed table and noted that in the clarification column.

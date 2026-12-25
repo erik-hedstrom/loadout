@@ -1,0 +1,58 @@
+/*
+ * Design tokens.
+ * PLACEHOLDER VALUES: no Figma file was available. Replace these with the
+ * variables/styles exported from the Figma file (see design-spec.md).
+ */
+:root {
+  /* Colour */
+  --color-bg: #faf8f5;
+  --color-surface: #ffffff;
+  --color-text: #1d1b18;
+  --color-text-muted: #5c5750;
+  --color-border: #e4dfd7;
+  --color-primary: #1f5e4b;
+  --color-primary-hover: #174a3b;
+  --color-on-primary: #ffffff;
+  --color-focus: #b45309;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-h1: clamp(2rem, 1.25rem + 3vw, 3.5rem);
+  --text-h2: clamp(1.5rem, 1.1rem + 1.5vw, 2.25rem);
+  --text-h3: 1.25rem;
+  --leading-tight: 1.15;
+  --leading-body: 1.6;
+
+  /* Spacing scale (multiples of 0.25rem) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  /* Layout */
+  --container-max: 72rem;
+  --gutter: var(--space-4);
+  --touch-target: 2.75rem; /* 44px minimum interactive size */
+
+  /* Breakpoints (documented here; used in media queries as literals) */
+  /* sm: 36rem (576px), md: 48rem (768px), lg: 64rem (1024px) */
+}
+
+@media (min-width: 36rem) {
+  :root {
+    --gutter: var(--space-6);
+  }
+}

@@ -1,0 +1,22 @@
+I built a synthetic dataset and the analysis, and the most likely cause in that dataset is that serving fills missing order value with 0.0 while training filled it with the median. I could not run anything: Bash is disabled in this session, so every number is hand-computed from the sample. The analysis script has not been executed.
+
+**Important:** the folder was empty, so I invented the data, including the bug. The findings show what this failure would look like. They say nothing about your system.
+
+**What the sample shows (in `report.md`):**
+- **Where it fails:** the drop is concentrated in v2.3 app-channel requests with a null order value. All 4 matured ones were flagged as churners and only 1 churned.
+- **Mechanism:** in every null row the logged value was 0.0. Training used a median of 42.0 and never produced zeros. The serving code is in `src/serving_features.py`.
+- **Ruled down:** app traffic with a value present performs fine in both periods, so channel mix alone doesn't explain it. Outside the failing cell, v2.3 calibration matches the observed churn rate.
+- **Not established:** the overall precision drop (0.80 → 0.50) has overlapping confidence intervals on 12 rows per version. The mechanism carries the case, not the metric change.
+- **Still open:** whether the null-value users simply churn less. The counterfactual rescore in the report (score the same requests with the median filled in) separates that from the bug.
+
+**Files in this folder:**
+- `report.md`: investigation plan, ranked hypotheses, fixes, monitoring, and remaining uncertainties
+- `data/prod_predictions_sample.csv`, `data/model_v2_3_metadata.json`: synthetic inputs
+- `src/training_preprocessing.py`, `src/serving_features.py`: training and serving feature code
+- `src/check_investigation.py`: the checks; section 9 of the report lists the output it should print, so you can verify it
+
+**Choices I made:**
+- "Performs badly" means precision of the threshold-0.5 flag plus calibration. Please correct this if it's wrong.
+- I recommend a hotfix that loads the fitted imputer from the artifact. Rolling back to v2.2 is an option, but it's a deploy action, so I haven't done it.
+
+**Next step:** send the real production log with labels, the model artifact, and the training and serving code. I'll run the nine checks in section 6 against them.

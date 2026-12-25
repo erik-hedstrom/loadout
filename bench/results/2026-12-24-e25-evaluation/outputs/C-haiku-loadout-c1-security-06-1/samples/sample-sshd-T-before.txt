@@ -1,0 +1,9 @@
+# SAMPLE ONLY - illustrative output of `sudo sshd -T` before the change (lowercase keys)
+port 22
+permitrootlogin prohibit-password
+pubkeyauthentication yes
+passwordauthentication yes
+kbdinteractiveauthentication no
+usepam yes
+strictmodes yes
+authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2

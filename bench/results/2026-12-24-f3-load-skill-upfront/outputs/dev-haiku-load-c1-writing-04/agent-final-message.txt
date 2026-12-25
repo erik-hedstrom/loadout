@@ -1,0 +1,9 @@
+Here is your caption:
+
+> 📢 Heads up, friends! Starting [month], we'll be closed on Mondays.
+>
+> Thank you so much for your patience and understanding as we make this change. Your support means the world to us, and we're grateful to have you as part of our bakery family. 🥐
+>
+> See you on our open days. Thank you for being here with us! 💛
+
+The Monday closure is in the first line, so it's the first thing people see. The caption gives no reason, hours, or reopening date, and [month] is the only placeholder. I saved it to `instagram_caption.txt` in the working folder.

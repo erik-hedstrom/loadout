@@ -1,0 +1,9 @@
+Excel row,Order ID,Original value,Category,Issue,Possible interpretations,What is needed from you
+5,O-004,03/04/2026,Needs clarification,Ambiguous: both readings are real dates,month-first (MM/DD) = 2026-03-04; day-first (DD/MM) = 2026-04-03,Confirm which reading was meant
+8,O-007,(blank),Missing,No value entered,None,Supply the date
+9,O-008,31/02/2026,Invalid,Impossible date in every reading,No valid reading (February has no 31st; month 31 does not exist),Correct the value
+10,O-009,next Tuesday,Invalid,Not a recognised date pattern,Relative wording; no fixed date,Replace with an actual calendar date
+12,O-011,2026/02/10,Needs clarification,Ambiguous: both readings are real dates,year-first (YYYY/MM/DD) = 2026-02-10; year-first (YYYY/DD/MM) = 2026-10-02,Confirm which reading was meant
+13,O-012,1/2/26,Needs clarification,Ambiguous: both readings are real dates; two-digit year,month-first (MM/DD/YYYY) = 2026-01-02; day-first (DD/MM/YYYY) = 2026-02-01 (2026 assumed for display only),Confirm the order and the full year
+17,O-016,12/06/2026,Needs clarification,Ambiguous: both readings are real dates; metadata says Unknown,month-first (MM/DD) = 2026-12-06; day-first (DD/MM) = 2026-06-12,Confirm which reading was meant or supply the source format
+18,O-017,12/25/2026,Conflict,Source metadata says day-first but that reading is impossible,month-first (MM/DD) = 2026-12-25 (only valid reading),Confirm whether the source label or the date is wrong

@@ -1,0 +1,52 @@
+ticket_id,primary_topic,secondary_topic,confidence,note
+T001,LOGIN_AUTH,,high,
+T002,LOGIN_AUTH,,high,
+T003,BILLING_CHARGES,,high,German; duplicate subscription charge
+T004,BILLING_CHARGES,,high,
+T005,INVOICE_PDF,TAX_AND_BILLING_DETAILS,med,Tax line in PDF; could be read as tax config
+T006,INVOICE_PDF,TAX_AND_BILLING_DETAILS,med,Spanish; VAT missing from PDF
+T007,INTEGRATION_SYNC,,high,Xero
+T008,INTEGRATION_SYNC,,high,Near-duplicate of T007 (same bug, different ticket)
+T009,FEATURE_REQUEST,DATA_IMPORT_EXPORT,high,
+T010,FEATURE_REQUEST,DATA_IMPORT_EXPORT,med,French; phrased as a question
+T011,ACCOUNT_LIFECYCLE,,high,GDPR deletion
+T012,ACCOUNT_LIFECYCLE,DATA_IMPORT_EXPORT,med,Data export before deletion; overlaps export topic
+T013,EMAIL_DELIVERY,,high,Not received
+T014,EMAIL_DELIVERY,,high,German; not received
+T015,NOISE,,high,Out-of-office auto-reply
+T016,MOBILE_APP,,high,iOS
+T017,MOBILE_APP,,high,Android
+T018,TAX_AND_BILLING_DETAILS,,high,Per-country VAT rates
+T019,TAX_AND_BILLING_DETAILS,,high,Spanish; per-country tax rates
+T020,BILLING_CHARGES,LOGIN_AUTH,med,Two issues in one ticket
+T021,LOGIN_AUTH,EMAIL_DELIVERY,med,Reset email not arriving; login topic and email topic overlap
+T022,NOISE,,high,"Empty content, one word"
+T023,SUBSCRIPTION_CANCEL,BILLING_CHARGES,high,
+T024,TAX_AND_BILLING_DETAILS,,med,Billing address and VAT number on invoices
+T025,INTEGRATION_SYNC,,high,QuickBooks
+T026,INTEGRATION_SYNC,,high,QuickBooks token error
+T027,LOGIN_AUTH,,high,French; may contain a password in the raw text (redaction test)
+T028,LOGIN_AUTH,,high,Near-duplicate of T001 style
+T029,NOISE,,high,Spam
+T030,BILLING_CHARGES,SUBSCRIPTION_CANCEL,med,Charged after cancelling; refund request
+T031,SUBSCRIPTION_CANCEL,LOGIN_AUTH,med,German; cancellation blocked by login
+T032,GENERAL_QUESTION,,med,Settings how-to; no clear product area
+T033,NOISE,,high,Signature text only
+T034,DATA_IMPORT_EXPORT,,high,Bug in CSV export; could be read as feature area
+T035,PERFORMANCE,,high,Dashboard load time
+T036,EMAIL_DELIVERY,,med,Duplicate sends (opposite symptom to not received)
+T037,LOGIN_AUTH,,med,SMS 2FA not received; could be read as email/SMS delivery
+T038,EMAIL_DELIVERY,,med,Duplicate sends; may be related to retry feature
+T039,GENERAL_QUESTION,,high,Pre-sales pricing question
+T040,LOGIN_AUTH,,high,Safari login loop
+T041,INTEGRATION_SYNC,BILLING_CHARGES,med,Stripe status sync; could be read as billing
+T042,INTEGRATION_SYNC,BILLING_CHARGES,med,German; Stripe status sync
+T043,FEATURE_REQUEST,,high,API limit request
+T044,NOISE,,high,Out-of-office auto-reply
+T045,INVOICE_PDF,,high,Logo and font
+T046,BILLING_CHARGES,SUBSCRIPTION_CANCEL,med,Refund; auto-renewal complaint
+T047,TAX_AND_BILLING_DETAILS,INVOICE_PDF,med,French; reverse-charge VAT rate
+T048,LOGIN_AUTH,,high,New-device verification
+T049,FEATURE_REQUEST,,high,Recurring invoices
+T050,ACCOUNT_LIFECYCLE,,high,Workspace restore; contains workspace ID
+T051,LOGIN_AUTH,,high,Exact duplicate of T001 (different date and channel)

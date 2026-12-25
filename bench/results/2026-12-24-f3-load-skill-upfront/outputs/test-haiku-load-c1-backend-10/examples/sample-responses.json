@@ -1,0 +1,97 @@
+{
+  "_about": "Worked example using sql/seed_sample.sql (workspace ws_1, fresh table, ids 1..12). Browse opened at db now() = 2026-12-24T09:20:05.250000Z, so as_of = 09:20:00.250000 (settle 5s). Tokens are shortened to <...> placeholders; real tokens are opaque strings. Row 13 arrives at 09:21:00 and is excluded from this snapshot. Hand-checked: feed order is 12, 11, 10, 8, 7, 6, 5, 4, 3, 2, 1, with 9 excluded (soft-deleted).",
+
+  "examples": {
+    "1_first_page_request": "GET /v1/workspaces/ws_1/activity?limit=4",
+
+    "1_first_page_response_200": {
+      "data": [
+        { "id": 12, "created_at": "2026-12-24T09:10:00.000000+00:00", "actor_id": "u_bob", "type": "comment.created", "object_type": "task", "object_id": "t_6", "payload": {} },
+        { "id": 11, "created_at": "2026-12-24T09:00:00.000000+00:00", "actor_id": "u_ann", "type": "comment.created", "object_type": "task", "object_id": "t_1", "payload": {} },
+        { "id": 10, "created_at": "2026-12-24T09:00:00.000000+00:00", "actor_id": "u_cy",  "type": "task.completed",  "object_type": "task", "object_id": "t_5", "payload": {} },
+        { "id": 8,  "created_at": "2026-12-24T08:50:00.000000+00:00", "actor_id": "u_ann", "type": "comment.created", "object_type": "task", "object_id": "t_4", "payload": {} }
+      ],
+      "page": {
+        "limit": 4,
+        "returned": 4,
+        "has_more": true,
+        "next_cursor": "v1.<payload: ws, f, as_of=2026-12-24T09:20:00.250000+00:00, k=[2026-12-24T08:50:00.000000+00:00, 8]>.<hmac>"
+      },
+      "snapshot": {
+        "as_of": "2026-12-24T09:20:00.250000+00:00",
+        "token": "v1.<payload: ws, f, as_of, k=null>.<hmac>",
+        "settle_ms": 5000
+      }
+    },
+
+    "2_next_page_request": "GET /v1/workspaces/ws_1/activity?limit=4&cursor=v1.<next_cursor from example 1>",
+
+    "2_next_page_response_200": {
+      "data": [
+        { "id": 7, "created_at": "2026-12-24T08:45:00.000000+00:00", "actor_id": "u_cy",  "type": "comment.created", "object_type": "task", "object_id": "t_2", "payload": {} },
+        { "id": 6, "created_at": "2026-12-24T08:30:00.000000+00:00", "actor_id": "u_ann", "type": "file.uploaded",   "object_type": "doc",  "object_id": "d_9", "payload": {} },
+        { "id": 5, "created_at": "2026-12-24T08:30:00.000000+00:00", "actor_id": "u_cy",  "type": "comment.created", "object_type": "task", "object_id": "t_3", "payload": {} },
+        { "id": 4, "created_at": "2026-12-24T08:30:00.000000+00:00", "actor_id": "u_bob", "type": "comment.created", "object_type": "task", "object_id": "t_3", "payload": {} }
+      ],
+      "page": {
+        "limit": 4,
+        "returned": 4,
+        "has_more": true,
+        "next_cursor": "v1.<payload: ws, f, as_of=2026-12-24T09:20:00.250000+00:00, k=[2026-12-24T08:30:00.000000+00:00, 4]>.<hmac>"
+      },
+      "snapshot": {
+        "as_of": "2026-12-24T09:20:00.250000+00:00",
+        "token": "v1.<payload: ws, f, as_of, k=null>.<hmac>",
+        "settle_ms": 5000
+      }
+    },
+    "_note_2": "The 08:30 tie group (ids 6, 5, 4) sits on one page in id-descending order. The next keyset is (08:30:00, 4). Paging on created_at alone would drop or repeat rows from a tie group that straddles a boundary, which is why the keyset is (created_at, id).",
+
+    "3_last_page_response_200": {
+      "data": [
+        { "id": 3, "created_at": "2026-12-24T08:20:00.000000+00:00", "actor_id": "u_ann", "type": "member.joined",  "object_type": "user", "object_id": "u_cy", "payload": {} },
+        { "id": 2, "created_at": "2026-12-24T08:10:00.000000+00:00", "actor_id": "u_bob", "type": "task.completed", "object_type": "task", "object_id": "t_2",  "payload": {} },
+        { "id": 1, "created_at": "2026-12-24T08:00:00.000000+00:00", "actor_id": "u_ann", "type": "comment.created", "object_type": "task", "object_id": "t_1", "payload": {} }
+      ],
+      "page": {
+        "limit": 4,
+        "returned": 3,
+        "has_more": false,
+        "next_cursor": null
+      },
+      "snapshot": {
+        "as_of": "2026-12-24T09:20:00.250000+00:00",
+        "token": "v1.<payload: ws, f, as_of, k=null>.<hmac>",
+        "settle_ms": 5000
+      }
+    },
+
+    "4_new_count_request": "GET /v1/workspaces/ws_1/activity/new-count?snapshot=v1.<snapshot.token from example 1>",
+    "4_new_count_request_time": "2026-12-24T09:21:30Z (after row 13 was inserted at 09:21:00 and is settled, since the cutoff is 09:21:25)",
+
+    "4_new_count_response_200": {
+      "count": 1,
+      "capped": false,
+      "cap": 100,
+      "settle_ms": 5000
+    },
+
+    "5_limit_error_400": {
+      "error": { "code": "invalid_limit", "message": "limit must be an integer between 1 and 100" }
+    },
+
+    "6_cursor_filter_mismatch_400": {
+      "_request": "GET /v1/workspaces/ws_1/activity?actor_id=u_bob&cursor=<cursor issued with actor_id=u_ann>",
+      "error": { "code": "cursor_mismatch", "message": "filters changed; start the feed again" }
+    },
+
+    "7_cursor_expired_410": {
+      "_request": "GET /v1/workspaces/ws_1/activity?cursor=<snapshot older than 24h>",
+      "error": { "code": "cursor_expired", "message": "snapshot expired; reload the feed" }
+    },
+
+    "8_tampered_cursor_400": {
+      "error": { "code": "invalid_cursor", "message": "cursor signature is invalid" }
+    }
+  }
+}

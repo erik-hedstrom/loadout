@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 160" width="600" height="160">
+  <title>Juniper Lane - Draft A (light serif, sage on cream) - SAMPLE</title>
+  <rect width="600" height="160" fill="#F4EFE3"/>
+  <!-- hairline leaf above wordmark -->
+  <path d="M300 26 C306 33 306 44 300 51 C294 44 294 33 300 26 Z" fill="none" stroke="#7A8F6B" stroke-width="0.6"/>
+  <path d="M300 30 V51" stroke="#7A8F6B" stroke-width="0.4"/>
+  <text x="300" y="108" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="300" font-size="60" letter-spacing="2" fill="#7A8F6B">Juniper Lane</text>
+  <path d="M230 124 H370" stroke="#7A8F6B" stroke-width="0.6"/>
+</svg>

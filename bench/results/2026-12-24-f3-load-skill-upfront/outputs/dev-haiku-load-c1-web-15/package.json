@@ -1,0 +1,12 @@
+{
+  "name": "signup-modal-sample",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "test:safari": "playwright test --project=\"desktop-webkit (Safari engine)\" --project=\"iphone-webkit (iOS Safari engine)\""
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.47.0"
+  }
+}

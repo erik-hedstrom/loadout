@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 2400" width="1600" height="2400">
+  <title>Spooky lighthouse - book cover art (no lettering)</title>
+  <defs>
+    <!-- Sky: near-black at top so a title can sit there with high contrast -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#030508"/>
+      <stop offset="0.30" stop-color="#081018"/>
+      <stop offset="0.58" stop-color="#14232b"/>
+      <stop offset="0.80" stop-color="#2a3d44"/>
+      <stop offset="1" stop-color="#0b1216"/>
+    </linearGradient>
+
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1820"/>
+      <stop offset="1" stop-color="#020406"/>
+    </linearGradient>
+
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101a1f"/>
+      <stop offset="1" stop-color="#030608"/>
+    </linearGradient>
+
+    <!-- Main beam: strong near lantern, fading out into the fog -->
+    <linearGradient id="beamL" gradientUnits="userSpaceOnUse" x1="1000" y1="990" x2="-120" y2="990">
+      <stop offset="0" stop-color="#fff1c2" stop-opacity="0.85"/>
+      <stop offset="0.5" stop-color="#e9e3c4" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#cfd9d6" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="beamR" gradientUnits="userSpaceOnUse" x1="1000" y1="990" x2="1560" y2="990">
+      <stop offset="0" stop-color="#fff1c2" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#cfd9d6" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fffbe6" stop-opacity="1"/>
+      <stop offset="0.25" stop-color="#ffe8a0" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#ffe8a0" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#d9e6e8" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#d9e6e8" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="vignette" cx="0.5" cy="0.52" r="0.75">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.75"/>
+    </radialGradient>
+
+    <!-- Fog: turbulence-driven alpha so the mist has irregular, wispy edges -->
+    <filter id="mist" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0025 0.011" numOctaves="4" seed="11" result="noise"/>
+      <feColorMatrix in="noise" type="matrix"
+        values="0 0 0 0 0.66
+                0 0 0 0 0.76
+                0 0 0 0 0.80
+                2.4 0 0 0 -1.0"/>
+    </filter>
+
+    <filter id="beamBlur" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="1600" height="2400" fill="url(#sky)"/>
+
+  <!-- Distant horizon glow, low and faint -->
+  <rect x="0" y="1700" width="1600" height="180" fill="#2c4048" opacity="0.35" filter="url(#softGlow)"/>
+
+  <!-- Sea -->
+  <rect x="0" y="1880" width="1600" height="520" fill="url(#sea)"/>
+  <g stroke="#6f8a92" stroke-linecap="round" fill="none">
+    <path d="M120 1960 H420" stroke-width="3" opacity="0.18"/>
+    <path d="M640 2010 H900" stroke-width="3" opacity="0.14"/>
+    <path d="M1080 1980 H1380" stroke-width="3" opacity="0.18"/>
+    <path d="M220 2080 H540" stroke-width="4" opacity="0.14"/>
+    <path d="M900 2140 H1260" stroke-width="4" opacity="0.12"/>
+    <path d="M160 2240 H460" stroke-width="5" opacity="0.10"/>
+  </g>
+
+  <!-- Light reflected on the water, below the lantern's column -->
+  <rect x="930" y="1900" width="140" height="300" fill="#fff1c2" opacity="0.10" filter="url(#beamBlur)"/>
+
+  <!-- Light beams (drawn before the tower so the tower sits in front) -->
+  <polygon points="1000,990 -120,640 -120,1340" fill="url(#beamL)" filter="url(#beamBlur)"/>
+  <polygon points="1000,990 1560,1080 1560,900" fill="url(#beamR)" filter="url(#beamBlur)"/>
+
+  <!-- Mist bands in front of the sea, then in front of the tower base -->
+  <rect x="0" y="1420" width="1600" height="260" fill="#9fb2bb" opacity="0.22" filter="url(#mist)"/>
+  <rect x="0" y="1620" width="1600" height="220" fill="#9fb2bb" opacity="0.20" filter="url(#mist)"/>
+
+  <!-- Rocky headland -->
+  <path d="M0 1930 Q300 1850 560 1900 Q700 1800 880 1830 Q1000 1790 1120 1830 Q1300 1790 1600 1880 L1600 2400 L0 2400 Z" fill="url(#rock)"/>
+  <path d="M0 2050 Q400 1990 800 2040 Q1200 2080 1600 2010 L1600 2400 L0 2400 Z" fill="#030507"/>
+
+  <!-- Dead trees on the headland (left) -->
+  <g stroke="#020304" stroke-width="10" stroke-linecap="round" fill="none">
+    <path d="M250 1900 L262 1700"/>
+    <path d="M262 1760 L214 1688"/>
+    <path d="M258 1738 L306 1676"/>
+    <path d="M256 1810 L206 1778"/>
+    <path d="M420 1905 L414 1800"/>
+    <path d="M415 1846 L455 1790"/>
+  </g>
+
+  <!-- Keeper's cottage -->
+  <rect x="790" y="1775" width="110" height="70" fill="#050709"/>
+  <path d="M780 1778 L845 1720 L910 1778 Z" fill="#050709"/>
+  <rect x="822" y="1800" width="22" height="22" fill="#ffd98a" opacity="0.55"/>
+
+  <!-- Lighthouse halo behind the lantern -->
+  <circle cx="1000" cy="990" r="260" fill="url(#halo)"/>
+
+  <!-- Lighthouse tower -->
+  <polygon points="888,1845 1112,1845 1052,1032 948,1032" fill="#07090c"/>
+  <!-- Tower highlight edge (faint, keeps the silhouette legible) -->
+  <polyline points="948,1032 888,1845" stroke="#24363d" stroke-width="3" fill="none" opacity="0.6"/>
+
+  <!-- Gallery and lantern room -->
+  <rect x="922" y="1026" width="156" height="12" fill="#050709"/>
+  <g stroke="#05070a" stroke-width="5" fill="none">
+    <path d="M922 1026 V994 H1078 V1026"/>
+    <path d="M952 994 V1026 M1000 994 V1026 M1048 994 V1026"/>
+  </g>
+  <rect x="938" y="962" width="124" height="34" fill="#05070a"/>
+  <!-- Lit lantern glass -->
+  <rect x="952" y="970" width="96" height="20" fill="#fff6d2"/>
+  <path d="M930 962 L1000 912 L1070 962 Z" fill="#05070a"/>
+  <line x1="1000" y1="912" x2="1000" y2="884" stroke="#05070a" stroke-width="5"/>
+
+  <!-- Lamp glow -->
+  <circle cx="1000" cy="990" r="150" fill="url(#lampGlow)"/>
+  <circle cx="1000" cy="990" r="36" fill="#fffdf2"/>
+
+  <!-- Tower windows, warm and sparse -->
+  <rect x="994" y="1236" width="12" height="26" fill="#ffd98a" opacity="0.75"/>
+  <rect x="990" y="1500" width="20" height="30" fill="#ffd98a" opacity="0.55"/>
+
+  <!-- Base door -->
+  <path d="M982 1845 V1800 Q982 1782 1000 1782 Q1018 1782 1018 1800 V1845 Z" fill="#020304"/>
+  <rect x="1000" y="1804" width="7" height="8" fill="#ffd98a" opacity="0.5"/>
+
+  <!-- Mist wrapping the tower base and the sea edge -->
+  <rect x="0" y="1790" width="1600" height="120" fill="#b5c6cc" opacity="0.18" filter="url(#mist)"/>
+  <rect x="0" y="1900" width="1600" height="150" fill="#c3d2d6" opacity="0.14" filter="url(#mist)"/>
+
+  <!-- Low fog bank at the foreground -->
+  <rect x="0" y="2080" width="1600" height="260" fill="#8fa3aa" opacity="0.16" filter="url(#mist)"/>
+
+  <!-- Vignette to pull the eye to the lantern and keep corners dark -->
+  <rect width="1600" height="2400" fill="url(#vignette)"/>
+</svg>

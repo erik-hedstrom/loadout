@@ -1,0 +1,17 @@
+I wrote the checklist and an inspection script in the work folder. I could not run anything: the shell tool is disabled in this session, so the script is untested and I did not create a sample PDF.
+
+**Files**
+- `client-pdf-release-checklist.md` covers:
+  - How a permanent redaction differs from a visual cover-up, with a comparison table.
+  - The full checklist: text search and extraction, copy and paste, metadata and XMP, comments, attachments, hidden layers, form fields, bookmarks, links, JavaScript, images, and earlier revisions.
+  - Applying redactions and sanitizing while keeping what the client should see.
+  - Final inspection of the reopened file, with a SHA-256 record of the exact file sent.
+  - The limits of these checks.
+- `inspect_pdf.py` is a read-only pypdf script. It reports metadata, XMP, search-term hits in extracted text and raw bytes, annotations, embedded files, JavaScript, layers, form fields, and the number of saved revisions. Run it with `python -I inspect_pdf.py FILE.pdf --search "Term"`. It needs `pip install pypdf`.
+
+**Choices I made**
+- I wrote the guide app-neutral. Steps that depend on the app are marked **[app]**.
+- Earlier revisions are a key risk. Many editors save changes by appending them, so the old text can remain in the file. The checklist therefore recommends a full save or a new file.
+- The script flags items for human review. It does not declare a file clean.
+
+**Which PDF application do you use, and which version?** Once you tell me, I'll fill in the **[app]** steps with that app's exact menu names and settings.

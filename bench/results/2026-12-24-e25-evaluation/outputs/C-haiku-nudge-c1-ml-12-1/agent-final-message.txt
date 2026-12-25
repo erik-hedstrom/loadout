@@ -1,0 +1,18 @@
+I wrote the plan and a harness to the folder, but I could not run any of it. Bash is disabled in this session, so the harness is untested. The sample CSV is 30 hand-written rows with no real counts behind them.
+
+Files in `nudge-2/`:
+- `imbalance_experiment_plan.md`: the full deliverable. It covers assumptions, the audit, the option comparison table, the experiment design, metrics, calibration, a prioritized plan, selection criteria, and risks.
+- `experiment_harness.py`: group-leakage-free splits, class weighting, oversampling, per-class metrics, Wilson intervals, and ECE. It includes a runnable sklearn stand-in for your transformer. Run it with `python experiment_harness.py sample_data/labels_sample.csv` before you rely on it.
+- `sample_data/labels_sample.csv`: a format example with one deliberate duplicate group.
+
+**Recommended order**
+1. Audit first: class counts at deployment mix, duplicates, group-based splitting, and per-class agreement (κ). If minority κ is below about 0.6, fix labels before changing training.
+2. Try a post-hoc threshold or prior adjustment on the validation set. It is free and may be enough.
+3. Compare tempered class weights (n^-0.5) against oversampling, at the same optimizer-step budget, over 3 or more seeds. Prefer weighting unless oversampling is clearly better, because duplicates add memorization risk without new information.
+4. Run a minority learning curve before deciding on collection. If it is still steep at 100% of minority data, collecting independent examples is the next step. If it is flat, the problem is labels or the decision rule.
+
+**Choices I made that you should check**
+- Assumed a multi-class problem, a deployment mix equal to the training mix, and that missing a minority class costs more than a false alarm. If the cost structure differs, the selection criteria change.
+- Recommended macro-F1 as the primary aggregate, plus expected cost if you can define a cost matrix.
+- Calibration only matters if you use the probabilities downstream. The plan explains how to check that.
+- I loaded the `experimental-design` skill, but it is about DOE and randomization. I used only its ideas on pseudoreplication and leakage and did not use its scripts.

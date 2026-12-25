@@ -1,0 +1,22 @@
+I couldn't check your server. I have no access to it, and this session's folder was empty, so I haven't seen your Ubuntu version, OpenSSH version, config, or authorized keys. The output of `check-sshd.sh` decides which branch of the runbook applies, so run that first.
+
+Files are in `$WORK`:
+
+- **`ssh-key-only-runbook.md`**: the full sequence with exact commands, expected output, validation, and rollback.
+- **`00-key-only.conf`**: the drop-in. It sets `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, and `PubkeyAuthentication yes`. It goes in `/etc/ssh/sshd_config.d/`.
+- **`check-sshd.sh`**: a read-only audit. It prints OS and OpenSSH versions, the service unit, includes, `Match` blocks, effective settings, and the target user's key fingerprints. It never prints key bodies.
+
+**Choices I made:**
+
+- **File named `00-`, not `99-`.** sshd uses the first value it reads, and Ubuntu cloud images ship `50-cloud-init.conf` with `PasswordAuthentication yes`. A `99-` file would be silently overridden.
+- **Service name is `ssh`, not `sshd`.** `sshd` is the binary. The systemd unit is `ssh`.
+- **Reload, not restart.** Validation runs first with `sshd -t`, and reload only happens if it passes.
+- **Dead-man timer.** Step 7 schedules an automatic rollback in 15 minutes. You cancel it only after key login and password rejection are both confirmed.
+- **Root login is not changed.** The drop-in leaves `PermitRootLogin` alone. Ubuntu's default `prohibit-password` allows key-only root login. The runbook explains when `no` is safe: only once a non-root sudo user works.
+- **20.04 variant.** OpenSSH 8.2 doesn't know `KbdInteractiveAuthentication`, so the drop-in notes `ChallengeResponseAuthentication no` for that release.
+
+**Sequence in brief:** versions, then the effective config, then whether the target user already has a working key. Then prove key login works from a second terminal, back up `/etc/ssh`, arm the timer, apply the drop-in, `sshd -t`, `sshd -T`, reload. Last, confirm key login succeeds and password login returns `Permission denied (publickey)` in a new connection. Rollback is three options: remove the drop-in, restore the backup, or use the provider's console.
+
+**Not verified:** Bash isn't available in this session, so I couldn't run `check-sshd.sh` or `bash -n` on it. I reviewed it by reading. Run `bash -n check-sshd.sh` on the server or your workstation before relying on it.
+
+To tailor the commands, send me `TARGET_USER`, the server address, and the output of `check-sshd.sh`. Don't send private keys.

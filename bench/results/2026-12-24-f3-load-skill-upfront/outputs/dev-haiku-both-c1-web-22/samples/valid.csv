@@ -1,0 +1,5 @@
+SKU,Quantity,Unit Price,Ship Date,Notes
+AB-1001,3,12.50,2027-01-15,Fragile
+AB-1002,10,4.00,,
+AB-1003,1,199.99,2027-02-01,"Gift wrap, please"
+AB-1004,2,0,2027-03-10,"Customer said ""call first"""

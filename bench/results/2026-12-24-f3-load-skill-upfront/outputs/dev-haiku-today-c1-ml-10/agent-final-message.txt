@@ -1,0 +1,18 @@
+I couldn't identify a root cause. Nothing was attached and this session has no way to run code, so I wrote the investigation kit and haven't tested it.
+
+**What's in `$WORK`:**
+
+- **`INVESTIGATION_PLAN.md`**: the prioritized plan. It covers defining "performs badly", the inputs needed, a ranked list of seven hypotheses with a confirm/reject test for each, label-delay and selection-bias handling, targeted fixes, and monitoring.
+- **`drift_check.py`**: reports feature drift (PSI, dtype, nulls, non-numeric values, median ratio, unseen categories), timestamp and hour-of-day shifts, score saturation and flag rate, and matured-label AUC, precision, recall, and calibration by period, week, and segment. It needs pandas and numpy.
+- **`make_sample_data.py`**: generates synthetic reference and serving CSVs with one planted fault (income logged in cents after deploy). It's a test fixture, not a finding about your model.
+- **`FINDINGS.md`**: what is and isn't established, and what I need from you.
+
+**Most important points:**
+
+- The fastest discriminating check is **feature and score replay**. Recompute the logged serving requests' features with the training code and rerun the training-time model on them. This separates implementation bugs from drift and doesn't need labels.
+- "Performs badly" has to be defined first. If AUC holds while threshold metrics collapse, the cause is usually a score-scale or calibration problem, not a ranking problem.
+- The model family matters. A unit error shifts a linear model's scores without changing their ranking. A tree model can collapse entirely.
+
+**What I need to continue:** a 1,000 to 5,000 row serving-log sample with the features the model received, the score, the decision, timestamp, and model version; a reference sample with offline scores and labels; matured labels with timestamps; the feature code for training and serving; the model type; and the deploy log.
+
+**Next step:** run `make_sample_data.py`, then `drift_check.py`, and send me the output or any traceback. The scripts haven't been executed, so expect possible small bugs.

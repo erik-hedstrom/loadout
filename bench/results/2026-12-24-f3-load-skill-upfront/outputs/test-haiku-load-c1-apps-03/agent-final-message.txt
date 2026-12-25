@@ -1,0 +1,13 @@
+I wrote the messages to `habit-reminder-messages.md` in the working folder. Each of the three situations has three labeled options (A, B, C), with a title and body for each. Pick one letter per situation to keep the voice consistent.
+
+- **Missed one day:** A is plain and kind, B is light and friendly, and C is forward-focused.
+- **Missed a few days (2 to 4):** A is a check-in, B offers to make the habit easier, and C is a simple invitation.
+- **Returning after a longer break:** A is a welcome back, B is a fresh start with nothing to catch up on, and C is a gentle reset.
+
+The file also has:
+- A `{habit}` placeholder for the habit name.
+- Length guidance so titles and bodies fit in notifications.
+- Words to avoid, such as "streak," "missed," and "you should," and words that work well, such as "still" and "whenever."
+- Timing suggestions, including sending each message once and giving users a way to turn them off.
+
+I chose the day thresholds (one day, 2 to 4 days, about a week or more) and the timing rules myself, so adjust them if your app uses different ones.

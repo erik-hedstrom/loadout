@@ -1,0 +1,17 @@
+# SAMPLE INPUT - invented for test run, not real team data
+id,task,owner_role,effort_days,impact_1to5,urgency_1to5,deadline,depends_on,cost_of_delay
+T01,Fix duplicate charges caused by payment webhook retries,Backend 1,3,5,5,None - customers double-charged now,Payments provider sandbox (available),Every day live = more duplicate charges, refunds and support tickets
+T02,Rotate API keys and renew TLS cert before expiry,Ops,0.5,5,5,2027-01-02 (cert expires Sun 3 Jan),Prod access (Ops only),API customers lose access on 3 Jan
+T03,Launch Q1 pricing page A/B test,Frontend 1,2,4,4,2027-01-04 start (needed for Q1 read),Design sign-off due 30 Dec (Design team),Test starts late and Q1 read loses about a week of data
+T04,Year-end revenue report for Finance,Data,2,4,4,2027-01-05,Billing export (available),Finance close slips at least one day
+T05,Clear open GDPR deletion requests,Backend 2,1,4,5,Oldest request due 2027-01-06 (30-day SLA),Legal confirmed request list (done 23 Dec),Statutory response window missed for oldest requests
+T06,Diagnose p95 latency regression on customer dashboard (+40%),Data,1,3,3,None - diagnosis only,Infra log access ticket INFRA-482 (open),Continued slowness; churn risk builds slowly
+T07,Fix dashboard latency (after diagnosis),Data,2,3,2,None,T06 diagnosis,Slowness continues into January
+T08,Send API v2 deprecation notice to customers,Product/PM,1,4,4,2027-01-08 (30-day notice before 7 Feb cutoff),Legal review of notice wording (due 31 Dec),Notice late means cutoff date or contract terms slip
+T09,Update on-call runbook for payments and API,Ops,0.5,3,3,2027-01-02 (next rotation starts),None,Slower incident response in next rotation
+T10,Fix accessibility findings on signup form,Frontend 1,2,3,2,None known,None,Audit findings stay open; compliance exposure continues
+T11,Migrate legacy cron jobs to new scheduler,Backend 1,5,2,1,None,New scheduler (GA already),Tech debt grows slowly; no near-term failure
+T12,Upgrade runtime (v18 is out of support),Backend 2,4,2,2,Internal target Q1,None,Security exposure grows slowly
+T13,Rewrite onboarding email sequence,Product/PM,2,2,1,None,Copy from Marketing,Small activation drop over time
+T14,Build hiring-pipeline admin tool,Backend 2,5,1,1,None,None,No direct business cost this quarter
+T15,Refactor legacy reporting module,Backend 2,6,1,1,None,None,Tech debt only

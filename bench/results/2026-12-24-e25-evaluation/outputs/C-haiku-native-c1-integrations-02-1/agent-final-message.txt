@@ -1,0 +1,27 @@
+The import file is ready, but it was built from a sample I created because nothing was attached. I also could not run anything here (there is no shell tool), so the outputs were produced by hand following the script's logic. Please run the script on your real export before importing.
+
+**Files in `work/none/`**
+- `contacts_export.csv`: the sample input (15 rows, including the duplicates, phone formats and missing emails).
+- `build_hubspot_import.py`: the cleaning script. Usage: `python build_hubspot_import.py <input.csv> <output_dir>`. Untested.
+- `output/hubspot_import.csv`: 8 contacts, one per email.
+- `output/contacts_without_email.csv`: 3 rows kept separate.
+- `output/duplicates_review.csv`: 3 conflicts to review.
+- `output/merge_log.csv`, `output/data_issues.csv`, `output/summary.md`.
+
+**Column mapping:** First Name→firstname, Last Name→lastname, Email Address→email, Mobile Phone→phone, Company Name→company, Job Title→jobtitle, City→city, Country/Region→country. Notes is not mapped because HubSpot has no default contact property for it.
+
+**Summary**
+- Duplicate emails: 4 groups, 4 extra rows merged. Ada and Eve matched on case, and Eve's two phone formats matched once the `00` prefix was treated as `+`.
+- Conflicts: 3. Ben Carter's company and job title differ between records, and Grace Hopper has two different phone numbers.
+- Phone numbers are kept exactly as entered, with no country codes added. Two numbers lack a country code and are flagged. Grace's `7700900555` may also have lost a leading zero.
+- Jun Park's email is invalid, so that row is kept out of the import.
+- Dev Patel has no email. Hiro Tanaka has a name only.
+
+**Choices I made that you may want to change**
+- For conflicts, the import uses the value from the most complete record and flags the other one in `duplicates_review.csv`. Tell me if you would rather hold those contacts out until reviewed.
+- Emails are lowercased in the output.
+- Notes are not imported. They are kept in `merge_log.csv` and can go into a custom HubSpot property if you want them.
+
+If you open the CSV in Excel, it will strip leading zeros from phone numbers. Import the file directly into HubSpot, or format the phone column as text first.
+
+Send me your real export and I'll run the same process on it.

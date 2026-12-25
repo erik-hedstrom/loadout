@@ -1,0 +1,33 @@
+I built the shared grocery list in this folder, but I could not run it. Bash is disabled in this session, so Node and the tests have not been executed. I checked the code by reading it; please run `npm test` and the phone check before relying on it.
+
+**Files** (all in `$WORK`):
+- `server.js`: the server, with no dependencies. It handles the API, saves to `data/list.json`, and checks for conflicts.
+- `public/`: the phone page (`index.html`, `app.js`, `styles.css`).
+- `test/shared-list.test.js`: automated checks of the shared-list flow.
+- `sample-data/list.sample.json`: starter items and history.
+- `README.md`: setup, phone access, assumptions, and a two-phone check.
+- `package.json`: `npm start` and `npm test`.
+
+**Setup:** install Node.js 18 or newer, run `npm test`, then `npm start`. On phones, open `http://<your-PC-IPv4>:3000` on the same Wi-Fi. The README explains finding the IP with `ipconfig` and allowing the Windows Firewall prompt.
+
+**How it behaves**
+- Each person types a name once per phone. That name is attached to every add, tick, and history entry. There is no login.
+- Items can be added, ticked as bought, and unticked. The history shows who added, bought, or unmarked each item, and when.
+- Phones refresh about every 3 seconds.
+- Each item has a version number. A tick is only accepted if it is based on the latest version. If someone else changed the item first, the tick is refused and the phone shows "was just changed by someone else." Nothing is overwritten silently.
+- Saves are atomic, so a crash mid-save should not corrupt the file.
+
+**Choices I made**
+- No external packages, so there is nothing to install beyond Node.
+- Duplicate open items are refused, ignoring case. Two people adding "milk" at once gets one entry.
+- Polling every 3 seconds rather than live push, to keep it simple.
+- The first version has no delete or "clear bought" action, so the bought section grows over time.
+
+**Assumptions to check**
+- The household trusts everyone on the Wi-Fi. Anyone who can reach port 3000 can change the list. This is not safe on public Wi-Fi.
+- Names are the identity, so housemates need distinct first names.
+- The computer running the server must be on whenever the list is used.
+
+**Verification status**
+- Not run: `npm test`, the server, and the phone check. The test file covers add, tick, unmark, stale-tick conflicts, simultaneous ticks and adds, duplicates, invalid input, restart persistence, and static files.
+- Please run `npm test`. If anything fails, send me the output and I'll fix it.

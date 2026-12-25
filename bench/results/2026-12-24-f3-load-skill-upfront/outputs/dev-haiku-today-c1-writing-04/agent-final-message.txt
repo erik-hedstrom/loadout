@@ -1,0 +1,11 @@
+Here's your caption:
+
+> Important update from our bakery 🥐
+>
+> Starting [month], we'll be CLOSED EVERY MONDAY. 🚫
+>
+> Thank you so much for your understanding. Your support means the world to us, and we can't wait to keep baking for you on our open days. 💛
+
+It's also saved as `instagram_caption.txt` in the working folder.
+
+I kept the Monday closure in capitals so it stands out, and I left out any reason, other hours, or reopening date. Replace `[month]` with your start month before posting.
