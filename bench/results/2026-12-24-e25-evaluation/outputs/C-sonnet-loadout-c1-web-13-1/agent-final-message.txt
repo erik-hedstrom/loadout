@@ -1,0 +1,16 @@
+I built a working-draft filter page for rent range, neighborhood and bedrooms that keeps selections in the URL, but **I haven't run any of it**. I had no way to execute code or open a browser, so I've only checked it by reading through the code.
+
+**Your data and conventions:** the folder was empty, so there was nothing to inspect. I made up 14 listings in `data.js` across Elm Park, Harbor View, Old Town and Riverside, with studios to 3 bedrooms. The filter options are generated from that file. I used plain HTML, CSS and JavaScript with no build step.
+
+**What it does**
+- **Persistence:** refresh, direct links and Back/Forward all work from the URL, for example `?max_rent=2400&neighborhood=Old+Town&beds=1`.
+- **Combining filters:** a listing must match every filter type, but can match any of the neighborhoods or bedroom counts you tick.
+- **Feedback:** there's a result count, a removable chip for each active filter, a reset button and an empty-results message.
+- **Bad saved values:** they're ignored, removed from the URL and reported on the page. A saved minimum above the maximum drops both.
+- **Mobile and accessibility:** the filter panel collapses on narrow screens, and controls are labeled and built for keyboard use.
+
+**To verify it**
+1. Open `tests.html` (or run `node tests.js`). It should end with "All tests passed". These tests cover filtering and URL reading only.
+2. Open `index.html` and go through the browser checklist in `README.md`. That covers actual refresh, keyboard, screen reader and screen-width behavior, none of which is verified yet.
+
+To use this with your real site, send me your listing data and page code. If you already use a framework or router, the filtering logic in `filters.js` should carry over, but the page wiring in `app.js` would likely need rewriting to fit it.

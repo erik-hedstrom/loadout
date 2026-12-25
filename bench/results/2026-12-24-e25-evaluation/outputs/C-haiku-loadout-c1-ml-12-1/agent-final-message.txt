@@ -1,0 +1,23 @@
+I built the comparison, the experiment, and a decision guide in the work folder, but nothing has been run. This session has no shell, so I checked the scripts by reading them. I have no data, so every number is still to be measured.
+
+**Files** (in `$WORK`)
+- `imbalance_decision_report.md`: assumptions, pre-experiment checks, options compared (cost, risk, when to use), experiment design, expected-outcome table, prioritized plan, choice criteria, and when labels or more examples beat a training change.
+- `data_audit.py`: class counts, duplicates per class, conflicting labels, and a review queue of minority rows the model finds implausible.
+- `run_experiment.py`: baseline, class-weighted, full and sqrt oversampling, and a 50%-data learning-curve arm, each raw and recalibrated. Uses five fixed, group-aware folds; training-only resampling; the same C grid for every arm; per-class precision/recall; macro-F1 as the primary metric; and paired bootstrap intervals against baseline.
+- `make_synthetic_data.py` and `data/sample_schema_labeled_texts.csv`: a synthetic stand-in dataset with 4% minority, 10% minority label noise, and duplicates, plus a 12-row schema example that is not used for results.
+
+**Recommendation for an unknown dataset:** audit labels first. If the minority labels are clean, try class weighting, then calibrate and tune thresholds on the validation fold. Try oversampling only if weighting is unstable. Collect more minority examples only if the 50%-data arm is clearly worse than the full-data arm.
+
+**Choices I made that you may want to change:**
+- Duplicates and conflicting labels are removed before splitting, so identical text cannot leak across folds.
+- C is chosen by validation macro-F1 for every arm.
+- The example costs (a 5x penalty for missing the minority class) and deployment shares are placeholders.
+- Calibration uses the validation fold, so calibrated scores are slightly optimistic (noted in the report).
+
+**To run it** (Python 3.11+, scikit-learn 1.6 or later):
+```
+pip install scikit-learn==1.9.1 pandas numpy
+python data_audit.py --data data/your_file.csv --out results
+python run_experiment.py --data data/your_file.csv --out results --deploy-prior '{"billing":0.80,"technical":0.16,"cancel_request":0.04}' --miss-cost '{"cancel_request":5}'
+```
+Send me your data's column names, class shares, and error costs, and I'll adjust the script and the report to fit. If the first run fails, send me the traceback.

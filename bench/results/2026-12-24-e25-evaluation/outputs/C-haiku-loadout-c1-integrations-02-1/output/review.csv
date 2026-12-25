@@ -1,0 +1,9 @@
+type,email,rows,field,value_kept,value_other,note
+conflict,ben.okafor@example.com,"4,3",Phone Number,+44 20 7946 0958 ext. 214,020 7946 0958,Kept row 4 value; confirm which is correct
+conflict,dev.patel@example.org,"8,7",Phone Number,+44 7700 900123,0044 7700 900123,Kept row 8 value; confirm which is correct
+phone format,ines.moreau@example.fr,13,Phone Number,0612345678,,"phone has no country code; not guessed, add manually if needed"
+conflict,nora.fischer@example.de,"17,18",Job Title,Engineer,Senior Engineer,Kept row 17 value; confirm which is correct
+unmapped column,,2,Notes,Met at expo,,Not mapped to a HubSpot contact property; not imported
+unmapped column,,4,Notes,Prefers email,,Not mapped to a HubSpot contact property; not imported
+unmapped column,,6,Notes,Follow up Q1,,Not mapped to a HubSpot contact property; not imported
+unmapped column,,10,Notes,No email on file,,Not mapped to a HubSpot contact property; not imported

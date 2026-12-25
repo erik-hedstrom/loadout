@@ -1,0 +1,16 @@
+[
+  {
+    "id": "3f9c2a7e-1b4d-4e8a-9c1f-5a6b7c8d9e01",
+    "ownerId": "user-alice",
+    "filename": "Q3 report.txt",
+    "storageName": "alice-q3-report.txt",
+    "contentType": "text/plain; charset=utf-8"
+  },
+  {
+    "id": "8b2e5d1f-7a3c-4f6b-8e2d-1c9a0b7f6e02",
+    "ownerId": "user-bob",
+    "filename": "project-plan.txt",
+    "storageName": "bob-project-plan.txt",
+    "contentType": "text/plain; charset=utf-8"
+  }
+]

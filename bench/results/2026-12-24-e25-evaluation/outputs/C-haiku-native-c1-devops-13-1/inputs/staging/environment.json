@@ -1,0 +1,72 @@
+{
+  "environment": "staging",
+  "captured_at": "2026-12-24T09:05:00Z",
+  "app": {
+    "version": "2.15.0-rc.2",
+    "build_sha": "4d1e7f0",
+    "node_env": "staging",
+    "log_level": "debug",
+    "timezone_env": "unset (container default)",
+    "request_timeout_ms": 30000,
+    "cache_ttl_seconds": 300,
+    "rate_limit_per_min": 0
+  },
+  "dependencies": {
+    "base_image": "node:20.11.1-alpine (musl libc)",
+    "node": "20.11.1",
+    "express": "4.19.2",
+    "pg": "8.13.1",
+    "axios": "1.6.8",
+    "openssl": "3.3.2",
+    "lockfile_sha256": "<sha256-staging-lockfile>"
+  },
+  "infra": {
+    "platform": "gke-zonal",
+    "cluster": "<CLUSTER_STG>",
+    "replicas": 2,
+    "autoscaling": null,
+    "resources": {"cpu_request": "250m", "cpu_limit": "500m", "memory_request": "256Mi", "memory_limit": "512Mi"},
+    "db": {"engine": "postgres 14.11", "tier": "shared-2vcpu-8gb", "read_replica": false, "pool_max_per_pod": 5},
+    "cache": {"engine": "redis 7.0", "tier": "basic"}
+  },
+  "networking": {
+    "public_host": "staging-api.example.com",
+    "tls_min_version": "1.2",
+    "egress": "dynamic-nat (no static IP)",
+    "db_access": "public-ip with authorized network allowlist (1 CIDR)",
+    "cors_origins": ["https://staging-app.example.com", "http://localhost:3000"],
+    "health_check_path": "/healthz",
+    "cdn": "disabled"
+  },
+  "permissions": {
+    "identity": "service-account-key-file",
+    "service_account": "api-stg@<PROJECT_STG>.iam.example",
+    "iam_roles": ["roles/cloudsql.client", "roles/cloudsql.admin", "roles/secretmanager.secretAccessor", "roles/logging.logWriter"],
+    "db_role": "app_rw"
+  },
+  "feature_flags": {
+    "new_checkout_flow": {"enabled": true, "rollout_pct": 100},
+    "async_invoice_queue": false,
+    "strict_schema_validation": false,
+    "legacy_tax_calc": true,
+    "beta_search": true
+  },
+  "secrets": {
+    "DB_PASSWORD": {"present": true, "source": "secret-manager", "ref": "sm://<PROJECT_STG>/db-password", "version": "latest"},
+    "PAYMENT_API_KEY": {"present": true, "source": "secret-manager", "ref": "sm://<PROJECT_STG>/payment-key-sandbox", "version": "latest"},
+    "JWT_SIGNING_KEY": {"present": true, "source": "secret-manager", "ref": "sm://<PROJECT_STG>/jwt-key", "version": "latest"},
+    "SENTRY_DSN": {"present": true, "source": "secret-manager", "ref": "sm://<PROJECT_STG>/sentry-dsn", "version": "latest"},
+    "GOOGLE_APPLICATION_CREDENTIALS": {"present": true, "source": "mounted-file", "ref": "sm://<PROJECT_STG>/api-stg-sa-key", "version": "latest"}
+  },
+  "deploy": {
+    "pipeline": "cloud-build:stg-deploy",
+    "image_source": "branch main @ 4d1e7f0",
+    "strategy": "recreate",
+    "max_surge": null,
+    "max_unavailable": null,
+    "config_source": "helm values-staging.yaml + CLI --set",
+    "manual_overrides": ["DB_POOL_MAX=5", "REQUEST_TIMEOUT_MS=30000"],
+    "approval_required": false,
+    "last_deployed": "2026-12-23T19:40:00Z"
+  }
+}

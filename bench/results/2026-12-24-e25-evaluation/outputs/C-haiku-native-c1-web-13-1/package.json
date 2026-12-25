@@ -1,0 +1,11 @@
+{
+  "name": "apartment-listings-filter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Static apartment listings page with URL-persisted filters (rent range, neighborhood, bedrooms).",
+  "scripts": {
+    "test": "node --test tests/filters.test.js",
+    "start": "python -m http.server 8000"
+  }
+}

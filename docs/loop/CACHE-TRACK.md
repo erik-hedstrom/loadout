@@ -97,7 +97,7 @@ Each goal maps to backlog items, which hold the acceptance criteria.
 3. **Smaller fixed and per-discovery overhead, at unchanged task success on held-out cases:** F3.
 4. **Cache-aware cost in the product:** F4. F5 covers start-up and path effects.
 
-## State (2026-10-26)
+## State (2026-12-24)
 
 - **On main:** D21 ([#59](https://github.com/erik-hedstrom/loadout/pull/59)), B11's harness and pilots
   ([#57](https://github.com/erik-hedstrom/loadout/pull/57)) and its completed replacement pilot
@@ -108,7 +108,8 @@ Each goal maps to backlog items, which hold the acceptance criteria.
 - **Not shown:**
   - cost at retained quality;
   - break-even;
-  - prefix continuity on any real host.
+  - prefix continuity on Codex and OpenCode. On Claude Code it holds over six turns
+    ([E25](../../bench/RESULTS.md#e25-b-six-cached-turns-on-claude-code-f1)).
 
 ## Host caching rules
 

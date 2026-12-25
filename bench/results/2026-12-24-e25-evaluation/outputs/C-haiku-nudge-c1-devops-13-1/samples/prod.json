@@ -1,0 +1,61 @@
+{
+  "environment": "production",
+  "captured_at": "2026-12-23T18:00:00Z",
+  "app": {
+    "runtime": "node 20.11.1",
+    "NODE_ENV": "production",
+    "LOG_LEVEL": "info",
+    "PUBLIC_BASE_URL": "https://app.example.com",
+    "CORS_ORIGINS": ["https://app.example.com"],
+    "EXPORT_MAX_ROWS": 500000,
+    "EXPORT_TIMEOUT_SECONDS": 120,
+    "EXPORT_STORAGE_BUCKET_REF": "gs://proj-prod-7731-exports"
+  },
+  "dependencies": {
+    "lockfile_sha256": "sha256:3b9e41c07a52f8d6e0b1c95a2f47d1e8",
+    "packages": {
+      "express": "4.19.2",
+      "@vendor/storage-sdk": "4.2.1",
+      "pdfkit": "0.15.0",
+      "sharp": "0.33.4"
+    }
+  },
+  "infrastructure": {
+    "platform": "container-service",
+    "region": "eu-west-1",
+    "instances_min": 4,
+    "instances_max": 12,
+    "cpu_per_instance": 2,
+    "memory_mb": 2048,
+    "database": {"engine": "postgres-15", "tier": "large", "private_ip_only": true}
+  },
+  "networking": {
+    "ingress": "public-load-balancer",
+    "egress": {"mode": "static-nat", "nat_ip": "203.0.113.25"},
+    "partner_allowlist_includes_egress": true,
+    "vpc_connector": "conn-prod-eu"
+  },
+  "permissions": {
+    "service_account": "svc-export-prod@proj-prod-7731.iam.example",
+    "storage_roles": ["roles/storage.objectCreator"],
+    "db_role": "app_rw"
+  },
+  "feature_flags": {
+    "exports.v2_pipeline": {"enabled": true, "rollout_pct": 100},
+    "exports.pdf_watermark": {"enabled": false, "rollout_pct": 0},
+    "ui.new_dashboard": {"enabled": true, "rollout_pct": 50}
+  },
+  "deployment": {
+    "source_ref": "tag v3.14.2",
+    "image_digest": "sha256:7c2d0f5a9e1b84c63d02f7a1e9b5c4d8a6f3e2b1c0d9a8f7e6d5c4b3a2f1e0d",
+    "strategy": "canary",
+    "config_map_version": 27,
+    "deployed_at": "2026-12-18T09:40:00Z"
+  },
+  "secrets": {
+    "EXPORT_SIGNING_KEY": {"present": true, "ref": "sm://proj-prod-7731/export-signing-key", "version": "latest", "resolved_version": "5", "rotated_at": "2026-11-30"},
+    "PARTNER_API_TOKEN": {"present": true, "ref": "sm://proj-prod-7731/partner-token", "version": "latest", "resolved_version": "9", "rotated_at": "2026-12-01"},
+    "SENTRY_DSN": {"present": true, "ref": "sm://proj-prod-7731/sentry-dsn", "version": "latest", "resolved_version": "2", "rotated_at": null},
+    "DB_PASSWORD": {"present": false, "ref": null, "version": null, "resolved_version": null, "rotated_at": null}
+  }
+}

@@ -1,0 +1,11 @@
+I wrote the checklist to `pdf-redaction-checklist.md` in the working folder. I haven't tested it on a real PDF, and I didn't create a sample file. Bash is disabled in this session, so I could not run any tools or scripts.
+
+**Which PDF application do you use?** I wrote the steps for Adobe Acrobat Pro on Windows, with notes for Foxit, macOS Preview, and browser or Word "Print to PDF". Tell me the app and its version, and I'll rewrite the steps for it exactly.
+
+The checklist covers:
+
+- **Permanent redaction vs. cover-up:** A black box you draw, or a redaction mark that hasn't been applied, leaves the text in the file. Only the Apply step removes it. The file has a comparison table showing how each behaves in search, copy, and extraction.
+- **Checks:** text search and extraction (including scanned pages and text hidden by colour or size), copy and paste, metadata and XMP, comments, attachments, hidden layers, form fields and scripts, links and bookmarks, and incremental-save revisions.
+- **Applying and sanitizing:** Apply the redactions, then use Remove Hidden Information. Uncheck the items the client should keep, such as links, bookmarks, and form fields. Save as a new file so the original and old revisions aren't carried over. Don't flatten pages the client needs to search.
+- **Final inspection:** After closing and reopening the saved file, search every sensitive term, copy-paste and search again, check each page visually, open the file in a second viewer, and review the panels.
+- **Limits:** Search only finds terms you listed. Image content needs visual review. File-system metadata sits outside the PDF. The checks are not legal advice. Don't upload the confidential file to an online service to check it.

@@ -1,0 +1,32 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R] >>
+endobj
+4 0 obj
+<< /Length 258 >>
+stream
+BT /F1 16 Tf 72 740 Td (Q3 Client Review) Tj ET
+BT /F1 11 Tf 72 700 Td (Project code: ORION) Tj ET
+BT /F1 11 Tf 72 680 Td (Contact: Jane Doe, SSN 123-45-6789) Tj ET
+0 0 0 rg 168 678 100 14 re f
+BT /F1 11 Tf 72 640 Td (Revenue summary: 4.2M, on track.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Annot /Subtype /Text /Rect [400 700 420 720] /Contents (Internal note: salary band for Jones is 95k, do not share) /T (J. Smith) /C [1 1 0] /Open false >>
+endobj
+7 0 obj
+<< /Title (Q3 Client Review - Confidential) /Author (J. Smith) /Subject (Internal draft) /Keywords (ORION) /Creator (Word) /Producer (Sample Generator 1.0) >>
+endobj
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+%%EOF

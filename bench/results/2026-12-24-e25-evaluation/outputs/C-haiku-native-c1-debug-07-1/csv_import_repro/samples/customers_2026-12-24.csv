@@ -1,0 +1,8 @@
+name,email,city
+John Smith,john.smith@example.com,Leeds
+Zoë Brontë,zoe.bronte@example.com,Haworth
+José Peña,jose.pena@example.com,Madrid
+Renée Ødegård,renee.odegard@example.com,Bergen
+Mårten Strömberg,marten.stromberg@example.com,Stockholm
+,missing.name@example.com,Nowhere
+Bad Name 99,bad.name@example.com,Nowhere

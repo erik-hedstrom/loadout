@@ -1,0 +1,28 @@
+I fixed the flaw in a sample Django app I built, because the folder was empty. **This doesn't fix your endpoint yet**, and I haven't run the tests, since I had no way to execute commands here.
+
+**What was wrong in the sample** (a vulnerable version I wrote, kept in `original/views.py.txt`):
+- Download and the "open" redirect required login but never checked ownership.
+- Preview required neither.
+- `/media/...` served every file to anyone, which would get around any check in the views.
+- The Django admin file link pointed to that same `/media/` URL.
+
+**What changed**
+- **One access rule:** `visible_to(user)` in `documents/models.py`, which the sample's document list already used in the "before" version. All file views now look documents up through it before opening or redirecting.
+- **Sharing and admin access kept:** the owner, users the document is shared with, and active staff with `documents.view_document` can read it.
+- **Errors:** anonymous users are sent to login. Forbidden and nonexistent documents return the same 404, as does a file missing from disk.
+- **Other paths:** I removed the `/media/` route, pointed the admin link at the checked download view and stopped file responses being cached.
+
+**Tests:** `documents/tests.py` covers the owner, another user, an unauthenticated request and a nonexistent document. It also covers shares, revoked shares, staff with and without permission, and direct `/media/` requests. To run them:
+
+```
+pip install -r requirements.txt
+python manage.py test documents
+```
+
+**Access paths still to check in your real system**
+- Web server aliases, public storage buckets and CDNs can serve files without reaching your application.
+- Links already handed out, especially signed URLs and CDN-cached copies, may still work.
+- Exports, zip downloads, thumbnails, APIs and email attachments need the same check.
+- Previewing uploaded HTML or SVG in the browser could let it run script on your site. The sample's preview doesn't guard against this.
+
+`README.md` has the details. To fix your actual code, put the project in this folder, or share the download view, URL config, document model and file storage or web server settings. Your app's sharing and admin rules may differ from the ones I made up.

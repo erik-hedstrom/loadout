@@ -1,0 +1,13 @@
+First Name,Last Name,Email,Phone,Company,Job Title,City,Country
+Anna,Lindqvist,anna.lindqvist@example.com,+46 70 123 4567,Nordic Tools AB,,Stockholm,Sweden
+Anna,Lindqvist, ANNA.Lindqvist@Example.com ,,Nordic Tools AB,Procurement Lead,Stockholm,Sweden
+Ben,Okafor,ben.okafor@acme.io,0044 20 7946 0958,Acme Logistics,Operations Director,London,United Kingdom
+Ben,Okafor,ben.okafor@acme.io,+44 20 7946 0958 ext. 212,Acme Logistics,Operations Director,London,UK
+Carla,Mendes,carla.mendes@globex.com,+55 11 98765-4321,Globex Brasil,CFO,São Paulo,Brazil
+Carla,Mendes,carla.mendes@globex.com,+55 11 98765-4321,Globex Brasil,Chief Financial Officer,São Paulo,Brazil
+Dev,Patel,,+91 98100 12345,Patel Consulting,Consultant,Mumbai,India
+Eve,Fischer,eve.fischer@example.de,01512 3456789,,,Berlin,Germany
+Eve,Fischer,eve.fischer@example.de,,,,,
+Farid,Haddad,farid.haddad@mail.example,+961 3 123 456,,,Beirut,Lebanon
+Grace,Lee,grace.lee@example.com,02 1234 5678,Lee Dental Clinic,Owner,Seoul,South Korea
+Grace,Lee,GRACE.LEE@example.com,02 1234 5678,Lee Dental Clinic,Owner,Seoul,South Korea

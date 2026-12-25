@@ -1,0 +1,24 @@
+I built the framework, a reusable input sheet, and a scoring script, all in the working folder. I could not run the script: Bash is disabled in this session. I read it through for errors and computed every worked-example number by hand from the same formulas. Please run it once to confirm the figures.
+
+**Files**
+- `acquisition_framework.md`: gates, criteria, scoring anchors, weights, uncertainty rules, worked example, sensitivity checks, how diligence changes the ranking, and the information checklist.
+- `score_targets.py`: applies gates, computes scores and the floor case, runs 13 sensitivity scenarios, and reports the weight break-even. Run it with `python -I score_targets.py sample_targets.csv --out worked_example_results.md`.
+- `sample_targets.csv`: three fictional targets (A, B, C) with hypothetical figures.
+- `scorecard_template.csv`: header-only sheet for your own targets.
+
+**How it works**
+- **Gates first (pass / fail / hold).** Seven gates cover regulatory, legal title, value, strategic necessity, data compliance, financing, and information. A failed gate excludes a target regardless of score. The value test (G3) is computed: standalone value must be at least 80% of price, and standalone value plus risk-adjusted net synergies must be at least price. That second condition sets a walk-away price.
+- **Weights 40 / 35 / 25** for financial, strategic, and integration. Financial carries the most weight because it decides whether the deal creates value at all. Integration carries the least because its dollar costs already sit in the financial dimension.
+- **Scoring direction.** Every criterion is 1–5, where 5 is always most attractive. Integration is scored on ease, so 5 means least difficult.
+- **No double counting.** Price, synergies, integration dollars, and downside each have one home (a table in the framework lists them). Uncertainty is handled in the scenarios and the evidence flags (verified, management claim, unknown), not as extra haircuts.
+
+**Worked result (hand-calculated)**
+- **A (Alder, 3.30) and B (Brindle, 3.27) are a close call.** The 0.025 gap is within noise, so the framework does not rank them. Both pass the shortlist thresholds.
+- **C (Corvid, 2.93) is excluded.** It has the best strategic case (5.00), but its price is above standalone value plus net synergies (730 against an ask of 900).
+- **A is fragile.** Its walk-away price is 608 against an ask of 600. It drops out under a 10% price rise, a 30% rise in integration costs, or low-case synergies. It also falls behind B if the downside case is cut by 10%.
+- **B is more robust** on price and synergies, and its weak point is integration (two top customers can terminate on change of control).
+
+**Choices I made that you may want to change**
+- The 25% weight on integration and the 0.25 close-call band are my defaults.
+- The shortlist thresholds (base ≥ 3.25, floor ≥ 3.00) are my judgment, not calibrated to any deal history.
+- I recommend, but the script does not enforce, a check that G3b still passes in the low-synergy case. Under that check, A would be labeled "synergy-dependent."

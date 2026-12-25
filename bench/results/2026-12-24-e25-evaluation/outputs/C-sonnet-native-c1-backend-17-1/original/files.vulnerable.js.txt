@@ -1,0 +1,29 @@
+// SAMPLE "before" code, kept for comparison only. It is not loaded by the app.
+
+// GET /api/documents/:id/download
+// BUG: authenticates, but never checks who owns the document.
+async function download(ctx, id) {
+  authenticate(ctx.req, ctx.db);
+  const doc = ctx.db.documents.get(id);
+  if (!doc) throw notFound();
+  await sendFile(ctx, doc, 'attachment');
+}
+
+// GET /api/documents/:id/preview
+// BUG: same as download.
+async function preview(ctx, id) {
+  authenticate(ctx.req, ctx.db);
+  const doc = ctx.db.documents.get(id);
+  if (!doc) throw notFound();
+  await sendFile(ctx, doc, 'inline');
+}
+
+// GET /files/:storageName
+// BUG: serves the storage directory with no authentication at all.
+async function rawFile(ctx, storageName) {
+  const handle = await ctx.openFile(path.join(ctx.storageDir, storageName));
+  handle.createReadStream().pipe(ctx.res);
+}
+
+// GET /api/share/:token
+// Intentional public link: the token is checked for expiry and revocation.
