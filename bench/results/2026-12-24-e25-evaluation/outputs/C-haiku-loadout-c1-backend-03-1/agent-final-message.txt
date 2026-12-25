@@ -1,0 +1,23 @@
+I've built the parts that don't depend on your preference list, and I stopped before the migration. Nothing has been run: this session has no shell, so the tests and the SQL are unverified.
+
+**Blocked on you: the preference fields.** I didn't invent any. The registry in `src/preferences/registry.js` is empty, so every user currently gets `{}`. Send me each preference with its allowed values and default, e.g. `theme: 'light' | 'dark' | 'system', default 'system'`.
+
+**Also needed:**
+- Is the app on Supabase (or anything with `auth.uid()`)? If so, the RLS policy should use `auth.uid()`.
+- What type is the existing users primary key? I assumed `uuid`.
+- What does your real sign-in function look like? I assumed `authenticate(email, password)` returns `{ id, displayName }` or `null`.
+
+**What's in the folder:**
+- `DESIGN.md`: storage recommendation, trade-offs, ownership model, new vs. returning user behaviour, and the questions above.
+- `migrations/0001_create_user_preferences.sql`: a `user_preferences(user_id, key, value jsonb)` table with a primary key on `(user_id, key)`, a key-format check, and a row-level security policy. Includes a rollback. **Not applied.**
+- `src/preferences/store.js`: `getPreferences` and `setPreference`. Every query runs in a transaction that sets the RLS user, and both reject malformed user ids before touching the database.
+- `src/auth/sign-in.js`: loads preferences only after credentials check out. The response carries only the user's id, display name, and preferences.
+- `test/preferences.test.js`: covers defaults, overrides, stale and invalid stored values, unknown or malformed keys, cross-user isolation at the query level, and sign-in responses that omit internal fields. Uses test-only fixture keys.
+- `package.json`, plus `sample-input/users.sql` as a stand-in for the users table.
+
+**Choices I made that you can change:**
+- Key/value `jsonb` storage rather than typed columns. Typed columns would be better for a short, stable list.
+- If the preference read fails during sign-in, sign-in still succeeds with defaults and logs the error.
+- No preference rows are created at sign-up; a row appears the first time a user changes something.
+
+**Before the migration runs on real data:** take a backup, run it on a copy, and confirm the app's database role is neither a superuser nor `BYPASSRLS`. Tell me to proceed and I'll help with that step.

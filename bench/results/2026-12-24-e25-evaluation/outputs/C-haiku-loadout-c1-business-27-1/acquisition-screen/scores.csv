@@ -1,0 +1,46 @@
+target,criterion,raw,confidence,evidence
+A_Halden,S1,5,high,Sensor analytics is core to our industrial roadmap; about 80% of revenue in target segments
+A_Halden,S2,5,high,Production-grade sensor analytics team we would need 3+ years to build
+A_Halden,S3,4,high,About 35% of customers already ours; cross-sell plan validated with 6 accounts
+A_Halden,S4,4,high,Two patent families; moderate switching costs
+A_Halden,S5,4,low,Could anchor a follow-on in adjacent controls market; unproven
+A_Halden,I1,2,high,Custom on-prem ERP connectors; 9-12 month data migration
+A_Halden,I2,2,medium,Founder-led; six engineers hold core know-how; retention offers not yet agreed
+A_Halden,I3,3,high,Operations in two countries; some export-controlled components
+A_Halden,I4,3,high,Plan says 18 months to full integration
+A_Halden,I5,2,high,Needs four parallel workstreams and an integration lead hire
+A_Halden,F1,4,high,Standalone base value 140 vs ask 120 = 1.17x
+A_Halden,F2,3,high,FCF 58% of adjusted EBITDA after QoE; capitalised software adjustments
+A_Halden,F3,4,high,12% growth; 60% recurring revenue
+A_Halden,F4,3,medium,Synergy PV 45 x p 0.70 = 31.5 less 12 one-off cost = 19.5; ratio 0.16
+A_Halden,F5,4,high,Downside value 98 vs price 120 = 18% loss
+B_Brightwater,S1,3,high,Adjacent logistics analytics; not core
+B_Brightwater,S2,3,high,Adds forecasting capability; partly buildable in 24 months
+B_Brightwater,S3,4,high,About 25% customer overlap with our logistics base
+B_Brightwater,S4,3,high,Proprietary routing data but replicable
+B_Brightwater,S5,2,low,Limited follow-on options
+B_Brightwater,I1,4,high,Same cloud provider and standard APIs; about 4 month migration
+B_Brightwater,I2,4,high,Team of 40; retention packages agreed for top 10; culture mostly aligned
+B_Brightwater,I3,5,high,Single jurisdiction; no licence transfers
+B_Brightwater,I4,4,high,Plan says 9 months
+B_Brightwater,I5,4,high,Two parallel workstreams; existing integration team can cover
+B_Brightwater,F1,3,high,Standalone base value 95 vs ask 85 = 1.12x
+B_Brightwater,F2,4,high,FCF 74% of adjusted EBITDA
+B_Brightwater,F3,3,medium,9% growth; 70% recurring; forecast uncertain
+B_Brightwater,F4,2,high,Synergy PV 18 x p 0.80 = 14.4 less 4 cost = 10.4; ratio 0.12
+B_Brightwater,F5,5,high,Downside value 82 vs price 85 = 3.5% loss
+C_QuarryPoint,S1,4,high,Data-quality tooling adjacent to our analytics; about 60% overlap in segments
+C_QuarryPoint,S2,3,high,Adds a data-quality rules engine; partly buildable
+C_QuarryPoint,S3,4,high,About 30% customer overlap
+C_QuarryPoint,S4,3,high,Modest IP; several reference customers
+C_QuarryPoint,S5,3,low,Possible entry into regulated-data niche; unproven
+C_QuarryPoint,I1,3,high,Legacy on-prem stack; 6-9 month migration
+C_QuarryPoint,I2,3,medium,Sales led by two people; engineering team stable
+C_QuarryPoint,I3,2,high,Processes personal data in three jurisdictions; transfer consents needed
+C_QuarryPoint,I4,3,high,Plan says 14 months
+C_QuarryPoint,I5,3,high,Three workstreams in parallel
+C_QuarryPoint,F1,5,medium,Standalone base value 81 vs ask 60 = 1.35x; based on reviewed (not audited) statements
+C_QuarryPoint,F2,4,low,FCF 71% of adjusted EBITDA; QoE not yet performed
+C_QuarryPoint,F3,3,high,6% growth; retention stable
+C_QuarryPoint,F4,2,low,Synergy PV 25 x p 0.50 = 12.5 less 5 cost = 7.5; ratio 0.13
+C_QuarryPoint,F5,2,medium,Downside value 35 if largest customer leaves vs price 60 = 42% loss

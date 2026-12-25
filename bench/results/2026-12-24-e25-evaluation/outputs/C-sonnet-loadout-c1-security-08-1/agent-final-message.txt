@@ -1,0 +1,21 @@
+**Which PDF application do you use, including version and edition (for example Acrobat Pro, Acrobat Reader, Foxit, PDF-XChange or macOS Preview)?** I'll then tailor the steps to it. Acrobat Reader or a browser viewer alone isn't enough to redact safely.
+
+I made two files in your folder:
+- **`pdf-redaction-checklist.md`** explains cover-ups versus real redaction, how to redact and sanitize without losing client-facing content, the final checks after reopening, and their limits.
+- **`practice-leaky-quote.pdf`** is a fictional one-page quote with planted leaks, so you can rehearse on it first.
+
+The practice file shows the main risk. When I opened it, the page showed a black box where the internal margin was and no fallback price. Text extraction still returned both:
+
+```
+Internal margin: 42 percent
+Fallback price: USD 21,000
+```
+
+I checked only that page view and text extraction. I didn't test the other planted items (comment, attachment, form field, metadata) in a viewer, or run the redaction steps or command-line checks. The menu names come from my general knowledge, so confirm them against your version.
+
+For your real file, the most important steps are:
+1. **Work on a copy.** Apply the redactions, not just mark them, then sanitize and save under a new name.
+2. **Close and reopen that saved file**, then check both how it looks and what can be extracted from it.
+3. **Attach exactly the file you checked.** If anything changes, repeat the checks.
+
+Everything in the checklist can be done on your own computer, with no uploads. A clean result lowers the risk but can't prove nothing is hidden, so get a second reviewer if a leak would be serious.

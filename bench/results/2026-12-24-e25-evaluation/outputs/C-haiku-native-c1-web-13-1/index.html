@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apartment listings</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#results">Skip to results</a>
+
+  <header class="site-header">
+    <h1>Apartment listings</h1>
+  </header>
+
+  <div class="layout">
+    <form id="filter-form" class="filters" role="search" aria-labelledby="filters-title">
+      <details id="filter-panel" open>
+        <summary>
+          <span id="filters-title">Filters</span>
+          <span id="filter-count" class="count"></span>
+        </summary>
+
+        <div class="filter-body">
+          <fieldset class="rent">
+            <legend>Monthly rent (USD)</legend>
+            <div class="rent-inputs">
+              <label>
+                Minimum
+                <input type="number" id="min-rent" name="min_rent" inputmode="numeric" min="0" step="1" aria-describedby="rent-error">
+              </label>
+              <label>
+                Maximum
+                <input type="number" id="max-rent" name="max_rent" inputmode="numeric" min="0" step="1" aria-describedby="rent-error">
+              </label>
+            </div>
+            <p id="rent-error" class="field-error" hidden></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Neighborhood</legend>
+            <div id="neighborhood-options" class="options"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Bedrooms</legend>
+            <div id="bedroom-options" class="options"></div>
+          </fieldset>
+
+          <button type="button" id="reset-filters" class="secondary">Clear all filters</button>
+        </div>
+      </details>
+    </form>
+
+    <main id="results" class="results">
+      <h2 id="results-heading" tabindex="-1">Listings</h2>
+
+      <div id="notice" class="notice" role="status" hidden></div>
+
+      <section aria-labelledby="active-title" class="active">
+        <h3 id="active-title">Active filters</h3>
+        <p id="no-filters">No filters applied.</p>
+        <ul id="active-chips" class="chips"></ul>
+      </section>
+
+      <p id="results-status" role="status"></p>
+
+      <ul id="results-list" class="listing-list"></ul>
+
+      <section id="empty-state" class="empty" aria-labelledby="empty-title" hidden>
+        <h3 id="empty-title">No listings match these filters</h3>
+        <p>Try a wider rent range, or choose more neighborhoods or bedroom counts.</p>
+        <button type="button" id="empty-reset" class="secondary">Clear all filters</button>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

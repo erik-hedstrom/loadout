@@ -1,0 +1,28 @@
+I couldn't find your app's screens. The `nudge-0` folder is empty, and the `native` folder contains only skill definitions. So I built the recommendation on a sample feature list that I labeled as provisional.
+
+Two files are in `$WORK\`:
+- `sample-app-inventory.md`: an invented list of the current home screen and features, with guessed usage frequencies.
+- `home-screen-recommendation.md`: the full recommendation.
+
+**Recommended home screen, top to bottom:**
+1. Sticky search bar (name, ingredient, or tag).
+2. "Continue cooking" card, shown only when a recipe is in progress.
+3. Tonight's plan, with 1 to 3 meals and a Start action.
+4. Recent recipes row, 5 items max.
+5. Shopping list status line (optional).
+
+**Bottom navigation:** Home, Library (collections and all recipes), a centre "+" that opens a sheet for writing a recipe or importing from a URL or photo, and Plan (meal plan and shopping list together).
+
+**Menu (avatar, top right):** Community, Account and subscription, Settings, Help, About.
+
+**Combine or move:**
+- Recommended and Trending rows fold into search suggestions or are dropped.
+- Recently viewed and Collections merge into one recent row on home and the Library tab.
+- Import and Add recipe buttons become one "+" sheet.
+- Meal plan and shopping list share the Plan tab.
+- Community preview, upgrade banner, and settings gear move to the menu. The upgrade banner becomes one contextual prompt.
+- Nutrition tip and seasonal hero are removed.
+
+Each placement follows from how often the task happens. Search and resume are the most frequent, so they sit at the top. Rare or promotional items go behind the menu so they stop competing with every visit.
+
+The frequencies are guesses. Before committing, replace the sample inventory with your real screens and check the usage numbers. Five short user interviews would also settle whether "Recommended" is worth keeping. If you send me the real screen list or the app's code, I'll redo the tiers against it.

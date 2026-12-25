@@ -1,0 +1,18 @@
+I built and fixed a **made-up sample app**, because there was no project to inspect. Your real endpoint is still unchanged. **I also couldn't run the tests**, since I had no way to execute code here. Run `npm test` in this folder (Node 18.2 or later, nothing to install).
+
+**The fix in the sample**
+- **Download and preview:** both only checked that you were signed in. They now also require you to be the owner, someone the document was explicitly shared with, or an admin. The check happens in [src/policy.js](src/policy.js), before any file is opened.
+- **Raw file route:** `/files/:storageName` served files with no sign-in at all, so I removed it.
+- **Errors:** someone else's document and a nonexistent one return the same 404, so IDs can't be probed. A missing, invalid or expired session gets a 401.
+- **Public share links:** these still work without signing in, and expired or revoked links are refused.
+
+**Tests written** ([test/download.test.js](test/download.test.js)): they cover your four cases (owner, another user, unauthenticated, nonexistent) on both download and preview. They also cover sharing, admin access, share links and the removed raw route. Refused requests are checked to never open the file.
+
+**Still open**
+- **Share links:** anyone holding a live link can read the file. Removing a user's access doesn't automatically revoke links.
+- **Admins:** they can read every document, and the sample doesn't log that access.
+- **Outside the app:** a CDN, public storage bucket or previously issued signed URL would bypass this check. The sample has none, but yours might.
+
+**Assumptions to check:** you asked for ownership checks, but I also allowed explicit shares and admins, since you mentioned those might need to stay. I invented those rules, so if your app is owner-only, remove the extra two conditions in `canReadDocument` and update the tests to match.
+
+To apply this to your app, share the folder with the download route, auth middleware, document model and any storage or CDN config. I'll follow your existing conventions instead of the ones I made up. [README.md](README.md) lists the other routes worth checking, and the vulnerable "before" code is in `original/`.

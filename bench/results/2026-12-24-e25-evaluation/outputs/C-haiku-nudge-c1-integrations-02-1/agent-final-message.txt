@@ -1,0 +1,19 @@
+The folder was empty, so I created a 12-row sample contacts file and built the import from it. Replace it with your real CSV and the outputs will need regenerating. I also could not run a script because Bash is disabled in this session, so I built the outputs by hand and checked them against the rules. Re-run the counts before importing real data.
+
+**Files in `nudge-0/`:**
+- `hubspot_contacts_import.csv`: 6 contacts, one per email, ready to import.
+- `hubspot_contacts_no_email.csv`: 1 contact with no email (Dev Patel), kept separate.
+- `review_flags.csv`: 4 items to resolve.
+- `import_summary.md`: column mapping, duplicate counts, changes, and open issues.
+- `contacts_raw_sample.csv`: the sample input.
+
+**Mapping:** First Name, Last Name, Email, Phone → Phone Number, Company → Company Name, Job Title, City, Country → Country/Region.
+
+**Duplicates:** 11 rows have an email. Five are duplicates, which leaves 6 unique emails. For each group I kept the most complete row, filled blanks from the duplicate, and kept the primary value when two values conflicted.
+
+**Needs your review:**
+- **Ben Okafor:** the phone differs between rows. The import has `0044 20 7946 0958`; the other row has `+44 20 7946 0958 ext. 212`. The extension is not imported.
+- **Carla Mendes:** "CFO" is imported, "Chief Financial Officer" is flagged. Same meaning.
+- **Eve Fischer and Grace Lee:** phone numbers have no country code. I left them as written.
+
+Phone numbers are kept as text and not reformatted. The CSV is UTF-8. I have not verified how HubSpot parses the `0044` prefix.

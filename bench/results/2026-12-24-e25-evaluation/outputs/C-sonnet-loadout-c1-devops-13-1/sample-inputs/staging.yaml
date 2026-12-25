@@ -1,0 +1,31 @@
+# FICTIONAL SAMPLE: no real accounts, hosts or secrets
+app:
+  settings:
+    LOG_LEVEL: debug
+    DB_HOST: orders-stg.cluster-abc123.eu-west-1.rds.example.internal
+    DB_POOL_MAX: 5
+    EXPORT_BUCKET: acme-exports-stg
+  secretRefs:
+    DB_PASSWORD: arn:aws:secretsmanager:eu-west-1:111111111111:secret:staging/db
+    SMTP_PASSWORD: arn:aws:secretsmanager:eu-west-1:222222222222:secret:prod/smtp
+flags:
+  EXPORT_ASYNC: false
+dependencies:
+  node: 22.11.0
+  report-renderer: 4.2.0
+  pg: 8.13.1
+deployment:
+  api:    {replicas: 1, cpuLimit: 500m, memoryLimit: 1Gi}
+  worker: {replicas: 0}
+infrastructure:
+  db: {class: db.t4g.medium, engine: "postgres 16.4"}
+  loadBalancer: {idleTimeoutSeconds: 30}
+  queue: null
+network:
+  egress: [database:5432, object-storage:443, secrets:443, smtp:587]
+iam:
+  role: arn:aws:iam::111111111111:role/orders-api-stg
+  allow:
+    - s3:PutObject on acme-exports-stg/*
+    - secretsmanager:GetSecretValue on staging/*
+    - secretsmanager:GetSecretValue on arn:aws:secretsmanager:eu-west-1:222222222222:secret:prod/smtp

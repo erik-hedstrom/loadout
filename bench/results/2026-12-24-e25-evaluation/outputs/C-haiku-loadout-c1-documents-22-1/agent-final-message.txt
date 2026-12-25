@@ -1,0 +1,22 @@
+**Appendix vs. annex, in brief:** both mean extra material placed after the main body. "Appendix" is the more common term in US, academic, and general business writing, and it is usually labeled with letters (Appendix A, B). "Annex" is more common in British, European, international, and standards-style documents, and it is often numbered (Annex 1, Annex I). The distinction is not universal, so follow any style guide or template that names one.
+
+**Example:**
+- Appendix: `Appendix A: Full Survey Questionnaire`
+- Annex: `Annex 1: Emission Factor Calculation Method`
+
+**Simple rule:** use the term your style guide or template specifies. If none does and the report is general or academic, use "Appendix" with letters. If it is standards-like, governmental, or international, use "Annex" with numbers. Use only one term in the report.
+
+**Multiple sections:** use one series and one numbering style. Order items by first mention in the text, and restart numbering inside each item (Table B1, Table B2). Cite every item in the body, list them in the table of contents in the same order, and start each on a new page. Don't mix "Appendix" and "Annex" in one report.
+
+**Working file:** the full guide, with a sample layout, is at `appendix-vs-annex-guide.md` in the working folder.
+
+**To recommend the best term, tell me:**
+1. The document type and purpose.
+2. The audience and region.
+3. Any required style guide or template.
+4. What the extra material is (data, questionnaires, calculations, code, and so on).
+5. Whether the main text depends on it or it is optional background.
+6. How many items there are and roughly how long each is.
+7. Any terms your organization already uses.
+
+I did not load a specific skill for this. The skill search returned only loosely related matches, and the task is a short explanatory document.

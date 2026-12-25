@@ -1,0 +1,16 @@
+First Name,Last Name,Email Address,Mobile Phone,Company Name,Job Title,City,Country/Region,Notes
+Ada,Lovelace,ada@analytical.io,+44 20 7946 0958 ext. 12,Analytical Engines Ltd,Director,London,United Kingdom,Met at conference
+Ben,Carter, BEN.CARTER@acme.com ,0044 7700 900123,Acme Corp,Procurement Lead,Leeds,United Kingdom,
+Ben,Carter,ben.carter@acme.com,,Acme Corporation,Head of Procurement,,,Follow up Q3
+Clara,Nunez,clara.nunez@example.org,020 7946 0958,,,,,
+Dev,Patel,,+91 98765 43210,Patel Consulting,Consultant,Mumbai,India,No email on file
+Eve,Johansson,eve@nordic.se,0046 8 123 456 78,Nordic Tools AB,CTO,Stockholm,Sweden,
+Eve,Johansson,Eve@Nordic.se,+46 8 123 456 78,Nordic Tools AB,CTO,Stockholm,Sweden,
+Frank,Müller,frank.mueller@berlin-tech.de,+49 30 1234567,Berlin Tech GmbH,,Berlin,Germany,
+Grace,Hopper,grace@navy-systems.com,7700900555,,,,,
+Grace,Hopper,grace@navy-systems.com,+1 202 555 0147 x204,Navy Systems,Rear Admiral,Arlington,United States,
+Hiro,Tanaka,,,,,,,
+Ida,Novak,ida.novak@example.cz,+420 601 234 567,,,,,
+Jun,Park,jun.park[at]example.kr,+82 2 555 0100,,,,,
+Karl,Svensson,karl@example.com,  +46 70 123 45 67  ,,,,,
+Ada,Lovelace,ADA@analytical.io,,,,,,Older export

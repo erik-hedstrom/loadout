@@ -1,0 +1,30 @@
+I couldn't check your server. This session has no access to it, so the Ubuntu version, OpenSSH version, effective config, includes, and your user's key are all unverified. The runbook is built so you run those checks first, and the steps stop if any gate fails. I also couldn't syntax-check the script because Bash is disabled in this session, so I reviewed it by reading it.
+
+Files are in `$WORK`:
+- `ssh-key-only-runbook.md`: the full sequence with exact commands, expected results, failure handling, root-login guidance, and rollback.
+- `scripts/audit-ssh.sh`: read-only audit. Run `sudo bash audit-ssh.sh youruser` on the server.
+- `config/10-key-only.conf`: the drop-in that disables password and keyboard-interactive login.
+- `samples/`: sample sshd_config excerpt, a cloud-init drop-in that re-enables passwords, sample `sshd -T` output, and a placeholder `authorized_keys`.
+
+**Points that matter for your server:**
+- **Service name is `ssh`**, not `sshd`. `systemctl reload sshd` fails on Ubuntu.
+- **Drop-in order matters.** sshd uses the first value it reads, and Ubuntu's `50-cloud-init.conf` often sets `PasswordAuthentication yes`. The file is named `10-key-only.conf` so it sorts first.
+- **Disable keyboard-interactive too.** Otherwise a PAM password prompt still works.
+- **Reload, not restart,** so your open session survives.
+
+**Sequence:**
+1. Record `ssh -V` and the Ubuntu release.
+2. Run the audit script for your target user.
+3. Gate: confirm your public key fingerprint is in `authorized_keys`. Add it while passwords still work if it's missing.
+4. Gate: log in with the key from a new session.
+5. Write the drop-in, arm a 30-minute dead-man timer that reverts it, then run `sshd -t` and `sshd -T`.
+6. Reload `ssh`.
+7. From new sessions, confirm key login succeeds and password-only login returns `Permission denied (publickey)`.
+8. Cancel the timer, then close the original session.
+
+**Choices I made:**
+- **Root login is unchanged.** The runbook explains the three options and says to decide after checking your sudo access and whether any automation uses root.
+- **Dead-man timer is on by default.** If you skip step 7, it reverts the change after 30 minutes, so the timer must be cancelled.
+- **Windows client commands use PowerShell,** because your workstation is Windows 11. Git Bash or Linux also work, with `ssh-copy-id`.
+
+To tailor this, paste the output of `ssh -V`, the release line, and the `sshd -T` lines for passwordauthentication, kbdinteractiveauthentication, and permitrootlogin, plus your target username. Don't paste any private key.

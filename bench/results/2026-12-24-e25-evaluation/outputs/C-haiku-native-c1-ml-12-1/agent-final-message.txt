@@ -1,0 +1,21 @@
+The memo and two experiment scripts are in `$WORK`. Nothing has been run: the shell tool was disabled, so the scripts were checked only by reading. Run them once before trusting any numbers.
+
+**Files**
+- `README.md`: assumptions, diagnostics checklist, option comparison table, experiment design, prioritized plan, decision criteria, and when labels or new minority examples beat a training change.
+- `experiment/make_sample_data.py`: builds a synthetic 5-class dataset with an uneven mix, copy-paste duplicates, group IDs, and higher label noise on the rare class.
+- `experiment/run_experiment.py`: compares four arms (unweighted, class-weighted, oversampled, and half the data as a learning-curve probe), each raw and with prior correction. It writes `results/runs.csv`, `summary.csv`, and `paired_vs_none_raw.csv`.
+
+**Recommendation before any results exist**
+1. Audit the minority labels first. Double-label about 150–200 items per rare class. Noise there gets amplified by weighting.
+2. Try capped class weights first. Oversampling is a comparison arm, not the default. For a linear model they are nearly equivalent, and duplicating rows before the split leaks copies into validation.
+3. Apply deployment-prior correction and choose decisions by expected cost. Both are free and fix the probability shift that weighting causes.
+4. Collect new minority examples only if the learning curve still rises after the steps above. Duplicates add no new evidence, but independent examples do.
+
+**Choices I made that you should check**
+- The deployment mix, the cost matrix (missing a safety report = 50, a missed cancel = 5, other errors = 1), and the label-noise rates are all assumed. The decision rules depend on them.
+- The protocol fits models on 80% of each outer-training fold, and uses the other 20% to choose C. A refit on the full fold would be a further variant.
+- Test rows are reweighted to the deployment mix, not the raw test mix.
+- The paired confidence intervals are optimistic, because folds from repeated seeds share data. Treat them as a ranking aid.
+- Temperature scaling is described in the memo but not implemented.
+
+Send me a real export (`text`, `label`, `group_id`, and optionally `clean_label`) and I can adapt the class list, deployment mix, and cost matrix to it.

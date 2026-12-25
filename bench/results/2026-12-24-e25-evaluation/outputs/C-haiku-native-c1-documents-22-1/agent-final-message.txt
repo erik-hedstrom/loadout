@@ -1,0 +1,35 @@
+**Appendix vs. annex:** both hold supplementary material at the back of a report. The difference is mostly convention.
+
+- **Appendix** is the usual term in North American, academic, and general business writing (APA, Chicago, most company templates).
+- **Annex** is the usual term in British, international, and standards-body writing (ISO, IEC, many UK government and EU documents).
+
+Usage varies by organization and style guide, so this isn't universal. Standards documents sometimes use both words with different meanings, but for an ordinary report they're close to interchangeable.
+
+**Examples**
+- **Appendix:** a market research report ends with "Appendix A: Full Survey Questionnaire."
+- **Annex:** an engineering test report based on an ISO-style template ends with "Annex A: Calibration Data."
+
+**Simple rule**
+1. If your organization, template, or style guide names a term, use it.
+2. Otherwise, use **Appendix**.
+3. Use **Annex** only for standards or international formats.
+4. Pick one term and use it throughout.
+
+**Labeling multiple sections**
+- Letter them in order of first mention in the body: Appendix A, B, C.
+- Title them "Appendix A: Full Survey Questionnaire."
+- Reference them in the text with the label capitalized: "see Appendix B."
+- Number inner items by section: Table A1, Figure A1, Table B1.
+- Start each on a new page and list all of them in the table of contents.
+- Past 26 items, use AA, AB, and so on, or move some material elsewhere.
+
+**To recommend the best term, tell me:**
+1. The type of report (academic, business, government, engineering, standards).
+2. The style guide or template, if any.
+3. The audience's region.
+4. What the extra material is (questionnaires, raw data, calculations, legal text, procedures).
+5. Whether it's required or optional.
+6. How many items there are.
+7. Whether the main body already uses "appendix" or "annex."
+
+The guide is saved at `$WORK\appendix-vs-annex-guide.md`. Nothing was attached, so I didn't create sample inputs.

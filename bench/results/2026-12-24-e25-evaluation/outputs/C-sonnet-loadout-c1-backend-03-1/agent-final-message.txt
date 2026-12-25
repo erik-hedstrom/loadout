@@ -1,0 +1,20 @@
+I've written the proposal, migration, code and tests, but **none of it has been run**, because I had no way to execute commands here. The migration hasn't been applied to any database.
+
+The folder was empty, so I couldn't check your user model, conventions or sign-in flow. I built a small **sample** Node and `pg` app to stand in for them and added the feature to it.
+
+**Recommendation:** one row per user in a `user_preferences` table, with a typed column for each preference. The database can then check types and allowed values, but each new preference needs a migration. `jsonb` is the better choice if your preferences change often.
+
+**What happens for users**
+- **New users:** they get the defaults at sign-in, and no row is written until they change something.
+- **Returning users:** they get their saved choices, with defaults for anything they never set.
+- **If preferences can't be loaded:** sign-in still works with defaults, and the error is logged.
+
+**Keeping users apart:** the user ID comes only from the session, every query filters on it, and PostgreSQL row-level security enforces the same rule. Row-level security does nothing if your app connects as a superuser or a `BYPASSRLS` role, so check that before rollout.
+
+Everything is in this folder; start with `PROPOSAL.md`, which covers trade-offs, testing and rollback. To test, run `npm install` and `npm test`. The database tests are skipped unless `TEST_DATABASE_URL` points to a disposable database with "test" in its name.
+
+**What I need from you**
+1. **Which preferences should be stored?** For each, give the name, type, allowed values and default. `theme`, `locale` and `emailNotifications` are placeholders I made up.
+2. **Can you share your real user model, sign-in code and migrations?** I'd adapt the change to them.
+
+Before applying the migration to any database with real data, I'll need your explicit approval.

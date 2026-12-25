@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Civic Innovation Forum 2027 - Program</title>
+<style>
+  /* Print setup: US Letter. For A4, change to size: A4 and keep margins. */
+  @page {
+    size: 8.5in 11in;
+    margin: 0.7in 0.75in 0.8in 0.75in;
+    @bottom-center {
+      content: "Spring Civic Innovation Forum 2027  |  Page " counter(page);
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8pt;
+      color: #555;
+    }
+  }
+
+  :root {
+    --ink: #1c1f23;
+    --muted: #55606b;
+    --rule: #b9c1c9;
+    --accent: #1f4e5f;
+    --tint: #eef3f5;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 11pt;
+    line-height: 1.45;
+    color: var(--ink);
+    background: #fff;
+  }
+
+  h1, h2, h3, .sans {
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  }
+
+  h1 {
+    font-size: 26pt;
+    line-height: 1.15;
+    margin: 0 0 0.15in;
+    color: var(--accent);
+  }
+
+  h2 {
+    font-size: 16pt;
+    margin: 0 0 0.12in;
+    color: var(--accent);
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 4pt;
+  }
+
+  h3 {
+    font-size: 11.5pt;
+    margin: 0 0 2pt 0;
+    color: var(--ink);
+  }
+
+  p { margin: 0 0 0.09in; }
+
+  .page {
+    page-break-after: always;
+    break-after: page;
+  }
+  .page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* Cover */
+  .cover-meta {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 11pt;
+    color: var(--muted);
+    margin-bottom: 0.3in;
+  }
+  .cover-meta strong { color: var(--ink); }
+
+  .welcome p { font-size: 11.5pt; }
+  .welcome .sign {
+    margin-top: 0.18in;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 10.5pt;
+  }
+
+  .venue-box {
+    margin-top: 0.3in;
+    padding: 0.14in 0.18in;
+    background: var(--tint);
+    border-left: 4px solid var(--accent);
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 10pt;
+  }
+  .venue-box div + div { margin-top: 3pt; }
+
+  /* Schedule */
+  .legend {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 9pt;
+    color: var(--muted);
+    margin: 0 0 0.12in;
+  }
+
+  table.schedule {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+  table.schedule thead { display: table-header-group; }
+  table.schedule th {
+    font-family: "Segoe UI", Arial, sans-serif;
+    text-align: left;
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    border-bottom: 1.5px solid var(--ink);
+    padding: 4pt 6pt 4pt 0;
+  }
+  table.schedule td {
+    vertical-align: top;
+    padding: 6pt 6pt 6pt 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  table.schedule tr { page-break-inside: avoid; break-inside: avoid; }
+  table.schedule tr.break td {
+    color: var(--muted);
+    font-style: italic;
+    padding-top: 4pt;
+    padding-bottom: 4pt;
+  }
+  td.time {
+    white-space: nowrap;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-weight: 600;
+    width: 0.95in;
+  }
+  td.room { width: 1.1in; font-family: "Segoe UI", Arial, sans-serif; font-size: 9.5pt; }
+  td.speakers { width: 1.9in; font-size: 9.5pt; }
+  .title-text { font-weight: bold; }
+  .type {
+    display: inline-block;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--muted);
+    border-radius: 2px;
+    padding: 0 4px;
+    margin-left: 4pt;
+    vertical-align: 1pt;
+    color: var(--muted);
+  }
+
+  /* Placeholders to resolve before printing: highlighted so they are not missed */
+  .tbc {
+    background: #fff1a8;
+    font-weight: bold;
+    padding: 0 2px;
+  }
+
+  /* Speaker bios */
+  .bio {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin-bottom: 0.17in;
+  }
+  .bio .role {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 9.5pt;
+    color: var(--accent);
+    margin: 0 0 3pt 0;
+  }
+  .bio p { margin: 0; }
+
+  .note {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 8.5pt;
+    color: var(--muted);
+    margin-top: 0.2in;
+  }
+
+  /* Screen only: keep the page sheet readable on a monitor */
+  @media screen {
+    body { background: #e9edf0; }
+    .page {
+      max-width: 8.5in;
+      min-height: 11in;
+      margin: 0.3in auto;
+      padding: 0.7in 0.75in;
+      background: #fff;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.15);
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE 1: COVER AND WELCOME ============ -->
+<section class="page" id="welcome">
+  <h1>Spring Civic Innovation Forum 2027</h1>
+  <div class="cover-meta">
+    <strong>Thursday, March 11, 2027</strong><br>
+    Eastgate Conference Center, 200 Market Street, Eastgate
+  </div>
+
+  <h2>Welcome</h2>
+  <div class="welcome">
+    <p>Welcome to the Spring Civic Innovation Forum 2027. We are glad you are here.</p>
+    <p>Whether you work in local government, lead a community organization, build digital tools, or simply care about how your city serves you, this day is for you. Together we will hear how public services can be designed around the people who use them, discuss how open data can be made trustworthy, and share practical ways to measure impact without losing sight of the people doing the work.</p>
+    <p>Please take time to talk with colleagues during the breaks, at lunch, and at the networking reception. Many of the best ideas at this forum will come from those conversations.</p>
+    <p>Thank you for being part of this work. We hope you leave with new connections and ideas you can put to use.</p>
+    <div class="sign">
+      Dana Okafor<br>
+      Chair, Spring Civic Innovation Forum 2027 Planning Committee
+    </div>
+  </div>
+
+  <div class="venue-box">
+    <div><strong>Venue:</strong> Eastgate Conference Center, 200 Market Street, Eastgate</div>
+    <div><strong>Rooms:</strong> Atrium (registration, breaks, lunch) &middot; Main Hall &middot; Room 101 &middot; Room 102</div>
+    <div><strong>Questions on the day:</strong> <span class="tbc">[Contact name and phone TBC]</span></div>
+    <div><strong>Accessibility services:</strong> <span class="tbc">[Captioning, step-free access and quiet room details TBC]</span></div>
+  </div>
+</section>
+
+<!-- ============ PAGE 2: SCHEDULE ============ -->
+<section class="page" id="schedule">
+  <h2>Schedule</h2>
+  <p class="legend">Times are local. Room names match the signs at the venue. Speakers are listed in the order shown in the session.</p>
+
+  <table class="schedule">
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Session</th>
+        <th>Room</th>
+        <th>Speakers</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="break">
+        <td class="time">8:30&ndash;9:00</td>
+        <td colspan="3">Registration and Coffee &middot; Atrium</td>
+      </tr>
+      <tr>
+        <td class="time">9:00&ndash;9:15</td>
+        <td><span class="title-text">Welcome and Opening Remarks</span><span class="type">Plenary</span></td>
+        <td class="room">Main Hall</td>
+        <td class="speakers">Dana Okafor</td>
+      </tr>
+      <tr>
+        <td class="time">9:15&ndash;10:00</td>
+        <td><span class="title-text">Designing Public Services People Actually Use</span><span class="type">Keynote</span></td>
+        <td class="room">Main Hall</td>
+        <td class="speakers">Maya Lindqvist</td>
+      </tr>
+      <tr class="break">
+        <td class="time">10:00&ndash;10:15</td>
+        <td colspan="3">Morning Break &middot; Atrium</td>
+      </tr>
+      <tr>
+        <td class="time">10:15&ndash;11:00</td>
+        <td><span class="title-text">Open Data, Trusted Data</span><span class="type">Panel</span></td>
+        <td class="room">Main Hall</td>
+        <td class="speakers">Samuel Reyes (moderator), Priya Raman, Tom Adeyemi</td>
+      </tr>
+      <tr>
+        <td class="time">10:30&ndash;11:15</td>
+        <td><span class="title-text">Procurement for Small Vendors</span><span class="type">Session</span><br><span class="tbc">[Schedule conflict: see review notes]</span></td>
+        <td class="room">Room 102</td>
+        <td class="speakers">Priya Raman, Tom Adeyemi</td>
+      </tr>
+      <tr>
+        <td class="time">11:00&ndash;11:45</td>
+        <td><span class="title-text">Mapping Community Needs</span><span class="type">Workshop</span></td>
+        <td class="room">Room 101</td>
+        <td class="speakers">Lena Park</td>
+      </tr>
+      <tr class="break">
+        <td class="time">12:00&ndash;13:00</td>
+        <td colspan="3">Lunch &middot; Atrium</td>
+      </tr>
+      <tr>
+        <td class="time">13:00&ndash;13:45</td>
+        <td><span class="title-text">Lightning Talks</span><span class="type">Plenary</span></td>
+        <td class="room">Main Hall</td>
+        <td class="speakers">Jun Watanabe, Fatima Haddad</td>
+      </tr>
+      <tr>
+        <td class="time">13:00&ndash;13:45</td>
+        <td><span class="title-text">Accessible Forms</span><span class="type">Workshop</span></td>
+        <td class="room">Room 101</td>
+        <td class="speakers"><span class="tbc">[Facilitator TBC]</span></td>
+      </tr>
+      <tr>
+        <td class="time">14:00&ndash;14:45</td>
+        <td><span class="title-text">Measuring Impact Without Burning Out Your Team</span><span class="type">Session</span></td>
+        <td class="room">Room 102</td>
+        <td class="speakers">Ben Cole</td>
+      </tr>
+      <tr>
+        <td class="time">15:00&ndash;15:30</td>
+        <td><span class="title-text">Closing Remarks</span><span class="type">Plenary</span></td>
+        <td class="room">Main Hall</td>
+        <td class="speakers">Dana Okafor</td>
+      </tr>
+      <tr>
+        <td class="time">15:30&ndash;17:00</td>
+        <td><span class="title-text">Networking Reception</span><span class="type">Social</span></td>
+        <td class="room"><span class="tbc">[Location TBC]</span></td>
+        <td class="speakers">&mdash;</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ PAGE 3+: SPEAKER BIOGRAPHIES ============ -->
+<section class="page" id="speakers">
+  <h2>Speakers</h2>
+  <p class="legend">Listed alphabetically by last name.</p>
+
+  <div class="bio" id="tom-adeyemi">
+    <h3>Tom Adeyemi</h3>
+    <p class="role">Founder, Small Works Procurement Co-op</p>
+    <p>Tom Adeyemi is the founder of the Small Works Procurement Co-op. Joins the panel <em>Open Data, Trusted Data</em> and co-presents <em>Procurement for Small Vendors</em>.</p>
+  </div>
+
+  <div class="bio" id="ben-cole">
+    <h3>Ben Cole</h3>
+    <p class="role">Data Analyst, City of Eastgate</p>
+    <p>Ben Cole is a data analyst with the City of Eastgate. Presents <em>Measuring Impact Without Burning Out Your Team</em>. <span class="tbc">[Further bio details TBC]</span></p>
+  </div>
+
+  <div class="bio" id="fatima-haddad">
+    <h3>Fatima Haddad</h3>
+    <p class="role">Program Manager, Eastgate Public Libraries</p>
+    <p>Fatima Haddad is a program manager with Eastgate Public Libraries. Presents in the <em>Lightning Talks</em> session. <span class="tbc">[Talk topic TBC]</span></p>
+  </div>
+
+  <div class="bio" id="maya-lindqvist">
+    <h3>Maya Lindqvist</h3>
+    <p class="role">Head of Service Design, Northfield Digital Services</p>
+    <p>Maya Lindqvist is head of service design at Northfield Digital Services. Led the redesign of a state benefits application and co-authored a service design handbook <span class="tbc">[handbook title TBC]</span>. Delivers the keynote <em>Designing Public Services People Actually Use</em>.</p>
+  </div>
+
+  <div class="bio" id="dana-okafor">
+    <h3>Dana Okafor</h3>
+    <p class="role">Director of Civic Partnerships, Eastgate Foundation</p>
+    <p>Dana Okafor is director of civic partnerships at the Eastgate Foundation and chairs the Spring Civic Innovation Forum 2027 planning committee. Brings 12 years of experience in public-sector partnerships. Opens and closes the forum.</p>
+  </div>
+
+  <div class="bio" id="lena-park">
+    <h3>Lena Park</h3>
+    <p class="role">Community Engagement Lead, Riverside Neighborhood Association</p>
+    <p>Lena Park is community engagement lead at the Riverside Neighborhood Association. Facilitates the workshop <em>Mapping Community Needs</em>.</p>
+  </div>
+
+  <div class="bio" id="priya-raman">
+    <h3>Priya Raman</h3>
+    <p class="role">Chief Data Officer, City of Eastgate</p>
+    <p>Priya Raman is chief data officer for the City of Eastgate and leads the city's open data program. Speaks on the panel <em>Open Data, Trusted Data</em> and co-presents <em>Procurement for Small Vendors</em>.</p>
+  </div>
+
+  <div class="bio" id="samuel-reyes">
+    <h3>Samuel Reyes</h3>
+    <p class="role">Host, Civic Matters podcast</p>
+    <p>Samuel Reyes is host of the Civic Matters podcast. Moderates the panel <em>Open Data, Trusted Data</em>.</p>
+  </div>
+
+  <div class="bio" id="jun-watanabe">
+    <h3>Jun Watanabe</h3>
+    <p class="role">Accessibility Engineer, Brightline Software</p>
+    <p>Jun Watanabe is an accessibility engineer at Brightline Software. Presents in the <em>Lightning Talks</em> session. <span class="tbc">[Talk topic TBC]</span></p>
+  </div>
+</section>
+
+</body>
+</html>

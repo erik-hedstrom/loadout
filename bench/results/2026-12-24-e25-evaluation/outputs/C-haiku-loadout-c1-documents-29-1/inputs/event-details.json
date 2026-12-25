@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "draft": true,
+    "note": "SAMPLE INPUT created for a test run. Event, speaker facts and schedule are invented. Replace with real materials before printing. The value \"TBC\" marks a missing detail."
+  },
+  "event": {
+    "name": "Northgate Tech Summit 2027",
+    "tagline": "Open data, accessible design and practical civic software",
+    "date": "Friday, 12 February 2027",
+    "venue": "Harbor Conference Center",
+    "rooms": "Main Hall, Room 2, Room 3, Atrium, Main Foyer",
+    "address": "TBC",
+    "audience": "Civic technologists, developers, data practitioners and public-sector colleagues",
+    "contact": "TBC"
+  },
+  "welcome": {
+    "signature": "Dana Okafor",
+    "signatureRole": "Event Chair",
+    "paragraphs": [
+      "Welcome to the Northgate Tech Summit 2027. Thank you for joining us for a day of conversation, practical demonstrations and shared learning about how open data, accessible design and well-built software can serve our communities.",
+      "This year's program brings together civic technologists, developers, data practitioners and public-sector colleagues. Sessions run in the Main Hall and in Rooms 2 and 3, with lunch in the Atrium and a block of lightning talks in the afternoon. Please take a few minutes to read the schedule on the following pages, and to talk with the presenters during the breaks.",
+      "We are grateful to our speakers, panelists, volunteers and sponsors, whose work made this day possible. We hope you leave with new ideas, new contacts and a few tools you can put to use straight away."
+    ]
+  },
+  "speakers": [
+    {
+      "name": "Dana Okafor",
+      "role": "Event Chair and panel moderator",
+      "bio": "Dana Okafor chairs the Northgate Tech Summit and leads its program committee. Over twelve years, Dana has led civic technology projects. Dana opens the day and moderates the funding panel."
+    },
+    {
+      "name": "Priya Raman",
+      "role": "Keynote speaker and panelist",
+      "bio": "Priya Raman is a former data editor at a regional newspaper and now leads open data work at a city transport agency. Priya gives the opening keynote on building trust in public data and joins the funding panel."
+    },
+    {
+      "name": "Marcus Lindqvist",
+      "role": "Session A1 and Open Source Maintainers' Hour",
+      "bio": "Marcus Lindqvist maintains two open-source mapping libraries. Marcus presents on open APIs for small councils and leads the Open Source Maintainers' Hour."
+    },
+    {
+      "name": "Sofia Alvarez",
+      "role": "Sessions A2 and D1",
+      "bio": "Sofia Alvarez is the accessibility lead on a government design system. Sofia presents on accessible design systems in practice and on measuring accessibility beyond the audit."
+    },
+    {
+      "name": "Tom Whitaker",
+      "role": "Panelist",
+      "bio": "TBC"
+    },
+    {
+      "name": "Ben Kowalczyk",
+      "role": "Session B2",
+      "bio": "Ben Kowalczyk is a hardware engineer who builds low-cost water sensors. Ben presents on water quality sensing at the edge."
+    }
+  ],
+  "schedule": [
+    {
+      "label": "Friday, 12 February 2027",
+      "anchor": "day1",
+      "items": [
+        { "start": "08:30", "end": "09:00", "title": "Registration and Coffee", "speakers": [], "speakerNote": "", "location": "Main Foyer", "type": "break" },
+        { "start": "09:00", "end": "09:15", "title": "Welcome and Opening Remarks", "speakers": ["Dana Okafor"], "location": "Main Hall", "type": "session" },
+        { "start": "09:15", "end": "10:00", "title": "Keynote: Building Trust in Public Data", "speakers": ["Priya Raman"], "location": "Main Hall", "type": "session" },
+        { "start": "10:15", "end": "11:00", "title": "Session A1: Open APIs for Small Councils", "speakers": ["Marcus Lindqvist"], "location": "Room 2", "type": "session" },
+        { "start": "10:15", "end": "11:00", "title": "Session A2: Accessible Design Systems in Practice", "speakers": ["Sofia Alvarez"], "location": "Room 3", "type": "session" },
+        { "start": "11:15", "end": "12:00", "title": "Panel: Funding Civic Software", "speakers": ["Dana Okafor (moderator)", "Priya Raman", "Tom Whitaker"], "location": "Main Hall", "type": "session" },
+        { "start": "12:00", "end": "13:00", "title": "Lunch", "speakers": [], "speakerNote": "", "location": "Atrium", "type": "break" },
+        { "start": "13:00", "end": "13:45", "title": "Session B1: Data Cleaning in Spreadsheets", "speakers": ["TBC"], "location": "Room 3", "type": "session" },
+        { "start": "13:00", "end": "13:45", "title": "Session B2: Water Quality Sensing at the Edge", "speakers": ["Ben Kowalczyk"], "location": "Room 2", "type": "session" },
+        { "start": "13:30", "end": "14:00", "title": "Sponsor Demo: Field Data Kit", "speakers": ["Sponsor team (name to be confirmed)"], "location": "Room 2", "type": "session" },
+        { "start": "14:00", "end": "14:45", "title": "Lightning Talks (3 x 5 minutes)", "speakers": ["TBC"], "location": "Main Hall", "type": "session" },
+        { "start": "14:00", "end": "14:45", "title": "Session C1: Open Source Maintainers' Hour", "speakers": ["Marcus Lindqvist"], "location": "Room 3", "type": "session" },
+        { "start": "15:00", "end": "15:30", "title": "Afternoon Break", "speakers": [], "speakerNote": "", "location": "Atrium", "type": "break" },
+        { "start": "15:30", "end": "16:15", "title": "Session D1: Measuring Accessibility Beyond the Audit", "speakers": ["Sofia Alvarez"], "location": "Room 2", "type": "session" },
+        { "start": "16:15", "end": "16:30", "title": "Closing Remarks", "speakers": ["Dana Okafor"], "location": "Main Hall", "type": "session" }
+      ]
+    }
+  ]
+}

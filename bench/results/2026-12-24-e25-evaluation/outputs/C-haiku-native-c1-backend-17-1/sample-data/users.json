@@ -1,0 +1,4 @@
+[
+  { "id": "user-alice", "token": "sample-token-alice" },
+  { "id": "user-bob", "token": "sample-token-bob" }
+]

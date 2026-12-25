@@ -1,0 +1,27 @@
+I couldn't check your server's Ubuntu or OpenSSH versions, its effective config, or whether your user has a working key. I have no access to it from here. Instead I wrote a runbook and helper files in the working folder. You run the preflight script on the server, and it gathers those facts.
+
+**Files** (in `nudge-0`):
+- `ssh-hardening-runbook.md`: the full sequence, with exact commands and the expected output for each step.
+- `sshd_config.d/00-keys-only.conf`: the drop-in that turns off password and keyboard-interactive logins.
+- `scripts/preflight-check.sh`: read-only. Prints the OS and OpenSSH versions, the service name, Include and Match lines, drop-ins, effective `sshd -T` values, and the fingerprints in your user's `authorized_keys`. It also saves a before-snapshot for rollback.
+- `scripts/ssh-rollback.sh`: disables the drop-in, runs `sshd -t`, and reloads.
+
+**Sequence in brief:**
+1. Confirm your provider's web console works before you start.
+2. Run the preflight script and confirm your user has a non-empty `authorized_keys`.
+3. Test key login from a second terminal, forcing publickey and disabling passwords on the client side.
+4. Back up `/etc/ssh`, install the drop-in, and run `sudo sshd -t`.
+5. Check the effective values with `sshd -T -C user=...`, since `Match` blocks can override them.
+6. Arm a 10-minute dead-man timer that runs the rollback automatically.
+7. Reload with `systemctl reload ssh` (the service is `ssh` on Ubuntu). Your current session stays open.
+8. In a new connection, confirm key login works and that password and keyboard-interactive attempts both return `Permission denied (publickey)`. Then cancel the timer.
+
+**Choices I made:**
+- **Drop-in named `00-`.** sshd uses the first value it reads, and cloud images often ship drop-ins that set `PasswordAuthentication yes`. The `00-` prefix makes this file win.
+- **`ChallengeResponseAuthentication no`, not `KbdInteractiveAuthentication`.** The newer name is unknown to OpenSSH 8.2 on Ubuntu 20.04, so `sshd -t` would fail there. The old name works on every release.
+- **Root login left unchanged.** Ubuntu's default `prohibit-password` already blocks root passwords. I didn't set `no` because that removes your last-resort login if your sudo user breaks. The runbook explains when to switch.
+- **`AllowUsers` is optional and left out.** It's an easy way to lock yourself out.
+
+**Not verified:** I could not run `sshd -t` or `sshd -T` because this machine is Windows and has no server. The files are untested on a live host. The `sshd -t` and `sshd -T` checks in the runbook are the real validation. Run them on the server before you reload.
+
+If you run the preflight script and paste the output here (no keys or secrets needed, just the version and config lines), I can tell you which branch applies to you, especially if `authorized_keys` is missing or a cloud drop-in sets passwords on.

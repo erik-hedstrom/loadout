@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Riverside Design &amp; Technology Forum 2027 - Programme</title>
+<style>
+  /* US Letter, 0.75in margins. Print with "Background graphics" on. */
+  @page { size: 8.5in 11in; margin: 0.75in; }
+
+  :root { --ink: #1d2430; --muted: #5a6372; --accent: #1f4e79; --rule: #c9d1db; --band: #eef3f8; }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: Calibri, "Segoe UI", Arial, sans-serif;
+    font-size: 11pt; line-height: 1.45; color: var(--ink); margin: 0;
+  }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; color: var(--accent); margin: 0; }
+  h1 { font-size: 26pt; line-height: 1.15; }
+  h2 { font-size: 18pt; border-bottom: 1.5pt solid var(--accent); padding-bottom: 4pt; margin-bottom: 12pt; }
+  h3 { font-size: 13pt; margin-bottom: 2pt; }
+  a { color: var(--accent); text-decoration: none; }
+
+  .page-break { page-break-before: always; break-before: page; }
+  section { page-break-inside: auto; }
+
+  /* Cover */
+  .cover { text-align: center; padding-top: 1.6in; }
+  .cover .eyebrow { font-size: 11pt; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .cover .dates { font-size: 14pt; margin-top: 14pt; }
+  .cover .venue { color: var(--muted); margin-top: 4pt; }
+
+  /* Welcome note */
+  .welcome p { margin: 0 0 10pt; }
+  .signoff { margin-top: 18pt; }
+
+  /* Navigation */
+  nav.contents ul { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 24pt; }
+  nav.contents li { margin-bottom: 6pt; break-inside: avoid; }
+  .key { font-size: 9.5pt; color: var(--muted); margin-top: 10pt; }
+
+  /* Schedule */
+  table.schedule { width: 100%; border-collapse: collapse; margin-bottom: 14pt; }
+  table.schedule thead { display: table-header-group; }
+  table.schedule th {
+    text-align: left; background: var(--accent); color: #fff; font-weight: bold;
+    padding: 5pt 7pt; font-size: 10pt;
+  }
+  table.schedule td { padding: 6pt 7pt; border-bottom: 0.75pt solid var(--rule); vertical-align: top; }
+  table.schedule tr { break-inside: avoid; }
+  table.schedule tr.break td { background: var(--band); color: var(--muted); font-style: italic; }
+  td.time { width: 1.15in; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.session { font-weight: bold; }
+  td.session .code { display: inline-block; min-width: 26pt; color: var(--accent); }
+  .day-heading { margin-top: 4pt; }
+
+  /* Speakers */
+  .bio { break-inside: avoid; border-bottom: 0.75pt solid var(--rule); padding: 8pt 0; }
+  .bio .role { color: var(--muted); font-style: italic; margin: 0 0 3pt; }
+  .bio p { margin: 0; }
+  .bio .sessions { font-size: 10pt; color: var(--accent); margin-top: 3pt; }
+
+  /* Draft flags: highlighted so they cannot be printed unnoticed. Remove before final print. */
+  mark.flag { background: #ffe58a; color: #000; padding: 0 2pt; }
+  .notes-page { font-size: 10pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover" id="top">
+  <div class="eyebrow">Programme</div>
+  <h1 style="margin-top:12pt;">Riverside Design &amp; Technology Forum 2027</h1>
+  <div class="dates">Friday 12 March 2027</div>
+  <div class="venue">Riverside Convention Center <mark class="flag">[street address TBC]</mark></div>
+</section>
+
+<!-- ============ WELCOME ============ -->
+<section class="page-break welcome" id="welcome">
+  <h2>Welcome</h2>
+  <p>Welcome to the Riverside Design &amp; Technology Forum 2027. We are glad you are here.</p>
+  <p>Today brings together designers, researchers, product leaders, and content professionals to talk about the work that happens between a good idea and a useful product. Across the day you will hear from practitioners who build, test, and govern design work in very different settings, from public dashboards to bank-wide design tooling.</p>
+  <p>The programme is arranged so you can move easily between sessions. Rooms are listed beside each session, and the schedule at a glance on the next page shows the whole day. Please take time to talk with speakers and fellow attendees during the breaks and at the closing reception.</p>
+  <p>Thank you for joining us. We hope you leave with new ideas and new connections.</p>
+  <p class="signoff">
+    <span style="font-family:Georgia,serif;">[Host name]</span><br>
+    <span style="color:var(--muted);">[Host title], Riverside Design &amp; Technology Forum <mark class="flag">[sign-off TBC]</mark></span>
+  </p>
+</section>
+
+<!-- ============ NAVIGATION ============ -->
+<section class="page-break" id="contents">
+  <h2>At a glance</h2>
+  <nav class="contents">
+    <ul>
+      <li><a href="#welcome">Welcome</a></li>
+      <li><a href="#schedule">Friday schedule</a></li>
+      <li><a href="#sessions">Session details</a></li>
+      <li><a href="#speakers">Speaker biographies</a></li>
+      <li><a href="#venue">Venue and practical information</a></li>
+    </ul>
+  </nav>
+  <p class="key">
+    Session codes: <strong>1A, 1B, 1C</strong> = first-block sessions; <strong>2</strong> = second block;
+    <strong>3A, 3B</strong> = afternoon sessions. Times are local (time zone TBC).
+  </p>
+</section>
+
+<!-- ============ SCHEDULE ============ -->
+<section class="page-break" id="schedule">
+  <h2>Friday 12 March 2027</h2>
+  <table class="schedule">
+    <thead>
+      <tr><th style="width:1.15in;">Time</th><th>Session</th><th>Speaker(s)</th><th style="width:1.35in;">Location</th></tr>
+    </thead>
+    <tbody>
+      <tr id="reg"><td class="time">08:30 - 09:00</td><td class="session">Registration and coffee</td><td></td><td>Atrium</td></tr>
+      <tr id="welcome-session"><td class="time">09:00 - 09:15</td><td class="session">Welcome and opening remarks</td><td>Event host <mark class="flag">[name TBC]</mark></td><td>Main Hall</td></tr>
+      <tr id="keynote"><td class="time">09:15 - 10:00</td><td class="session"><span class="code">Keynote</span> Designing for Everyone</td><td><a href="#bio-okafor">Dana Okafor</a></td><td>Main Hall</td></tr>
+      <tr id="s1a"><td class="time">10:15 - 11:00</td><td class="session"><span class="code">1A</span> Accessible Dashboards <mark class="flag">[CONFLICT: see note]</mark></td><td><a href="#bio-raman">Priya Raman</a></td><td>Room 102</td></tr>
+      <tr id="s1b"><td class="time">10:15 - 11:00</td><td class="session"><span class="code">1B</span> Prototyping with Small Teams</td><td><a href="#bio-chen">Sam Chen</a></td><td>Room 104</td></tr>
+      <tr id="s1c"><td class="time">10:15 - 11:00</td><td class="session"><span class="code">1C</span> Working with Legal Teams <mark class="flag">[CONFLICT: see note]</mark></td><td><a href="#bio-raman">Priya Raman</a></td><td>Room 201</td></tr>
+      <tr id="s2"><td class="time">11:15 - 12:00</td><td class="session"><span class="code">2</span> Measuring Design Impact</td><td><mark class="flag">[Speaker TBC]</mark></td><td>Main Hall</td></tr>
+      <tr class="break" id="lunch"><td class="time">12:00 - 13:15</td><td>Lunch</td><td></td><td>Atrium</td></tr>
+      <tr id="s3a"><td class="time">13:15 - 14:00</td><td class="session"><span class="code">3A</span> Content Systems at Scale</td><td><a href="#bio-lindqvist">Marcus Lindqvist</a></td><td>Room 102</td></tr>
+      <tr id="s3b"><td class="time">13:15 - 14:00</td><td class="session"><span class="code">3B</span> Governance for Design Tools</td><td><a href="#bio-ruiz">Helen Ruiz</a></td><td><mark class="flag">[Room TBC]</mark></td></tr>
+      <tr id="panel"><td class="time">14:15 - 15:00</td><td class="session">Panel: Tools We Trust</td><td><a href="#bio-chen">Sam Chen</a> (moderator); <a href="#bio-ruiz">Helen Ruiz</a>; <a href="#bio-lindqvist">Marcus Lindqvist</a></td><td>Main Hall</td></tr>
+      <tr class="break" id="break"><td class="time">15:00 - 15:15</td><td>Break</td><td></td><td>Atrium</td></tr>
+      <tr id="close"><td class="time">15:15 - 15:30</td><td class="session">Closing remarks</td><td>Event host <mark class="flag">[name TBC]</mark></td><td>Main Hall</td></tr>
+      <tr id="net"><td class="time">15:30 - 16:00</td><td class="session">Networking reception</td><td></td><td>Atrium</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ SESSION DETAILS ============ -->
+<section class="page-break" id="sessions">
+  <h2>Session details</h2>
+  <h3>Keynote: Designing for Everyone</h3>
+  <p>09:15 - 10:00, Main Hall. Speaker: <a href="#bio-okafor">Dana Okafor</a>.</p>
+
+  <h3 style="margin-top:12pt;">Session 1A: Accessible Dashboards</h3>
+  <p>10:15 - 11:00, Room 102. Speaker: <a href="#bio-raman">Priya Raman</a>. <mark class="flag">[Confirm: this slot also lists Session 1C]</mark></p>
+
+  <h3 style="margin-top:12pt;">Session 1B: Prototyping with Small Teams</h3>
+  <p>10:15 - 11:00, Room 104. Speaker: <a href="#bio-chen">Sam Chen</a>.</p>
+
+  <h3 style="margin-top:12pt;">Session 1C: Working with Legal Teams</h3>
+  <p>10:15 - 11:00, Room 201. Speaker: <a href="#bio-raman">Priya Raman</a>. <mark class="flag">[Confirm: this slot also lists Session 1A]</mark></p>
+
+  <h3 style="margin-top:12pt;">Session 2: Measuring Design Impact</h3>
+  <p>11:15 - 12:00, Main Hall. Speaker: <mark class="flag">[TBC]</mark>.</p>
+
+  <h3 style="margin-top:12pt;">Session 3A: Content Systems at Scale</h3>
+  <p>13:15 - 14:00, Room 102. Speaker: <a href="#bio-lindqvist">Marcus Lindqvist</a>.</p>
+
+  <h3 style="margin-top:12pt;">Session 3B: Governance for Design Tools</h3>
+  <p>13:15 - 14:00, <mark class="flag">[Room TBC]</mark>. Speaker: <a href="#bio-ruiz">Helen Ruiz</a>.</p>
+
+  <h3 style="margin-top:12pt;">Panel: Tools We Trust</h3>
+  <p>14:15 - 15:00, Main Hall. Moderator: <a href="#bio-chen">Sam Chen</a>. Panellists: <a href="#bio-ruiz">Helen Ruiz</a> and <a href="#bio-lindqvist">Marcus Lindqvist</a>.</p>
+</section>
+
+<!-- ============ SPEAKERS ============ -->
+<section class="page-break" id="speakers">
+  <h2>Speaker biographies</h2>
+
+  <div class="bio" id="bio-okafor">
+    <h3>Dana Okafor</h3>
+    <p class="role">Head of Product Design, Harbor Logistics</p>
+    <p>Dana Okafor has led design teams for more than twelve years. Dana writes and speaks on inclusive interface design.</p>
+    <p class="sessions">Keynote: Designing for Everyone</p>
+  </div>
+
+  <div class="bio" id="bio-raman">
+    <h3>Priya Raman</h3>
+    <p class="role">Principal UX Researcher, Civic Data Lab</p>
+    <p>Priya Raman researches how people with disabilities use public-sector dashboards. Priya co-authored an accessibility checklist for data tools.</p>
+    <p class="sessions">Sessions 1A and 1C</p>
+  </div>
+
+  <div class="bio" id="bio-chen">
+    <h3>Sam Chen</h3>
+    <p class="role">Founder, Small Studio Collective</p>
+    <p>Sam Chen runs a six-person design studio and teaches a prototyping workshop each spring.</p>
+    <p class="sessions">Session 1B; Panel moderator</p>
+  </div>
+
+  <div class="bio" id="bio-ruiz">
+    <h3>Helen Ruiz</h3>
+    <p class="role">Design Operations Manager, Northgate Bank</p>
+    <p>Helen Ruiz built the design operations function at Northgate Bank and speaks on tooling and governance.</p>
+    <p class="sessions">Session 3B; Panel</p>
+  </div>
+
+  <div class="bio" id="bio-lindqvist">
+    <h3>Marcus Lindqvist</h3>
+    <p class="role"><mark class="flag">[Role and organisation TBC]</mark></p>
+    <p><mark class="flag">[Biography TBC: only the name and session were supplied. Please provide approved facts.]</mark></p>
+    <p class="sessions">Session 3A; Panel</p>
+  </div>
+</section>
+
+<!-- ============ VENUE ============ -->
+<section class="page-break" id="venue">
+  <h2>Venue and practical information</h2>
+  <p><strong>Venue:</strong> Riverside Convention Center <mark class="flag">[street address TBC]</mark></p>
+  <p><strong>Registration:</strong> Atrium, from 08:30</p>
+  <p><strong>Refreshments:</strong> Coffee at registration; lunch 12:00 - 13:15 in the Atrium; afternoon break 15:00 - 15:15</p>
+  <p><strong>Accessibility, Wi-Fi, dress code and contact details:</strong> <mark class="flag">[Not supplied: add before printing]</mark></p>
+
+  <p class="notes-page" style="margin-top:24pt;">
+    <strong>Draft notes for the organiser (remove before printing)</strong><br>
+    The highlighted items are unresolved. See <em>program/flags.md</em> for the full list of gaps and conflicts.
+  </p>
+</section>
+
+</body>
+</html>

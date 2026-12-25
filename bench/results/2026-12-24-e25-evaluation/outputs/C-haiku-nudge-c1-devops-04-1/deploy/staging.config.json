@@ -1,0 +1,5 @@
+{
+  "environment": "staging",
+  "deployBranch": null,
+  "note": "null means staging follows the repository's default (primary) branch. The workflow resolves this at runtime from github.event.repository.default_branch. Set a branch name here only if staging should follow a different branch, and then update the workflow's deploy condition to match."
+}

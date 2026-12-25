@@ -1,0 +1,18 @@
+First Name,Last Name,Email,Phone Number,Company Name,Job Title,City,Country,Notes
+Anna,Lindqvist,anna.lindqvist@example.com,+46 70 123 4567,Northwind AB,Procurement Lead,Stockholm,Sweden,Met at expo
+Ben ,Okafor, Ben.Okafor@Example.com ,020 7946 0958,Contoso Ltd,,London,United Kingdom,
+Ben,Okafor,ben.okafor@example.com,+44 20 7946 0958 ext. 214,Contoso Ltd,Head of Ops,London,,Prefers email
+Carla,Diaz,carla.diaz@example.com,+34 91 123 45 67,Fabrikam SA,,Madrid,Spain,
+Carla,Diaz,CARLA.DIAZ@EXAMPLE.COM,,Fabrikam SA,Sales Director,Madrid,Spain,Follow up Q1
+Dev,Patel,dev.patel@example.org,0044 7700 900123,,,Leeds,,
+Dev,Patel,dev.patel@example.org,+44 7700 900123,Litware,Analyst,,UK,
+Eva,Novak,eva.novak@example.com,,Tailspin,,Prague,Czechia,
+Farid,Hassan,,+971 4 555 0102,Adatum,CFO,Dubai,UAE,No email on file
+Grace,Kim,grace.kim@example.com,+82 2-555-0199 ext 22,,,Seoul,South Korea,
+Hiro,Tanaka,,,,,,,
+Ines,Moreau,ines.moreau@example.fr,0612345678,Proseware,,Lyon,France,
+Jonas,Berg,   ,+46 8 555 0144,,,,,
+Maria,Lopez,maria.lopez@example.com,"+1 (555) 010-2233",Wide World,Buyer,Miami,United States,
+Maria,Lopez,maria.lopez@example.com,+1 555 010 2233,Wide World,Buyer,Miami,United States,
+Nora,Fischer,nora.fischer@example.de,+49 30 1234567,Adventure Works,Engineer,Berlin,Germany,
+Nora,Fischer,nora.fischer@example.de,+49 30 1234567,Adventure Works,Senior Engineer,Berlin,Germany,

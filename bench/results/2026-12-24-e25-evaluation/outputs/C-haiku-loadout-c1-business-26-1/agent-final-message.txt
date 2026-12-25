@@ -1,0 +1,20 @@
+I drafted the agreement as a discussion document, plus a sample churn log. Both are in `$WORK\`, since the folder was empty:
+
+- **`customer-ownership-agreement-DRAFT.md`** is the main deliverable. It covers:
+  - **Assumptions:** CS owns the renewal outcome and GRR; Sales owns renewal commercial terms and pricing approvals above a threshold; Sales owns expansion; ownership moves to CS when the handoff packet is accepted.
+  - **Stage ownership:** for each of the six stages, the accountable owner, the other team's obligations, and the information exchanged.
+  - **Shared artifacts:** a handoff packet template, a Commitment Register, and a Renewal Record.
+  - **Escalation:** triggers, four severity levels with response and plan targets, and a coordinator for each level. Disagreements go through facts first, then a working session, then a leadership decision. The Sales lead decides scope questions, the CS lead decides health and account-action questions, and the revenue leader breaks ties.
+  - **Metrics:** each one is paired with a guard metric so it can't be gamed alone (for example, GRR is paired with price realization).
+  - **Churn classification:** preventable, mixed, or external, decided by one test: could a reasonable team have changed the outcome with the signals and playbook available at the time?
+  - **Sample scenario:** a fictional account with a broken sales promise, a stalled onboarding, aged tickets, and a departed champion, walked through day by day.
+  - **Review cadence:** weekly, monthly, and quarterly forums.
+  - **Open questions** and a checklist for each team lead.
+- **`churn-review-sample.csv`** has six fictional churn entries showing the classification and the stage where each defect started.
+
+Choices I made that you should check:
+- **Renewals:** I assumed CS owns the outcome and Sales owns pricing. If Sales owns renewals today, Section 4.5 needs to change before adoption.
+- **Response targets and discount thresholds** are placeholders. They need to be set against your team's capacity and your pricing policy.
+- **Roles** are generic (AE, CSM, Support lead, revenue leader). Replace them with your actual titles.
+
+The discussion checklist at the end of the agreement is a good starting point for the conversation with both leads.

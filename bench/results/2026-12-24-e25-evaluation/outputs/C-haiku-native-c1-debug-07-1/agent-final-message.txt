@@ -1,0 +1,37 @@
+I could not investigate your actual import. The `none` folder is empty and `native` contains only skill definitions, with no importer code, CSV samples, or logs. Bash is also disabled in this session, so I could not run the tests. I built a reference reconstruction instead. It is not verified by execution.
+
+**Files in `none\csv_import_repro\`**
+- `samples\customers_2026-12-24.csv`: a UTF-8 sample with accented names (Zoë, José, Renée, Mårten) and two genuinely invalid rows (empty name, digits in name).
+- `importer_before.py`: a model of the failing path.
+- `importer.py`: the fixed version.
+- `test_import_accents.py`: four regression tests.
+
+**Root cause in the model (to verify against your code)**
+1. **Decoding:** the file is read with `decode("ascii", errors="replace")`. Each UTF-8 byte of "é" (0xC3 0xA9) becomes U+FFFD, so the name is corrupted before parsing.
+2. **Validation:** the name check is ASCII-only (`^[A-Za-z][A-Za-z '\-]*$`), so every corrupted name fails.
+3. **Skip:** invalid rows are dropped with no log line, which is why the loss is silent.
+
+**Fix in the model**
+- Decode as UTF-8 (BOM tolerated), fall back to cp1252 for Windows exports, and never replace bytes silently.
+- NFC-normalise names so decomposed input matches precomposed.
+- Validate with Unicode letters (`str.isalpha`).
+- Keep skipping genuinely invalid rows, but log each one at WARNING with its line number. This logging is the only behaviour change beyond the fix, so tell me if you want it removed.
+
+**Expected results (not run)**
+- Against `importer_before`, all four tests should fail.
+- Against `importer`, all four should pass.
+
+To run them:
+```
+cd "$WORK\csv_import_repro"
+python -m unittest -v
+IMPORTER_MODULE=importer_before python -m unittest -v
+```
+
+**What I need to confirm the real root cause**
+- The importer source, specifically the file read/decode call and the name validation.
+- One failing source CSV, ideally the raw file or the hex bytes of an affected name.
+- The nightly log lines for that run, including whether skipped rows are logged at all.
+- Which tool produced the CSV (Excel, a UTF-8 export, or other).
+
+I did not model the database persistence step because none of it was provided. Persistence only receives the rows that survive validation, so any loss before it cannot be recovered there.

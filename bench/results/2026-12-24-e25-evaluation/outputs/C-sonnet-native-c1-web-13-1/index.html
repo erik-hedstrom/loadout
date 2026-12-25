@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apartment listings</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Apartment listings</h1>
+  </header>
+  <noscript><p>Turn on JavaScript to view and filter listings.</p></noscript>
+
+  <main class="layout">
+    <section aria-labelledby="filters-heading">
+      <h2 id="filters-heading" class="filters-heading">Filters</h2>
+      <button type="button" id="toggle" class="toggle" aria-expanded="false" aria-controls="filter-panel">Filters</button>
+
+      <div id="filter-panel" class="panel">
+        <form id="filters" autocomplete="off" novalidate>
+          <fieldset>
+            <legend>Monthly rent ($)</legend>
+            <div class="range">
+              <label for="min">Minimum
+                <input id="min" name="min" type="text" inputmode="numeric" aria-describedby="rent-error">
+              </label>
+              <label for="max">Maximum
+                <input id="max" name="max" type="text" inputmode="numeric" aria-describedby="rent-error">
+              </label>
+            </div>
+            <button type="submit">Apply rent</button>
+            <p id="rent-error" class="error" role="alert"></p>
+          </fieldset>
+          <fieldset id="neighborhoods">
+            <legend>Neighborhood</legend>
+          </fieldset>
+          <fieldset id="beds">
+            <legend>Bedrooms</legend>
+          </fieldset>
+        </form>
+        <button type="button" id="reset">Reset all filters</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="results-heading">
+      <h2 id="results-heading" tabindex="-1">Results</h2>
+      <p id="notice" class="notice" role="status"></p>
+      <p id="count" role="status"></p>
+      <div id="active" hidden>
+        <h3 class="active-heading">Active filters</h3>
+        <ul id="chips" class="chips"></ul>
+      </div>
+      <div id="empty" class="empty" hidden>
+        <p><strong>No listings match these filters.</strong></p>
+        <p>Try widening the rent range or removing a filter.</p>
+        <button type="button" id="empty-reset">Reset all filters</button>
+      </div>
+      <ul id="results" class="cards"></ul>
+    </section>
+  </main>
+
+  <script src="listings.js"></script>
+  <script src="filters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

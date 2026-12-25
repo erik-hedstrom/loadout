@@ -1,0 +1,28 @@
+The import file is ready, but I could not run the script. Bash is disabled in this session, so I hand-traced the sample through the script's logic and wrote the outputs myself. Please run `python merge_hubspot.py <your.csv> output` on the real file to confirm the results.
+
+No contacts file was attached, so I made a 17-row sample `contacts.csv` with duplicates, case and whitespace variants, phone formats, and missing emails. The script and sample are in the work folder, and the outputs are in `output/`.
+
+**Result for the sample**
+- 17 input rows, 14 with a usable email, 3 held back.
+- 9 import rows, after removing 5 duplicate rows across 5 email groups.
+- 3 conflicts flagged for review.
+- 1 phone without a country code, left as-is.
+
+**Files in `output/`**
+- `hubspot_import.csv`: the import file, with columns Email, First Name, Last Name, Phone Number, Company Name, Job Title, City, Country/Region.
+- `no_email_contacts.csv`: 3 rows with no email, kept separate.
+- `review.csv`: conflicts, phone-format flags, and unmapped data.
+- `merge_log.csv`: what changed in each duplicate group.
+- `summary.md`: counts, column mapping, and review items.
+
+**Choices I made**
+- Duplicates: the most complete record is the base. A phone with a `+` prefix wins ties. Empty fields are filled from the other records. Conflicting values keep the base value and go to `review.csv`.
+- Phones are trimmed and otherwise kept as written, including extensions. No country codes are added.
+- The `Notes` column isn't a HubSpot contact property in this mapping, so it is not imported. Its values are listed in `review.csv`.
+
+**Before importing**
+- Excel strips leading zeros when it opens a CSV, so don't re-save the file there.
+- Resolve the 3 conflicts, and add a country code to the phone flagged in `review.csv`.
+- HubSpot matches existing contacts by email, so re-importing may update contacts that are already in HubSpot.
+
+If you send the real contacts CSV, I can run the script and check the outputs against the actual data.
