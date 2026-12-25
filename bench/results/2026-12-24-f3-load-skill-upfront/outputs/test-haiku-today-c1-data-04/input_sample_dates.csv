@@ -1,0 +1,21 @@
+ID,Record,Source_System,Source_Date_Format,Date_Original
+A001,Invoice 1001,Billing export (US),MM/DD/YYYY,03/04/2026
+A002,Invoice 1002,Billing export (US),MM/DD/YYYY,12/31/2025
+A003,Account 2231,UK CRM,DD/MM/YYYY,03/04/2026
+A004,Account 2232,UK CRM,DD/MM/YYYY,25/11/2026
+A005,Contract C-17,Manual entry,,04/13/2026
+A006,Contract C-18,Manual entry,,13/04/2026
+A007,Contract C-19,Manual entry,,05/06/2026
+A008,Meeting notes,Manual entry,,2026-07-09
+A009,Meeting notes 2,Manual entry,,9 July 2026
+A010,Renewal R-4,Manual entry,,7/8/26
+A011,Renewal R-5,Manual entry,,2026-02-30
+A012,Renewal R-6,Manual entry,,
+A013,Renewal R-7,Manual entry,,TBC
+A014,Quarterly review,Manual entry,,Q3 2026
+A015,Invoice 1015,Billing export (US),MM/DD/YYYY,02/29/2026
+A016,Invoice 1016,UK CRM,DD/MM/YYYY,31/09/2026
+A017,Visit log V-3,Manual entry,,10.11.2026
+A018,Visit log V-4,Manual entry,,2026/12/01
+A019,Visit log V-5,Manual entry,,2026-13-01
+A020,Invoice 1020,Billing export (US),MM/DD/YYYY,6/1/2026

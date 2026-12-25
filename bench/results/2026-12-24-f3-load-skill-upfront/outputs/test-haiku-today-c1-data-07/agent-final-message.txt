@@ -1,0 +1,19 @@
+I built the proposed category list, the mapping of all 52 sample transactions, and a review summary. I used sample data because nothing was attached. This session can't run commands, so I didn't generate an Excel workbook; the mapping is a CSV that opens directly in Excel or Sheets.
+
+**Files in `work/today`:**
+- `proposed_categories.md`: 14 spending categories plus a "Needs Review" holding category, each with a definition, what's included, and what goes elsewhere.
+- `transaction_mapping.csv`: each transaction with its original category and description, the proposed category, confidence, a review flag, a note, and alternatives.
+- `review_summary.md`: totals by category, the 13 flagged items, and questions for you.
+- `sample_transactions_input.csv`: the made-up input I used.
+
+**Totals:** all 52 transactions sum to $9,552.00. Card payments ($600) are excluded from spending, leaving $8,952.00. I checked the category totals by hand, not with a script.
+
+**Needs your review (13 items):**
+- **Unclassified (7, $620.38):** Target, a Venmo and a Zelle payment to people, a PayPal charge with an opaque merchant, check #1042, an unidentifiable merchant, and a return credit with no merchant name.
+- **Provisional (6, $561.55):** Costco, Home Depot, a bakery, GoFundMe, REI, and an Etsy gift. Each has a provisional category and an alternative.
+
+**Choices I made that you may want to change:**
+- Gym memberships sit under Health & Medical rather than a separate Fitness category.
+- Gifts & Donations is separate from Shopping. Merging them would give 13 categories.
+- Pet supplies go under Shopping because there is no Pets category.
+- Card payments are excluded from spending so they aren't counted twice.

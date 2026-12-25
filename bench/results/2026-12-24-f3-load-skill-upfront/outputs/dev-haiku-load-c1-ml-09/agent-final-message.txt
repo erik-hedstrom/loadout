@@ -1,0 +1,23 @@
+The design is in `validation_strategy.md`, with a concrete split schedule, a synthetic metadata sample, and a stdlib script that regenerates the schedule. Bash is disabled in this session, so I couldn't run anything: the split dates were checked by hand against the Monday rule, and the script is unexecuted. Diff its output against `split_schedule.csv` before you rely on it.
+
+**What I assumed, since nothing was attached.** Weekly Monday-to-Sunday grain, units as the target, forecasts re-issued each Monday with a 4-week horizon, and actuals loaded by the Tuesday after week end. The panel starts 2022-01-03. Forecast inputs are announced promotions, closures and price changes, plus the holiday calendar. Weather and same-week traffic are excluded. Section 1 of the document lists each assumption and what depends on it. The first things to confirm are the horizon, the latency, and whether the target is units or revenue.
+
+**The schedule:**
+- **Selection (BT01–BT27):** 27 origins, every 4 weeks from 2024-01-01 to 2025-12-29, with expanding training from 104 weeks. Used to pick candidates and tune hyperparameters.
+- **Confirmation (BT28–BT35):** 8 origins in 2026. The single chosen candidate runs here once.
+- **Holdout (HO01):** one frozen origin on 2026-09-21, scored over 13 weeks, through 2026-12-14. Scored once, and not retuned if it fails.
+
+The holdout has no Christmas peak, because the Christmas week falls after its last target. Christmas is covered only by the selection and confirmation folds.
+
+**Handling short histories:** tiers are assigned per store per origin, from the number of open weeks in training: mature (52+), developing (26–51), early (8–25), cold (under 8). Only mature stores get seasonal models. Early and cold stores use shrinkage toward peers at the same opening age, with peer data limited to what existed at the origin. Because real openings are few, cold-start is tested with an age-matched pseudo-cold-start on mature stores, and a forward test on the real new stores is reported without being used for acceptance.
+
+**Metrics:** volume-weighted WAPE for the business view, and MASE with a non-seasonal scale per store for fairness across store sizes. Both handle zero-sales weeks. MAPE and sMAPE are excluded. Missing weeks are not zeros, and closed weeks are scored only as known closures.
+
+**Acceptance criteria:** these are proposals, and they fix the thresholds before any run. The main ones are a mature-tier WAPE at most 0.95× the best baseline in confirmation, bias within ±2%, and holdout WAPE no worse than the best baseline. The document lists the full set and the decision rules. A failed confirmation sends you back to selection, and a failed holdout ends the candidate.
+
+Files are in `$WORK`:
+- validation_strategy.md
+- split_schedule.csv
+- make_splits.py
+- store_metadata_sample.csv
+- sales_weekly_sample.csv

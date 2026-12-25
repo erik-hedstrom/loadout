@@ -1,0 +1,23 @@
+I wrote the five questions to `$WORK\customer_interview_questions.md`. The folder was empty, so there was no source material to work from.
+
+**1. Adoption: what prompted the switch**
+"Tell me about the time you first started using [product]. What was happening in your store then, and how did you come to try it?"
+*Helps you learn:* The triggers that moved the participant to a new tool, such as growth, a lost sale, a supplier change, or a previous system failing. It also shows what they expected and which tools or methods they were replacing.
+
+**2. Daily fit: how the software fit the work**
+"Walk me through a recent week when you were using [product] for inventory. Which tasks did you do in it, and which did you handle another way?"
+*Helps you learn:* How well the software matched real routines like receiving, counting, reordering, and sales. The tasks done outside the software reveal workarounds and gaps.
+
+**3. Breakdown: the problems that built up**
+"Think of a specific time when [product] did not do what you needed it to do. What happened, and how did you find out about it?"
+*Helps you learn:* The concrete failures that hurt the business, such as wrong counts, slow lookups, poor support, or data entry burden. Asking how they found out shows whether the problem was caught early or only after damage.
+
+**4. The decision: how the choice to stop was made**
+"Tell me about how you came to stop using [product], or decided not to keep using it. What was going on in the days before that, and who else was involved?"
+*Helps you learn:* Whether stopping was a planned decision, a sudden one, or a slow drift away. Identifying who else was involved, such as a partner, employee, or accountant, shows who influences adoption and removal.
+
+**5. Current practice: what they use now**
+"Describe the last time you needed to know how many units of an item you had on hand. What did you use to find out?"
+*Helps you learn:* The method they rely on now, such as a spreadsheet, paper, another app, or memory. Asking about a specific recent task shows what replaced the software in practice.
+
+**Distinguishing the two groups:** The same five questions work for both. For participants who only tried the software, Questions 1 and 4 cover the trial and the choice not to continue, and Question 2 will likely be short. For participants who adopted it and then stopped, Questions 2 and 3 cover the longer period of use. The file includes this note so you can record which group each participant belongs to before the interview.

@@ -1,0 +1,26 @@
+**Recommendation: REST over HTTP/JSON with an OpenAPI description.** The full design is in `$WORK\inventory-api-rest-vs-graphql.md`.
+
+**Why REST for this scope:** You have one client with fixed screens, a small team, and inventory changes that are naturally commands against a ledger. REST handles that directly. GraphQL's main advantage is letting clients choose fields across many screen variants, and you don't have that need yet. Authorization, error handling, caching, and observability are also simpler with REST.
+
+**Shape of the API:**
+- Reads are resources: `GET /products`, `GET /stock-levels?belowReorderPoint=true`, `GET /stock-adjustments`.
+- Stock changes are commands: `POST /stock-adjustments` (receipt, shipment, damage, or count) and `POST /stock-transfers`. Nothing writes an absolute `quantity` field.
+- Every write takes an `Idempotency-Key`. Errors use RFC 9457 problem+json.
+
+**Correctness does not depend on the API style.** Both approaches need the same database rules:
+- Each change is a ledger row and a balance update in one transaction.
+- The balance update is conditional (`quantity + delta >= 0`), backed by a `CHECK` constraint. Two clerks taking the last units can't overdraw.
+- The idempotency key has a unique index in the same transaction, so a retry racing the original is applied once.
+- Physical counts are computed server-side under a row lock, so clients never compute stock deltas.
+
+**Circumstances that would favor GraphQL:**
+- A second client (mobile scanner, dashboard) needs a materially different shape of the same data.
+- Screens multiply into many nested combinations.
+- The team already runs GraphQL.
+- You need live stock updates via subscriptions.
+
+**Circumstances that would keep you on REST even then:** external partners as consumers, or a need for HTTP-level caching or CDN delivery.
+
+**Assumptions I made** (stated in section 1 of the doc): one SPA client, 1–3 developers, about 50k SKUs and about 100 concurrent staff, a single PostgreSQL database, a flat location list, and an append-only adjustment ledger. If any of these differ, especially the number of clients or whether partners will consume the API, the recommendation should be revisited.
+
+The effort ratio (about 1.3–1.5× for GraphQL) is a rough estimate, not measured. The API examples and SQL are design sketches. I did not run them against a server or database.

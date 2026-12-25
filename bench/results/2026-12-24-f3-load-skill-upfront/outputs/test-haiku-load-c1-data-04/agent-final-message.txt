@@ -1,0 +1,27 @@
+I couldn't run anything here. Bash is disabled in this session, so I wrote the output as CSV instead of an `.xlsx`, applied the rules by hand, and the Python script is untested. The folder was empty, so I made a 17-row sample of realistic date entries and ran the rules on it.
+
+**Results (sample):**
+- **Converted (8):** 2026-03-15 (already ISO); 2026-12-31 and 2026-12-25 and 2026-08-15 (only one reading is a real date); 2026-05-06 (month written as a name); 2026-05-05 (both readings give the same date); 2026-07-11 and 2026-11-07 (explicit US and UK source metadata).
+- **Needs your clarification (4):**
+  - `03/04/2026`: 2026-03-04 or 2026-04-03.
+  - `2026/02/10`: 2026-02-10 or 2026-10-02.
+  - `1/2/26`: 2026-01-02 or 2026-02-01, and the year is two digits.
+  - `12/06/2026` with source metadata "Unknown": 2026-12-06 or 2026-06-12.
+- **Conflict (1):** `12/25/2026` is labelled day-first, but that reading is impossible. Likely 2026-12-25; you need to confirm whether the label or the date is wrong.
+- **Invalid (3):** `31/02/2026`, `next Tuesday`, `2026-13-01`.
+- **Missing (1):** a blank cell.
+
+Original values stay in their own column, and the standardized column is left blank for anything not converted.
+
+**Files in `$WORK`:**
+- `sample_input_orders.csv`: the sample input.
+- `dates_standardized.csv`: the revised sheet, with the original columns plus standardized date, category and basis.
+- `clarifications.csv`: each flagged row with its candidate readings and what you need to decide.
+- `summary.md`: counts and notes.
+- `standardize_dates.py`: applies the same rules to your real workbook (`python standardize_dates.py in.xlsx out.xlsx`). It adds a Clarifications sheet and a Summary sheet. Run it on a copy first.
+
+**Choices I made that you may want to change:**
+- Dash-separated dates starting with a 4-digit year (e.g. `2026-03-04`) are treated as ISO and converted without a flag. Slash-separated year-first dates are treated as ambiguous.
+- Two-digit years are always flagged, even when the order is clear.
+
+If you send your real workbook, I can run the rules on it, but I'd need a session where code can execute to produce the `.xlsx` and to test the script.

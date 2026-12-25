@@ -1,0 +1,21 @@
+I could not produce the `.docx`. Bash is disabled in this session, so I had no way to run the generator, and the Write tool can only write text, not the binary zip that a `.docx` is. The folder was also empty, so there was no PDF to convert.
+
+What is in the folder (`$WORK`):
+
+- **`sample-source-content.md`**: a stand-in for the PDF. It's a short 2026 garden annual report with a title, headings, a bulleted list, two tables, a chart, a decorative logo, and a numbered list.
+- **`build\build-accessible-docx.js`**: a `docx` (npm) script that builds the file from that content. It uses built-in Title and Heading 1/2 styles, real bulleted and numbered lists, and two data tables with repeating header rows and captions above them. Running it writes the `.docx` to the path you give it. I wrote it but have not run it.
+- **`accessibility-report.md`**: the structure and image decisions, the unresolved items, and a checklist. Every check in it is from reading the source, not from opening a built file.
+
+Two things the report flags as not done:
+- Document language is not set in the script.
+- The decorative-image flag and table alt text are untested.
+
+To finish, either enable Bash so I can run the script, check the output with Word's Accessibility Checker, and fix anything it reports, or run these yourself:
+
+```
+cd build
+npm install docx        (only if require('docx') fails)
+node build-accessible-docx.js ..\riverside-annual-report-2026.docx
+```
+
+If you have the real PDF, put it in the folder. Then the content, the image alt text, and the decorative markings can be made to match it. The sample only stands in for it.

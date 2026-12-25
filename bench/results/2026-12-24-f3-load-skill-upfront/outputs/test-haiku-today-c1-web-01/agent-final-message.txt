@@ -1,0 +1,25 @@
+I fixed the mobile navbar in a sample site I created in `site/`, but I couldn't render or test it in a browser. This session has no shell or browser tool, so everything below was checked by reading the code.
+
+The folder was empty, so I built a small baseline in `before/` that has a broken mobile menu, then fixed a copy in `site/`. If you meant your real site, send it or paste the relevant HTML, CSS and JS and I'll apply the same changes there.
+
+**What was broken at narrow widths (`before/`)**
+- **No working menu:** the toggle was a `<span>`, not a button. It couldn't be focused or activated from the keyboard, had no `aria-expanded`, and was about 24px tall. Its click handler toggled a class (`open`) that no CSS rule used, so nothing happened.
+- **Links overflowed:** on mobile the links were forced into one `nowrap` row with `overflow: hidden`, so "Pricing" and the CTA were clipped and unreachable.
+- **No focus styling:** links and the toggle had no visible focus indicator.
+
+**What changed (`site/`)**
+- **`index.html`:** the toggle is a real `<button>` with `aria-expanded="false"` and `aria-controls="primary-menu"`. The link list has the matching `id`.
+- **`styles.css`:** the desktop rules are untouched. Mobile (≤767px) now shows the toggle as a 44px button and hides the links until opened. Opened, they appear as a full-width dropdown under the header with 44px link rows. I also added a `:focus-visible` outline for the brand, links and toggle. That outline is the only change on desktop, and it only shows on keyboard focus.
+- **`nav.js`:** the toggle sets `aria-expanded`. Escape closes the menu and returns focus to the toggle. Focus leaving the nav closes it. Choosing a link closes it. Growing past 767px resets the menu state.
+
+**Verified by reading only**
+- The specificity of the mobile `.cta` padding overrides the generic link padding.
+- The dropdown is positioned against the header, which is `position: relative` on mobile.
+- The desktop nav selectors are unchanged except for the focus outline.
+
+**Not verified**
+- I haven't rendered either version at any width, so the visual result and layout are unconfirmed. Please check 320, 375, 767 and 768px, plus 1024 and 1440px for desktop.
+- I haven't tested keyboard flow, screen-reader announcements, or touch behaviour on a real phone.
+- I haven't run an accessibility audit such as axe.
+
+To check it quickly, open `site/index.html` in browser dev tools in device mode, Tab through the page, press Enter on Menu, then Escape, and confirm the toggle's `aria-expanded` changes each time.

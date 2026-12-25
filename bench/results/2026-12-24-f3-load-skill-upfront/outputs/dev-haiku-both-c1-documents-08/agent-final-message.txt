@@ -1,0 +1,31 @@
+I couldn't produce the PDF. Bash is disabled in this session, and nothing else here can run code, so I couldn't run OCR or build a file. The folder is also empty, so there are no receipts to process.
+
+What I did instead is write the pipeline as a script you can run: `$WORK\build_receipts_pdf.py`. I haven't executed it, so treat it as untested.
+
+**To run it** (needs Python, the Tesseract OCR program, and `pip install pillow pytesseract reportlab`):
+
+```
+python build_receipts_pdf.py --make-samples samples
+python build_receipts_pdf.py samples receipts_searchable.pdf
+python build_receipts_pdf.py YOUR_SCANS receipts_searchable.pdf --date-order DMY
+```
+
+Running the first two lines makes six synthetic receipts, one of them sideways, so you can check the output before using your real scans. The script writes `receipts_searchable.pdf` and `receipts_searchable_issues.md`.
+
+**What the script does**
+- Reads each receipt's transaction date from its OCR text, preferring lines labelled date, purchased, or similar.
+- Sorts oldest to newest. Receipts with no readable date go at the end.
+- Groups pages by filename: `r017-p1.jpg` and `r017-p2.jpg` form one receipt. Other images are single-page receipts. Camera names like `IMG_0001.jpg` are not grouped, which avoids merging unrelated photos.
+- Detects sideways pages with Tesseract's orientation check and rotates them upright.
+- Keeps the original images and adds an invisible text layer, so search works over each page.
+- Adds a bookmark per receipt, labelled with its date and merchant.
+- Flags numeric dates like `03/04/2026` that could be either day-first or month-first, and leaves those receipts unresolved unless you pass `--date-order`.
+
+**Choices I made that you may want to change**
+- Pages are grouped by the `-p<n>` filename convention, since you didn't say how pages are identified.
+- The date labels are heuristics and can pick the wrong date on unusual receipts. The report lists each choice so you can check it.
+- The searchable text uses the standard Helvetica font, so non-Latin characters become `?` in search.
+- Unrotated JPEGs are embedded byte-for-byte. Rotated pages are re-encoded.
+- I wrote the sideways-correction direction from memory of how Tesseract reports rotation. The `r003` sample will show whether it's right: if that page comes out upside down, flip the sign in the `img.rotate(-angle...)` line.
+
+**Issues:** none to report, because nothing ran against real receipts. Once you run it, the `_issues.md` file lists every date and OCR problem. If you send me the report, I can go through the unresolved receipts.

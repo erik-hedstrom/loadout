@@ -214,6 +214,79 @@ model. Claude Code 2.1.357 on Windows, keyword routing, no Jev:
   changed from characters to bytes. The Sonnet rows are from before that change, which ASCII text does not see.
 - Cost: $0.14 of Claude at list price, $0.12 of it in the rows. [Script and rows](results/2026-12-24-d29-injection-cap/).
 
+## F3 (2026-12-24): loading `load_skill` upfront saves a request; not adopted, inconclusive on skill opening
+
+Claude Code defers MCP tools, so an agent calls `ToolSearch` before its first `load_skill`. A tool can opt
+out with `_meta: {"anthropic/alwaysLoad": true}` ([docs](https://code.claude.com/docs/en/mcp)).
+[Method and rule](results/2026-12-24-f3-load-skill-upfront/METHOD.md), fixed before the runs. Claude Code
+2.1.357 on Windows, 1,204 skills, `main` at `9200812`, the hook on.
+
+**Not adopted under the rule as written; nothing in `src/` changed.** The rule allowed a net loss of one useful
+skill per split. On test the change lost two and gained none. That may be chance (p = 0.50): 18 prompts cannot
+settle it.
+
+**Inconclusive:** the one failed criterion flips when skills cut by the host's cap are not counted. Claude Code
+shows the model only a preview of hook context over 10,000 characters, and the rule's measure counts an injected
+skill even then. On test prompt `c1-ml-02` both contexts were 13,713 characters: today's arm never opened
+`scikit-learn`, the upfront arm did. Counting only skills that arrived whole or were opened, test is 15 of 18
+today and 14 upfront, one gained and two lost: a net loss of one, which the rule allows. Dev does not change.
+This count was added after review and does not replace the rule. Rerun after
+[D29](https://github.com/erik-hedstrom/loadout/pull/108).
+
+| Haiku 5.5, `load_skill` upfront against today | Dev, 24 prompts | Test, 24 prompts |
+|---|---:|---:|
+| Useful skill in context, when needed: today, upfront | 12, 13 of 18 | 16, 14 of 18 |
+| ...gained / lost | 2 / 1 | 0 / 2 |
+| Sensitivity, skills cut by the host's cap not counted: today, upfront | 12, 13 of 18 | 15, 14 of 18 |
+| ...gained / lost | 2 / 1 | 1 / 2 |
+| Any skill, when none needed: today, upfront | 1, 0 of 6 | 3, 3 of 6 |
+| Runs that opened a skill: today, upfront | 16, 13 | 16, 16 |
+| `ToolSearch` calls: today, upfront | 19, 2 | 20, 4 |
+| Requests until the skill arrives | −1 (−1 to 0) | −1 (−2 to −1) |
+| Time until the skill arrives | −0.57 s (−1.30 to −0.33) | −1.67 s (−2.52 to −0.23) |
+| Wall time, whole run | +3.1 s (−1.4 to 6.7) | +1.3 s (−0.2 to 17.3) |
+| Claude and Jev, per run | +$0.0004 (−0.0002 to 0.0011) | +$0.0001 (−0.0006 to 0.0024) |
+
+Differences are medians of pairs with a 95% bootstrap interval; the two "until the skill arrives" rows use the
+13 and 14 pairs where both arms opened one.
+
+- **Prefix cost.** `load_skill` alone adds 211 tokens to the first request, both search tools 539. No cached token
+  was lost between requests in any run.
+- **The detour goes away, the run does not get shorter.** The request and the second or so it takes are saved. Whole-run
+  time and cost show no gain, and their intervals are wide: they depend on how much the agent writes.
+- **Both tools upfront** failed the rule on dev: whole runs took longer (+3.9 s, 1.8 to 21.4) and the skill did not
+  arrive reliably sooner.
+- **Sonnet 5.6**, eight dev prompts, stopped when the skill arrived: `ToolSearch` came first in 7 of 7 openings
+  today and in 1 of 7 upfront, and the skill arrived 1.09 s sooner (0.40 to 6.51, six pairs).
+- **Exploratory.** Jev does not answer identically each time, so the hook offered the two arms different skills in 11 of 48
+  pairs. In the other 37 the change gained no useful skill and lost two, one per split. The second test loss
+  (`c1-data-07`) came where the hook offered `xlsx` to today's arm and nothing to the other, so the change may not be
+  to blame. The rule counts it all the same.
+- **When the server is late.** If the plugin's server is still connecting at the first request, the opt-out does
+  nothing. That happened without the hook. With it, the first request was 211 to 250 tokens larger in both probes, as
+  expected if `load_skill` was in it
+  ([with](results/2026-12-24-f3-load-skill-upfront/plugin-probe.json),
+  [without](results/2026-12-24-f3-load-skill-upfront/prefix-probe.json)).
+
+**Break-even**, if opening were intact. It is a model from Haiku's token counts, not a measured saving:
+
+| Prices | Added, per 1,000 sessions | Share of sessions that must open a skill |
+|---|---:|---:|
+| Haiku 5.5 | $0.05 to $0.10 | 9% to 25% |
+| Sonnet 5.6 | $0.95 to $1.46 | 9% to 25% |
+| Opus 5.6 | $1.90 to $2.91 | 9% to 25% |
+
+The ranges cover sessions of 6 and 30 requests, and for the share also the smallest and the median detour. The
+median also holds a parallel `Glob` that both arms make, so 9% is optimistic. The prefix counts as uncached, with 1-hour
+writes. A user who never opens a skill pays the middle column and gets nothing for it.
+
+**Not shown:** whether finished work is as good (it needs a judge of another family; the
+[outputs](results/2026-12-24-f3-load-skill-upfront/outputs/) are kept), whole Sonnet runs, any Opus run, and Codex. Codex
+0.179.0 listed the tool with the field and without an error
+([probe](results/2026-12-24-f3-load-skill-upfront/codex-probe.json)); no model call was made there.
+Cost: Claude $2.29 on Haiku and at least $0.26 on Sonnet, whose output was not reported; Jev $0.20.
+[Full analysis](results/2026-12-24-f3-load-skill-upfront/analysis.md).
+
 ## B12 method: native listing remeasurement
 
 Harness added 2026-10-28; [results](#b12-results-2026-10-28-what-installed-skills-cost-per-request-on-current-hosts). B1's generated-name

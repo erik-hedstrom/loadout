@@ -1,0 +1,33 @@
+I built the reset flow, persistence, and tests in `$WORK`. **The tests have not been run.** This session had no shell, so I checked the code by reading it only. Run `npm test` on Node 22.13 or later before relying on it.
+
+**What I found:** the folder was empty. There was no existing authentication, database, password, or email code to check. I wrote stand-ins for the password policy, hashing, users, and sessions (`src/password.js`, `src/auth.js`). Replace them with your real code. The reset logic only depends on those functions and the `users`/`sessions` columns.
+
+**What's built**
+- **Tokens:** 256 bits from `crypto.randomBytes`. Only the SHA-256 hash is stored. Expiry is enforced on the server at exactly 30 minutes.
+- **Atomic consume:** the token claim and the password update run in one `BEGIN IMMEDIATE` transaction. The claim is a conditional `UPDATE` that matches only while the token is unconsumed and unexpired. Two concurrent submissions cannot both succeed.
+- **Responses:** reset requests return the same `202` for known, unknown, and malformed addresses. Email is sent in the background. Missing, expired, used, and superseded tokens all get the same `400`. A weak password returns `422` and does not burn the link.
+- **Abuse controls:** 10 requests per IP per 15 minutes returns `429`. 3 requests per address per hour sends nothing but still returns `202`. 20 completions per IP per 15 minutes returns `429`. Limits are stored in the database and keyed by hashes.
+- **Links:** built only from `APP_BASE_URL`, never from the Host header. The server refuses non-https origins in production, and refuses query strings, paths, and credentials.
+- **Logs:** tokens, passwords, and email addresses are never logged. A test checks this.
+
+**Policy choices I made**
+- **Older links:** requesting a new link invalidates earlier unused links. Completing a reset invalidates all remaining links for that user.
+- **Sessions:** a completed reset revokes all of the user's sessions. The user is not logged in automatically.
+- **Not implemented:** a "your password changed" notification email. I'd recommend adding one.
+
+**Tests:** `test/reset.test.js` covers valid, expiry at 29:59 and 30:00, malformed and unknown tokens, reuse, superseded links, a weak password not consuming the link, 8 concurrent racers on separate DB connections (exactly one succeeds), response consistency, rate limits, log contents, and config validation. `test/http.test.js` covers the HTTP responses.
+
+**Configuration you need to supply**
+- `APP_BASE_URL`: your public origin, for example `https://app.example.com`.
+- `EMAIL_FROM`: sender address on your provider's allowed domain.
+- An email provider: I could not pick one. `createEmailSender` throws until you add an adapter, so the server will not start.
+- Optional: `DATABASE_PATH`, `TRUST_PROXY` (set only behind a proxy you control), `PORT`.
+
+No signing key is needed. The full list is in `.env.example`.
+
+**Still open**
+- The `/reset-password` page that reads the token and posts it is not written.
+- The token travels in a query string. I mitigated this with `no-referrer` and `no-store`. A fragment-based link would be stronger.
+- The rate limits are database-backed, so they hold across processes that share one database.
+
+The README covers the flow, policy table, limits, and known gaps.

@@ -1,0 +1,22 @@
+I've asked your questions below, and since this is a test run with nothing attached, I also built a draft plan from sample inputs so there's something to react to.
+
+**Questions for you:**
+1. **Priorities:** What 1-3 things must move forward this week? What would make the week a success?
+2. **Fixed appointments:** Any dated commitments, travel, or closures, including holidays?
+3. **Available time:** How many focused hours per day are realistic? Which days are fully off?
+4. **Energy:** When are you sharpest? What drains you, and do you need recovery time after big tasks?
+
+**Files in the folder:**
+- `weekly-plan.md`: the week of Mon 28 Dec to Sun 3 Jan, with a day-by-day table, a 2-minute morning check, and the adjustment method.
+- `sample-inputs.md`: the placeholder priorities, appointments, availability, and energy notes the draft is built on.
+
+**The draft:**
+- Each day has one anchor (the Must), at most one Should, and an Optional item or two. Buffer and rest are marked as blocks, not leftovers. Roughly 45% of the time is buffer or rest, which I chose on purpose because it's a holiday week.
+- The morning block is for the anchor, since the sample energy notes say you're sharpest before 11:30.
+
+**Adjusting it:**
+- **Traffic light:** Green means on track. Yellow means one block slipped, so use that day's buffer. Red means a Must is at risk or priorities changed, so run a reset of under 15 minutes.
+- **Overrun rule:** If a Must takes more than 1.5 times its planned time, stop at the block's end, write one line about the next step, and move the rest to the nearest buffer.
+- **Swap and priority rules:** Swap only blocks of similar length, and any new priority must displace an existing one, with the displaced item logged under "Deferred."
+
+Answer the four questions and I'll replace the sample inputs and rebuild the plan. The buffer percentage is a rough estimate from the sample hours, so it will change with your real numbers.

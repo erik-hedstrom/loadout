@@ -1,0 +1,32 @@
+I couldn't run anything: Bash is disabled in this session, so the tests have not been executed. The folder was empty, so I built a small sample login service and traced the bug in it. Your real code may differ, and I haven't seen it.
+
+**What the 401 comes from (in the sample)**
+
+The login handler checks the password, mints a token, then runs its own verification on that token before setting the cookie. The verifier compared `exp`, which is in seconds, against `Date.now()`, which is in milliseconds. Every token was therefore "expired" the moment it was created. So the correct password passed, the self-check failed, and the login returned `401 session_invalid` without setting a cookie.
+
+Every 401 path I found:
+
+| Request | Reason | Cause |
+|---|---|---|
+| `POST /login` | `invalid_credentials` | Wrong password. Expected. |
+| `POST /login` | `session_invalid` | The units bug. This is your symptom. |
+| `GET /api/me` | `no_cookie` | Cookie not stored or sent. |
+| `GET /api/me` | `bad_token` | Signature mismatch, e.g. a different `SESSION_SECRET`. |
+| `GET /api/me` | `expired` | The same units bug, seen on later requests. |
+
+**Fix** (`auth.js`, `verifyToken`):
+```diff
+-    if (claims.exp < now()) return { ok: false, reason: 'expired' };
++    const nowSeconds = Math.floor(now() / 1000);
++    if (claims.exp <= nowSeconds) return { ok: false, reason: 'expired' };
+```
+
+**Regression test:** `auth.test.js` covers the immediate-verify case, the expiry boundary, an end-to-end login followed by `/api/me`, the wrong-password 401, tampered tokens, and a missing cookie. The first and end-to-end tests should fail on the buggy code and pass after the fix. I reasoned that from the code; I did not observe it.
+
+**Confidence:** high that the sample's bug is the units mismatch. For your app, it's not established.
+
+**Files** in `work/today`: `auth.js`, `server.js`, `auth.test.js`, `package.json`, `DIAGNOSIS.md`. The report also has the full diagnostic table and the reproduction commands.
+
+**Unverified:** nothing has been run, including `npm test`. I also didn't test `Secure` cookie flags, `Domain`/`Path` mismatches, or HTTPS, which are common causes of `no_cookie` in real apps.
+
+**Next step:** run `npm test` locally, which should be expected to pass. To trace your real login, share the login handler, the token helper, and the guard middleware. Then check the logged reason code: `expired` points to this bug, `bad_token` to a secret mismatch, and `no_cookie` to the cookie not being stored or sent.

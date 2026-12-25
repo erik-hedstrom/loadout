@@ -1,0 +1,18 @@
+I couldn't produce the comparison table or the summary. The Bash tool is disabled in this session, so I could not run anything, including Python. The analysis and sample data exist only as code that I haven't executed.
+
+**Files in `$WORK`:**
+- `generate_sample.py`: builds `sales_sample.csv` (4 regions, 2024-01 to 2026-11, units sold). It plants test issues: an exact duplicate (South 2025-03), a missing month (South 2025-09), a blank value (West 2025-07), a zero month (East 2024-02), and a one-off +35% spike in North 2026-06 that reverts the next month.
+- `analyze_sales.py`: runs the checks, computes MoM and YoY (absolute and %), writes the flags, and writes three outputs: `comparison_table.csv`, `comparison_table.md`, and `report.md`.
+
+**To finish, run these two commands from that folder:**
+```
+python -I generate_sample.py
+python -I analyze_sales.py
+```
+Then I can read the outputs and write the observed-patterns-versus-explanations summary. I have not checked the code by running it, so expect that a first run may surface a bug.
+
+**Choices I made:**
+- **Flag rule:** a month is flagged only if (1) the prior-month baseline is at least 100 units, (2) the MoM change is at least 10%, and (3) the MoM change is unusual for that region. For (3), I compare each month's MoM % with the same calendar month's MoM % a year earlier, then score that gap against the region's own history with a robust z-score (median and MAD, scale floored at 5 points, |z| ≥ 3). This stops normal seasonal swings, such as Dec→Jan drops, from being flagged.
+- **Zero and missing baselines:** % changes are shown as n/a with a reason. They are never scored.
+- **Scoring window:** the first scorable month is 2025-02, because the flag needs a prior-year MoM.
+- **Data checks:** missing values are not imputed. Identical duplicates are removed; conflicting duplicates would keep the first row and be reported.

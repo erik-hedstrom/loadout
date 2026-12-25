@@ -1,0 +1,18 @@
+Order ID,Order date (as entered),Date format (source metadata),Customer,Amount,Standardized date (YYYY-MM-DD),Category,Basis / note
+O-001,2026-03-15,,Acme,120,2026-03-15,Converted,Already YYYY-MM-DD
+O-002,31/12/2026,,Beta,45,2026-12-31,Converted,Only day-first (DD/MM) is a real date
+O-003,12/25/2026,,Gamma,80,2026-12-25,Converted,Only month-first (MM/DD) is a real date
+O-004,03/04/2026,,Delta,60,,Needs clarification,Ambiguous: both readings are real dates
+O-005,07/11/2026,MM/DD/YYYY (US export),Epsilon,99,2026-07-11,Converted,Source metadata states month-first (MM/DD)
+O-006,07/11/2026,DD/MM/YYYY (UK export),Zeta,15,2026-11-07,Converted,Source metadata states day-first (DD/MM)
+O-007,,,Eta,33,,Missing,No value entered
+O-008,31/02/2026,,Theta,10,,Invalid,Impossible date in every reading
+O-009,next Tuesday,,Iota,5,,Invalid,Not a recognised date pattern
+O-010,6 May 2026,,Kappa,70,2026-05-06,Converted,Month written as a name
+O-011,2026/02/10,,Lambda,22,,Needs clarification,Ambiguous: both readings are real dates
+O-012,1/2/26,,Mu,8,,Needs clarification,Ambiguous: both readings are real dates
+O-013,15.08.2026,,Nu,18,2026-08-15,Converted,Only day-first (DD/MM) is a real date
+O-014,2026-13-01,,Xi,4,,Invalid,Not a real calendar date
+O-015,05/05/2026,,Omicron,27,2026-05-05,Converted,Both readings give the same date
+O-016,12/06/2026,Unknown,Pi,31,,Needs clarification,Ambiguous: both readings are real dates
+O-017,12/25/2026,DD/MM/YYYY (UK export),Rho,40,,Conflict,Source says day-first (DD/MM) but that reading is impossible; only month-first (MM/DD) is valid

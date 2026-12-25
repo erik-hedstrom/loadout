@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200">
+  <!-- SAMPLE INPUT created for test run: stand-in for user's "draft A" -->
+  <rect width="600" height="200" fill="#F7F3EA"/>
+  <!-- hairline leaf outline + fine midrib -->
+  <path d="M40 140 C40 80 90 50 140 50 C140 100 110 140 40 140 Z" fill="none" stroke="#7FB7BE" stroke-width="1.2"/>
+  <path d="M40 140 L110 80" stroke="#7FB7BE" stroke-width="0.6" fill="none"/>
+  <text x="180" y="120" font-family="Avenir Next, Helvetica, Arial, sans-serif" font-size="64" font-weight="300" letter-spacing="-2" fill="#7FB7BE">FERNHILL</text>
+  <text x="182" y="152" font-family="Avenir Next, Helvetica, Arial, sans-serif" font-size="20" letter-spacing="1" fill="#7FB7BE">COFFEE ROASTERS</text>
+</svg>

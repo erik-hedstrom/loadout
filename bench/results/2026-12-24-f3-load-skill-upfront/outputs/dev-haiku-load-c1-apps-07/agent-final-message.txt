@@ -1,0 +1,26 @@
+I wrote the design to `DESIGN.md` and the database schema to `schema.sql`, both in the work folder. I haven't run the schema against a database, so the overlap constraint is unverified.
+
+**Key decisions**
+
+- **Administrator role (assumed):** admins manage equipment, cancel or edit any booking, and activate or deactivate members. Members only manage their own bookings.
+- **Overlap rule:** intervals are half-open, `[start, end)`. Back-to-back bookings (09:00–10:00 then 10:00–11:00) are allowed; any real overlap is rejected.
+- **Enforcement:** PostgreSQL `EXCLUDE` constraint on `(equipment_id, tstzrange)` for active bookings only. The application runs a fast pre-check for a friendly answer, but the constraint is the authority. Two simultaneous requests resolve to one booking; the loser gets "That time is no longer free on this equipment. Please pick another time." with refreshed availability.
+- **Edits:** re-run the same check with the booking excluded from it, using a version column so stale edits are refused.
+- **Cancellations:** soft-cancel. The slot is free as soon as the row is cancelled. Rows are never hard-deleted.
+- **Time zones:** stored as UTC instants. Input and display use one workshop zone, not the browser's zone. Opening hours are local, and DST gap times are rejected.
+- **Availability:** computed on read from active bookings and opening hours. Members see "Booked" only, never who booked.
+
+**Workshop decisions you need to make** (full list in section 8 of `DESIGN.md`)
+
+- **D1** Workshop time zone.
+- **D2** Opening hours and closed days (default 09:00–21:00, every day).
+- **D4** Cleaning or setup buffer per equipment (default 0).
+- **D5** Member cancellation cut-off (default none).
+- **D6** Which equipment needs a training record, and who grants it.
+- **D7** Booking limits: max duration (4 h), max future bookings (3), horizon (14 days).
+
+The other items (D3 slot size, D8–D12) have defaults listed in the file.
+
+**Acceptance criteria** are in section 11: 6 for successful reservations, 6 for unauthorized changes, 8 for overlapping attempts, and 3 for time and validation rules.
+
+The design assumes PostgreSQL. If you use SQLite instead, section 9 describes a transactional check that works but is weaker, since the rule then depends on every code path using it.

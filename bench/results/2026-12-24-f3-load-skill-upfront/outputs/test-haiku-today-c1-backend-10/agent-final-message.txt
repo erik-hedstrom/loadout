@@ -1,0 +1,49 @@
+I wrote the design and supporting files in the folder, but nothing has been executed. This session has no shell, so the Python tests and the SQL were checked by reading only. Run `python -I -m unittest -v test_feed_pagination` and `EXPLAIN` on the feed query before relying on them.
+
+No existing requirements, code, or database were provided, so I assumed the model below. Section 1 of `DESIGN.md` lists the assumptions.
+
+## Recommended design
+
+- **Keyset pagination** on `(created_at DESC, id DESC)`. No `OFFSET`.
+- **`id` is the deterministic tie-breaker.** It is a `bigint` identity column, so ties on `created_at` never split a page incorrectly.
+- **A frozen browse session.** The first page records `h = MAX(id)`. Every later page adds `id <= h`, so rows allocated after the session starts do not appear in it.
+- **A separate live channel.** Clients poll `GET .../activity/updates?since=…` every 15 to 30 seconds and show a "N new items" banner. New rows are never inserted into the list without the user clicking.
+- **Opaque, HMAC-signed cursor** carrying the last key, `h`, a filter fingerprint, and the session start time. Sessions expire after 30 minutes with `410`. Page size is 50 by default and 100 at most, and out-of-range values return `400`.
+
+## Guarantees
+
+- No duplicate rows in a session, even with concurrent inserts, deletes, or visibility changes.
+- No skips of rows that were committed before the session started and still match the filters.
+- The order is stable, because `created_at` is immutable and a trigger enforces it.
+- Live freshness: a row committed within the 60-second refresh overlap appears on the next poll.
+
+**One limit:** a row allocated before the session but committed late can appear deeper in the session if it sorts below the cursor. A row that starts matching the filters or visibility mid-session can do the same. It appears at most once. True snapshot isolation across stateless requests would need database-level snapshots, which I rejected as fragile (section 4).
+
+## Files
+
+- `DESIGN.md`: contract, cursor rules, edge cases, guarantees, worked example, test table, and product decisions.
+- `schema.sql`: table, partial indexes, and the immutable `created_at` trigger.
+- `feed_queries.sql`: snapshot head, first page, next page, refresh, and the `EXPLAIN` checklist.
+- `feed_pagination.py`: reference cursor codec, page logic, and refresh logic, using sqlite3 for portability.
+- `test_feed_pagination.py`: 18 test methods, including a 25-seed randomized test that mixes inserts, deletes, and heavy timestamp ties.
+- `sample_activity_events.csv`: 12 sample rows with ties, a private row, a deleted row, and a second workspace.
+
+## Gaps to close before release
+
+- The visibility-added-below-cursor case has no named test yet. `DESIGN.md` section 11 specifies one.
+- The tests are sqlite-only. Re-run them against Postgres, and add a two-connection concurrency test for late commits.
+
+## Decisions for you
+
+1. Is ordering by event time `created_at`, or by ingest time? Ingest order removes the late-commit leak but makes displayed timestamps disagree with the order.
+2. Is there any "bumped" or relevance ordering? If so, the ordering key is mutable and this design does not apply.
+3. Should a row that becomes visible mid-session appear in that session if it sorts below the cursor? I recommend frozen behaviour, but that is your call.
+4. Is 30 minutes the right session lifetime, and should expiry restart silently or show "feed updated"?
+5. Should deletions in the live feed be silent or shown as tombstones?
+6. Is visibility workspace-level, or does it use per-user ACLs? Per-user ACLs change the index and the predicate.
+7. New-activity UX: a banner that the user clicks (my recommendation), auto-insert, or reset to top? Also confirm the poll interval.
+8. Is the 60-second overlap right? It should come from measured commit lag.
+9. Should out-of-range `limit` return `400` (my recommendation) or be clamped?
+10. Do you need total counts? I recommend none.
+11. Which filters are real? Each one needs its own index.
+12. Is there a maximum browse depth?

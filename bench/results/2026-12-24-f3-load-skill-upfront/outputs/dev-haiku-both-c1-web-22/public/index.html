@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload order lines</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <main id="main">
+    <h1>Upload order lines</h1>
+    <p>Upload a CSV file, check each row, correct any errors, then submit. Nothing is sent to the server until you submit.</p>
+
+    <section aria-labelledby="step1">
+      <h2 id="step1">1. Choose a file</h2>
+      <p id="file-hint" class="muted">Comma-separated (.csv), UTF-8 encoded, with a header row. Maximum 5 MB and 5,000 data rows.</p>
+      <label for="file-input">CSV file</label>
+      <input type="file" id="file-input" accept=".csv,text/csv" aria-describedby="file-hint">
+      <p id="loading" role="status" hidden>Reading and checking the file. Large files can take a moment.</p>
+      <div id="file-error" class="error-box" role="alert" tabindex="-1" hidden></div>
+    </section>
+
+    <section id="preview-section" aria-labelledby="step2" aria-busy="false" hidden>
+      <h2 id="step2" tabindex="-1">2. Check and correct rows</h2>
+      <p id="summary"></p>
+      <p id="file-notes" class="muted"></p>
+
+      <div id="error-summary" class="error-box" tabindex="-1" hidden>
+        <h3 id="error-heading"></h3>
+        <ul id="error-list"></ul>
+      </div>
+
+      <div class="toolbar">
+        <label><input type="checkbox" id="only-errors"> Show only rows with errors</label>
+      </div>
+
+      <div id="table-region" class="table-wrap" role="region" aria-labelledby="step2" tabindex="0">
+        <table id="preview">
+          <caption class="visually-hidden">Rows from your file. Edit a value in any cell. Problems appear under each value and in the Status column.</caption>
+          <thead id="preview-head"></thead>
+          <tbody id="preview-body"></tbody>
+        </table>
+      </div>
+
+      <nav class="pager" aria-label="Preview pages">
+        <button type="button" id="prev" class="secondary">Previous page</button>
+        <span id="page-info" class="muted"></span>
+        <button type="button" id="next" class="secondary">Next page</button>
+      </nav>
+
+      <div class="submit-bar">
+        <p id="submit-hint" class="muted"></p>
+        <button type="button" id="submit" disabled aria-describedby="submit-hint">Submit</button>
+      </div>
+      <p id="submit-error" class="error-box" role="alert" tabindex="-1" hidden></p>
+    </section>
+
+    <section id="result-section" aria-labelledby="result-heading" hidden>
+      <h2 id="result-heading" tabindex="-1">Submitted</h2>
+      <p id="result-text"></p>
+      <button type="button" id="reset" class="secondary">Upload another file</button>
+    </section>
+
+    <div id="live" class="visually-hidden" role="status" aria-live="polite"></div>
+  </main>
+</body>
+</html>

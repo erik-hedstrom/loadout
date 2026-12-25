@@ -1,0 +1,26 @@
+I wrote the plan to `weekly-plan.md` in the working folder. The folder was empty, so it uses sample inputs. Your questions come first, then the plan.
+
+**Questions**
+
+1. **Priorities:** What 2–3 things must move forward this week, and what happens if they slip?
+2. **Fixed appointments:** Which days and times are already locked in (work, calls, appointments, travel, family)?
+3. **Available time:** About how many focused hours a day can you realistically give? Any days fully off?
+4. **Energy:** When are you sharpest, when do you crash, and do you need recovery time after busy or social days?
+5. **Rest:** What does rest look like for you (sleep target, exercise, a weekly half-day off)?
+
+**What the sample plan does**
+
+- **Week:** Mon 28 Dec 2026 to Sun 3 Jan 2027, which includes the New Year's Day holiday.
+- **Anchors:** Three priorities, each with a target and a home in the week: a proposal draft, tax paperwork, and a restarted exercise habit.
+- **Daily shape:** Each day has one focus block, one flex block, and a wind-down. Nothing is scheduled hour by hour.
+- **Load:** About 60% of available time is planned. The rest is buffer, rest, or unplanned work.
+- **Optional tasks:** Listed separately. If one doesn't get done, it moves to next week.
+- **Adjustment rules:** For tasks that run long, new priorities, and unexpected events, the file has a short set of steps. It also has a 2-minute daily check and a 30-minute Sunday review.
+
+**Choices I made that you may want to change**
+
+- Priority A (the proposal) gets the morning slot on most days, because the sample energy pattern is sharpest in the morning.
+- Fixed items in the sample: a Tuesday 2 pm accountant call, Wednesday family dinner, Saturday volunteering, and Friday off for the holiday.
+- Nothing important is scheduled after 5 pm on weekdays.
+
+Answer the five questions and I'll replace the samples with your real details and regenerate the plan.

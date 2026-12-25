@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload order lines</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header>
+    <h1>Upload order lines</h1>
+  </header>
+
+  <main id="main">
+    <section aria-labelledby="upload-heading">
+      <h2 id="upload-heading">1. Choose a CSV file</h2>
+      <p id="file-help">
+        UTF-8 CSV, up to 2 MB and 5,000 data rows. Required columns: <code>sku</code>, <code>quantity</code>,
+        <code>unit_price</code>. Optional: <code>ship_date</code>, <code>notes</code>.
+        The file is checked in your browser. Nothing is sent until you submit.
+      </p>
+      <div class="upload-row">
+        <label for="file-input">CSV file</label>
+        <input id="file-input" type="file" accept=".csv,text/csv" aria-describedby="file-help file-error">
+        <button id="reset-btn" type="button" class="secondary" hidden>Start over</button>
+      </div>
+      <div id="file-error" class="alert" role="alert" tabindex="-1" hidden></div>
+    </section>
+
+    <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+
+    <section id="loading-section" aria-labelledby="loading-heading" aria-busy="true" hidden>
+      <h2 id="loading-heading">Reading your file…</h2>
+      <p>Checking columns and values. Large files can take a moment.</p>
+    </section>
+
+    <section id="preview-section" aria-labelledby="preview-heading" hidden>
+      <h2 id="preview-heading" tabindex="-1">2. Review and correct rows</h2>
+      <p id="summary"></p>
+      <p id="warnings" class="note" hidden></p>
+
+      <div class="toolbar">
+        <div>
+          <label for="filter">Show</label>
+          <select id="filter">
+            <option value="all">All rows</option>
+            <option value="errors">Rows with errors</option>
+          </select>
+        </div>
+        <p id="page-info" aria-live="off"></p>
+        <div class="pager">
+          <button id="prev-page" type="button" class="secondary">Previous page</button>
+          <button id="next-page" type="button" class="secondary">Next page</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" role="region" aria-labelledby="table-caption" tabindex="0">
+        <table>
+          <caption id="table-caption">Order lines. Edit a cell and press Enter or Tab to check it again.</caption>
+          <thead>
+            <tr id="header-row">
+              <th scope="col">Row</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <section class="submit-box" aria-labelledby="submit-heading">
+        <h3 id="submit-heading">3. Submit</h3>
+        <p id="submit-hint"></p>
+        <p id="submit-error" class="alert" role="alert" hidden></p>
+        <button id="submit-btn" type="button" aria-disabled="true" aria-describedby="submit-hint submit-error"></button>
+      </section>
+    </section>
+
+    <section id="success-section" aria-labelledby="success-heading" hidden>
+      <h2 id="success-heading" tabindex="-1">Submitted</h2>
+      <p id="success-text"></p>
+      <button id="again-btn" type="button">Upload another file</button>
+    </section>
+  </main>
+</body>
+</html>

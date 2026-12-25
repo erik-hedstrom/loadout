@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Upload customer rows</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="page-header">
+      <h1>Upload customer rows</h1>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="panel" aria-labelledby="upload-heading">
+        <h2 id="upload-heading">1. Choose a CSV file</h2>
+        <div id="requirements" class="help">
+          <p>The file must be UTF-8 text with a header row. Maximum size 5 MB and 5,000 data rows.</p>
+          <p>
+            Required columns: <code>name</code>, <code>email</code>, <code>quantity</code>.
+            Optional column: <code>start_date</code> in YYYY-MM-DD format.
+          </p>
+        </div>
+        <p>
+          <label for="csv-file">CSV file</label><br />
+          <input id="csv-file" type="file" accept=".csv,text/csv" aria-describedby="requirements" />
+        </p>
+        <p id="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="fatal-section" class="panel" aria-labelledby="fatal-heading" hidden>
+        <h2 id="fatal-heading" tabindex="-1">This file cannot be previewed</h2>
+        <p>Fix the problems listed below in your export, then choose the file again. Nothing has been submitted.</p>
+        <ul id="fatal-list"></ul>
+      </section>
+
+      <section id="preview-section" class="panel" aria-labelledby="preview-heading" hidden>
+        <h2 id="preview-heading" tabindex="-1">2. Preview and correct rows</h2>
+        <p id="summary" aria-live="polite"></p>
+        <p id="ignored-note" class="help" hidden></p>
+
+        <section class="error-summary" aria-labelledby="error-heading">
+          <h3 id="error-heading" tabindex="-1">Errors</h3>
+          <p id="error-count" aria-live="polite"></p>
+          <ul id="error-list"></ul>
+        </section>
+
+        <div class="toolbar">
+          <label class="checkbox">
+            <input type="checkbox" id="only-errors" />
+            Show only rows with errors
+          </label>
+          <nav class="pager" aria-label="Preview pages">
+            <button type="button" id="prev-page">Previous page</button>
+            <span id="page-info"></span>
+            <button type="button" id="next-page">Next page</button>
+          </nav>
+        </div>
+
+        <div class="table-wrap" role="region" aria-labelledby="preview-heading" tabindex="0">
+          <table>
+            <caption class="sr-only">
+              Uploaded rows. Edit a value to correct it. Each value is checked as you type.
+            </caption>
+            <thead>
+              <tr id="head-row"></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="submit-section" class="panel" aria-labelledby="submit-heading" hidden>
+        <h2 id="submit-heading">3. Submit</h2>
+        <p id="submit-help"></p>
+        <button type="button" id="submit-btn" aria-describedby="submit-help">Submit rows</button>
+        <p id="submit-message" role="alert"></p>
+      </section>
+
+      <section id="result-section" class="panel" aria-labelledby="result-heading" hidden>
+        <h2 id="result-heading" tabindex="-1">Submission received</h2>
+        <p id="result-text"></p>
+        <button type="button" id="reset-btn">Upload another file</button>
+      </section>
+    </main>
+  </body>
+</html>

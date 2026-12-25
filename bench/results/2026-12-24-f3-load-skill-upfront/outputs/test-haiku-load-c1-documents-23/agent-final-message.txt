@@ -1,0 +1,22 @@
+The contents list is updated in a sample document, but I couldn't check it against a rendered layout, and the sample is not your document. The folder was empty, and this session has no shell to run LibreOffice or zip a `.docx`.
+
+**Files in the folder**
+- `sample-report-input.xml`: a sample with the outdated contents list.
+- `sample-report-revised.xml`: the corrected version. Open it in Word and use Save As to `.docx`.
+
+**What I changed in the contents**
+- Kept levels 1–2 because the existing entries use only those. Level 3 (`2.1.1 Survey Instrument`) is excluded.
+- Used the heading text as the source of truth: "1.1 Scope" (not "Scope of Study"), "2.2 Analysis" (not "Data Analysis"), and "Appendix A: Survey Questions".
+- Removed the obsolete "3.2 Limitations". It is now "4.2 Limitations" under a new "4 Discussion" entry, which was missing.
+- Put the Appendix back at level 1 instead of indented under Results.
+- Set the Roman-numbered Preface to `ii`, not `i`, and corrected the decimal pages (Method 2, Results 3, Discussion 4, Appendix 5).
+
+**Heading inconsistencies found in the sample**
+- The wording differed between the contents and the body for three entries ("Scope of Study", "Data Analysis", "Appendix A" with a colon).
+- Numbering is typed by hand, not generated, so it won't update if sections move.
+
+**Pagination limitations**
+- The page numbers come from the page breaks I set in the sample, not from a render. Word's own layout can differ, so the entries should be checked after opening the document.
+- Right-click the contents and choose Update Field, then compare the result with my entries.
+
+If you send the real document, I can redo this with its actual headings. I'd need a shell or a rendering tool to check the final pagination.

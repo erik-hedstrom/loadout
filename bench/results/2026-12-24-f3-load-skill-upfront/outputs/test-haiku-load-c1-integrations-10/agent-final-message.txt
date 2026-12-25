@@ -1,0 +1,21 @@
+I built a standalone sample Node/Express app with Microsoft sign-in in `$WORK`. The folder was empty, so there was no existing app to integrate with. I could not install packages or run the tests, because this session has no shell. Run `npm install && npm test` before you rely on it.
+
+**Choices I made (please confirm):**
+- **Accounts:** work/school only, limited to one tenant. Set `MS_TENANT` to `organizations`, `consumers`, or `common` to change this. The app refuses to start with a shared authority unless `MS_ALLOWED_TENANT_IDS` is set.
+- **Permissions:** only `openid profile email`. No Graph permission is requested. Anything beyond that needs your approval.
+- **Existing users:** nothing is linked. Identity is keyed on tenant ID plus object ID, not email. Linking to existing accounts is your decision.
+- **Stack:** I assumed Node 20.6+, Express, and MSAL Node. Tell me your real framework and host and I'll adapt it.
+
+**What's in the folder:**
+- `src/config.js`: validates settings and fails closed on the tenant restriction. Production requires HTTPS and a 32+ character session secret.
+- `src/auth.js`: authorization URL with state, nonce, and PKCE. Callback handling covers cancellation, provider errors, state, expiry, nonce, and the tenant check. Also builds the logout URL.
+- `src/server.js`: sign-in, callback, session regeneration, and POST sign-out. The cookie is `httpOnly` and `SameSite=Lax`. The client secret stays server-side.
+- `test/auth.test.js`: tests for config rules, cancellation, errors, state, expiry, nonce, tenant allow-list, and logout URL. These do not call Microsoft.
+- `README.md`: app registration steps, redirect URIs, the validation matrix, and the production checklist.
+- `.env.example`, `package.json`, `.gitignore`.
+
+**Still to verify:**
+- **Cancellation:** I mapped Entra's `error=access_denied` to "cancelled". Check the actual behavior with a test account.
+- **Post-logout URI:** I added `http://localhost:3000/` as a registered redirect URI, because Entra checks the post-logout URI against the registered list. I could not confirm this in a tenant.
+- **Organization restriction and guests:** I did not test with a real account from another tenant. Guest (B2B) behavior also needs a check.
+- **Production:** use a shared session store (the in-memory default is for development), put secrets in your host's secret store, and register the HTTPS URIs.

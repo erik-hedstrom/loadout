@@ -1,0 +1,14 @@
+I wrote the baseline plan, an audit-and-baseline script, and a synthetic 48-row sample in the work folder. I could not run any of it: Bash is disabled in this session, so the script is untested and the plan contains no measured numbers. I also could not read the scikit-learn skill from your library because the read was denied, so the plan follows standard scikit-learn practice.
+
+**Files in `$WORK`:**
+- `sample_reviews.csv`: synthetic stand-in with `text,label`. It has three labels (positive, neutral, negative), is balanced by construction, and includes two exact duplicates, one near-duplicate pair with conflicting labels, and two Spanish rows to exercise the checks.
+- `baseline_eval.py`: run as `python baseline_eval.py your_reviews.csv`. It audits label counts, length, language, and exact and near-duplicates, then splits the data group-aware (duplicate groups stay on one side), runs 5-fold stratified group CV on the dev set, and scores the held-out test set once. The majority-class baseline is compared with TF-IDF (1–2 grams, `min_df=2`, sublinear TF) plus logistic regression with balanced class weights. Preprocessing is inside the pipeline, so it is refit in every fold.
+- `BASELINE_PLAN.md`: the rationale, metrics, limitations, and criteria for trying a more complex model.
+
+**Choices I made:**
+- Primary metric is macro-F1, with balanced accuracy and per-class recall as secondary metrics. Accuracy is reported but not relied on.
+- The test set is about 20% of the data, and the plan says not to tune on it.
+- Near-duplicate threshold is cosine 0.5. This is a guess to check against the printed pairs.
+- The language check is a crude stopword heuristic. The plan recommends langdetect or fastText for real triage.
+
+**Next steps:** run the script on your 800 reviews and read the duplicate and language output by hand before trusting any score. The plan's section 6 sets the criteria for whether a transformer is worth trying.

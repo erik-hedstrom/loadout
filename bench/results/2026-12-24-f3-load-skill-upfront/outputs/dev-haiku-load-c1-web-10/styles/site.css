@@ -1,0 +1,45 @@
+/* Shared layout styles for all pages */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  color: #222;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh; /* mobile browsers: follows the visible area, not the toolbar-expanded one */
+}
+
+.site-header {
+  background: #1d3557;
+  color: #fff;
+  padding: 1rem;
+}
+
+.site-header nav a {
+  color: #fff;
+  margin-right: 1rem;
+}
+
+.site-main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+  flex: 1 0 auto; /* grow to fill spare viewport height; never shrink below content */
+}
+
+.site-footer {
+  background: #f1f1f1;
+  border-top: 1px solid #ddd;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+}

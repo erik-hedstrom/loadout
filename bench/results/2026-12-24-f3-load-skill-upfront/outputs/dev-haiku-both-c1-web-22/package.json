@@ -1,0 +1,15 @@
+{
+  "name": "csv-upload-preview",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser CSV upload with preview, inline correction, and server-side validation",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/csv.test.js tests/schema.test.js tests/server.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

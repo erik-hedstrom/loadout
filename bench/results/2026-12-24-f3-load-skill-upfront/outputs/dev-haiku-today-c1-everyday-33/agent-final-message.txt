@@ -1,0 +1,20 @@
+I wrote the routine to `$WORK\bedtime-routine.md`.
+
+**Cue:** You pick one thing you already do before bed, such as turning off the kitchen light or changing into sleep clothes. That moment starts the routine. I left the cue blank because I don't know your existing habits.
+
+**Normal version (15–20 min):**
+1. Phone on the charger, out of reach (1 min)
+2. Brush teeth and wash face (3–4 min)
+3. Clear one surface (3 min)
+4. Write one line for tomorrow's first step (2 min)
+5. Dim the lights and do 1 minute of slow breathing (4–5 min)
+6. Lights out, and say "done" (1 min)
+
+**Bare-minimum version (about 3 min):** Phone on the charger, brush teeth, lights off and say "done." If you can only do one thing, do the lights-off step.
+
+**Restarting after a missed night:**
+- Never make up a missed routine. Just pick it up the next night.
+- After one missed night, do the bare-minimum version.
+- After two or more in a row, use the bare-minimum version for three nights, then go back to normal.
+
+The file also has a short weekly check-in. I didn't set any sleep times.

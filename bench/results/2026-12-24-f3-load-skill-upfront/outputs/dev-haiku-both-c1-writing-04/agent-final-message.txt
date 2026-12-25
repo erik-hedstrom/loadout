@@ -1,0 +1,9 @@
+Your caption is saved to `instagram_caption.txt` in the working folder:
+
+> Hello, friends! 🥐 Starting [month], we'll be CLOSED EVERY MONDAY. 🗓️
+>
+> We're so grateful for your support, and we hope you'll still stop by the rest of the week for your favorite bread, pastries, and coffee. Thank you for understanding and for being part of our little bakery family. 💛
+>
+> #bakery #localbakery #supportlocal
+
+I put the closure in capitals on its own line so it stands out. I didn't name other opening hours, give a reason, or set a date, and [month] is the only placeholder. The hashtags are generic, so swap in your own if you use others. I didn't load any of the social-media skills from your library, since a single caption didn't need them.

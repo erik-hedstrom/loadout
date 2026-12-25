@@ -1,0 +1,42 @@
+[
+ {
+  "arm": "today",
+  "version": "2.1.357",
+  "atInit": "plugin:loadout:loadout:connected",
+  "hookExit": 0,
+  "contextChars": 729,
+  "input": 15101,
+  "usd": 0.00055504,
+  "error": false
+ },
+ {
+  "arm": "load",
+  "version": "2.1.357",
+  "atInit": "plugin:loadout:loadout:connected",
+  "hookExit": 0,
+  "contextChars": 729,
+  "input": 15351,
+  "usd": 0.003072,
+  "error": false
+ },
+ {
+  "arm": "load",
+  "version": "2.1.357",
+  "atInit": "plugin:loadout:loadout:connected",
+  "hookExit": 0,
+  "contextChars": 729,
+  "input": 15351,
+  "usd": 0.00046444,
+  "error": false
+ },
+ {
+  "arm": "today",
+  "version": "2.1.357",
+  "atInit": "plugin:loadout:loadout:connected",
+  "hookExit": 0,
+  "contextChars": 729,
+  "input": 15140,
+  "usd": 0.00046632,
+  "error": false
+ }
+]

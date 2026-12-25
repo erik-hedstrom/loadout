@@ -1,0 +1,15 @@
+I wrote two files to `$WORK`. Since this is a test run, I filled the questions with sample answers rather than waiting for yours.
+
+- **`planning-questions.md`**: seven focused questions on priorities, fixed appointments, available time, energy, rest, interruptions and optional items. Each has a sample answer marked SAMPLE.
+- **`weekly-plan.md`**: a flexible plan for Mon 28 Dec 2026 to Sun 3 Jan 2027. It has:
+  - Three broad day blocks (Focus, Middle, Light) plus an Off period after 18:00.
+  - One main priority and one secondary task per day, with roughly a third of each day left as buffer.
+  - Optional items marked (opt).
+  - A simple adjustment system: Green, Amber and Red states, plus five rules covering overruns, priority changes and trading tasks.
+  - A 2-minute daily check and a Friday/Sunday review template.
+
+Assumptions I made:
+- "This week" means the coming week (28 Dec to 3 Jan), since Christmas falls at the end of the current one.
+- Thu 31 Dec and Fri 1 Jan are treated as low-capacity days.
+
+To use your own plan, replace the sample answers in `planning-questions.md` and I'll rebuild the weekly plan from them.

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signup modal</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <h1>Welcome</h1>
+    <button type="button" id="open-signup">Sign up</button>
+    <p>Page content behind the modal. Scroll down to test scroll lock.</p>
+    <div class="filler"></div>
+  </main>
+
+  <div id="signup-modal" class="modal" hidden>
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="signup-title">
+      <button type="button" class="modal__close" aria-label="Close">&times;</button>
+      <h2 id="signup-title">Create your account</h2>
+      <form>
+        <label>Email <input type="email" name="email" required></label>
+        <label>Password <input type="password" name="password" required></label>
+        <button type="submit">Create account</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="signup-modal.js"></script>
+</body>
+</html>

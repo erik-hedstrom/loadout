@@ -1,0 +1,23 @@
+I built the grocery list in the folder, but I could not run it. This session has no shell, so `npm test` and the server start-up have not been executed. I checked the code by reading it, and I didn't find problems, but please run `npm test` before relying on it.
+
+**To run it:** install Node.js 18+, then in PowerShell run `npm start` from the folder. Phones on the same Wi-Fi open the address it prints. There are no npm dependencies, so `npm install` isn't needed. The README has the firewall step and a two-phone check.
+
+**What's in the folder**
+- `server.js`, `store.js`: a small Node server with the data stored in `data/list.json`.
+- `public/`: the phone page (add, tick off, to-buy and bought lists, history).
+- `test/`: automated tests for the store and the HTTP flow.
+- `README.md`: setup, behaviour, assumptions, and verification steps.
+
+**How the requirements are handled**
+- **Identity:** each housemate types a name once, which is stored on their phone and attached to their changes. There is no password or account.
+- **Visibility:** phones refresh every 2.5 seconds and when the tab becomes visible.
+- **Simultaneous edits:** each item has a version number. A tick-off is applied only if the phone saw the current version. Otherwise the server returns a conflict, the phone says who changed it, and the list refreshes. Adds never conflict, and a retried add does not duplicate.
+- **History:** every add, tick and un-tick is recorded with the name and time. The page shows the latest 500 entries; the file keeps all of them.
+
+**Assumptions to confirm**
+- Anyone on the home Wi-Fi can use it, and there is no HTTPS. Don't expose the port to the internet.
+- One always-on computer hosts the list. If it sleeps, the list is unreachable.
+- Names are typed, not verified, so housemates need distinct names.
+- Deleting items is left out of v1, as you asked for add, check-off and history only. Mistaken items stay on the list until a v2 adds delete.
+
+**Next step:** run `npm test`. If it fails, paste the output and I'll fix it.

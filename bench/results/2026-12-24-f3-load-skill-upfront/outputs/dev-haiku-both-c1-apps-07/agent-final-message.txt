@@ -1,0 +1,21 @@
+I wrote the design to `$WORK\booking-design.md`. The folder was empty, so there were no inputs to work from. The document covers screens, roles, the data model with PostgreSQL DDL, booking rules, availability, conflict handling, edge cases, workshop decisions, and 24 acceptance criteria. I haven't run the DDL against a database.
+
+**Choices I made that you should check**
+
+- **Admin role:** a single minimal role for 1–3 staff, who manage equipment and suspend members, and can edit or cancel any booking. This is the assumption you asked me to flag.
+- **Database:** PostgreSQL, because its exclusion constraint makes overlap prevention a database guarantee. The document includes a fallback for SQLite, but it is weaker.
+- **Adjacency:** intervals are half-open, so 10:00–11:00 and 11:00–12:00 are both allowed.
+- **Conflicts:** the database blocks overlapping active bookings. A conflict returns a 409 with a message naming the equipment and the existing time. The app does not retry.
+- **Times:** stored in UTC and displayed in the workshop's zone, not the viewer's browser zone.
+- **Privacy:** members see "Booked" on a slot, not the booker's name.
+
+**Decisions for the workshop**
+
+The document has a table of 15 decisions with recommended defaults. The ones that matter most:
+
+1. Workshop time zone and opening hours. The hours in the doc are placeholders.
+2. Booking length limits and the advance-booking window (proposed: 30 min to 4 h, up to 14 days ahead).
+3. Member limits (proposed: 3 upcoming bookings and 8 hours per rolling week).
+4. Which equipment needs induction, and who grants it.
+5. Whether a cleaning buffer is needed between bookings. The default is none, and adding one would change the adjacency rule.
+6. Whether members can cancel late, and whether registration is open or by invitation.

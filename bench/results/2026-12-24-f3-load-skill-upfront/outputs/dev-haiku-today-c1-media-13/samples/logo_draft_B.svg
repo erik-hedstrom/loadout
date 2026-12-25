@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200">
+  <!-- SAMPLE INPUT created for test run: stand-in for user's "draft B" -->
+  <rect width="600" height="200" fill="#F7F3EA"/>
+  <!-- solid roundel with leaf knocked out and a heavy midrib -->
+  <circle cx="90" cy="100" r="60" fill="#1F4D3A"/>
+  <path d="M55 135 C55 85 85 60 125 60 C125 105 100 135 55 135 Z" fill="#F7F3EA"/>
+  <path d="M55 135 L112 82" stroke="#1F4D3A" stroke-width="3" fill="none"/>
+  <text x="180" y="120" font-family="Avenir Next, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" letter-spacing="4" fill="#1F4D3A">FERNHILL</text>
+  <text x="182" y="152" font-family="Avenir Next, Helvetica, Arial, sans-serif" font-size="24" letter-spacing="4" fill="#1F4D3A">COFFEE ROASTERS</text>
+</svg>

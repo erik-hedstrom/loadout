@@ -1,0 +1,30 @@
+I built a working sign-in sample in `$WORK`, but I could not run it. Bash is disabled in this session, so `npm install` and `npm test` never ran. I checked the code by reading it. Run `npm install && npm test` first.
+
+**Your folder was empty, so there was no existing auth flow to integrate with.** I built a minimal Node.js + Express app with server-side sessions and sign-in, and I assumed that stack. If your app is something else (ASP.NET, Python, a SPA), tell me and I'll port it. The MSAL library and the registration steps change with the stack.
+
+**Defaults I chose. Change any of them and I'll update the code:**
+- **Accounts:** `MS_TENANT=common` (work/school and personal). The app refuses to start in a multi-tenant mode without an allowlist of tenant IDs, so it can't accidentally admit every Microsoft account.
+- **Scopes:** `openid profile email` only. No Graph permissions and no extra consent.
+- **Flow:** authorization code with PKCE, run on the server with a client secret. The secret is read from environment variables and never sent to the browser.
+- **Identity key:** the sign-in stores `oid` + `tid` in the session. It does not link to any user record, and it does not match accounts by email. That linking decision is still open for you.
+
+**Files:**
+- `src/auth.js`: sign-in start, callback, and logout URL. It checks state, nonce, PKCE, cancellation, and the tenant allowlist, and maps errors to codes.
+- `src/config.js`: validates settings and refuses unsafe combinations (for example, `http://` in production).
+- `src/server.js`: routes `/`, `/auth/login`, `/auth/callback`, `/dashboard`, and `POST /auth/logout`. Session IDs are regenerated on login. Logout is POST-only.
+- `test/auth.test.js`: 12 unit tests with a fake MSAL client. They cover success, cancellation, other provider errors, state mismatch, expired attempts, nonce mismatch, token failures, tenant restriction, config guards, and the logout URL.
+- `README.md`: portal steps, manual checks, production checklist, and open items.
+- `.env.example`, `.gitignore`, `package.json`.
+
+**Setup in short:** in Entra admin center, register the app with the account type you chose. Add the Web redirect URI `http://localhost:3000/auth/callback`. Create a client secret and copy its value. Fill in `.env`, then run `npm start`. The README has the full steps.
+
+**Unverified points to check when you run it:**
+- The `@azure/msal-node` version (`^3.0.0`) and the `nonce` option on `getAuthCodeUrl` are from memory. Confirm them with `npm view @azure/msal-node version` and the MSAL docs.
+- The post-logout redirect may need to be registered in Entra. The README covers the error to look for.
+
+**Still needed from you:**
+1. Work/school only, personal only, or both? If work/school, which tenant(s)?
+2. How should existing users map to Microsoft identities? Until you decide, sign-in doesn't link to any existing user.
+3. Do you need Graph access later? If so, I'll add the scopes with a consent explanation and token caching.
+
+**Production items still open:** HTTPS domain and redirect URI, moving secrets to your secret store, a certificate instead of a secret, a shared session store (the default in-memory store is dev-only), and a rotation date for the client secret.

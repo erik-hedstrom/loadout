@@ -1,0 +1,23 @@
+The footer now sits at the bottom of the viewport on short pages and follows the content on long ones. I could not render or test it in a browser: Bash is disabled in this session, and the folder was empty, so I built a small sample site to fix and checked the CSS by reading it.
+
+**Cause:** `body` had no height or flex layout. On a short page the footer comes straight after `main`, so it sits partway up the screen. Nothing in the existing styles stretched the page to the viewport.
+
+**Fix** (in `styles.css`, two small changes):
+- `body` is now `display: flex; flex-direction: column; min-height: 100vh;` with `min-height: 100dvh` as a newer-browser override, so mobile address bars don't cause a jump.
+- `.site-main` gets `flex: 1 0 auto`, so it takes the spare space and pushes the footer down.
+
+The footer stays in normal document flow. On long pages the body grows past the viewport, so the footer lands after the content and no extra scroll is added.
+
+**Files in the folder** (`$WORK`):
+- `styles.css`: the shared stylesheet with the fix.
+- `index.html`: a short page.
+- `guide.html`: a long page with five sections.
+
+**Verification (by reading only):**
+- Short page: `main` grows to fill the spare height, so the footer sits at the bottom.
+- Long page: the body's minimum height is below the content height, so the body grows and the footer follows the content.
+- Mobile and desktop: the only layout change is the minimum height. The max-width, padding, and media-query rules are unchanged, so no overlap or clipping is introduced by the CSS.
+
+**Not verified:** I did not render the pages at mobile or desktop widths, measure overflow, or check for scroll bars. Please open both pages at about 375px and 1280px wide to confirm.
+
+Your real project was not in the folder, so I wrote a sample site. If your shared layout wraps the page in another element, such as `#app` or a framework root, apply the same `flex` rules to that wrapper, and give the main content area `flex: 1 0 auto`.

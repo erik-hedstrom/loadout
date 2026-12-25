@@ -1,0 +1,21 @@
+I did not produce a .docx. This session has no way to run code, so I couldn't build a zip archive or convert a PDF. I wrote two files instead.
+
+**Files in the work folder**
+- `Maintenance_Report_accessible.xml`: a Word "Flat OPC" package. Word opens it, and File > Save As > Word Document (*.docx) gives you the .docx.
+- `Accessibility_Check.md`: the check results and open issues.
+
+**What the document contains**
+- Title, then Heading 1 sections and Heading 2 subsections, using built-in heading styles with no skipped levels.
+- Real bulleted and numbered lists.
+- A 3-column table with a repeating header row, a table title and description, and a caption.
+- Document title and language set.
+
+**Not done, and why**
+- **No PDF was converted.** The folder was empty, so I wrote a sample report from scratch. Reading order and fidelity to an original can't be checked.
+- **No images.** The sample has none, so no alt text was needed. Your real PDF's images will need alt text or the decorative flag.
+- **Not validated in Word.** I checked the XML by reading it. Word's Accessibility Checker (Review > Check Accessibility) still needs to run.
+- **One bug fixed.** The table description first claimed a total row that didn't exist. I corrected the description.
+
+**Next steps**
+1. Share the PDF, or confirm the sample is enough.
+2. If you have a Python or Node environment, I can build a proper .docx from the PDF on your machine.

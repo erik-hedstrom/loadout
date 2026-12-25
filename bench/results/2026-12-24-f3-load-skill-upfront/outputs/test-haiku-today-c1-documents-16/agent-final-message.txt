@@ -1,0 +1,15 @@
+The handbook is consolidated into one editable Markdown file, with a consolidation note. I could not produce a Word file, because this session has no shell to run pandoc.
+
+The input folder was empty, so I created five realistic sample onboarding documents in `sources/` and built the handbook from those. Swap in your real documents before using any of it.
+
+**Files in `$WORK`:**
+- `Example-Co-New-Starter-Handbook.md`: the handbook. It has a table of contents and 12 sections in the order new starters need them: welcome, first week, IT setup, hours and access, leave, probation, expenses and pay, health and safety, office life, contacts, links, and open questions. Repeated contacts are merged, and the contacts directory and links list are each a single table.
+- `Consolidation-Note.md`: the source documents, what was merged, the conflicts, and the open questions.
+- `sources/01`–`05`: the five sample inputs.
+
+**Conflicts I flagged rather than resolved** (each is marked ⚠ in the handbook, with both versions shown):
+- **Q1 Annual leave:** 23 days (welcome doc) vs 25 days (leave policy).
+- **Q2 Probation:** 3 months with reviews at months 1–2 and sign-off at 3, vs 6 months with reviews at 2, 4 and 6 and automatic extension. Company card eligibility depends on this (Q4).
+- **Q3 IT phone:** helpdesk ext. 4400 vs on-site IT ext. 4040. These may be two lines or one wrong number.
+
+**Word version:** to create one, run this from the working folder: `pandoc Example-Co-New-Starter-Handbook.md -o Example-Co-New-Starter-Handbook.docx`. I haven't run it or checked the rendering.

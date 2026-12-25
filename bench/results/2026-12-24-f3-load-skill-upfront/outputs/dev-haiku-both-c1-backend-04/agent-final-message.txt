@@ -1,0 +1,23 @@
+I couldn't run anything, so the fix and the regression test are verified only by reading the code. The working folder was empty, so the bug is in a sample I built, not in your code.
+
+**What I built** (in `login-401-sample/`, Node built-ins only):
+- `src/auth.js`: password hashing, HMAC session tokens, cookie helpers
+- `src/app.js`: `POST /login` and a protected `GET /me`, with a reason code on every 401
+- `test/login.test.js`: 7 tests
+- `scripts/repro.js`: prints status and reason codes only, never the password or token
+
+**Root cause:** `verifySessionToken` compared `exp`, which is in seconds, against `Date.now()`, which is in milliseconds. Every token looked expired. The login handler checks the session it just issued, so it returned `401 session_not_established` right after the password check passed. Confidence in the mechanism is about 95%. I have no evidence it matches your code.
+
+**The fix:** convert the clock to seconds before comparing, `if (Math.floor(nowMs / 1000) >= claims.exp)`.
+
+**401 paths:**
+- Login request: unknown user or wrong password (intended), and the post-issue check (the bug).
+- Later requests to `/me`: missing, malformed, or bad signature (intended), and expired (the same bug).
+
+**Tests:** 4 tests fail on the buggy code and should pass after the fix. These cover the login returning 200 with a cookie, the cookie being accepted by `/me`, a fresh token verifying, and the expiry boundary. 3 guard tests should pass both before and after: wrong password, tampered payload, and missing cookie.
+
+**Not verified:** whether the tests and repro actually behave as predicted. Run `cd login-401-sample && npm test && npm run repro` to check.
+
+**Next step:** send me the login handler, the auth middleware, and the token/session module from your project. I can then trace the real 401 paths. Two other things to consider: the login's own check should return 500 for an internal fault, not 401, and the 401 body shouldn't expose the internal `reason` to clients.
+
+The full write-up is in `REPORT.md`.

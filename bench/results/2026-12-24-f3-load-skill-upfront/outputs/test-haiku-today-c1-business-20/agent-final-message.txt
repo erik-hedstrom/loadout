@@ -1,0 +1,18 @@
+The folder was empty and no plan was attached, so I invented a sample plan (an SMS no-show tool for independent physiotherapy clinics at $149/month). Every number and threshold below is a placeholder. Replace the sample with your real plan and I'll redo the register.
+
+Files are in `$WORK`:
+- `sample_plan_input.md`: the invented plan summary and evidence
+- `assumptions_register.csv`: 11 assumptions with impact, evidence strength, risk score, and test ID
+- `assumptions_report.md`: findings, ranked register, six tests with hypotheses, thresholds and next decisions, and spending gates
+
+**Main findings from the sample:**
+- The top three risks are willingness to pay, customer access, and retention. All three are beliefs. The "would pay" comments are scored as stated interest, not evidence.
+- Willingness to pay and access can be tested before any engineering. The test is outreach to 150 clinics with a refundable $149 pilot deposit. The kill threshold is 0–1 deposits from 10 demos.
+- The distribution partner has not committed. Plan on direct sales only until it does.
+- The 30% no-show reduction is a vendor's unverified claim. A 4-week concierge pilot should measure it before the build.
+- Delivery cost is the best-supported assumption and the least likely to kill the business, so it goes last.
+
+**Choices I made:**
+- Scoring is impact × (6 − evidence strength), on 1–5 scales. Simple and transparent, but a judgment call.
+- I loaded the hypothesis-generation skill. Its scientific workflow (preregistration, estimands) is heavier than this task needs, so I used its core idea of rival explanations and discriminating tests and kept the rest simple.
+- Deposit-taking, refund terms, and patient-data handling in the pilot need legal review before use.

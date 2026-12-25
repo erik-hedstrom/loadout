@@ -1,0 +1,11 @@
+{
+  "name": "login-401-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sample reproducing a 401 after a successful password check. Node built-ins only.",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/login.test.js",
+    "repro": "node scripts/repro.js"
+  }
+}

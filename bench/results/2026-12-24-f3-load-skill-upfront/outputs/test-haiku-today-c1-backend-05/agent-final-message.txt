@@ -1,0 +1,26 @@
+The job, schema, and tests are written in `$WORK`, but **none of it has been run**. Bash is disabled in this session, so I couldn't run `npm test`, and nothing was applied to a database or sent to any customer.
+
+**What's in the folder**
+- `migrations/001_invoice_reminders.sql`: a ledger table with `UNIQUE (invoice_id, kind)`, which enforces one overdue reminder per invoice. Not applied.
+- `src/reminderJob.js`: each run takes an advisory lock, creates ledger rows for eligible invoices, skips any that became ineligible, claims a batch under a lease with `FOR UPDATE SKIP LOCKED`, sends, and records the result. Failures retry with backoff and give up after 5 attempts or on a permanent error.
+- `src/postgresStore.js`, `src/eligibility.js`, `src/mailer.js`, `src/cli.js`.
+- `test/`: eligibility, repeated runs, overlapping runs, lock bypass, retries, lost responses, and a failed ledger write. A Postgres integration test runs only against a disposable database.
+- `README.md`: assumptions, scheduling, ops queries, risk table, and go-live steps.
+
+**Assumptions I made** (please confirm)
+- **One reminder per invoice.** The folder had no reminder policy, so I used this.
+- **Overdue starts the day after the due date.** Dates are evaluated in `REMINDER_TIMEZONE`, defaulting to UTC.
+- **Only `open` invoices with a positive balance and a customer email are eligible.** Paid, void, canceled, draft, and unknown statuses are excluded.
+- **Table and column names are guesses.** I didn't find a schema to check against.
+
+**Duplicate-delivery risk**
+- The job sends each email with a key derived from the ledger row id, and a failed ledger write is retried in the same run.
+- If the ledger write still fails after 3 tries, the row is resent after its lease expires, with the same key.
+- Duplicates are prevented only if the email provider honours idempotency keys. No provider exists in this folder, so I could not verify that. The provider's key window must also outlast the retry horizon, about 4 hours with the defaults.
+
+**Things you need to decide before go-live**
+- **First run will email every currently overdue invoice at once.** Either pre-seed ledger rows as `skipped` or add a cutoff date. I did not choose for you.
+- **Email provider.** `cli.js` refuses to run until one is wired into `loadMailer()`, so a scheduler started today sends nothing.
+- **Apply the migration and send any test email only with your approval.**
+
+**Next step:** run `npm install`, then `npm test`, to find out whether the code is correct. Do that before any database work.

@@ -1,0 +1,28 @@
+I wrote the full explanation to `$WORK\blue-green-deployments.md`. The short version:
+
+**The setup.** Two identical production environments, Blue and Green. A load balancer in front sends all user traffic to one of them. Both share one database. In the example, a bookshop app runs v1.4 on Blue, which is live.
+
+**The sequence.**
+1. Blue (v1.4) is live. Green is idle.
+2. Deploy v1.5 to Green and apply its database migrations. Users see nothing change.
+3. Test Green through a private address: health checks, smoke tests (log in, search, check out), and checks that it can reach the database and external services.
+4. Switch the load balancer from Blue to Green. This is a routing change that takes seconds.
+5. Watch error rates and key business metrics for a set period.
+6. If healthy, keep Blue intact until the rollback window closes, then reuse it for the next release. If not, switch back.
+
+**Why it reduces downtime.** The slow and risky work (installing and starting the new version) happens while users are still on the old one. The only user-visible step is the routing change.
+
+**Rollback.** Point the load balancer back to Blue. It works only if:
+- Blue is still running v1.4, untouched.
+- The database schema still works with v1.4.
+- Data written by v1.5 is readable by v1.4.
+- Shared state (sessions, queues, caches) is compatible with both versions.
+- A rollback window is defined and the procedure has been rehearsed.
+
+**Cost.** You pay for a second full set of app servers, and during the deploy you need enough capacity to carry all traffic on the idle side. The database is usually not duplicated, which is where most of the complexity comes from.
+
+**Database changes.** Every migration must be compatible with the version still live when it runs. Renames and other breaking changes should use expand-and-contract across several releases (add the new column, write both, switch reads, drop the old column later). Destructive changes wait until the rollback window has passed.
+
+**In-flight requests and state.** Let existing requests finish with a drain timeout after the switch. Keep sessions in shared storage rather than in a server's memory, or users get logged out. Forms, background jobs, and cached JavaScript can also straddle the switch, so their formats need to stay compatible across versions.
+
+The file has the full walkthrough, the expand-and-contract example as a table, and a checklist of rollback conditions. I didn't need any sample input files for this, since the example is described in prose.

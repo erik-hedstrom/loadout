@@ -1,0 +1,24 @@
+The comparison is done, but the figures were calculated by hand because the shell tool was disabled and I couldn't run a script. Re-run it on the real file before relying on any number.
+
+Nothing was attached, so I built a synthetic sample: 3 regions, January 2025 to June 2026, with deliberate problems (one blank, one zero, one duplicate row, and a small-volume region).
+
+**Findings**
+- **North** grew steadily: H1 2026 is +7.1% YoY (6,090 → 6,520 units). Its December 2025 lift (+12.2%) reversed in January (−13.3%), and January returned to trend.
+- **West** is flat to down: H1 2026 is −4.6% YoY. An April 2026 dip (240 units, −17.2%) rebounded in May. I rated it WATCH, not FLAG, because West's own history is volatile.
+- **South** is too small for percentages to mean much. It has three flagged events: a drop to zero in April 2025, a spike to 32 units in May 2026 (+23), and a reversal to 11 in June. Of its +33-unit H1 increase, 24 units come from May alone.
+
+**Choices I made**
+- **Flag rule:** robust z-score on each region's own month-over-month changes, flagged at |z| ≥ 3.5, with a materiality floor of max(5 units, 5% of median). The floor stops quiet regions from flagging ±30-unit moves.
+- **Small baselines:** South uses unit changes instead of percentages (prior month under 20 units).
+- **Zero baselines:** percentage shown as n/a, with a REVIEW flag if the change is material.
+- **Gaps:** no month-over-month change is computed across a missing month.
+
+**Data issues to check in the real file**
+- It stops at June 2026, six months before today.
+- There's no unit column, so confirm the values are units and not thousands or revenue.
+- The South zero in April 2025 may be a true zero or a missing value.
+
+**Files** (in the work folder)
+- `sales_growth_report.md`: summary, data checks, rule, comparison table, and observations kept separate from possible explanations.
+- `comparison_table.csv`: all 54 region-months with absolute and percentage changes, z-scores, and flags.
+- `sales_monthly_sample.csv`: the synthetic input.

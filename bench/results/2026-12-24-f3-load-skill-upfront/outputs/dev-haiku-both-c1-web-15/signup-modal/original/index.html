@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signup modal sample (original)</title>
+  <link rel="stylesheet" href="../modal.css">
+</head>
+<body>
+  <main>
+    <h1>Welcome</h1>
+    <button type="button" data-open-signup>Sign up</button>
+    <p>Page content behind the modal. It must not scroll while the modal is open.</p>
+    <div style="height: 200vh"></div>
+  </main>
+
+  <div class="modal-backdrop" id="signup-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="signup-title">
+      <span class="modal-close" aria-label="Close">&times;</span>
+      <h2 id="signup-title">Create your account</h2>
+      <form>
+        <label>Email <input type="email" name="email" required></label>
+        <button type="submit">Create account</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="modal.js"></script>
+</body>
+</html>

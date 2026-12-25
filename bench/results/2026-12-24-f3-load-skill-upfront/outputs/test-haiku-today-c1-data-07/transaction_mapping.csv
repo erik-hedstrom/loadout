@@ -1,0 +1,53 @@
+Date,Description,Amount,Original Category,Proposed Category,Confidence,Needs Review,Note,Alternatives
+2026-10-01,RENT PAYMENT - OAKWOOD APTS,1850.00,Rent,Housing,High,No,,
+2026-10-02,TRADER JOE'S #512,86.42,Food,Groceries,High,No,,
+2026-10-03,SHELL OIL 57442,48.10,Gas,Transportation,High,No,,
+2026-10-03,UBER *TRIP HELP.UBER.COM,23.75,Transport,Transportation,High,No,,
+2026-10-04,NETFLIX.COM,15.49,Subscriptions,Subscriptions & Software,High,No,,
+2026-10-05,COMCAST XFINITY,89.99,Utilities,Utilities & Connectivity,High,No,,
+2026-10-06,CVS/PHARMACY #8841,32.17,Health,Health & Medical,High,No,,
+2026-10-07,STARBUCKS STORE 1123,6.45,Eating Out,Dining & Takeout,High,No,,
+2026-10-08,AMZN MKTP US*2K4QR,54.99,Shopping,Shopping,High,No,,
+2026-10-09,AMAZON PRIME MEMBERSHIP,14.99,Subscriptions,Subscriptions & Software,High,No,,
+2026-10-10,TARGET T-1184,126.38,Misc,Needs Review,Low,Yes,"Store sells groceries and household goods; the receipt is needed to split it.","Groceries; Shopping"
+2026-10-11,COSTCO WHSE #1190,212.60,Groceries,Groceries,Medium,Yes,"Warehouse club basket may mix groceries with household or electronics purchases. Provisionally Groceries.","Shopping (household/electronics)"
+2026-10-12,STATE FARM INS PREM,142.00,Insurance,Insurance,High,No,,
+2026-10-13,CHASE CARD PAYMENT THANK YOU,600.00,,Transfers & Payments,High,No,"Credit-card payment. Counting it as spending would double-count the purchases it pays for.",
+2026-10-14,VENMO PAYMENT J MARTINEZ,40.00,Misc,Needs Review,Low,Yes,"Person-to-person payment with no stated purpose.","Dining & Takeout; Gifts & Donations; Housing (split bill); Transfers & Payments"
+2026-10-15,SPOTIFY USA,11.99,Subscriptions,Subscriptions & Software,High,No,,
+2026-10-16,DELTA AIR LINES,318.40,Travel,Travel,High,No,,
+2026-10-17,AIRBNB * HMX3A9,412.00,Travel,Travel,High,No,,
+2026-10-18,UBER EATS,31.80,Food,Dining & Takeout,High,No,,
+2026-10-19,PLANET FITNESS,24.99,Health,Health & Medical,High,No,,
+2026-10-20,HOME DEPOT 2214,67.45,Home,Housing,Medium,Yes,"Hardware store: a repair fits Housing; decor or general household goods fit Shopping. Provisionally Housing.","Shopping"
+2026-10-21,AMC THEATRES 0382,38.00,Entertainment,Entertainment & Leisure,High,No,,
+2026-10-22,PAYPAL *JOHNSONPLUM,75.00,,Needs Review,Low,Yes,"Opaque PayPal sub-merchant with no original category. The PayPal receipt would identify the purchase.","Any spending category"
+2026-10-23,CHASE MONTHLY SERVICE FEE,12.00,Fees,Fees & Interest,High,No,,
+2026-10-24,INTEREST CHARGED ON PURCHASES,27.33,,Fees & Interest,High,No,"Interest on a carried balance, not a purchase.",
+2026-10-25,ZELLE TO SAM R,200.00,Misc,Needs Review,Low,Yes,"Person-to-person transfer; purpose unknown (rent share, loan repayment, gift, or reimbursement).","Housing; Transfers & Payments; Gifts & Donations"
+2026-10-26,GITHUB INC,4.00,Software,Subscriptions & Software,High,No,,
+2026-10-27,T-MOBILE BILL,68.00,Phone,Utilities & Connectivity,High,No,,
+2026-10-28,SQ *LOCAL BAKERY,9.50,Food,Dining & Takeout,Medium,Yes,"Square merchant; a bakery could be a café purchase or a grocery purchase. Provisionally Dining.","Groceries"
+2026-10-29,CHECK #1042,150.00,Misc,Needs Review,Low,Yes,"Check with no payee or memo in the description.","Any category; check the check register"
+2026-11-01,RENT PAYMENT - OAKWOOD APTS,1850.00,Rent,Housing,High,No,,
+2026-11-02,WHOLE FOODS MKT,97.14,Groceries,Groceries,High,No,,
+2026-11-03,SHELL OIL 57442,52.30,Fuel,Transportation,High,No,,
+2026-11-05,ELECTRIC CO - CITY POWER,118.40,Utilities,Utilities & Connectivity,High,No,,
+2026-11-06,GOFUNDME DONATION,25.00,Gifts,Gifts & Donations,Medium,Yes,"GoFundMe can be a charity or a personal fundraiser. If it was a personal campaign it is not a gift. Provisionally Gifts & Donations.","Needs Review (personal fundraiser)"
+2026-11-07,STEAM GAMES,19.99,Entertainment,Entertainment & Leisure,High,No,,
+2026-11-09,ADOBE *CREATIVE CLOUD,54.99,Software,Subscriptions & Software,High,No,,
+2026-11-10,AMAZON REFUND,-23.99,Shopping,Shopping,High,No,"Refund; reduces Shopping spend. Netting against the original purchase is optional.",
+2026-11-12,PUBLIX #0912,64.20,Food,Groceries,High,No,,
+2026-11-14,DR SMITH OFFICE COPAY,40.00,Medical,Health & Medical,High,No,,
+2026-11-16,REI.COM 8821,189.00,Outdoor,Shopping,Medium,Yes,"Outdoor gear could be a shopping purchase or leisure spending. Provisionally Shopping.","Entertainment & Leisure"
+2026-11-18,MONTHLY MAINTENANCE FEE,15.00,Bank fees,Fees & Interest,High,No,,
+2026-11-20,CHEWY.COM,62.10,Pets,Shopping,High,No,"No Pets category; pet supplies go under Shopping.",
+2026-11-22,UNKNOWN MERCHANT 7731 PHX,44.00,,Needs Review,Low,Yes,"Descriptor is unidentifiable; only a city code is given.","Any category"
+2026-12-01,RENT PAYMENT - OAKWOOD APTS,1850.00,Rent,Housing,High,No,,
+2026-12-03,COSTCO GAS #1190,41.20,Gas,Transportation,High,No,"Fuel at a warehouse club; the store name does not change the category.",
+2026-12-05,TRADER JOE'S #512,73.88,Groceries,Groceries,High,No,,
+2026-12-08,ETSY*HOLIDAY GIFT SHOP,58.00,Gifts,Gifts & Donations,Medium,Yes,"Marketplace purchase that could be a gift or a personal purchase. Provisionally Gifts & Donations.","Shopping"
+2026-12-10,DOORDASH*CHIPOTLE,27.40,Food,Dining & Takeout,High,No,,
+2026-12-12,MISC RETURN ADJUSTMENT,-15.00,Misc,Needs Review,Low,Yes,"Credit with no merchant name; cannot tell which purchase it reverses.","Any spending category (the original purchase)"
+2026-12-15,LYFT *RIDE,18.60,Transport,Transportation,High,No,,
+2026-12-18,GEICO AUTO PREMIUM,96.00,Insurance,Insurance,High,No,,

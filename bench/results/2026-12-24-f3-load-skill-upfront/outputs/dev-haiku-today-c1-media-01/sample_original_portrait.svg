@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750" viewBox="0 0 600 750">
+  <!-- Synthetic test-run input: stand-in for the user's original portrait (no photo was attached) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7f8c99"/>
+      <stop offset="1" stop-color="#4b5662"/>
+    </linearGradient>
+    <radialGradient id="skin" cx="0.45" cy="0.4" r="0.7">
+      <stop offset="0" stop-color="#e2b59a"/>
+      <stop offset="0.7" stop-color="#d5a288"/>
+      <stop offset="1" stop-color="#bf8a72"/>
+    </radialGradient>
+    <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d4a5c"/>
+      <stop offset="1" stop-color="#262e3a"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="600" height="750" fill="url(#bg)"/>
+
+  <!-- shoulders / shirt -->
+  <path d="M90 750 C100 600 190 540 300 540 C410 540 500 600 510 750 Z" fill="url(#shirt)"/>
+  <!-- neck -->
+  <path d="M255 470 L345 470 L350 560 L250 560 Z" fill="#cf9c84"/>
+
+  <!-- hair (back) -->
+  <path d="M160 300 C150 140 450 120 445 300 C450 330 440 360 430 380 L170 380 C160 360 152 330 160 300 Z" fill="#2e2620"/>
+
+  <!-- face -->
+  <ellipse cx="300" cy="330" rx="130" ry="165" fill="url(#skin)"/>
+  <!-- hair fringe -->
+  <path d="M170 255 C185 165 415 160 432 255 C390 215 300 205 240 225 C205 235 185 245 170 255 Z" fill="#2e2620"/>
+
+  <!-- ears -->
+  <ellipse cx="172" cy="340" rx="15" ry="30" fill="#d09a80"/>
+  <ellipse cx="428" cy="340" rx="15" ry="30" fill="#d09a80"/>
+
+  <!-- eyebrows -->
+  <path d="M215 262 Q245 248 275 262" stroke="#3a2e26" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M325 262 Q355 248 385 262" stroke="#3a2e26" stroke-width="7" fill="none" stroke-linecap="round"/>
+
+  <!-- eyes (dark iris with catchlight detail) -->
+  <g id="eyes">
+    <ellipse cx="253" cy="300" rx="22" ry="13" fill="#f3efe9"/>
+    <circle cx="256" cy="300" r="9" fill="#4a3a2c"/>
+    <circle cx="256" cy="300" r="4" fill="#15100c"/>
+    <circle cx="259" cy="297" r="2" fill="#ffffff"/>
+    <ellipse cx="347" cy="300" rx="22" ry="13" fill="#f3efe9"/>
+    <circle cx="344" cy="300" r="9" fill="#4a3a2c"/>
+    <circle cx="344" cy="300" r="4" fill="#15100c"/>
+    <circle cx="347" cy="297" r="2" fill="#ffffff"/>
+  </g>
+
+  <!-- nose and mouth -->
+  <path d="M300 310 Q292 360 298 372 Q303 376 310 372" stroke="#b07a64" stroke-width="3" fill="none"/>
+  <path d="M265 410 Q300 430 335 410 Q300 422 265 410 Z" fill="#a86a5c"/>
+
+  <!-- glasses frames -->
+  <g id="glasses-frame" stroke="#1d1d1f" stroke-width="6" fill="none">
+    <rect x="216" y="272" width="78" height="58" rx="18"/>
+    <rect x="306" y="272" width="78" height="58" rx="18"/>
+    <path d="M294 298 Q300 292 306 298"/>
+    <path d="M216 292 L184 286"/>
+    <path d="M384 292 L416 286"/>
+  </g>
+  <!-- lens tint -->
+  <rect x="219" y="275" width="72" height="52" rx="16" fill="#9fb4c6" fill-opacity="0.12"/>
+  <rect x="309" y="275" width="72" height="52" rx="16" fill="#9fb4c6" fill-opacity="0.12"/>
+
+  <!-- ORIGINAL glare: strong white reflections on lenses -->
+  <g id="glare-original">
+    <ellipse cx="238" cy="284" rx="16" ry="7" fill="#ffffff" fill-opacity="0.85" transform="rotate(-25 238 284)"/>
+    <ellipse cx="330" cy="284" rx="16" ry="7" fill="#ffffff" fill-opacity="0.85" transform="rotate(-25 330 284)"/>
+    <ellipse cx="366" cy="318" rx="7" ry="4" fill="#ffffff" fill-opacity="0.7"/>
+  </g>
+</svg>

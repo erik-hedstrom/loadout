@@ -1,0 +1,13 @@
+I made the table from sample notes, since the folder was empty. Both files are in `$WORK\`:
+
+- `sample_meeting_notes.md`: invented messy notes for a meeting on Mon 14 Dec 2026.
+- `decisions_table.md`: the deliverable. It has an agreed-decisions table, a proposals/open-questions table, and a list of 8 unresolved items. Columns are decision, owner, deadline, and clarification needed.
+
+Two of the deadlines are not converted, so you can check them:
+
+- **Priya's pilot customer comms ("end of next week")**: from Mon 14 Dec, that is the week of 21 Dec, which would make it Fri 25 Dec, a holiday. I left it unconverted and flagged it.
+- **Beta on 25 Jan and the 5 Jan app store submission**: the notes give no year, so I did not add one.
+
+The only converted date is Dana's support macros, which the notes state as "Fri 18 Dec". I checked that 18 Dec 2026 is a Friday.
+
+My first draft had the wrong date for Priya's comms and the wrong year for the beta. I fixed both before finishing.

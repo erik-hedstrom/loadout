@@ -1,0 +1,29 @@
+I rebuilt the contents list against the body headings and page breaks, but I could not render the file, so the page numbers are verified by reading the XML, not by looking at a PDF.
+
+**Files in `$WORK\`**
+- `sample_report_input.xml`: the sample with the stale contents list. I made it because nothing was attached.
+- `sample_report_revised.xml`: the corrected version.
+
+Both are Word "Flat OPC" XML files, which Word opens directly. Open in Word and save as `.docx`. I couldn't produce a real `.docx` because I have no shell or zip tool here.
+
+**Changes to the contents list**
+- **Wording:** "Methods" → "Method", "Definition" → "Definitions", "Data collection" → "Data Collection" (to match the headings).
+- **Page references:**
+  - 1.2 Definitions: 1 → 2
+  - 2 Method: 2 → 3
+  - 2.1 Data Collection: 2 → 3
+  - 3 Results: 3 → 4
+- **Added:** 2.2 Analysis (3), 3.1 Summary (4), Appendix A Supporting Data (6).
+- **Removed:** 2.2 Limitations, which has no matching heading.
+- **Unchanged:** 1 Introduction (1), 1.1 Scope (1), 4 Conclusions (5), which were already correct.
+- **Depth:** levels 1–2 only, matching the existing `\o "1-2"` TOC field. 2.1.1 Sources (level 3) is left out.
+- **Numbering:** the body starts at page 1 after a Roman-numbered front section (title page i, contents ii). The entries use the body numbering.
+
+**Heading inconsistencies to check**
+- "Appendix A Supporting Data" is a level-1 heading with no number, unlike "1" to "4". Decide whether it should be numbered or whether the appendix should use its own style.
+- The stale list had casing and wording drift from the headings ("Data collection", "Definition", "Methods"). Other headings may differ from the list in ways I didn't check, so compare them against your real document.
+
+**Pagination limitations**
+- I could not render the file, so I didn't confirm that each section fits on its page. Each body section is short and begins on a forced page break, which is why I believe the numbers are right.
+- The page numbers in the contents are typed values, not live page references. In Word, right-click the contents and choose Update Field after any edit that moves headings.
+- Your real document may have different page breaks, content that spills to a second page, or footers that differ from the sample. Those would change the numbers, and I couldn't check them.

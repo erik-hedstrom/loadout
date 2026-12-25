@@ -1,0 +1,42 @@
+I wrote the Playwright suite into the folder, but I have not run it. This session has no shell, the folder had no app or existing test setup, and no test environment is reachable from here.
+
+**Files created in `$WORK`:**
+- `tests/auth/signup-verify-login.spec.ts` is the test. It runs these steps in order:
+  1. Signs up with a unique account (`e2e+<runId>@<domain>`) and a random password.
+  2. Confirms the unverified state: login is refused with "verify your email".
+  3. Polls the test mailbox for the verification email and extracts the link.
+  4. Follows the link and confirms the success message.
+  5. Logs in explicitly and checks the dashboard heading and the Log out button.
+  6. In `finally`, deletes the mailbox messages and the test account. Each cleanup step is isolated, so one failure does not hide the other.
+- `helpers/mailbox.ts` reads verification links from a Mailpit-compatible API, so no personal inbox is used.
+- `helpers/testAccount.ts` generates the per-run account and calls the test-only admin endpoint for deletion.
+- `helpers/env.ts` holds the environment variables and the route and link-pattern config.
+- `playwright.config.ts`, `package.json`, `.env.example`, and `README.md`.
+
+**Test command** (after setting the variables in `.env.example`):
+```bash
+npm install
+npx playwright install chromium
+npm run test:auth
+```
+
+**Result:** not run. I could only write files, so I have not confirmed that the TypeScript compiles or that the test passes.
+
+**Missing environment requirements:**
+- `E2E_BASE_URL`: an isolated test deployment of the auth app. Required.
+- `E2E_MAIL_API_URL`: the test environment's Mailpit-compatible mail sink. Required.
+- `E2E_EMAIL_DOMAIN`: a domain that delivers to that sink. Optional, defaults to `e2e.example.test`.
+- `E2E_ADMIN_TOKEN`: enables account deletion through `DELETE /api/test/users/:email`. Optional. Without it, the test still passes but reports that cleanup was skipped and the account remains in the test environment.
+
+**Assumptions to check against the real app:**
+- The routes, the `data-testid` values, the button names, and the error text in the README's "Contract" section. These were invented because the repo was empty, so the selectors will need adjusting.
+- The app has the test-only deletion endpoint, and the mail sink exposes the Mailpit API.
+
+**Choices I made:**
+- I used TypeScript with Playwright Test rather than the Python Playwright approach from the `webapp-testing` skill. No project conventions existed to follow.
+- Traces are off by default, because they record typed values, including the generated password. Screenshots are kept only on failure.
+- The suite runs with one worker, since the tests share a mailbox.
+
+**Other notes:**
+- Reading the `webapp-testing` skill file directly was denied. I got its instructions through the loadout loader instead.
+- The `.env.example` values are placeholders. Replace them with the real test environment's URLs before running.

@@ -1,0 +1,18 @@
+I couldn't produce a raster portrait in this session, and nothing has been rendered or tested. There was no photo to start from, and this session has no shell, so I couldn't run Python.
+
+**Files in `work\today`:**
+- `sample_original_portrait.svg`: a synthetic stand-in for your photo. It's a simple drawn portrait with glasses and strong lens glare, 600×750.
+- `edited_portrait_warm.svg`: the same canvas and crop, with a small warm shift on skin only (about +4% red, −5% blue, so it shouldn't read orange) and the lens glare dimmed and blurred. Eyes, frames, hair and background are unchanged. This is a hand-written SVG approximation, not a pixel edit.
+- `tools\warm_deglare.py`: a local script for your real photo. It applies the same warmth to skin areas and inpaints bright, low-saturation highlights inside a lens box you specify. It keeps the original size and skips any eye boxes you list. It's untested.
+
+**Choices I made:**
+- **Local, not hosted.** The image-edit skill's hosted models need your photo at a public URL, so I didn't use them. Your photo stays on your machine.
+- **Script location.** I tried to write the script to a `scripts` folder outside the working folder, but that write was denied. I put it in `tools\` instead.
+
+**To run it on your real photo** (Python 3 with `pillow`, `numpy` and `opencv-python-headless` installed):
+```
+python -I tools\warm_deglare.py your_photo.jpg portrait_warm.png --glasses-box X0 Y0 X1 Y1 --eye-box ... --warmth 0.5 --glare 0.6
+```
+Find the box coordinates from your photo's pixel size. Start with the default strengths, then adjust.
+
+**Not verified:** the script has not been run, and the SVGs have not been rendered or compared visually. Opening the SVGs in a browser would be a quick check. The skin-mask ranges in the script are a rough heuristic and may need tuning on a real photo.

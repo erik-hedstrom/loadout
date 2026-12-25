@@ -1,0 +1,20 @@
+The upload-to-submission flow is built in `$WORK`, but I have not run any of it. This session has no shell, so the tests and server are unexecuted. I checked the code by reading it and walking the sample files through the rules by hand.
+
+**What I found:** the folder was empty, so there was no existing submission flow, contract, or product rules to review. The installed `collect-user-input` skill is Blazor-specific and doesn't match a project with no stack, so I built vanilla JS with a small Node server, no dependencies.
+
+**What's there:**
+- **Parsing:** an RFC 4180 parser in `shared/csv.js`. It handles quoted fields, escaped quotes, embedded commas and newlines, CRLF, and BOM. Malformed input (unclosed quote, stray quote, text after a closing quote) fails with a line number.
+- **Contract:** `shared/schema.js` defines the columns and rules, shared by browser and server. Required: `sku`, `quantity`, `unit_price`. Optional: `ship_date`, `notes`. Limits: 2 MB and 5,000 rows.
+- **Preview and editing:** paged preview, a "rows with errors" filter, and per-cell revalidation on change. Each row updates in place so focus isn't lost. Ragged rows are kept with a blocking error and must be removed.
+- **Submission:** the browser gates on every row being valid. The server validates again and returns 422 with per-row errors, which are mapped back onto the rows. States cover loading, preview, submitting, success, and file, network, HTTP and 413 failures. Corrections are kept on any failure.
+- **Accessibility:** labelled inputs, `aria-invalid` and `aria-describedby` on bad cells, text error prefixes, a live status region, and focus moved to each new state.
+- **Tests and samples:** tests in `test/` cover the parser, import, row model, and server. Five sample CSVs are in `samples/`. `README.md` has the full contract and behaviour.
+
+**Decisions to confirm before this goes anywhere:**
+1. Submission is all-or-nothing. Any invalid row blocks the whole file.
+2. The column names, types, and ranges are placeholders I invented.
+3. Unknown columns are ignored with a warning. A missing required column blocks the file.
+4. Ship date has no past or future bound. Duplicate SKUs are allowed.
+5. Submissions are kept in memory only. There is no auth or CSRF protection.
+
+**Next step:** run `npm test`, then `npm start` and try the samples in a browser. Browser behaviour and performance at the 2 MB / 5,000-row limit are untested.

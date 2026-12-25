@@ -1,0 +1,33 @@
+The footer fix is in `styles.css`, but I could not render the pages, so the layout is verified by reading the CSS, not in a browser.
+
+**What I found**
+
+The folder was empty, so I built a small sample site: a shared stylesheet, a short `index.html`, and a long `long.html` with 12 sections. The shared `.app-shell` wrapper had `height: 50vh`. That fixed height is why the footer sat halfway up short pages. On long pages the content overflowed the shell and ran behind the footer. If your real layout has a different cause, the same rules apply, but check that first.
+
+**What changed** (`styles.css`)
+
+```css
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;   /* was: height: 50vh */
+}
+.site-main {
+  flex: 1 0 auto;      /* absorbs spare height on short pages */
+}
+```
+
+The footer stays in normal document flow, with no `position` changes and no `margin-top: auto`.
+
+**How I checked it**
+
+Bash is disabled in this session and I have no browser, so I could not render or measure anything. I verified by reading the CSS:
+
+- **Short pages (`index.html`):** the shell is at least the viewport tall and `main` grows to fill the gap, so the footer's bottom edge lands on the viewport bottom. Body margin is 0, so there is no extra scroll.
+- **Long pages (`long.html`):** the shell's height becomes the content height. The footer follows the last section, nothing overflows or is clipped, and the only scroll is the content itself.
+- **Mobile and desktop:** the change only touches vertical sizing. Widths, the `max-width: 72ch` on `main`, and the header nav are unchanged, so no horizontal overflow is introduced.
+
+**Not verified**
+
+- I did not run a browser at 320px, 768px, 1024px or 1440px.
+- On iOS Safari, `100vh` can be taller than the visible area when the URL bar is shown, so the footer may sit just below the fold on first load. `min-height: 100svh` would fix that if you need it. I did not change it because I could not test the difference.

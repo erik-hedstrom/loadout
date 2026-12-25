@@ -1,0 +1,14 @@
+{
+  "name": "customer-csv-upload",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser CSV upload with local preview, row correction and server-side validation.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/csv.test.js test/schema.test.js test/server.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

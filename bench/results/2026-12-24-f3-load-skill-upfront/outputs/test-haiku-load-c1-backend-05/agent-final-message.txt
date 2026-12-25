@@ -1,0 +1,49 @@
+The job, its Postgres persistence, and the tests are written in `$WORK`. **Nothing has been run.** This session had no shell, and the folder was empty, so I couldn't install dependencies, compile, run the tests, or inspect a real invoice model. I wrote the schema as an assumption.
+
+**Nothing has touched a database or sent an email.** The migration is not applied, and the job has not been run against anything. You'll need to approve each step, as laid out in `OPERATIONS.md`.
+
+## What I assumed
+
+- **Policy:** one reminder per invoice, sent the first time it becomes overdue. No escalation reminders.
+- **Statuses:** `draft`, `open`, `paid`, `void`. Only `open` is collectible, so paid, void, draft, and canceled are all excluded.
+- **Overdue:** the due date is a calendar `DATE` in the account's timezone. An invoice is overdue from local midnight of the day *after* it is due.
+- **Other exclusions:** zero or negative balance, and a missing or blank customer email.
+- **No suppression list:** I treated dunning as transactional. If you have opt-outs or bounce suppression, add them to the eligibility SQL.
+
+Check these against the real code first. The schema is in `sample/assumed-schema.sql`.
+
+## What's in the folder
+
+- **`migrations/001_overdue_reminders.sql`**: a new `overdue_reminders` table with `invoice_id` as primary key, so the database enforces one row per invoice. It doesn't modify existing tables.
+- **`src/overdue/`**: eligibility rules, the store interface, the job, and the Postgres store.
+- **`src/email/mailer.ts`**: a mailer interface and a Resend adapter that sends an `Idempotency-Key`. I wrote this from memory, so confirm the header name and dedupe window in Resend's docs.
+- **`src/jobs/sendOverdueReminders.ts`**: the CLI. It supports `--dry-run` and `--baseline`, and takes a Postgres advisory lock so overlapping runs exit.
+- **`tests/`**: eligibility and timezone boundaries, job behaviour with repeated runs, retries, permanent failures, overlapping runs, stale-worker fencing, and the sent-but-not-recorded case. There are also Postgres integration tests for concurrent claims. The integration tests run only when `TEST_DATABASE_URL` points at a database whose name ends in `_test`, because they drop tables.
+- **`OPERATIONS.md`**: scheduling, approval gates, monitoring queries, and the duplicate-risk analysis.
+
+## How duplicates are prevented
+
+- Each claim runs in a transaction that locks the invoice and re-checks eligibility. A payment that lands after listing but before claiming stops the send.
+- Claims carry a lease and a fencing token. A paused worker that wakes after its lease was taken over can't overwrite newer state.
+- The provider call uses the same idempotency key, `overdue-reminder:<invoiceId>`, on every retry.
+
+## If the send succeeds but recording fails
+
+The job retries the recording in process. If that also fails, the row stays `sending` until its lease expires, and the next run resends with the same idempotency key. A provider that honours the key won't deliver twice. Without that support, a duplicate is possible after a crash or database outage during the send.
+
+**Remaining risks:**
+- Duplicates can still happen if the provider doesn't honour idempotency keys, or if a retry falls outside its dedupe window. Retries are spread over about 4 hours.
+- A customer who pays in the seconds between claim and send can still receive the reminder.
+
+## Decisions for you
+
+1. **Run `--baseline` before enabling the schedule.** Otherwise the first live run emails the entire existing overdue backlog at once. I recommend baselining.
+2. **Confirm the Resend idempotency behaviour**, or tell me your provider so I can adapt the adapter.
+3. **Tell me the real schema** if it differs from the assumed one. The eligibility logic is in `eligibleSql()` and `isEligible()`, and they must stay in step.
+
+## Next steps
+
+1. `npm install && npm run build && npm test`. Unit tests run without a database.
+2. Run the integration tests against a disposable `_test` database.
+3. Review the schema assumptions, then approve the migration.
+4. Run `--dry-run`, then `--baseline`, then one manual live run, then schedule it.

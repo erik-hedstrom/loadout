@@ -1,0 +1,33 @@
+I fixed the sample modal and wrote the reproduction tests, but I could not run anything. Bash is disabled in this session, and the folder had no project in it. Treat the fix as unverified until you run the tests.
+
+**What I built** (all in `work/load`):
+- `index.html` and `modal.js` are a sample signup modal that reproduces the likely causes. This is my reconstruction, not your code.
+- `tests/signup-modal.spec.js` covers close button, backdrop, Escape, keyboard close, and clicks inside the dialog. `playwright.config.js` runs it on desktop WebKit, iPhone WebKit, Chromium, and Firefox.
+- `REPORT.md` has the full cause, change, and check write-up.
+
+**Cause, from reading the code:**
+1. The close control was a `<span>`. It isn't focusable, so keyboard users can't reach or operate it. iOS Safari also generally doesn't dispatch a click to non-interactive elements.
+2. Backdrop dismissal used a delegated `document` click listener. On iOS Safari, taps on a non-clickable backdrop may never reach `document`. This is the most likely cause of the iOS-only failure.
+3. Escape was bound to the dialog element. Clicking dialog content moves focus to `<body>`, after which Escape does nothing in any browser.
+
+**Changes:**
+- Close control is now `<button type="button">`.
+- Backdrop has its own click listener, with a target check, and `cursor: pointer`.
+- Escape is handled at `document` level while the modal is open.
+- Focus-to-input on open, focus-return to the opener, and the scroll-lock class are unchanged.
+
+**Checks:** none run. The Playwright failures I expect before the fix are Escape-after-focus-leaves and keyboard close, in every engine. The iOS tap failures can't be reproduced in Playwright, so they are inferred and need a real device.
+
+**To verify:**
+```
+npm install
+npx playwright install webkit chromium firefox
+npm test
+```
+Run it once against the pre-fix markup to see the failures, then against the current files.
+
+**Limitations:**
+- Real Safari isn't available on Windows. WebKit in Playwright is the closest proxy.
+- iOS-specific tap behaviour needs an iPhone or Simulator check.
+- Body scroll lock with `overflow: hidden` is known to leak on iOS touch scrolling. I left it alone to keep the fix narrow, so background scrolling on iOS may still need a separate fix.
+- Your production modal may differ from this reconstruction. Check the same three patterns there: non-button close controls, delegated backdrop listeners, and Escape scoped to the dialog.

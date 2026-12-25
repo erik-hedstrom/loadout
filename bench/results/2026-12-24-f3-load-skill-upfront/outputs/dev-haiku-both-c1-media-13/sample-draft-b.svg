@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120">
+  <!-- SAMPLE stand-in for "Draft B" (solid mark, heavier type). Not the user's artwork. -->
+  <rect width="400" height="120" fill="#F4F1EA"/>
+  <path d="M30 90 C25 35 75 15 105 25 C110 75 75 100 30 90 Z" fill="#1F3A2E"/>
+  <path d="M34 86 L86 34" fill="none" stroke="#F4F1EA" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="125" y="75" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="600" letter-spacing="3" fill="#1F3A2E">FERNLINE</text>
+</svg>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f7d4f">
+  <title>Household groceries</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Groceries</h1>
+    <div class="who">
+      <span id="who"></span>
+      <button type="button" id="switch-name" class="link" hidden>Change name</button>
+    </div>
+  </header>
+
+  <div id="connection" class="connection" role="status" hidden>Offline. Retrying…</div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <section id="name-gate" class="card" hidden>
+    <h2>Who are you?</h2>
+    <p class="muted">Your name is shown next to everything you add or check off. It is not a password, so pick the name your housemates know you by.</p>
+    <form id="name-form" class="row">
+      <input id="name-input" type="text" maxlength="30" placeholder="e.g. Sam" autocomplete="off" list="names" required>
+      <button type="submit">Continue</button>
+    </form>
+  </section>
+
+  <main id="main" hidden>
+    <form id="add-form" class="row add">
+      <input id="item-input" type="text" maxlength="80" placeholder="Add an item, e.g. oat milk" autocomplete="off" required>
+      <button type="submit">Add</button>
+    </form>
+
+    <h2>To buy <span id="todo-count" class="count"></span></h2>
+    <ul id="todo" class="items"></ul>
+
+    <h2>Bought</h2>
+    <ul id="bought" class="items"></ul>
+
+    <h2>History</h2>
+    <ul id="history" class="history"></ul>
+  </main>
+
+  <datalist id="names"></datalist>
+  <script src="app.js"></script>
+</body>
+</html>
