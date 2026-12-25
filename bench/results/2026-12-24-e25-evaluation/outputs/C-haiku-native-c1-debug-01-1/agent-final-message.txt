@@ -1,0 +1,25 @@
+I couldn't see your script, so I built a stand-in that reproduces the symptom, plus a diagnostic guide. The questions you asked for come first, so you can send them back when you have them.
+
+**What I need from you**
+1. The 20–40 lines around `print("connected")`, including the next blocking call.
+2. The exact run command, your Python version (`py --version`), and whether output is piped or redirected.
+3. Whether it hangs every time, and how long you wait before giving up.
+4. What's on the other end, and whether you can see its logs.
+
+`connected` only means the TCP connect returned, or that a client object was created, depending on the library. It doesn't mean the protocol handshake finished, so the next blocking read is the first suspect.
+
+**Diagnostic sequence (details in `DIAGNOSIS.md`)**
+- **Rule out buffering:** run with `py -u`. If later output appears, the "hang" was just stdout buffering.
+- **Progress messages:** log to stderr with flush before each blocking call. The last message names the call that never returned.
+- **Watchdog stack dump:** `faulthandler.dump_traceback_later(N, exit=True)` dumps all thread stacks and exits. Dumping twice tells you whether the process is blocked (same frame) or looping (frame changes).
+- **Make the read raise:** add a socket timeout. A timeout with a partial buffer means a framing problem. An empty buffer means no data is coming.
+- **Other hypotheses:** a non-daemon thread keeping the process alive after main finishes, or a deadlock on a lock or queue. The dump identifies both.
+
+**Files in this folder**
+- `sample_client.py`: the stand-in. It prints "connected", sends HELLO, then does an unbounded read for a newline, which is the bug.
+- `sample_server.py`: modes `ok`, `partial` (no newline), and `silent`.
+- `client_fixed.py`: deadlines on every blocking call, bounded framing, and nonzero exits with clear messages.
+- `verify.py`: runs each case with a 15 s hard limit and checks exit codes, output text, and that the watchdog dump contains `recv_line`.
+- `DIAGNOSIS.md`: the hypothesis table, the step sequence, the fix, and the verification plan.
+
+**Not verified:** Bash is disabled in this session, so I could not run Python here. The files were checked by reading only. Run `py verify.py` to confirm them; if a case fails, the output shows which one.

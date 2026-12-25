@@ -1,0 +1,18 @@
+I made the lighthouse cover art as an SVG at `lighthouse-cover-art.svg` in your project folder. I couldn't render it or check it visually, so the thumbnail test and the mist effects are unverified.
+
+**What's in it**
+- **Composition:** A 1600×2400 canvas (2:3, vertical). The lighthouse stands right of center on a rocky headland, with its lantern at about 40% of the height. The top ~40% is a near-black sky with no elements, so a title can go there.
+- **Lighting:** A bright warm lantern with a soft halo, a main beam sweeping left into the fog, and a weaker beam to the right. Warm lights in the tower and keeper's cottage are kept sparse.
+- **Atmosphere:** Fog bands drawn with a noise filter in front of the sea and at the base of the tower, a foreground fog bank, a few dead trees on the left, and a dark vignette at the edges.
+- **Text:** None. No title or author.
+
+**Thumbnail reading:** I designed for it, with a strong tower silhouette and the bright lantern as the clear focal point, but I haven't tested it. The "title zone" is also untested. Check it at 80px wide once you've exported it.
+
+**Not done**
+- **No PNG export or print-ready file.** I had no way to run a renderer here. Open the SVG in a browser or Inkscape and export at your chosen resolution.
+- **Mist filter may render differently.** The fog uses a turbulence filter whose exact look depends on the renderer, so check the fog in the export.
+- **I didn't use the `belt` image-generation CLI** from the book-cover skill. It sends prompts to an external service and needs a login, and you didn't ask for that.
+
+**Choices you can redirect**
+- The palette is teal-black with warm light, which I chose for the spooky mood. Easy to shift toward a colder or more muted tone.
+- Print size is left open, as you asked. When you send the specs, I can crop or extend the canvas to the trim and bleed.

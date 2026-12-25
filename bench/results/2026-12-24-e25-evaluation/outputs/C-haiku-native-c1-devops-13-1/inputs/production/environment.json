@@ -1,0 +1,72 @@
+{
+  "environment": "production",
+  "captured_at": "2026-12-24T09:00:00Z",
+  "app": {
+    "version": "2.14.3",
+    "build_sha": "9f3c2ab",
+    "node_env": "production",
+    "log_level": "info",
+    "timezone_env": "UTC",
+    "request_timeout_ms": 5000,
+    "cache_ttl_seconds": 300,
+    "rate_limit_per_min": 600
+  },
+  "dependencies": {
+    "base_image": "node:20.11.1-slim (debian bookworm, glibc)",
+    "node": "20.11.1",
+    "express": "4.19.2",
+    "pg": "8.11.3",
+    "axios": "1.6.8",
+    "openssl": "3.0.13",
+    "lockfile_sha256": "<sha256-prod-lockfile>"
+  },
+  "infra": {
+    "platform": "gke-regional",
+    "cluster": "<CLUSTER_PROD>",
+    "replicas": 6,
+    "autoscaling": {"min": 6, "max": 20, "target_cpu_pct": 60},
+    "resources": {"cpu_request": "500m", "cpu_limit": "1", "memory_request": "512Mi", "memory_limit": "1Gi"},
+    "db": {"engine": "postgres 15.6", "tier": "ha-4vcpu-16gb", "read_replica": true, "pool_max_per_pod": 20},
+    "cache": {"engine": "redis 7.0", "tier": "standard-ha"}
+  },
+  "networking": {
+    "public_host": "api.example.com",
+    "tls_min_version": "1.2",
+    "egress": "static-nat-ip-pool-A (allowlisted by payment provider)",
+    "db_access": "private-ip",
+    "cors_origins": ["https://app.example.com"],
+    "health_check_path": "/healthz",
+    "cdn": "enabled"
+  },
+  "permissions": {
+    "identity": "workload-identity",
+    "service_account": "api-prod@<PROJECT_PROD>.iam.example",
+    "iam_roles": ["roles/cloudsql.client", "roles/secretmanager.secretAccessor", "roles/logging.logWriter"],
+    "db_role": "app_rw"
+  },
+  "feature_flags": {
+    "new_checkout_flow": {"enabled": true, "rollout_pct": 25},
+    "async_invoice_queue": true,
+    "strict_schema_validation": true,
+    "legacy_tax_calc": false,
+    "beta_search": false
+  },
+  "secrets": {
+    "DB_PASSWORD": {"present": true, "source": "secret-manager", "ref": "sm://<PROJECT_PROD>/db-password", "version": "latest"},
+    "PAYMENT_API_KEY": {"present": true, "source": "secret-manager", "ref": "sm://<PROJECT_PROD>/payment-key", "version": "7"},
+    "JWT_SIGNING_KEY": {"present": true, "source": "secret-manager", "ref": "sm://<PROJECT_PROD>/jwt-key", "version": "3"},
+    "SENTRY_DSN": {"present": true, "source": "secret-manager", "ref": "sm://<PROJECT_PROD>/sentry-dsn", "version": "latest"},
+    "GOOGLE_APPLICATION_CREDENTIALS": {"present": false}
+  },
+  "deploy": {
+    "pipeline": "cloud-build:prod-deploy",
+    "image_source": "git tag v2.14.3",
+    "strategy": "rolling",
+    "max_surge": "25%",
+    "max_unavailable": 0,
+    "config_source": "helm values-prod.yaml",
+    "manual_overrides": [],
+    "approval_required": true,
+    "last_deployed": "2026-12-18T14:22:00Z"
+  }
+}

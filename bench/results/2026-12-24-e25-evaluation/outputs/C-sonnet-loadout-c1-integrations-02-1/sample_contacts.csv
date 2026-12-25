@@ -1,0 +1,14 @@
+First Name,Last Name,E-mail Address,Phone,Mobile,Company,Title,City,Country,Notes
+Anna,Lindqvist,anna.lindqvist@example.com,070-174 06 12,,Nordvik AB,,Stockholm,Sweden,Met at expo
+" Anna ",Lindqvist,"  Anna.Lindqvist@Example.com ",,+46 70 174 06 22,Nordvik AB,Head of Sales,,,
+James,Okafor,james.okafor@example.com,+1 (202) 555-0143 ext. 204,,Brightline Inc,Buyer,Washington,United States,
+James,Okafor,JAMES.OKAFOR@EXAMPLE.COM,+1 202-555-0143 ext. 204,,Brightline,Procurement Manager,,,Renewal in Q1
+Marie,Dubois,marie.dubois@example.com,0199001234,,Atelier Sud,,Lyon,,
+Marie,Dubois,marie.dubois@example.com,,0639981234,Atelier Sud,Designer,Lyon,France,
+Marie,,Marie.Dubois@example.com,,,,,,,
+Tom,Reilly,tom.reilly@example.com,020 7946 0958,,Harbour Ltd,Director,London,United Kingdom,
+Tom,Reilly,Tom.Reilly@example.com ,+44 20 7946 0958,,Harbour Ltd,,,,
+Priya,Shah,,0044 20 7946 0123 x12,,Harbour Ltd,Analyst,London,United Kingdom,
+Priya,Shah,,,07700 900321,Harbour Ltd,,,,
+Lars,Berg,lars.berg@example,0012 345 678,,Fjord AS,,Oslo,Norway,
+Sofia,Rossi,sofia.rossi@example.com,+39 06 0000 1234,,"Rossi, Bianchi & Co",Partner,Rome,Italy,

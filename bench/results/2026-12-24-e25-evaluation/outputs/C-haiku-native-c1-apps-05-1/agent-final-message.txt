@@ -1,0 +1,26 @@
+I couldn't find your recipe app. Both folders are empty or hold only skill files, so I built the recommendation from a sample feature inventory. Treat it as provisional until you confirm the real screens.
+
+**Home screen, top to bottom:**
+1. **Search**, with quick filters below it (5 max, scrollable). "Use what I have" becomes a filter, not a separate screen.
+2. **Cook tonight**: the planned meal with a Start cooking button, or a "Plan dinner" prompt if nothing is planned.
+3. **Continue cooking**: recently cooked and in-progress recipes, up to 5.
+4. **Saved recipes**: a grid of up to 4.
+5. **Seasonal pick**: one featured collection, replacing the hero carousel and recipe-of-the-day card.
+
+**Bottom nav:** Home · Recipes · Plan · Shopping · Menu. Shopping and Plan are tasks with their own screens, so they stay out of Home.
+
+**Menu:** Add recipe (create, import link, import photo), Tools (timer, converter, substitutions), Community and challenges, Progress (stats, nutrition), Account (profile, subscription, export), Settings, and Help.
+
+**Main changes:**
+- The 12-chip category row becomes 5 filters.
+- The featured carousel and recipe-of-the-day merge into one card.
+- Three "add recipe" entry points become one.
+- Promo banners, stats, challenges, tips, and the notifications bell move to the menu or are removed.
+
+Home drops from about 20 elements to about 6 sections, all serving the top three tasks: finding a recipe, starting to cook, and knowing tonight's dinner.
+
+**Files** (in the primary working folder):
+- `home-screen-recommendation.md`: the full recommendation, with the decision rule, task ranking, layout, menu tree, and the reason for each placement.
+- `sample-current-features.md`: the sample inventory I assumed, with guessed usage frequencies.
+
+**To refine this,** send a short list of your real screens and features, plus any rough usage numbers or a screenshot of the current home screen. The recommendation also includes a 5–8 person task test ("find a dinner and start cooking") to check the layout before you commit.

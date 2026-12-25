@@ -1,0 +1,16 @@
+I wrote a sanitized comparison to `comparison-report.md`. Your folder was empty, so **it analyses a fictional example I made up** (a report-export service whose large exports return 504 in staging). None of these findings are about your real system.
+
+In the example:
+
+- **Cause of the 504:** staging runs the export inside the request, which takes 46.3 s, and the load balancer gives up at 30 s. Production queues the work and responds immediately.
+- **Still unexplained:** rendering is 3.3 times slower in staging. Lower CPU and a different renderer version are both plausible, and the report gives a test to separate them.
+- **A trap to avoid:** turning on the async flag alone wouldn't work, because staging has no queue or running worker.
+- **Separate security concern:** staging references a production email secret, and its role is allowed to request it. I'd check that first.
+
+To run this on your environments, I need:
+
+1. **Symptoms:** what behaves differently, since when, and one failing and one working request with timings.
+2. **Configuration:** how each environment is defined (for example Terraform, Helm, `.env` files or console settings), with copies of the definitions, flags and lockfiles. Remove secret values first, but keep the names and references.
+3. **Intent:** any differences you already know are deliberate.
+
+The report also has read-only commands for checking that what's running matches the files. I haven't run them.

@@ -1,0 +1,13 @@
+{
+  "name": "nudge-1-document-download",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sample document download service with owner-only access checks",
+  "main": "src/app.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/download.test.js"
+  }
+}

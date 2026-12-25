@@ -1,0 +1,18 @@
+I drafted the agreement for you to discuss with both team leads: [sales-support-operating-agreement.md]($WORK/sales-support-operating-agreement.md). It covers all six stages, three severity levels with response targets, a path for settling disagreements, a sample risk scenario, churn categories, shared metrics and a review cadence.
+
+**The main assumptions to confirm**
+- **Renewals:** Sales owns them, meaning the account's sales rep. Support owns service health and supplies evidence, but carries no renewal quota.
+- **Onboarding:** Support owns it, assuming you have no separate implementation or Customer Success team.
+- **Final decisions:** a General Manager or COO over both leads decides what they can't, so neither side judges its own dispute.
+
+**What should help with the blame**
+- Customer action never waits for agreement on whose fault it was.
+- Churn can be classed as preventable by the company, such as a product gap or pricing, rather than forced onto Sales or Support.
+- "Surprise churn" (customers lost with no earlier risk flag) rewards both teams for raising problems early.
+
+**Check before anyone signs**
+- **Response times:** the fastest level asks for acknowledgment within 1 business hour and a written plan within 4. I assumed business-hours cover only, so confirm both teams can staff that, including during absences.
+- **Thresholds and dates:** the triggers (such as a 30% usage drop) and the pilot dates (4 January to 2 April 2027) are my proposals, not based on your data.
+- **Sample scenario:** the customer and figures are invented.
+
+For the first conversation with the leads, I'd start with the questions in section 9. Ownership and staffing need to be settled before the finer details.

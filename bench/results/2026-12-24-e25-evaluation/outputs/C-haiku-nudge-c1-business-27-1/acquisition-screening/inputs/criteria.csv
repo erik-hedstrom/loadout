@@ -1,0 +1,40 @@
+target,criterion,raw,confidence,evidence
+Northwind Analytics,S1,4,H,Overlapping ML pipeline; CTO reviewed code and demo
+Northwind Analytics,S2,3,M,About 18% customer overlap from CRM match; no customer calls yet
+Northwind Analytics,S3,4,M,Edge-analytics platform opens two adjacent segments
+Northwind Analytics,S4,4,H,Team of 14 engineers; model IP documented
+Northwind Analytics,S5,3,L,Two competitors have issued RFPs to Northwind; defensive effect unproven
+Northwind Analytics,I1,3,M,Postgres and Kubernetes stack differs from ours; middleware needed
+Northwind Analytics,I2,2,H,Similar size and engineering-led culture
+Northwind Analytics,I3,2,M,Founder and 4 leads; two-year retention packages under discussion
+Northwind Analytics,I4,2,H,No change-of-control consent in top 20 contracts
+Northwind Analytics,I5,2,M,US and UK entities only; no residency issues found so far
+Northwind Analytics,F2,0.14,H,Audited FY23-FY25 revenue; 3-year CAGR per QoE draft
+Northwind Analytics,F3,0.12,M,FCF margin normalised for founder costs; QoE not final
+Northwind Analytics,F4,0.05,M,Deferred revenue treatment still open
+Kestrel Robotics,S1,5,H,Fills a gap in our robotics line; integration demo done
+Kestrel Robotics,S2,5,M,Top-10 customer overlap; channel partner overlap unknown
+Kestrel Robotics,S3,4,M,Management plan opens two industrial verticals
+Kestrel Robotics,S4,5,M,Patents and firmware team; three key engineers hard to replace
+Kestrel Robotics,S5,4,L,Management claims a rival would buy otherwise; unverified
+Kestrel Robotics,I1,4,M,Custom hardware supply chain and proprietary ERP; significant migration
+Kestrel Robotics,I2,4,H,Hardware-led culture and different pay bands; known friction
+Kestrel Robotics,I3,4,M,Three firmware leads have competing offers
+Kestrel Robotics,I4,3,H,Two distributors hold exclusivity clauses to review
+Kestrel Robotics,I5,4,M,Export controls on two product lines; multi-country manufacturing
+Kestrel Robotics,F2,0.18,M,Growth mostly from one product line; audit in progress
+Kestrel Robotics,F3,0.04,M,Hardware gross margin low; FCF thin
+Kestrel Robotics,F4,0.12,M,Warranty reserve and customer deposits treated as debt-like
+Larkspur Health Billing,S1,2,H,Billing workflows overlap little with our product lines
+Larkspur Health Billing,S2,2,M,Hospital customers only; no cross-sell path identified
+Larkspur Health Billing,S3,3,L,Management says it could enter healthcare; not validated
+Larkspur Health Billing,S4,2,M,Small team of domain experts; not core engineering talent
+Larkspur Health Billing,S5,2,L,Little competitive relevance
+Larkspur Health Billing,I1,2,H,Standard cloud stack; integration straightforward
+Larkspur Health Billing,I2,2,H,Services culture similar to ours in size
+Larkspur Health Billing,I3,3,M,Billing specialists are scarce; retention bonus needed
+Larkspur Health Billing,I4,2,H,Customer contracts assignable with notice
+Larkspur Health Billing,I5,3,M,HIPAA and state billing rules; compliance program needed
+Larkspur Health Billing,F2,0.22,H,Audited; growth driven by two hospital groups (concentration risk)
+Larkspur Health Billing,F3,0.20,M,FCF margin high but depends on payment timing
+Larkspur Health Billing,F4,0.02,H,Debt-free; minimal debt-like items

@@ -1,0 +1,30 @@
+I built a sample project in `$WORK`, since the folder was empty. I could not run the tests: this session has no shell tool, so everything below is verified by reading the code, not by execution. Run `npm install && npm test` to confirm.
+
+**Form library:** none. The form uses plain `useState`, and no `key`, `useEffect`, or form library is involved in the sample.
+
+**Trace of a dropdown change in the buggy version**
+1. The `Country` `<select>` fires `handleCountryChange`. That handler only updates `country` and clears `region`. It does not reset the form.
+2. The handler calls `onCountryChange`, so the parent's `country` state changes.
+3. The parent renders `<OrderForm key={country} … />`. The key changes on every country change, so React unmounts the old form and mounts a new one.
+4. The new instance starts from `useState(EMPTY_VALUES)`, so name, email, and notes are cleared.
+
+So the cause is a remount, not an overwrite and not a reset. The handler is fine.
+
+**Likely cause:** `repro/BuggyApp.jsx` line 9 has `key={country}`, which is the parent controlling the form's identity. The sample reproduces the bug with `repro/BuggyApp.test.jsx`, which uses `it.fails`: it passes while the bug exists.
+
+**Smallest diagnostic to confirm on your real code:** add `useEffect(() => { console.count('OrderForm mounted'); }, []);` to the form. If the counter goes up on each dropdown change, the form is remounting. Remove it afterward.
+
+**Fix (`src/App.jsx`):** remove the `key` prop. The form keeps its state, and the dependent-field behavior stays inside `handleCountryChange`, which clears only `region`.
+
+**Second bug I found while writing the fix:** the explicit Reset cleared the form but left the parent's `country` at `uk`. `handleReset` in `src/OrderForm.jsx` now calls `onCountryChange('us')` so the parent stays in sync.
+
+**Tests (`src/OrderForm.test.jsx`)**
+- Country change keeps name, email, and notes, and updates the parent label.
+- Country change clears only `region`.
+- Empty submit shows errors and does not call `onSubmit`.
+- Valid submit calls `onSubmit` with all values, including after a country change.
+- Reset clears every field and sets the parent country back to `us`.
+
+Against the buggy app, the "keeps unrelated values" test fails and the `repro` test documents it. With the fix, all of these should pass.
+
+**Choices I made:** I used Vitest and Testing Library, since no framework was specified. I put the reproduction under `repro/`, not in `src/`, so the fix's regression tests stay separate from the bug's documentation.
