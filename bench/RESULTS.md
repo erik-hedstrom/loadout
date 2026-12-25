@@ -36,20 +36,31 @@ that any hook failed.
   [hook-latency.ts](hook-latency.ts) runs could detect one: it requires exit 0
   and empty stderr.
 
-## F3 (2026-12-24): loading `load_skill` upfront saves a request, but skill opening is not shown intact
+## F3 (2026-12-24): loading `load_skill` upfront saves a request; not adopted, inconclusive on skill opening
 
 Claude Code defers MCP tools, so an agent calls `ToolSearch` before its first `load_skill`. A tool can opt
 out with `_meta: {"anthropic/alwaysLoad": true}` ([docs](https://code.claude.com/docs/en/mcp)).
 [Method and rule](results/2026-12-24-f3-load-skill-upfront/METHOD.md), fixed before the runs. Claude Code
 2.1.357 on Windows, 1,204 skills, `main` at `9200812`, the hook on.
 
-**Not adopted; nothing in `src/` changed.** The rule allowed a net loss of one useful skill per split. On
-test the change lost two and gained none. That may be chance (p = 0.50): 18 prompts cannot settle it.
+**Not adopted under the rule as written; nothing in `src/` changed.** The rule allowed a net loss of one useful
+skill per split. On test the change lost two and gained none. That may be chance (p = 0.50): 18 prompts cannot
+settle it.
+
+**Inconclusive:** the one failed criterion flips when skills cut by the host's cap are not counted. Claude Code
+shows the model only a preview of hook context over 10,000 characters, and the rule's measure counts an injected
+skill even then. On test prompt `c1-ml-02` both contexts were 13,713 characters: today's arm never opened
+`scikit-learn`, the upfront arm did. Counting only skills that arrived whole or were opened, test is 15 of 18
+today and 14 upfront, one gained and two lost: a net loss of one, which the rule allows. Dev does not change.
+This count was added after review and does not replace the rule. Rerun after
+[D29](https://github.com/erik-hedstrom/loadout/pull/108).
 
 | Haiku 5.5, `load_skill` upfront against today | Dev, 24 prompts | Test, 24 prompts |
 |---|---:|---:|
 | Useful skill in context, when needed: today, upfront | 12, 13 of 18 | 16, 14 of 18 |
 | ...gained / lost | 2 / 1 | 0 / 2 |
+| Sensitivity, skills cut by the host's cap not counted: today, upfront | 12, 13 of 18 | 15, 14 of 18 |
+| ...gained / lost | 2 / 1 | 1 / 2 |
 | Any skill, when none needed: today, upfront | 1, 0 of 6 | 3, 3 of 6 |
 | Runs that opened a skill: today, upfront | 16, 13 | 16, 16 |
 | `ToolSearch` calls: today, upfront | 19, 2 | 20, 4 |

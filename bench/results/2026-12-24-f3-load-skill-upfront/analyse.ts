@@ -18,6 +18,8 @@ function paired(d: number[], digits = 0): string {
 const total = (x: any) => x.uncached + x.write + x.read;
 const count = (r: any, tool: string) => r.calls.filter((c: any) => c.tool === tool).length;
 const useful = (r: any) => r.usefulOpened.length + r.usefulInjected.length > 0, any = (r: any) => r.opened.length + r.injected.length > 0;
+/** Sensitivity, added after review: Claude Code shows the model only a preview of hook context over 10,000 characters (#108). */
+const HOOK_CAP = 10_000, whole = (r: any) => r.usefulOpened.length > 0 || (r.contextChars <= HOOK_CAP && r.usefulInjected.length > 0);
 /** Cached tokens lost between requests: what a request read short of everything its predecessor had read or written. */
 const lost = (r: any) => sum(r.requests.slice(1).map((x: any, i: number) => Math.max(0, r.requests[i].read + r.requests[i].write - x.read)));
 
@@ -33,6 +35,7 @@ function compare(title: string, file: string): void {
   const line = (name: string, f: (rs: any[]) => string | number, on = ids) => console.log(`| ${name} | ${arms.map((a) => f(on.map((id) => by.get(a)!.get(id)))).join(' | ')} |`);
   if (!opening) {
     line('Useful skill in context, when needed', (rs) => `${rs.filter(useful).length} of ${rs.length}`, needs);
+    line('...sensitivity: opened, or injected within the host cap', (rs) => `${rs.filter(whole).length} of ${rs.length}`, needs);
     line('Any skill in context, when none needed', (rs) => `${rs.filter(any).length} of ${rs.length}`, quiet);
   }
   line('Runs that opened a skill with load_skill', (rs) => rs.filter((r) => r.skillReq !== null).length);
@@ -52,6 +55,7 @@ function compare(title: string, file: string): void {
     const gain = both.filter(([a, b]) => a.useful.length && useful(b) && !useful(a)).length, loss = both.filter(([a, b]) => a.useful.length && !useful(b) && useful(a)).length;
     console.log(`\n**${arm} minus today**, median of pairs (95% bootstrap)\n`);
     if (!opening) console.log(`- useful skill: gained ${gain}, lost ${loss}${gain + loss ? `, exact sign test p = ${exactSignTest(gain, loss).toPrecision(2)}` : ''}`);
+    if (!opening) console.log(`- sensitivity, opened or injected within the host cap: gained ${both.filter(([a, b]) => a.useful.length && whole(b) && !whole(a)).length}, lost ${both.filter(([a, b]) => a.useful.length && !whole(b) && whole(a)).length}`);
     // Exploratory, added after the runs: Jev answers the same prompt a little differently each time, so the arms were not always offered the same skills.
     const offered = (r: any) => JSON.stringify([[...r.listed].sort(), [...r.injected].sort()]), same = both.filter(([a, b]) => offered(a) === offered(b));
     if (!opening) console.log(`- exploratory, the ${same.length} of ${both.length} pairs where the hook offered both arms the same skills: gained ${same.filter(([a, b]) => a.useful.length && useful(b) && !useful(a)).length}, lost ${same.filter(([a, b]) => a.useful.length && !useful(b) && useful(a)).length}`);

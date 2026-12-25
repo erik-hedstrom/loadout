@@ -4,6 +4,7 @@
 | | today | load | both |
 |---|---:|---:|---:|
 | Useful skill in context, when needed | 12 of 18 | 13 of 18 | 11 of 18 |
+| ...sensitivity: opened, or injected within the host cap | 12 of 18 | 13 of 18 | 11 of 18 |
 | Any skill in context, when none needed | 1 of 6 | 0 of 6 | 0 of 6 |
 | Runs that opened a skill with load_skill | 16 | 13 | 12 |
 | ...of those, after a ToolSearch call | 16 | 1 | 0 |
@@ -18,6 +19,7 @@
 **load minus today**, median of pairs (95% bootstrap)
 
 - useful skill: gained 2, lost 1, exact sign test p = 1.0
+- sensitivity, opened or injected within the host cap: gained 2, lost 1
 - exploratory, the 19 of 24 pairs where the hook offered both arms the same skills: gained 0, lost 1
 - first request, input tokens, where the hook wrote equally much: 211 (211 to 211), n = 19
 - requests to skill: -1 (-1 to 0), n = 13
@@ -32,6 +34,7 @@
 **both minus today**, median of pairs (95% bootstrap)
 
 - useful skill: gained 1, lost 2, exact sign test p = 1.0
+- sensitivity, opened or injected within the host cap: gained 1, lost 2
 - exploratory, the 18 of 24 pairs where the hook offered both arms the same skills: gained 0, lost 2
 - first request, input tokens, where the hook wrote equally much: 539 (539 to 539), n = 18
 - requests to skill: -1 (-1 to -1), n = 12
@@ -70,6 +73,7 @@ Spent: Claude $0.255 for input; output not reported, Jev $0.024.
 | | today | load |
 |---|---:|---:|
 | Useful skill in context, when needed | 16 of 18 | 14 of 18 |
+| ...sensitivity: opened, or injected within the host cap | 15 of 18 | 14 of 18 |
 | Any skill in context, when none needed | 3 of 6 | 3 of 6 |
 | Runs that opened a skill with load_skill | 16 | 16 |
 | ...of those, after a ToolSearch call | 16 | 1 |
@@ -84,6 +88,7 @@ Spent: Claude $0.255 for input; output not reported, Jev $0.024.
 **load minus today**, median of pairs (95% bootstrap)
 
 - useful skill: gained 0, lost 2, exact sign test p = 0.50
+- sensitivity, opened or injected within the host cap: gained 1, lost 2
 - exploratory, the 18 of 24 pairs where the hook offered both arms the same skills: gained 0, lost 1
 - first request, input tokens, where the hook wrote equally much: 211 (211 to 211), n = 17
 - requests to skill: -1 (-2 to -1), n = 14

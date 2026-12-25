@@ -93,3 +93,6 @@ Codex as a host is not run (no quota until 2026-12-28); whether it accepts the f
 - `session.ts --setup` copies the home that E25's `session.ts --setup` builds. That script is on
   [#106](https://github.com/erik-hedstrom/loadout/pull/106) until it is merged.
 - Stopped Sonnet runs report no cost. Their input is priced from the token counts; their output is unknown.
+- 2026-12-25, after review: `analyse.ts` also counts *useful skill in context* without injected skills in a hook context over
+  Claude Code's 10,000-character cap ([D29](https://github.com/erik-hedstrom/loadout/pull/108)), which the model sees only as a
+  preview. It is a sensitivity count. The rule above is unchanged.
