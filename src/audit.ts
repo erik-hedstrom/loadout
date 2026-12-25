@@ -45,26 +45,21 @@ const JEV_TOKENS_PER_PROMPT = 28_000;
 const EVIDENCE = 'https://github.com/erik-hedstrom/loadout/blob/main/bench/RESULTS.md#e25-2026-12-24-quality-speed-tokens-caching-and-cost-of-what-is-on-main';
 
 /**
- * Input cost of a skill listing against loadout's tokens plus Jev, taking one model request per prompt.
- * The host sends less than a long inventory, so the verdict is two sizes of the listing as sent, at the 5-minute
- * price an API key pays: under `dearerUnder` loadout costs more on every request, over `cheaperOver` less.
+ * The price of 1,000 skill listing tokens, and the listing sizes to compare with loadout's tokens plus Jev, taking one
+ * model request per prompt. The sizes are of the listing as sent, at the 5-minute price an API key pays: under
+ * `dearerUnder` loadout costs more on every request, over `cheaperOver` less before any skill text loadout adds.
  */
-export function claudeListingCost(listingTokens: number, loadoutTokens: number, jevUsdPerPrompt: number) {
-  return CLAUDE_PRICES.models.map(({ input, read, ...row }) => {
-    const cost = (tokens: number, jev: number) => ({
-      first5m: tokens * input * CLAUDE_PRICES.write5m / 1e6 + jev,
-      first1h: tokens * input * CLAUDE_PRICES.write1h / 1e6 + jev,
-      later: tokens * read / 1e6 + jev,
-    });
-    const loadout = cost(loadoutTokens, jevUsdPerPrompt);
-    return {
-      ...row,
-      listing: cost(listingTokens, 0),
-      loadout,
-      dearerUnder: Math.round(loadout.first5m * 1e6 / (input * CLAUDE_PRICES.write5m)),
-      cheaperOver: Math.round(loadout.later * 1e6 / read),
-    };
-  });
+export function claudeListingCost(loadoutTokens: number, jevUsdPerPrompt: number) {
+  return CLAUDE_PRICES.models.map(({ input, read, ...row }) => ({
+    ...row,
+    per1k: {
+      first5m: 1000 * input * CLAUDE_PRICES.write5m / 1e6,
+      first1h: 1000 * input * CLAUDE_PRICES.write1h / 1e6,
+      later: 1000 * read / 1e6,
+    },
+    dearerUnder: Math.round(loadoutTokens + jevUsdPerPrompt * 1e6 / (input * CLAUDE_PRICES.write5m)),
+    cheaperOver: Math.round(loadoutTokens + jevUsdPerPrompt * 1e6 / read),
+  }));
 }
 
 interface Listing {
@@ -534,7 +529,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
       pricesSource: CLAUDE_PRICES.source,
       evidence: EVIDENCE,
       jevUsdPerPrompt,
-      claude: claudeListingCost(claude.estimatedTokens, toolBudget + skillBudget, jevUsdPerPrompt),
+      claude: claudeListingCost(toolBudget + skillBudget, jevUsdPerPrompt),
       notShown: hosts.filter((h) => h !== claude).map((h) => h.host),
     },
     summary: '',
@@ -604,24 +599,22 @@ export function formatAuditJson(value: object): string {
   return escapeControls(JSON.stringify(value, null, 2));
 }
 
-function formatCost({ cost, hosts, loadout }: AuditReport): string[] {
-  // toPrecision turns to exponent notation below a millionth, which one or two skills can reach.
-  const usd = (value: number) => value >= 1e-6 ? `$${value.toPrecision(2)}` : value ? 'under $0.000001' : '$0';
+function formatCost({ cost, loadout }: AuditReport): string[] {
+  const usd = (value: number) => `$${value.toPrecision(2)}`;
   const count = (value: number) => value.toLocaleString('en-US');
   const about = (value: number) => `about ${count(Number(value.toPrecision(2)))}`;
-  const listing = count(hosts.find((h) => h.host === 'Claude Code')!.estimatedTokens);
   return [
     `\nClaude Code input cost at Anthropic list prices of ${cost.pricesDate} (${cost.pricesSource}). A subscription does not bill these amounts within its included usage.`,
-    `Listing: the ~${listing}-token skill inventory if all of it were sent. Claude Code drops descriptions from a long listing, so compare the sizes below with the Skills row in /context.`,
+    'Claude Code drops descriptions from a long listing, so compare the sizes below with the Skills row in /context, not with the inventory.',
     `loadout in its place, with Jev routing: ~${count(loadout.estimatedTokens)} tokens, plus about ${usd(cost.jevUsdPerPrompt)} to Jev a prompt.`,
-    ...cost.claude.flatMap(({ model, maxPrompt, listing: native, loadout: routed, dearerUnder, cheaperOver }) => [
-      `  ${model}: listing ${usd(native.first5m)} on the first request (1-hour cache: ${usd(native.first1h)}), then ${usd(native.later)} a request; loadout ${usd(routed.first5m)} (${usd(routed.first1h)}), then ${usd(routed.later)}.`,
+    ...cost.claude.flatMap(({ model, maxPrompt, per1k, dearerUnder, cheaperOver }) => [
+      `  ${model}: 1,000 listing tokens cost ${usd(per1k.first5m)} on the first request (1-hour cache: ${usd(per1k.first1h)}), then ${usd(per1k.later)} a request.`,
       `    Sent listing under ${about(dearerUnder)} tokens: loadout costs more at every session length. ${maxPrompt !== undefined && cheaperOver >= maxPrompt
         ? 'Over that: less only in short sessions.'
-        : `Over ${about(cheaperOver)}: less at every length. Between: less only in short sessions.`}`,
+        : `Over ${about(cheaperOver)}: less, before any skill text loadout adds. Between: less only in short sessions.`}`,
     ]),
     'The first request writes the listing to the cache and later ones read it: for 5 minutes with an API key or usage credits, 1 hour on a subscription. The sizes use the 5-minute price and assume one model request per prompt and no cache left by an earlier session. A prompt that takes more requests pays the listing on each and Jev once.',
-    'Not counted: skill text that loadout injects or the agent opens.',
+    'Not counted: skill text that loadout injects or the agent opens. In E25, later requests cost more with loadout.',
     `Jev: ${count(JEV_TOKENS_PER_PROMPT)} tokens a prompt, measured with 1,262 skills, at your configured price. With under 200 skills it reads fewer and costs less, which lowers both sizes by an unmeasured amount.`,
     `Measured on Haiku 5.5 with 1,204 skills, Claude Code's first request was 12,933 tokens larger than with none: ${cost.evidence}`,
     `Cost for ${cost.notShown.join(', ')}: not shown.`,
