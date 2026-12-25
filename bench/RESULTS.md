@@ -70,8 +70,9 @@ Haiku 5.5, median of three sessions per arm:
 
 - Costs price Haiku's token buckets at each model's list price (1-hour writes, no prefix cached
   beforehand). Only Haiku ran. On Haiku, Jev costs more than the model's input.
-- The saving is all in the first request. Requests 2 to 6 together cost more with loadout, Jev included, because of
-  the text it adds: Haiku $0.0076 against $0.0018, Sonnet $0.031 against $0.023, Opus $0.056 against $0.046.
+- The saving is all in the first request. Requests 2 to 6 together cost more with loadout than with the native
+  listing: Haiku $0.0076 against $0.0018, Sonnet $0.031 against $0.023, Opus $0.056 against $0.046. Most of the
+  difference is Jev, about $0.006 (5/6 of the session's). On Sonnet and Opus the text loadout adds costs more too.
 - loadout's two tools add 156 tokens to the first request with Claude Code's default tool search, and
   695 without it ([probe](results/2026-12-24-e25-evaluation/prefix-probe-haiku.json); the same on Sonnet).
 
