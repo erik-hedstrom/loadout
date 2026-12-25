@@ -149,7 +149,7 @@ async function one(part: string, arm: Arm, id: string, repeat: number, messages:
   writeFileSync(join(journal, JEV_USAGE_MARKER), JEV_USAGE_MARKER_TEXT, { flag: 'wx' });
   const on = arm === 'loadout';
   const servers = on ? { loadout: { command: process.execPath, args: [CLI, 'mcp'], env: { LOADOUT_HOME: HOME, LOADOUT_BENCH_JEV_USAGE: journal } } } : {};
-  const { disableAllHooks: _off, ...settings } = { disableAllHooks: true, disableBundledSkills: true, disableClaudeAiConnectors: true, pluginConfigs: { 'agents-md@builtin': { options: { instructionFiles: 'managed-only' } } } };
+  const settings = { disableBundledSkills: true, disableClaudeAiConnectors: true, pluginConfigs: { 'agents-md@builtin': { options: { instructionFiles: 'managed-only' } } } };
   // `project` finds .claude/skills in the working folder; the folders hold no settings file.
   const isolation = claudeIsolation(servers, settings, { restricted: false }).map((a, i, all) => (all[i - 1] === '--setting-sources' ? 'project' : a));
   const args = [...isolation, '--input-format', 'stream-json', '--include-hook-events', '--no-chrome', '--model', v.model!, '--max-turns', part === 'B' ? '3' : '15', '--permission-mode', 'acceptEdits',

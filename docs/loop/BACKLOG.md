@@ -25,7 +25,7 @@ discovery first, measured in stages.
 2. **From E25.** Erik, 2026-12-24: "One important vector of improvements is implementing good
    changes in cashing usage from the labs and integrating well with harnesses. After the tests
    and the analysis delegate the findings to new threads with new PRs." D29 first, then D27, C21, E26, F3 and F4. C22 needs Codex for
-   its judge. This lifts the freeze below for F1, F3 and F4.
+   its judge. This was read as lifting the freeze below for F1, F3 and F4; the quote does not name them.
 3. **After shadow data:** D28, C4, and any other router tuning.
 4. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
    D15's live check. D11's remainder moves to D27.
@@ -2093,7 +2093,7 @@ Learnings (2026-10-09):
 | E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude | local | done ([#92](https://github.com/erik-hedstrom/loadout/pull/92)) |
 | E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | done ([#100](https://github.com/erik-hedstrom/loadout/pull/100)) |
 | E24 | P2 | [Windows test cleanup fails on a program file still held](#e24-windows-test-cleanup) | Claude | local | done ([#105](https://github.com/erik-hedstrom/loadout/pull/105)) |
-| E25 | P1 | Evaluate what is on main: quality, speed, tokens, caching, cost | Claude | local | review ([RESULTS](../../bench/RESULTS.md#e25-2026-12-24-quality-speed-tokens-caching-and-cost-of-what-is-on-main)); not done: judged outcomes and Codex as a host, see C22 |
+| E25 | P1 | Evaluate what is on main: quality, speed, tokens, caching, cost | Claude | local | done ([#106](https://github.com/erik-hedstrom/loadout/pull/106), [RESULTS](../../bench/RESULTS.md#e25-2026-12-24-quality-speed-tokens-caching-and-cost-of-what-is-on-main)); not done: judged outcomes and Codex as a host, see C22 |
 | E26 | P1 | Patch the advisories of 2026-12-24 (`cross-spawn` critical, `hono`, `@hono/node-server`, `semver`; `vite` in development) | Claude | cloud | todo |
 
 ### E24. Windows test cleanup
@@ -2649,7 +2649,7 @@ with the core (section C). Changes to the shared contract follow
 | B11 | P1 | OpenCode session cost and task checks with automatic prompt caching | Codex | local | partial ([#57](https://github.com/erik-hedstrom/loadout/pull/57)): harness and dataset merged; replacement pilot complete ([#63](https://github.com/erik-hedstrom/loadout/pull/63)); the 792-session study is not completed |
 | F1 | P1 | Prefix continuity on real hosts: loadout keeps the cached prefix turn after turn | Codex | local | partial: protocol planned in [F2 notes](F2-CAPTURE.md); Claude Code measured, no cached token lost over six turns ([E25](../../bench/RESULTS.md#e25-b-six-cached-turns-on-claude-code-f1)); Codex and OpenCode not measured; source, budget decisions pending |
 | F2 | P1 | Session-cost capture: Jev cost and latency columns, B7 session rollup and shapes, Codex outcome per-request usage (Claude per-request capture is in `ab.ts`) | Codex | local | partial ([#86](https://github.com/erik-hedstrom/loadout/pull/86)): offline prototype merged. Erik chose the per-run Jev journal (channel A) and one dedicated benchmark `CODEX_HOME` on 2026-11-05; its rollout reader, an environment-propagation canary and live work are pending ([design and limits](F2-CAPTURE.md)) |
-| F3 | P2 | Shorter constant MCP text and fewer discovery requests, at unchanged task success | Codex | local | todo; on Claude Code 26 of 28 runs spent a request on `ToolSearch` before `load_skill` ([E25](../../bench/RESULTS.md#e25-c-which-skills-reach-the-agent)) (Claude columns exist in `ab.ts`, but its Claude host is blocked on E12 for judged runs; Codex per-request waits on F2's decision) |
+| F3 | P2 | Shorter constant MCP text and fewer discovery requests, at unchanged task success | Codex | local | todo; on Claude Code 20 of 28 runs called `ToolSearch` before `load_skill` (Haiku 18 of 18, Sonnet 2 of 10), and in the other eight, all Sonnet, the first `load_skill` failed ([E25](../../bench/RESULTS.md#e25-c-which-skills-reach-the-agent)) (Claude columns exist in `ab.ts`, but its Claude host is blocked on E12 for judged runs; Codex per-request waits on F2's decision) |
 | F4 | P2 | `loadout audit` reports cache-aware cost from measured numbers | Codex | cloud | todo: Claude Code numbers are in [E25](../../bench/RESULTS.md#e25-b-six-cached-turns-on-claude-code-f1) |
 | F5 | P3 | Start-up and path variability: Codex first-request tools, launcher session paths | Codex | local | todo |
 | F6 | P3 | Investigate opt-in compression of fresh MCP tool results (Headroom follow-up) | Codex | erik | proposal only; architecture approval required |

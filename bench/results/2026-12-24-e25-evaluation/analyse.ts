@@ -7,6 +7,8 @@ const HERE = import.meta.dirname;
 /** USD per million tokens: input, 1-hour write, read, output (platform.claude.com pricing, read 2026-12-24; prompts under 100K). */
 const PRICES = { 'Haiku 5.5': [0.1, 0.2, 0.01, 0.5], 'Sonnet 5.6': [2, 4, 0.1, 10], 'Opus 5.6': [4, 8, 0.2, 20] } as const;
 const JEV = 0.042 / 1e6;
+/** Price of a cache read relative to uncached input, from PRICES. */
+const READ: Record<string, number> = { haiku: 0.1, sonnet: 0.05 };
 const q = (xs: number[], p: number) => { const s = [...xs].sort((a, b) => a - b), i = (s.length - 1) * p; return s[Math.floor(i)]! + (s[Math.ceil(i)]! - s[Math.floor(i)]!) * (i % 1); };
 const med = (xs: number[]) => q(xs, 0.5);
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -62,8 +64,9 @@ for (const model of ['haiku', 'sonnet']) {
   console.log(`\nPaired, cut injections not counted: loadout only ${win}, native only ${lose}, exact sign test p = ${exactSignTest(win, lose).toPrecision(2)}.`);
   const inj = [...loadout.values()].filter((r) => r.injected.length);
   console.log(`Injections: ${inj.length} runs, ${inj.filter((r) => r.turns[0].contextChars > 10_000).length} over 10,000 characters; the agent opened an injected skill again in ${inj.filter((r) => r.injected.some((k: string) => r.opened.includes(k))).length}.`);
-  const hops = [...loadout.values()].filter((r) => r.calls.some((c: any) => c.tool === 'mcp__loadout__load_skill')), before = hops.filter((r) => r.calls.findIndex((c: any) => c.tool === 'ToolSearch') !== -1);
-  console.log(`load_skill was called in ${hops.length} runs, after a ToolSearch call in ${before.length}; find_tools in ${[...loadout.values()].filter((r) => r.calls.some((c: any) => c.tool === 'mcp__loadout__find_tools')).length}. Runs that hit the turn limit: native ${[...native.values()].filter((r) => r.stop !== 'success').length}, loadout ${[...loadout.values()].filter((r) => r.stop !== 'success').length}.`);
+  const hops = [...loadout.values()].filter((r) => r.calls.some((c: any) => c.tool === 'mcp__loadout__load_skill')), first = (r: any, tool: string) => r.calls.findIndex((c: any) => c.tool === tool);
+  const before = hops.filter((r) => { const s = first(r, 'ToolSearch'); return s !== -1 && s < first(r, 'mcp__loadout__load_skill'); }), failed = hops.filter((r) => !r.calls[first(r, 'mcp__loadout__load_skill')].ok);
+  console.log(`load_skill was called in ${hops.length} runs. ToolSearch came before the first load_skill in ${before.length}; the first load_skill failed in ${failed.length}, and ToolSearch came after it in ${failed.filter((r) => first(r, 'ToolSearch') !== -1).length} of those; find_tools in ${[...loadout.values()].filter((r) => r.calls.some((c: any) => c.tool === 'mcp__loadout__find_tools')).length}. Runs that hit the turn limit: native ${[...native.values()].filter((r) => r.stop !== 'success').length}, loadout ${[...loadout.values()].filter((r) => r.stop !== 'success').length}.`);
   console.log('\n| Per run | native, median | loadout, median | loadout minus native, median of pairs (95% bootstrap) |\n|---|---:|---:|---:|');
   const row = (name: string, f: (r: any) => number, digits = 0) => console.log(`| ${name} | ${med(ids.map((id) => f(native.get(id)))).toFixed(digits)} | ${med(ids.map((id) => f(loadout.get(id)))).toFixed(digits)} | ${paired(ids.map((id) => f(loadout.get(id)) - f(native.get(id))), digits)} |`);
   row('Input tokens, all requests', (r) => sum(input(r)));
@@ -71,7 +74,7 @@ for (const model of ['haiku', 'sonnet']) {
   row('cache writes', (r) => buckets(r).write);
   row('Output tokens', (r) => buckets(r).output);
   row('Model requests', (r) => r.requests.length);
-  row('Cache-weighted input (write 2x, read 0.05x)', (r) => { const x = buckets(r); return x.uncached + 2 * x.write + 0.05 * x.read; });
+  row(`Cache-weighted input (write 2x, read ${READ[model]}x)`, (r) => { const x = buckets(r); return x.uncached + 2 * x.write + READ[model]! * x.read; });
   row('Wall time, s', (r) => r.wallMs / 1000, 1);
   row('Time to first token, s', (r) => r.turns[0].ttftMs / 1000, 2);
   row('Claude cost, $', (r) => r.claudeUsd, 4);

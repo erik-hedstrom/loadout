@@ -13,7 +13,8 @@ Claude Code 2.1.357 on Windows, 1,204 skills (part A: 1,262), `main` at `9200812
 
 - **loadout puts a useful skill in front of the agent far more often than the native listing:**
   17 of 20 prompts against 0 of 20 on Haiku 5.5, 8 of 10 against 0 of 10 on Sonnet 5.6. About half
-  of that is available without a router: the native listing plus one instruction reached 9 of 20.
+  of that is available without a router, in an exploratory arm added after the native result: the
+  native listing plus one instruction reached 9 of 20 on Haiku.
 - **It keeps the prompt cache.** No cached token was lost between turns in any arm.
 - **It costs less than a listing of this size, Jev included, except on Haiku in short chats.**
 - **It adds 1.5 to 1.7 s to every prompt.** Two thirds of that is starting a process.
@@ -39,6 +40,11 @@ prompts. Test split of the C1 seeds (84 need a skill), and 90 everyday requests 
 - Two numbers are the two runs. Gate 0.3 also holds on C1's full-length test requests, from C17's stored
   sweeps: 57 and 56 of 84 against 60 (gained 2, lost 5, p = 0.453), needless loads 24 and 26
   against 28 of 117.
+- On the 117 seeds that need no skill, gate 0.3 loads something on 32 and 32, against 25 today (gained 10,
+  lost 3, p = 0.09). The rule does not cover these. "Safe by the rule" means no significant loss of useful
+  loads and at most 5 points more everyday loads; it does not show that the two are equivalent.
+- Gate 0.3 is the one of four candidates that passed, on these same test requests. It is not confirmed on
+  fresh ones.
 - C19's choice loads something on more than half of the everyday requests, so **it should not ship**.
 - 29% of everyday requests load something today. Generic skills do it: `git-workflow-and-versioning` on
   8 of the 26. The label "needs none" is the writer's instruction, and the git prompts are debatable.
@@ -88,13 +94,15 @@ C1 test requests, one run per arm and prompt, blind labels. *In context* means o
 
 | loadout minus native, median of pairs (95% bootstrap) | Haiku, 28 pairs | Sonnet, 12 pairs |
 |---|---:|---:|
-| Cache-weighted input tokens (write 2×, read 0.05×) | −33,402 (−37,289 to −24,207) | −20,461 (−23,174 to −14,784) |
+| Cache-weighted input tokens (write 2×; read 0.1× on Haiku, 0.05× on Sonnet) | −35,579 (−41,829 to −25,341) | −20,461 (−23,174 to −14,784) |
 | Model requests | +2 (1 to 3) | +1 (1 to 2) |
 | Wall time | +2.1 s (−11.6 to 5.1) | +5.3 s (1.8 to 11.3) |
 | Claude and Jev, per run | −$0.0018 (−0.0039 to −0.0009) | −$0.038 (−0.050 to −0.022) |
 
 - The saving is the native listing's cost, so it shrinks with the library. A small library was not tested.
-- Of the 28 runs that called `load_skill`, 26 first spent a request on `ToolSearch` to find it.
+- Of the 28 runs that called `load_skill`, 20 called `ToolSearch` first: 18 of 18 on Haiku, 2 of 10 on
+  Sonnet. In the other eight Sonnet runs the first `load_skill` call failed; six then called `ToolSearch`
+  and two did not ([output](results/2026-12-24-e25-evaluation/analyse.md)).
 - Five native Sonnet runs hit the subscription limit and were repeated two hours later.
 
 ### E25: injected skills that Claude Code cuts
@@ -102,10 +110,16 @@ C1 test requests, one run per arm and prompt, blind labels. *In context* means o
 Claude Code's hook context is [capped at 10,000 characters](https://code.claude.com/docs/en/hooks) (read
 2026-12-24); above it the model gets a file path and a 2,000-character preview. loadout allows 12,000 per skill.
 
-- Live check: with a code word at the end of the context, Sonnet repeated it in 4 of 4 runs up to 9,125
-  characters and in 0 of 8 from 10,125 ([rows](results/2026-12-24-e25-evaluation/inject-cap-sonnet.json)).
+- Live check, with a code word at the end of the skill. Sonnet repeated it in 4 of 4 runs up to 9,125
+  characters and in 0 of 6 from 10,125 to 12,125 ([rows](results/2026-12-24-e25-evaluation/inject-cap-sonnet.json)).
+  Haiku repeated it in only 1 of 4 below the cap and 0 of 6 above, so its answers show little
+  ([rows](results/2026-12-24-e25-evaluation/inject-cap-haiku.json)). Two more runs per model, at 13,361
+  characters, do not count: loadout's own limit had already cut the code word.
+- Input tokens show the cut on both models. From 9,125 to 10,125 characters the request shrank from 5,486 to
+  at most 3,619 tokens on Haiku, and from at least 5,286 to at most 3,422 on Sonnet.
 - 585 of 1,231 skills (48%) exceed the cap once wrapped, and so do 24 of the 57 injections in three
-  stored 1.13.0 sweeps ([script](results/2026-12-24-e25-evaluation/injection-size.ts)).
+  stored 1.13.0 sweeps ([sizes](results/2026-12-24-e25-evaluation/injection-size.txt),
+  [script](results/2026-12-24-e25-evaluation/injection-size.ts)).
 - loadout records the skill as injected, so it is not injected again in that session.
 
 ### E25 D: a prompt hook on the running server (D27)
@@ -118,10 +132,12 @@ The same six prompts inside Claude Code, four sessions per arm, p50 / p95:
 | Hook, later prompts | 1,530 / 1,986 ms | **564 / 804 ms** |
 | Time to first token, later prompts | 3,090 / 4,801 ms | 2,609 / 4,418 ms |
 
-- What remains is almost all Jev. All 48 hooks succeeded and the context arrived.
-- The routing tool shows up in the model's tool list and adds 14 tokens. A permission rule that denies it
-  removes both, and the hook still works.
+- What remains is almost all Jev. All 48 hooks succeeded; 9 of 24 on the server and 8 of 24 as a process
+  returned context. Whether the model received it was not recorded.
+- The routing tool shows up in the model's tool list and adds 14 tokens. Hiding it with a permission
+  rule (`warm-hook.ts --deny`) has no committed rows, so it is not shown.
 - Not tested: a server that is not ready at the first prompt, SessionStart, the trial journal, and Codex.
+  The `hook-latency.ts` runs that the method planned on WSL and Windows were dropped.
 - Scratch prototype ([warm-server.ts](results/2026-12-24-e25-evaluation/warm-server.ts)), not product code.
 
 ### E25: repository checks
