@@ -104,7 +104,7 @@ Each goal maps to backlog items, which hold the acceptance criteria.
   ([#63](https://github.com/erik-hedstrom/loadout/pull/63)).
 - **Observations so far:** B11's [first pilot](../../bench/RESULTS.md#b11-pilot-2026-10-22-cached-opencode-sessions)
   and completed [replacement pilot](../../bench/RESULTS.md#b11-replacement-pilot-2026-10-23-completed-2026-10-26); the 792-session full study is
-  not completed.
+  not completed. `loadout audit` prices the Claude Code listing with caching counted (F4, [#109](https://github.com/erik-hedstrom/loadout/pull/109)).
 - **Not shown:**
   - cost at retained quality;
   - break-even;
@@ -115,26 +115,33 @@ Each goal maps to backlog items, which hold the acceptance criteria.
 
 [F2 capture design and current limits](F2-CAPTURE.md).
 
-Retrieved 2026-10-22 from the providers' documentation. Recheck them before a write-up.
+Retrieved 2026-12-24 from the linked documentation, except where a date says otherwise. Recheck before a write-up.
+`loadout audit` prices Claude's cache from `CLAUDE_PRICES` in `src/audit.ts`.
 - **Anthropic** caches the exact prefix in the order tools, system, messages. Cache writes cost 1.25× input for
-  5 minutes or 2× for 1 hour. Reads usually cost 0.1×, and 0.05× on Opus and Sonnet 5.5
-  ([prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)). Claude Code places
-  breakpoints itself, and documents that adding tools upfront invalidates the prefix
-  ([host caching](https://code.claude.com/docs/en/prompt-caching)).
-- **OpenAI** caches prefixes automatically from 1,024 tokens on GPT-5.6 and later. Writes cost 1.25× for the
-  default 30-minute lifetime, or 2.5× for 12 hours. Reads cost 0.1×, or 0.05× on GPT-6.1 Sol. Earlier models have
-  no write premium and model-dependent discounts
-  ([prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)). The Codex CLI does not document
-  its breakpoints or whether its tool list stays frozen across turns.
-- **DeepSeek** and **Z.ai GLM** cache automatically, on a best-effort basis
+  5 minutes or 2× for 1 hour. Reads cost 0.1×, 0.05× on Opus and Sonnet 5.5 and 5.6, and 0.025× on Fable 5.1 and
+  5.2 ([prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching),
+  [pricing](https://platform.claude.com/docs/en/about-claude/pricing)). The minimum cacheable prompt is 512 tokens
+  on Haiku 5.5, Sonnet 5.6 and Opus 5.6. Haiku 5.5 charges five times as much on a request whose prompt, cached
+  tokens included, is over 100,000 tokens.
+- **Claude Code** ([host caching](https://code.claude.com/docs/en/prompt-caching)) asks for the 1-hour lifetime in
+  the main conversation on a subscription within its included usage, and for 5 minutes with an API key, a cloud
+  provider or usage credits, and by default in subagents. With tool search (the default on supported models) it
+  keeps the first request's tool list for the whole conversation; with tools loaded upfront, adding one, or removing
+  one on purpose, invalidates the cache. A plugin's skills and hooks never do; its MCP servers follow those rules.
+- **OpenAI** caches prefixes of 1,024 tokens or more on GPT-5.6 and later. Writes cost 1.25× for the default
+  30-minute lifetime, or 2.5× for 12 hours (Responses API). Reads cost 0.1×, or 0.05× on GPT-6.1 Sol and Terra,
+  GPT-6.2 Sol and Astra, and GPT-6.3 Astra. Earlier models have no write premium and model-dependent discounts
+  ([prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)). The guide does not say where the
+  Codex CLI places breakpoints or whether its tool list stays frozen across turns.
+- **DeepSeek** and **Z.ai GLM** cache automatically, DeepSeek on a best-effort basis
   ([DeepSeek](https://api-docs.deepseek.com/guides/kv_cache/), [Z.ai](https://docs.z.ai/guides/capabilities/cache)).
   Their price tables list no write premium:
   - DeepSeek Flash's cache-hit input is $0.006 per million tokens against $0.30 for a miss, at peak
     ([pricing](https://api-docs.deepseek.com/quick_start/pricing/)).
   - GLM-5's cached input is $0.20 per million against $1 uncached
     ([pricing](https://docs.z.ai/guides/overview/pricing)).
-- **OpenCode** does not document its serialization order or breakpoints. Treat the host and the provider's pricing
-  as separate variables.
+- **OpenCode:** its serialization order and breakpoints were not documented on 2026-10-22; not rechecked. Treat the
+  host and the provider's pricing as separate variables.
 
 ## Working rules
 
