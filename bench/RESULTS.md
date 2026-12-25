@@ -224,7 +224,7 @@ from two Jev requests.
   in Claude Code 2.1.358 a prompt sent while a tool ran came with the first prompt's `prompt_id`, and Codex's
   [own test](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/core/tests/suite/hooks.rs) expects one
   `turn_id` for three prompts. With the id alone, the second would have been dropped; both were routed.
-  The text reached both handlers alike: one prompt with line breaks, CRLF, non-ASCII, quotes, backslashes, `$&` and a
+  The text reached both handlers alike in Claude Code; the Codex rows do not record which handlers ran, so there it is inferred. One prompt with line breaks, CRLF, non-ASCII, quotes, backslashes, `$&` and a
   literal `${cwd}` was routed once in Claude Code 2.1.358, 2.1.345 and 2.1.270 and Codex 0.180.0. In a first
   Codex run the server had not connected when the prompt was sent, so that row shows the command alone.
   Claude Code 2.1.358 and Codex 0.180.0 did not list the hook's tool either.
