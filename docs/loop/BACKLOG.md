@@ -2079,6 +2079,7 @@ Learnings (2026-10-09):
 | E22 | P1 | [Offline smoke](#e22-package-smoke) of the packed npm package and both plugin entry points | Claude | local | done ([#92](https://github.com/erik-hedstrom/loadout/pull/92)) |
 | E23 | P1 | [Benchmarks reject runs whose hook failed or timed out](#e23-failed-hooks-in-benchmarks) | Claude | cloud | done ([#100](https://github.com/erik-hedstrom/loadout/pull/100)) |
 | E24 | P2 | [Windows test cleanup fails on a program file still held](#e24-windows-test-cleanup) | Claude | local | done ([#105](https://github.com/erik-hedstrom/loadout/pull/105)) |
+| E27 | P0 | On Windows, never run a program planted in the open project in place of the one on `PATH`: git, library MCP servers, launched hosts. Left: a library server whose `command` is the path of a `#!` script | Claude | local | review |
 
 ### E24. Windows test cleanup
 

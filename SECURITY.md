@@ -56,6 +56,10 @@ library to skills, exposing only `find_tools` and `load_skill`, with no MCP gate
 library skills and spend Jev credit through searches. The server uses plain
 HTTP; remote access needs a trusted HTTPS tunnel or TLS terminator.
 
+### Programs loadout starts
+
+Windows looks for a bare program name in the current folder, often a cloned project, before `PATH`. loadout starts git from a folder outside the project, and resolves library MCP servers and launched hosts to files in absolute `PATH` folders (`gitFiles` in [repo.ts](src/repo.ts), `addFromGitHub` in [library.ts](src/library.ts), `serverProgram` in [launch.ts](src/launch.ts), `onPath` in [doctor.ts](src/doctor.ts)). Not covered: a library server whose `command` is the path of a script with a `#!` line, whose interpreter is still looked up by name.
+
 ### Credentials
 
 `resolveApiKey` reads `TYPESAFE_API_KEY` first, then the configured
