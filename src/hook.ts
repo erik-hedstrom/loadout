@@ -177,15 +177,16 @@ const CLAIM_TTL_MS = 3600 * 1000;
  * ids or the marker cannot be written.
  * The text is part of the claim because both hosts' ids name a turn, not a prompt: one sent while the agent works carries
  * the running turn's id, and would be dropped. That needs both handlers to get the same text, which both hosts give
- * them (bench/RESULTS.md, D27).
+ * them (bench/RESULTS.md, D27). The same text sent twice in one turn counts as one prompt, because nothing the hosts
+ * send tells it from the second handler (docs/hook.md, "Two handlers per prompt").
  */
 export function claimPrompt(input: HookInput, claimsDir: string): boolean | undefined {
   const id = input.prompt_id || input.turn_id;
   if (!input.session_id || !id) return undefined;
   const name = createHash('sha256').update(JSON.stringify([input.session_id, id, input.prompt])).digest('hex');
-  const claimed = createMarker(join(claimsDir, name));
-  if (claimed) removeOld(claimsDir, /^[0-9a-f]{64}$/, CLAIM_TTL_MS);
-  return claimed;
+  // First, or an expired claim of the same prompt would still count.
+  removeOld(claimsDir, /^[0-9a-f]{64}$/, CLAIM_TTL_MS);
+  return createMarker(join(claimsDir, name));
 }
 
 /**
