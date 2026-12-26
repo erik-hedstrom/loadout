@@ -2,6 +2,7 @@
  * C24 part 3: a model of another family compares the two outputs of every packet, in both orders. Resumes; one call at a time.
  *   npx tsx judge-packets.ts --private <folder> --model sonnet [--backend codex] [--judge gpt-6.1-sol] [--effort high] [--limit n]
  *   npx tsx judge-packets.ts --private <folder> --model sonnet --score     # opens the key, writes judged-<model>.jsonl (arms and verdicts only)
+ * `--backend files` writes one folder of questions per comparison and order, for one judge each: a judge that saw both could tell which output repeats.
  * The judge's answers with their reasons stay in <folder>/judged/<model>/.
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -36,7 +37,7 @@ if (!v.score) {
     .filter((j) => !verdicts.some((x) => x.packet === j.packet && x.order === j.order)).slice(0, v.limit ? Number(v.limit) : undefined);
   console.log(`${jobs.length} comparisons to ask, ${v.backend} ${v.judge}`);
   for (const j of jobs) {
-    const res = await modelJson(ask(readFileSync(join(packets, j.set, j.f), 'utf8'), j.order), PrefSchema, { backend: v.backend!, model: v.judge!, effort: v.effort, system, out, secrets: heldSecrets(undefined) });
+    const res = await modelJson(ask(readFileSync(join(packets, j.set, j.f), 'utf8'), j.order), PrefSchema, { backend: v.backend!, model: v.judge!, effort: v.effort, system, out: join(out, `${j.set}-${j.order}`), secrets: heldSecrets(undefined) });
     if (!res) continue;
     appendFileSync(file, JSON.stringify({ packet: j.packet, order: j.order, judge: `${v.backend}/${v.judge}/${v.effort ?? 'default'}`, ...res.output }) + '\n');
     console.log(`${j.packet} ${j.order} ${res.output.confidence}`);

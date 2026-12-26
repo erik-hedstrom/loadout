@@ -143,7 +143,10 @@ tokens) for Sonnet, on the subscription. On Windows, `bench/judge.ts` needs the 
 
 ## Second part (2026-12-26, from 14:00)
 
-- **Judge**, chosen before any packet was judged: Codex `gpt-6.3-astra` at medium effort, for both models' packets.
+- **Judge**, chosen before any packet was judged: Codex `gpt-6.3-astra` at high effort, for both models' packets. codex-cli 0.180.0 cannot run
+  without its shell (E12), so `bench/lib.ts` refuses it as a direct judge. The comparisons go to files (`--backend files`) and Codex sessions in T3 answer them:
+  four per model, one for each comparison (`none`, `native`) and order, 12 packets each. No session sees the same work in both orders, or in both comparisons.
+  They are told to read nothing but their own folder; that is an instruction, not a fence.
 - **Opus runs on `main` at 9da50a0**, with every fix from the Codex reviews; the checks passed again on it first.
 - **The laptop was not idle during the Opus round.** Loadout's test suite ran for 90 seconds at the start, and two code reviews and the
   packet judge ran beside it. The three arms of a prompt start together, so all of them met it, but Opus's times are less exact than Sonnet's.
