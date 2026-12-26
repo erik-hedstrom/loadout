@@ -110,7 +110,7 @@ published counts. Other gates and everything under "Beside the rule" are explora
 
 ## Corrections (dated)
 
-- 2026-12-26, 01:52, before any routing: Codex wrote the short requests of a batch first, so taking them in order and
+- 2026-12-26, before any routing (which began at 01:50): Codex wrote the short requests of a batch first, so taking them in order and
   leaving the last ones as spares would have dropped the longest. `study.ts select` now takes them by a hash of the text.
 - 2026-12-26, 02:12: the paid part had finished (routing 01:50 to 01:58, judging 01:56 to 02:11) when the instruction arrived to
   hold paid Jev calls until Codex's reviews of the merged pull requests have landed. Nothing was started after it. The rows are
@@ -136,49 +136,40 @@ published counts. Other gates and everything under "Beside the rule" are explora
 - With 61 requests that need a skill, one or two lost requests more than gained can fail a check. A failure is not proof of a loss.
 - **Result: does not pass** ([scores-f7.md](scores-f7.md)). The `SAME` case applied, on `main` at 9da50a0. Afterwards, not planned:
   [f7-losses.ts](f7-losses.ts) traces each loss to its place in the retrieval order.
+- **The rating pass ran twice.** The first ran where loadout's library was empty, so the judge saw skill names and no descriptions or catalog.
+  A review found it. The pass was repeated with the 1,262 skills, and only the repeat is kept. Two of the 15 ratings changed, neither to or
+  from helpful, so no count did.
 
-## Running from the new main
+## Is the control still valid?
 
-Routing must run from the main that holds the review fixes. The stored rows stay comparable only if the code that decides what Jev is
-sent, and what is done with the answer, is the same. These files invalidate them if they change in more than comments:
-`src/route.ts`, `src/retrieve.ts`, `src/config.ts` (policy, candidates, shortlist), and also `src/prefilter.ts`, `src/embed.ts`, `src/library.ts`,
-`src/jev.ts`, `src/redact.ts`, `src/repo.ts`, `src/types.ts`, `src/launch.ts` (escaping) and `bench/sweep.ts` beyond F7's two options. So does a changed library.
+F7's arm had to run from the `main` that holds the review fixes, and the stored rows are its control only if that `main` sends Jev the same text and decides the same.
 
-**The check that decides** (added 2026-12-26, free): [same-routing.ts](same-routing.ts). A changed file is only a warning; `src/library.ts`, for one, will
-change with the review fixes. The script scans the real library and compares each skill's key, name, description, excerpt and eligibility for
-routing. Then it runs `route()` on the 500 requests with the stored 1.13.0 answers in place of the network, and compares every request body the
-client would send and every decision. `SAME` means the stored rows remain a valid control, whatever files changed. On `DIFFERENT` it
-names the skills and requests. [routing-4c506bb.json](routing-4c506bb.json) holds the hashes for 4c506bb, where all 500 stored shortlists, loads and
-offers are reproduced. It does not cover `bench/sweep.ts` itself or a change on Jev's side.
+[same-routing.ts](same-routing.ts) checks this for $0. It scans the real library and compares each skill's key, name, description, excerpt and
+eligibility for routing. Then it runs `route()` on the 500 requests with the stored 1.13.0 answers in place of the network, and compares every
+request body the client would send and every decision. [routing-4c506bb.json](routing-4c506bb.json) holds the hashes for 4c506bb, where all 500
+stored shortlists, loads and offers are reproduced. It does not cover `bench/sweep.ts` itself (F7's two options are its only change) or a change on Jev's side.
+It says `DIFFERENT` after one character is cut from the description limit in `src/route.ts`.
 
-Spent before F7: $0.958 of Jev; F7 took $0.276. The ceiling for C23 and F7 together is $1.40.
+`main` at 9da50a0 against 4c506bb, before F7's arm ran (2026-12-26, 13:58):
 
-| Case | Run | Jev, total |
-|---|---|---:|
-| `SAME` | F7 on 360 + 140 | $0.27, $1.23 |
-| `DIFFERENT` | A new 1.13.0 control and F7 on 240 short requests (`subset.jsonl`, first by hash); cut: the full-length form, the other 120, and repeating 1.16.0 | $0.42, $1.38 |
+```
+policy and limits: same
+library: 1262 and 1262 capabilities, 0 differ
+wide: 0 of 500 requests differ
+close: 0 of 500 requests differ
+decision: 0 of 500 requests differ
+SAME: the stored rows remain valid.
+```
 
-In the second case C23's comparison of the two versions stays a statement about 4c506bb. Repeating it whole would cost another $0.96, $1.92 in total without F7.
-
-Commands, on WSL in a checkout of the new main with `npm ci` done, F7's `bench/sweep.ts`, and this folder copied in:
+Commands, in a checkout with the library (routing ran on WSL):
 
 ```bash
 D=bench/results/2026-12-26-c23-confirm
-git diff --stat 4c506bb HEAD -- src/route.ts src/retrieve.ts src/config.ts src/prefilter.ts src/embed.ts src/library.ts src/jev.ts src/redact.ts src/repo.ts src/types.ts src/launch.ts bench/sweep.ts
-
 npx tsx $D/same-routing.ts write /tmp/new-main.json && npx tsx $D/same-routing.ts compare $D/routing-4c506bb.json /tmp/new-main.json
 
-# SAME
 CAP=1.30 bash $D/route.sh short-f7 jev-1.13.0 short.jsonl 0.042 0.21 --max-candidates 80 --shortlist 4
 CAP=1.30 bash $D/route.sh full-f7 jev-1.13.0 full.jsonl 0.042 0.09 --max-candidates 80 --shortlist 4
 
-# DIFFERENT, instead
-CAP=1.40 bash $D/route.sh short-1.13.0-again jev-1.13.0 subset.jsonl 0.042 0.30
-CAP=1.40 bash $D/route.sh short-f7 jev-1.13.0 subset.jsonl 0.042 0.14 --max-candidates 80 --shortlist 4
-
-# Keyword fallbacks, once per run: study.ts retry <run>, route.sh <run>-retry ... retry.jsonl ..., study.ts merge <run> $D/<run>-retry
-
-# Ratings, about $1 to $1.50 of Claude at list price; $7.33 of the $9 is used. "full" only if full-f7 was run.
 npx tsx $D/study.ts f7 short
 npx tsx bench/judge.ts $D/judge-short-f7 --blind-from $D/judge-short --model claude-opus-5-6 --requests $D/short.jsonl
 npx tsx $D/study.ts f7 full
@@ -186,9 +177,7 @@ npx tsx bench/judge.ts $D/judge-full-f7 --blind-from $D/judge-full --model claud
 
 npx tsx $D/score.ts > $D/scores.md      # C23, free
 npx tsx $D/score-f7.ts > $D/scores-f7.md
+npx tsx $D/f7-losses.ts > $D/f7-losses.md
 ```
 
-Tested offline: `score.ts` on C1's stored rows (it gives C21's counts), `score-f7.ts` on F7's C1 dev rows (it gives F7's counts), `study.ts f7`
-on a stand-in. [dry-run.sh](dry-run.sh) runs `route.sh` with F7's options, a run with 34 fallbacks, `retry`, `merge` and the ratings list against a stand-in Jev on this
-machine ([stand-in.ts](stand-in.ts), $0): all its checks passed on 2026-12-26. It also found that `route.sh` would have copied an older sweep after a failed one; it now stops.
-`same-routing.ts` says `SAME` for F7's branch, whose `src/` is unchanged, and `DIFFERENT` after one character was cut from the description limit in `src/route.ts`.
+Spent: Jev $0.958 on C23 and $0.276 on F7's arm, of a ceiling of $1.40. No run had a keyword fallback.

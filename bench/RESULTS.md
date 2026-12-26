@@ -85,7 +85,8 @@ answers, both send the same 500 request bodies and decide the same.
 - **100 to 150 candidates would leave out 4 to 2 of the 37.** The retrieval order, not Jev, limits this saving.
 - **Not tested:** 200 candidates with 4 reread skills, about 15% fewer tokens ($0.18 per 1,000 prompts at $0.042 per million).
 - **Limits:** C23's, plus: skills nobody had rated, on 15 requests, were rated in a separate pass by the same judge.
-- **Cost:** Jev $0.28 (6.6M tokens, no keyword fallbacks), Claude $0.22 at list price on the subscription.
+  That pass was repeated, because the first one ran without the library; no count changed ([method](results/2026-12-26-c23-confirm/METHOD.md#f7-arm-planned-and-run-2026-12-26)).
+- **Cost:** Jev $0.28 (6.6M tokens, no keyword fallbacks), Claude $1.22 at list price on the subscription, $0.22 of it for the discarded pass.
 
 ### The dev study that chose the setting
 

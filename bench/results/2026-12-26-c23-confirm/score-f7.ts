@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readJsonl, wilson } from '../../lib.js';
 import type { SweepRow } from '../../sweep.js';
-import { ARMS, outcome, type Outcome } from './replay.js';
+import { ARMS, outcome, ratings, type Outcome } from './replay.js';
 import { lossP, MARGIN, pairedInterval } from './stats.js';
 
 const ROOT = process.argv[2] ? resolve(process.argv[2]) : import.meta.dirname, arm = ARMS[0]!;
@@ -19,12 +19,10 @@ let passed = true;
 console.log('# F7 arm\n\n| | Shipped | 80 candidates, 4 reread | Gained / lost | Difference in points (95%) | |\n|---|---|---|---|---|---|');
 for (const form of ['short', 'full'] as const) {
   if (!existsSync(join(ROOT, `${form}-f7`))) { console.log(`| ${form}: not run | | | | | |`); continue; }
-  const runs = [read(existsSync(join(ROOT, `${form}-1.13.0-again`)) ? `${form}-1.13.0-again` : `${form}-1.13.0`), read(`${form}-f7`)] as const;
+  const runs = [read(`${form}-1.13.0`), read(`${form}-f7`)] as const;
   const blind = new Map(readJsonl<{ id: string; need: string; useful: string[] }>(join(ROOT, `judge-${form}`, 'judge-blind.jsonl')).map((l) => [l.id, l]));
-  const ratings = new Map<string, string>();
-  // The earlier passes win: a skill is rated again only if nobody had rated it.
-  for (const x of ['-f7', '-offers', '']) { const f = join(ROOT, `judge-${form}${x}`, 'judge-verdicts.jsonl'); if (existsSync(f)) for (const v of readJsonl<{ id: string; loaded: { key: string; rating: string }[] }>(f)) for (const l of v.loaded) ratings.set(`${v.id} ${l.key}`, l.rating); }
-  const useful = (id: string, k: string, generous: boolean) => { const r = ratings.get(`${id} ${k}`); return r ? r === 'helpful' : blind.get(id)!.useful.includes(k) || generous; };
+  const rated = ratings(ROOT, form);
+  const useful = (id: string, k: string, generous: boolean) => { const r = rated.get(`${id} ${k}`); return r ? r === 'helpful' : blind.get(id)!.useful.includes(k) || generous; };
   const ids = [...runs[1].keys()].filter((id) => runs[0].has(id) && blind.has(id));
   const everyday = (id: string) => id.startsWith('c23-e-'), need = ids.filter((id) => !everyday(id) && blind.get(id)!.need !== 'none'), none = ids.filter((id) => everyday(id) || blind.get(id)!.need === 'none');
   const line = (label: string, set: string[], test: (id: string, o: Outcome) => boolean, kind: 'useful' | 'needless') => {
@@ -43,6 +41,8 @@ for (const form of ['short', 'full'] as const) {
   }
   line('none needed: something loaded', none, (_, o) => o.loaded.length > 0, 'needless');
   const mean = (r: Map<string, SweepRow>) => ids.reduce((s, id) => s + r.get(id)!.raw!.wide.inputTokens! + r.get(id)!.raw!.close.inputTokens!, 0) / ids.length, [x, y] = runs.map(mean);
-  console.log(`| ${form}: Jev tokens per decision | ${x!.toFixed(0)} | ${y!.toFixed(0)} | | ${(100 * (y! / x! - 1)).toFixed(0)}% | |`);
+  const fewer = y! <= 0.6 * x!;
+  passed &&= fewer;
+  console.log(`| ${form}: Jev tokens per decision | ${x!.toFixed(0)} | ${y!.toFixed(0)} | | ${(100 * (y! / x! - 1)).toFixed(0)}% | ${fewer ? 'pass' : 'fail'} |`);
 }
 console.log(`\n**F7 rule: ${passed ? 'passes' : 'does not pass'}.**`);

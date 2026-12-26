@@ -3,7 +3,6 @@
  * Needs the real library and its cached embeddings.
  *   npx tsx bench/results/2026-12-26-c23-confirm/f7-losses.ts
  */
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { paths } from '../../../src/config.js';
 import { EmbeddingStore } from '../../../src/embed.js';
@@ -12,7 +11,7 @@ import { hybridRank } from '../../../src/retrieve.js';
 import { retrievalQuery } from '../../../src/route.js';
 import { readJsonl } from '../../lib.js';
 import type { SweepRow } from '../../sweep.js';
-import { outcome } from './replay.js';
+import { outcome, ratings, type Form } from './replay.js';
 
 const CUTS = [40, 60, 80, 100, 120, 150, 200], REPO = { name: 'project', files: [], dependencies: [], languages: {} }; // the empty repository of sweep.ts
 const at = (...p: string[]) => join(import.meta.dirname, ...p);
@@ -22,15 +21,11 @@ if (library.some((c) => !store.vector(c))) throw new Error('some skills have no 
 console.log('# Where F7 lost a useful skill\n\nEach request where 80 candidates and 4 reread skills lost its useful load, or its last useful load or offer.\n');
 console.log('| Form | Request | Useful skill | Shipped settings | Reread as no. | Place in the retrieval order | F7 reread it | With F7 |\n|---|---|---|---|---:|---:|---|---|');
 const cut: string[] = [];
-for (const form of ['short', 'full']) {
+for (const form of ['short', 'full'] as Form[]) {
   const [control, f7] = [`${form}-1.13.0`, `${form}-f7`].map((d) => new Map(readJsonl<SweepRow>(at(d, 'decisions.jsonl')).map((r) => [r.id, r]))) as [Map<string, SweepRow>, Map<string, SweepRow>];
   const blind = new Map(readJsonl<{ id: string; need: string; useful: string[] }>(at(`judge-${form}`, 'judge-blind.jsonl')).map((l) => [l.id, l]));
-  const ratings = new Map<string, string>();
-  for (const x of ['-f7', '-offers', '']) {
-    const f = at(`judge-${form}${x}`, 'judge-verdicts.jsonl');
-    if (existsSync(f)) for (const v of readJsonl<{ id: string; loaded: { key: string; rating: string }[] }>(f)) for (const l of v.loaded) ratings.set(`${v.id} ${l.key}`, l.rating);
-  }
-  const useful = (id: string, k: string) => { const r = ratings.get(`${id} ${k}`); return r ? r === 'helpful' : blind.get(id)!.useful.includes(k); };
+  const rated = ratings(import.meta.dirname, form);
+  const useful = (id: string, k: string) => { const r = rated.get(`${id} ${k}`); return r ? r === 'helpful' : blind.get(id)!.useful.includes(k); };
   const best: Record<'loaded' | 'surfaced', number[]> = { loaded: [], surfaced: [] };
   for (const [id, y] of f7) {
     const label = blind.get(id), x = control.get(id)!;

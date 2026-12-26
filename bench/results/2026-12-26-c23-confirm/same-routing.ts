@@ -3,7 +3,7 @@
  * the stored 1.13.0 answers in place of the network, so the bodies below are the ones the real client would send.
  *   npx tsx same-routing.ts write <out.json>          # in each checkout, on the machine with the real library
  *   npx tsx same-routing.ts compare <old.json> <new.json>   # exit 1 if anything differs
- * Only hashes are written. Skill names are the exception: they are the keys that already appear in the stored rows.
+ * Only hashes are written, of the skill names too: the library is one user's.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -23,8 +23,8 @@ const [command, a, b] = process.argv.slice(2);
 if (command === 'write') {
   const config = loadConfig(), library = scanLibrary(paths.library()), print: Print = { policy: sha([policyFrom(config), config.maxCandidates, config.shortlist, config.embeddings]), library: {}, requests: {} };
   for (const c of library) {
-    const key = capabilityKey(c);
-    if (print.library[key]) throw new Error(`two capabilities with the key ${key}`);
+    const key = sha(capabilityKey(c));
+    if (print.library[key]) throw new Error(`two capabilities with the key ${capabilityKey(c)}`);
     print.library[key] = sha([c.kind, c.name, c.description, c.tools ?? null, canAutoInvoke(c), skillExcerpt(c) ?? null]);
   }
   const embeddings = config.embeddings ? await libraryEmbeddings(library, paths.embeddings()) : undefined;
