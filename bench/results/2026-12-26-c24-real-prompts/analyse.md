@@ -53,26 +53,26 @@ Per session: median of each arm, and the median of the paired differences with a
 
 ## Sessions: opus (claude-opus-5-6, Claude Code 2.1.358)
 
-19 runs, 4 invalid, 0 ended at a limit; 5 of 5 sessions complete in all three arms. $37.93 at list price in total.
+31 runs, 4 invalid, 0 ended at a limit; 9 of 9 sessions complete in all three arms. $50.42 at list price in total.
 
 Per session: median of each arm, and the median of the paired differences with a bootstrap 95% interval.
 
 | | none | native | loadout | loadout - none | loadout - native |
 |---|---:|---:|---:|---|---|
-| Claude, list price | $1.874 | $2.514 | $1.992 | +$0.005 (-$0.009 to +$0.355) | -$0.101 (-$0.522 to +$0.265) |
-| Jev | $0.0000 | $0.0000 | $0.0012 | +$0.0012 (+$0.0012 to +$0.0071) | +$0.0012 (+$0.0012 to +$0.0071) |
-| Model requests | 9.0 | 8.0 | 8.0 | +0.0 (-1.0 to +4.0) | +0.0 (+0.0 to +1.0) |
-| Uncached input tokens | 18 | 16 | 16 | +0 (-2 to +8) | +0 (+0 to +2) |
-| Cache-write tokens | 205,696 | 217,848 | 203,535 | +1,750 (-2,161 to +18,287) | -12,799 (-59,406 to +23,511) |
-| Cache-read tokens | 769,764 | 930,341 | 602,592 | +1,144 (-336,508 to +700,542) | -41,391 (-327,749 to +18,584) |
-| Output tokens | 18,757 | 20,294 | 23,967 | +43 (-2,524 to +18,728) | +952 (-2,462 to +3,673) |
-| Of them thinking | 6,008 | 7,376 | 9,055 | -1,181 (-2,182 to +5,340) | +0 (-2,716 to +1,679) |
-| Time to first token, first prompt | 1.1 s | 1.2 s | 2.7 s | +1.5 s (+0.7 s to +2.2 s) | +1.6 s (+0.7 s to +2.7 s) |
-| Wall time | 147 s | 176 s | 212 s | +2 s (-14 s to +135 s) | +4 s (-19 s to +36 s) |
-| Skills listed by the hook, all sessions | - | - | 29 | | |
-| Sessions that opened a skill | 0/5 (0–43%) | 0/5 (0–43%) | 4/5 (38–96%) | | |
-| Skills opened, all sessions | 0 | 0 | 15 | | |
-| Total cost of all sessions, Claude + Jev | $10.17 | $11.30 | $10.84 | | |
+| Claude, list price | $1.321 | $1.524 | $1.393 | +$0.036 (-$0.009 to +$0.355) | -$0.101 (-$0.322 to +$0.265) |
+| Jev | $0.0000 | $0.0000 | $0.0012 | +$0.0012 (+$0.0012 to +$0.0035) | +$0.0012 (+$0.0012 to +$0.0035) |
+| Model requests | 7.0 | 6.0 | 6.0 | +0.0 (-1.0 to +2.0) | +0.0 (+0.0 to +1.0) |
+| Uncached input tokens | 14 | 12 | 12 | +0 (-2 to +4) | +0 (+0 to +2) |
+| Cache-write tokens | 123,334 | 127,743 | 140,196 | +3,684 (-2,161 to +18,287) | -12,799 (-29,094 to +23,511) |
+| Cache-read tokens | 327,273 | 560,120 | 518,729 | +53,864 (-167,172 to +191,456) | -41,391 (-119,276 to +18,584) |
+| Output tokens | 12,077 | 15,319 | 13,558 | +291 (-2,524 to +1,481) | +80 (-2,462 to +1,652) |
+| Of them thinking | 3,293 | 4,102 | 2,946 | -418 (-1,420 to +985) | -454 (-1,687 to +1,128) |
+| Time to first token, first prompt | 1.1 s | 1.2 s | 2.7 s | +1.5 s (+0.9 s to +2.2 s) | +1.5 s (+0.8 s to +2.7 s) |
+| Wall time | 105 s | 128 s | 121 s | +4 s (-14 s to +16 s) | +2 s (-19 s to +16 s) |
+| Skills listed by the hook, all sessions | - | - | 45 | | |
+| Sessions that opened a skill | 0/9 (0–30%) | 0/9 (0–30%) | 5/9 (27–81%) | | |
+| Skills opened, all sessions | 0 | 0 | 16 | | |
+| Total cost of all sessions, Claude + Jev | $13.85 | $15.87 | $15.08 | | |
 
 | Session | Prompts | Listed | Injected | Pointed to | Opened: native | Opened: loadout | Searches | Cost none / native / loadout | Wall none / native / loadout |
 |---|---:|---:|---:|---:|---|---|---:|---|---|
@@ -81,3 +81,7 @@ Per session: median of each arm, and the median of the paired differences with a
 | rfa3a783e/1 | 3 | 4+4+6 | 0+0+0 | 0+0+0 | - | audit-context-building, doubt-driven-development, planning-and-task-breakdown | 0 | $3.45 / $3.18 / $3.44 | 226 s / 176 s / 212 s |
 | r60f73041/1 | 1 | 3 | 0 | 0 | - | experimental-design | 0 | $1.64 / $2.51 / $1.99 | 147 s / 279 s / 283 s |
 | rc48f3fe0/1 | 1 | 6 | 0 | 0 | - | planning-and-task-breakdown | 0 | $1.87 / $2.05 / $1.88 | 72 s / 84 s / 65 s |
+| r1d69a715/1 | 1 | 4 | 0 | 0 | - | - | 0 | $0.35 / $0.46 / $0.39 | 19 s / 21 s / 23 s |
+| r3081647d/1 | 1 | 3 | 0 | 0 | - | - | 0 | $1.04 / $1.52 / $1.20 | 136 s / 170 s / 149 s |
+| r15f7afe3/1 | 1 | 4 | 0 | 0 | - | writing-for-agents | 1 | $0.97 / $1.12 / $1.39 | 95 s / 79 s / 71 s |
+| rb4e72605/1 | 2 | 2+3 | 0+0 | 0+0 | - | - | 0 | $1.32 / $1.47 / $1.25 | 105 s / 128 s / 121 s |
