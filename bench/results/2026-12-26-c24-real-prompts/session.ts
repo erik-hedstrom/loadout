@@ -22,6 +22,8 @@ import { byHash, checkout, commitBefore, HERE, manifest, opened, REPO, ROOT, tur
 const { values: v } = parseArgs({ options: {
   private: { type: 'string' }, run: { type: 'boolean' }, check: { type: 'boolean' }, model: { type: 'string', default: 'sonnet' }, repeat: { type: 'string', default: '1' },
   limit: { type: 'string' }, 'max-usd': { type: 'string', default: '30' }, 'max-runs': { type: 'string', default: '5' },
+  /** Percent. Without it the laptop must be on mains power. */
+  'min-battery': { type: 'string' },
 } });
 if (!v.private) throw new Error('needs --private');
 const PRIVATE = v.private, HOME = join(ROOT, 'home'), NATIVE = join(ROOT, 'native'), CLI = join(REPO, 'dist', 'cli.js');
@@ -237,8 +239,9 @@ if (v.check) {
       if (started + todo.length > Number(v['max-runs'])) { console.log(`stopped: ${started} runs in this batch`); process.exit(0); }
       started += todo.length;
       if (spent > Number(v['max-usd'])) { console.log(`stopped at $${spent.toFixed(2)}`); process.exit(0); }
-      const power = execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus'], { encoding: 'utf8' }).trim();
-      if (power !== 'Online') { console.log(`stopped: power is ${power}`); process.exit(0); }
+      const power = execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Add-Type -AssemblyName System.Windows.Forms; $p = [Windows.Forms.SystemInformation]::PowerStatus; "$($p.PowerLineStatus) $([math]::Round(100 * $p.BatteryLifePercent))"'], { encoding: 'utf8' }).trim();
+      const [line, percent] = power.split(' ');
+      if (v['min-battery'] ? !(Number(percent) >= Number(v['min-battery'])) : line !== 'Online') { console.log(`stopped: power is ${power}`); process.exit(0); }
       const got = await Promise.all(todo.map((arm, k) => one(arm, s, repeat, v.model!, k * 2000)));
       for (const row of got) {
         rows.push(row);
