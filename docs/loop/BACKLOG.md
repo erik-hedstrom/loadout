@@ -2643,6 +2643,7 @@ with the core (section C). Changes to the shared contract follow
 | F4 | P2 | `loadout audit` reports cache-aware cost from measured numbers | Codex | cloud | done for Claude Code ([#109](https://github.com/erik-hedstrom/loadout/pull/109)); Codex, OpenCode and Cursor are "not shown" |
 | F5 | P3 | Start-up and path variability: Codex first-request tools, launcher session paths | Codex | local | todo |
 | F6 | P3 | Investigate opt-in compression of fresh MCP tool results (Headroom follow-up) | Codex | erik | proposal only; architecture approval required |
+| F7 | P1 | Fewer Jev tokens per routed prompt without losing useful skills | Claude | local | dev part done: 80 candidates and 4 reread skills instead of 200 and 8 use 54% fewer tokens on C1 dev with no loss shown ([RESULTS](../../bench/RESULTS.md#f7-2026-12-26-80-candidates-and-4-reread-skills-cost-54-fewer-jev-tokens-no-loss-shown-on-c1-dev)); defaults unchanged. Next: the confirmation on C23's new requests ($0.27 of Jev), then the prepared default change on `agent/f7-default`. Open: no close request when the wide one says no skill is needed |
 
 **B11. OpenCode cache and outcome study.** [PR #57](https://github.com/erik-hedstrom/loadout/pull/57) merged the harness, the 72-task dataset
 and historical pilots; [#63](https://github.com/erik-hedstrom/loadout/pull/63) recorded the completed replacement pilot

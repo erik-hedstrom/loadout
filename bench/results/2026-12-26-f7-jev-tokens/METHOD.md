@@ -109,3 +109,14 @@ neither passes, the result is negative and is recorded as such.
   the ranks with three made-up repositories, not Jev's answers.
 - C1 has no sessions, so repeated prompts are not counted.
 - C1 test stays closed.
+
+## Corrections (dated)
+
+- 2026-12-26, after the paid runs: section 6 of offline.md was added (keywords without
+  embeddings, smaller libraries). It changes no arm and no rule.
+- 2026-12-26, after the paid runs: B used 11,824 tokens, not the estimated 11,000. The
+  estimate priced descriptions at the average characters per token of the whole request.
+- 2026-12-26: one more decision, on the dev request `c1-web-03`, checked the new
+  `--max-candidates` and `--shortlist` options of `bench/sweep.ts`: 12,579 tokens, $0.0005. It
+  is not in spend.jsonl. It ran without `--model`, and the machine's stored config still names
+  an alias, so `jev-1.14.0` answered. Pass `--model`.

@@ -151,3 +151,20 @@ C1 was routed with an empty repository, but the hook adds top-level file names, 
 | mixed monorepo | useful load, C17 | 30 | 10 | 6 | 3 | 0 | 0 | 0 | 0 |
 | mixed monorepo | any skill the judge listed | 44 | 17 | 13 | 10 | 7 | 6 | 5 | 3 |
 
+
+## 6. Without embeddings, and in smaller libraries (added after the paid runs)
+
+Requests whose useful skill, loaded by a stored 1.13.0 run (C17), would sit below the cut. Without embeddings, keywords rank alone and a skill that shares no word with the request is not a candidate at all, unless the library is no larger than the cut.
+30 requests. A smaller library is the request's useful skills plus random others, 20 draws each.
+
+| Skills in the library | Embeddings | lost at 25 | lost at 40 | lost at 60 | lost at 80 | lost at 100 | lost at 150 | lost at 200 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1231 | yes | 33% | 23% | 7% | 3% | 0% | 0% | 0% |
+| 1231 | no | 37% | 30% | 27% | 20% | 20% | 17% | 13% |
+| 600 | yes | 18% | 4% | 0% | 0% | 0% | 0% | 0% |
+| 600 | no | 30% | 23% | 18% | 15% | 13% | 13% | 8% |
+| 200 | yes | 4% | 3% | 0% | 0% | 0% | 0% | 0% |
+| 200 | no | 16% | 13% | 11% | 6% | 3% | 3% | 0% |
+| 120 | yes | 3% | 3% | 0% | 0% | 0% | 0% | 0% |
+| 120 | no | 13% | 7% | 4% | 3% | 3% | 0% | 0% |
+

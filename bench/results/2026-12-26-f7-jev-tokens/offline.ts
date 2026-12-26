@@ -5,7 +5,7 @@
  *   npx tsx bench/results/2026-12-26-f7-jev-tokens/offline.ts > bench/results/2026-12-26-f7-jev-tokens/offline.md
  */
 import { join } from 'node:path';
-import { DEFAULT_CONFIG, paths } from '../../../src/config.js';
+import { paths } from '../../../src/config.js';
 import { dot, EmbeddingStore } from '../../../src/embed.js';
 import { isFollowUp } from '../../../src/hook.js';
 import { capabilityKey, scanLibrary, skillExcerpt } from '../../../src/library.js';
@@ -13,7 +13,7 @@ import { bm25 } from '../../../src/prefilter.js';
 import { hybridRank } from '../../../src/retrieve.js';
 import { closeQuestions, decide, NONE, optionKeys, retrievalQuery, wideQuestions } from '../../../src/route.js';
 import type { Capability, RawRouting } from '../../../src/types.js';
-import { readJsonl, RESULTS } from '../../lib.js';
+import { readJsonl, RESULTS, rng, sample } from '../../lib.js';
 import { candidate, median, pct, readSweeps, storedPolicy } from '../../need-audit.js';
 
 const JUDGED = join(RESULTS, '2026-10-08T13-13-52-sweep');
@@ -203,3 +203,28 @@ for (const [name, repo] of Object.entries(REPOS)) {
   }
 }
 table(['Repository', 'Requests with', 'n', ...CUTS.map((n) => `lost at ${n}`)], rows5);
+
+// 6. Added 2026-12-26 after the paid runs: users without the optional embeddings, and smaller libraries
+out('\n## 6. Without embeddings, and in smaller libraries (added after the paid runs)\n');
+out('Requests whose useful skill, loaded by a stored 1.13.0 run (C17), would sit below the cut. Without embeddings, keywords rank alone and a skill that shares no word with the request is not a candidate at all, unless the library is no larger than the cut.');
+const lost = (from: Capability[], id: string, keys: string[], n: number, withEmbeddings: boolean, query: Float32Array) => {
+  if (from.length <= n) return false; // route() then sends the whole library
+  const top = new Set(hybridRank(retrievalQuery(row(CONTROL, id).request, REPO), from, withEmbeddings ? { store, query } : undefined).slice(0, n).map((r) => capabilityKey(r.capability)));
+  return keys.every((k) => !top.has(k));
+};
+const random = rng(7), DRAWS = 20;
+const cases = [];
+for (const id of ids) { const keys = usefulLoaded(CONTROL)(id); if (keys.length) cases.push({ id, keys, query: await store.query(row(CONTROL, id).request) }); }
+const rows6: (string | number)[][] = [];
+for (const size of [library.length, 600, 200, 120]) for (const embeddings of [true, false]) {
+  const draws = size === library.length ? 1 : DRAWS;
+  const counts = new Map(CUTS.map((n) => [n, 0]));
+  for (const { id, keys, query } of cases) for (let d = 0; d < draws; d++) {
+    const own = library.filter((c) => keys.includes(capabilityKey(c))), rest = library.filter((c) => !keys.includes(capabilityKey(c)));
+    const from = size === library.length ? library : [...own, ...sample(rest, size - own.length, random)];
+    for (const n of CUTS) if (lost(from, id, keys, n, embeddings, query)) counts.set(n, counts.get(n)! + 1);
+  }
+  rows6.push([size, embeddings ? 'yes' : 'no', ...CUTS.map((n) => `${((100 * counts.get(n)!) / (cases.length * draws)).toFixed(0)}%`)]);
+}
+out(`${cases.length} requests. A smaller library is the request's useful skills plus random others, ${DRAWS} draws each.`);
+table(['Skills in the library', 'Embeddings', ...CUTS.map((n) => `lost at ${n}`)], rows6);
