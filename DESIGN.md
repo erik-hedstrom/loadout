@@ -306,7 +306,8 @@ library itself, in its own words, through MCP:
 - **`find_tools(goal, keywords?)`** runs the same two Jev requests on the
   agent's goal when there are candidates among the library's automatically
   eligible skills and its gateway MCP servers. It
-  returns at most 5 matches with fit ≥ 0.5, one line each (key, fit, a
+  returns at most 5 matches, those with fit ≥ 0.5 and those the
+  [search names](docs/mcp.md#named-skills), one line each (key, fit, a
   180-character description; "MCP server" and its tool count for a server),
   with the exact next call: `load_skill` for a skill, `server_tools` then
   `call_server_tool` for a server. It was renamed from `find_skills` at Erik's
@@ -327,7 +328,9 @@ library itself, in its own words, through MCP:
 - **`load_skill(skill, file?)`** returns the SKILL.md as attributed
   third-party reference material (the same framing as injection) plus a list of
   the skill's files. A file is read only inside the skill folder: no `..`, no
-  absolute paths, no links, no binaries, 256 KB at most.
+  absolute paths, no links, no binaries, 256 KB at most. The folder is the
+  real path resolved at the scan, not looked up again: a link that later takes
+  its place is refused before it is followed.
 - **Gateway**: `server_tools` / `call_server_tool` reach the library's MCP
   servers, started on first use and kept for the session. Registered only when
   the library has servers marked `"gateway": true`, so a skills-only library
