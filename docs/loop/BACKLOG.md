@@ -1261,6 +1261,7 @@ order Jev sees, which needs a paid comparison.
 | D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | done ([#111](https://github.com/erik-hedstrom/loadout/pull/111)): in Claude Code a later prompt waits 643 ms at the median instead of 1,493 ([RESULTS](../../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). Not checked: how the hook error looks in an interactive session, and Codex timing |
 | D28 | P2 | Route at better moments than prompt submission: a subagent's task, a failed command | Claude | local | todo (design from the shadow data, not before) |
 | D29 | P0 | Injected skills over the host's 10,000-character cap reach the agent as a preview | Claude | local | done ([#108](https://github.com/erik-hedstrom/loadout/pull/108)): a skill that does not fit is pointed to instead ([RESULTS](../../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-the-hosts-hook-cap)). Not shown: a live Codex session, and how often an agent follows the pointer when the router picked the skill |
+| D30 | P0 | The trial journal's counts can be trusted: findings of a Codex review of `main` | Claude | local | in review ([#117](https://github.com/erik-hedstrom/loadout/pull/117)): shadow records what live would have added, no field holds a credential shape, impossible labels are refused, and `--lexical` covers the server's hook. Left: the same text sent twice in one turn still counts once ([limit](../hook.md#two-handlers-per-prompt)); not yet seen in a live session |
 | D1 | P0 | Validate on the new native Linux machine | Claude | local | todo (machine pending) |
 | D7 | P1 | `loadout doctor` | Claude | cloud | done ([#20](https://github.com/erik-hedstrom/loadout/pull/20)) |
 | D2 | P0 | Live Codex hook test | Claude | local + erik | partial ([#78](https://github.com/erik-hedstrom/loadout/pull/78)): README walk 2026-11-03 in a throwaway WSL home; the plugin's hook injected a skill into `codex exec` before the model call; the live model turn needs a Codex login in that home (Erik). Doctor review Lows: [#82](https://github.com/erik-hedstrom/loadout/pull/82) |
@@ -1363,6 +1364,29 @@ file; a claim per prompt makes a parallel fallback safe, but it needs the prompt
 text, because the hosts' ids name a turn. Possible follow-up: `loadout doctor`
 compares the installed plugin with the build, since a plugin newer than loadout
 reports an error on every prompt.
+
+**D30. Counts the trial can rely on.** Before a real trial, because recorded data cannot
+be repaired. A Codex review of `main` at `4c506bb` reported eleven points; each was checked
+on that commit first and held.
+- Shadow had no session state. For three identical prompts and a 9,000-byte winner, live
+  pointed, injected, then added nothing, while shadow pointed three times. Shadow now runs live's code with a
+  state folder of its own (`sessions/hook-shadow`), which a compaction resets too, and the
+  summary no longer guesses what live would have done.
+- A stored string with a credential's shape becomes a name with a short hash, so two such skills stay apart.
+- `helped` and `noise` are refused where nothing surfaced; old ones do not count.
+- Codex's `turn_id` is stored. A skill named `unknown` is no longer "unnamed".
+- `loadout mcp --lexical` covers the prompt hook, and a library without skills to route does not
+  warm the model.
+- Kept: an expired claim still blocks its own prompt, because only the same text sent again in the same turn meets
+  it, and reclaiming it could let both handlers route. The same text twice in one turn stays one
+  prompt: neither host sent an id per submission (D27), and counting per handler would route a prompt
+  twice where a plugin and a hand-merged hook run side by side.
+- The journal is made owner-only on each write (Linux, macOS).
+
+Live hook output is meant to be unchanged: its tests in `test/loadout.test.ts` pass unedited. Cache effect: none.
+The new tests show the same decisions in shadow and live for five sequences, two with a compaction.
+Learned: a simulation should run the real code with separate state, because rules
+rebuilt in the reader drift from it.
 
 **D18. The hook and `load_skill` can offer `load_skill` only, with no folder.**
 Both currently suggest reading skill files directly, even when the host's

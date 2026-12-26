@@ -375,7 +375,7 @@ library itself, in its own words, through MCP:
   `writeCacheFile` swallows). So are the prompt claims in `sessions/claims/`, which are
   removed after an hour. The trial journal grows in place, so it is appended
   to (`appendLine`): after the same folder check it refuses a link, a hard-linked
-  file and a FIFO, and writes each record in one call.
+  file and a FIFO, makes the file owner-only again, and writes each record in one call.
   - Scope: the checks refuse links that were there before loadout ran (synced
     dotfiles, extracted archives, mistakes). They are not a defence against a
     process of the same user racing them: it already has the user's
