@@ -134,7 +134,7 @@ published counts. Other gates and everything under "Beside the rule" are explora
   on the full-length form, and at least 40% fewer tokens. Passing supports proposing the change; it changes no default.
 - The control's scores were known when this was written; no F7 answer on these requests was.
 - With 61 requests that need a skill, one or two lost requests more than gained can fail a check. A failure is not proof of a loss.
-- **Result: does not pass** ([scores-f7.md](scores-f7.md)). The `SAME` case applied, on `main` at 9da50a0. Afterwards, not planned: 
+- **Result: does not pass** ([scores-f7.md](scores-f7.md)). The `SAME` case applied, on `main` at 9da50a0. Afterwards, not planned:
   [f7-losses.ts](f7-losses.ts) traces each loss to its place in the retrieval order.
 
 ## Running from the new main
