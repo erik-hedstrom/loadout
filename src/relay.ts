@@ -74,7 +74,7 @@ export async function launchMcp(key: string, libraryDir: string): Promise<void> 
       }
       back = new StreamableHTTPClientTransport(url, { requestInit: { headers } });
     } else {
-      back = new StdioClientTransport({ ...server, ...serverProgram(server.command!, server.env) });
+      back = new StdioClientTransport({ ...server, ...serverProgram({ ...server, command: server.command! }) });
     }
   } catch (error) {
     throw new Error(diagnostic(label(key), origin, error));

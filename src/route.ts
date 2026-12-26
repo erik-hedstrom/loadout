@@ -121,6 +121,8 @@ export interface RouteInput {
   /** Only the launcher (also previewed by loadout route) needs a tier without candidates. */
   surface?: 'hook' | 'search';
   task: string;
+  /** Search only: the agent's own words. `task` adds a label to them, which must not count as evidence. */
+  words?: string;
   repo: RepoSignals;
   library: Capability[];
   config: Config;
@@ -469,7 +471,7 @@ const MAX_MENTIONS = 3;
 /**
  * Keyword ranking over the task and the repository. In a search, the
  * repository only orders matches: a capability qualifies on the agent's own
- * words (or a mention), and the best match on those words goes first, so
+ * words, and the best match on those words goes first, so
  * neither the cutoff nor a cap can drop it for one that merely suits the repository.
  */
 function lexicalDecision(query: string, input: RouteInput, started: number, warning?: string): RouteDecision {
@@ -477,14 +479,11 @@ function lexicalDecision(query: string, input: RouteInput, started: number, warn
   const library = input.library.filter(canAutoInvoke);
   const search = input.surface === 'search';
   const combined = bm25(query, library);
-  // findTools() puts this label before the agent's keywords; it is not one of the agent's words.
-  const evidence = search ? bm25(input.task.replace('\nKeywords: ', ' '), library) : combined;
+  const evidence = search ? bm25(input.words ?? input.task, library) : combined;
   // Raw BM25 magnitude, normalised to the best match, so 0.5 means "half as relevant as the top hit".
   const best = evidence[0]?.score ?? 1;
   const relevance = new Map(evidence.map((r) => [r.capability, r.score / best]));
-  // withMentions() rates same-named copies by `p`, so it stays the combined score, also for a name with no searchable word.
-  const named = new Set(search ? mentionedSkills(input.task, combined.map((r) => r.capability).filter((c) => !relevance.has(c))).map((m) => m.capability) : []);
-  const ranked = combined.filter((r) => relevance.has(r.capability) || named.has(r.capability));
+  const ranked = combined.filter((r) => relevance.has(r.capability));
   const top = ranked[0]?.score ?? 1;
   const scored = ranked.map((r) => ({ capability: r.capability, p: r.score / top }));
   const passing = scored.filter((s) => (relevance.get(s.capability) ?? 0) >= 0.5);
@@ -542,19 +541,21 @@ export async function route(input: RouteInput): Promise<RouteDecision> {
   // Mentions are resolved locally. Keep the opt-out ahead of both rankings and the small-library fill.
   const library = input.library.filter(c => !c.disableModelInvocation);
   const decision = await rank({ ...input, library });
-  return withMentions(decision, input.task, input.surface === 'search' ? library : input.library, input.config.maxSkills);
+  // findTools() looks for names itself, in the goal and keywords rather than in the task made from them.
+  if (input.surface === 'search') return decision;
+  return withMentions(decision, input.task, input.library, input.config.maxSkills);
 }
 
 async function rank(input: RouteInput): Promise<RouteDecision> {
   const started = Date.now();
   const { task, repo, config } = input;
-  const query = retrievalQuery(task, repo);
+  const query = retrievalQuery(input.words ?? task, repo);
   if (config.router === 'lexical' || !input.client) return lexicalDecision(query, input, started);
 
   // MCP search reuses a startup snapshot. A newly manual entry must not displace another candidate.
   const library = input.surface === 'search' ? input.library.filter(canAutoInvoke) : input.library;
   // Embeddings only add recall; if the query cannot be embedded, keyword retrieval alone still works.
-  const queryVector = library.length && input.embeddings && input.embeddings.size > 0 ? await input.embeddings.query(task).catch(() => undefined) : undefined;
+  const queryVector = library.length && input.embeddings && input.embeddings.size > 0 ? await input.embeddings.query(input.words ?? task).catch(() => undefined) : undefined;
   const embeddings = queryVector ? { store: input.embeddings!, query: queryVector } : undefined;
   const ranked = hybridRank(query, library, embeddings);
 

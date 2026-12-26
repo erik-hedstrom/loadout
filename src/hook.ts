@@ -177,7 +177,8 @@ const CLAIM_TTL_MS = 3600 * 1000;
  * ids or the marker cannot be written.
  * The text is part of the claim because both hosts' ids name a turn, not a prompt: one sent while the agent works carries
  * the running turn's id, and would be dropped. That needs both handlers to get the same text, which both hosts give
- * them (bench/RESULTS.md, D27).
+ * them (bench/RESULTS.md, D27). The same text sent twice in one turn counts as one prompt, because nothing the hosts
+ * send tells it from the second handler (docs/hook.md, "Two handlers per prompt").
  */
 export function claimPrompt(input: HookInput, claimsDir: string): boolean | undefined {
   const id = input.prompt_id || input.turn_id;
@@ -272,8 +273,9 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
   const maxListed = context.listed.length;
   // A skill that does not fit whole, even without the folders, is left to load_skill: the agent could take the start of one for all of it.
   for (const s of blocks.keys()) {
-    const more = [folders, false].map((f) => compose([...context.injected, s], f, maxListed)).find(fits);
-    if (more) context = more;
+    let more = compose([...context.injected, s], folders, maxListed);
+    if (folders && !fits(more)) more = compose([...context.injected, s], false, maxListed);
+    if (fits(more)) context = more;
   }
   const { listed, pointed, injected, text } = context;
   if (!text) return void nothing();

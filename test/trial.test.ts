@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -9,12 +9,13 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG, loadConfig, type Config } from '../src/config.js';
-import { HOOK_FAILURE_NOTE, NO_KEY_WARNING, promptContext, UNKNOWN_MODEL_WARNING, type Routed } from '../src/hook.js';
-import type { SystemOneClient } from '../src/jev.js';
+import { HOOK_FAILURE_NOTE, NO_KEY_WARNING, UNKNOWN_MODEL_WARNING, type Routed } from '../src/hook.js';
 import { scanLibrary } from '../src/library.js';
 import { createServer } from '../src/mcp.js';
+import { answerPrompt } from '../src/prompt-hook.js';
 import { appendLine } from '../src/safefs.js';
-import { labelDecisions, readJournal, recordDecision, recordUse, summary, type Decision, type Journal, type Use } from '../src/trial.js';
+import { labelDecisions, readJournal, recordDecision, recordUse, summary, type Decision, type Journal, type Label, type Use } from '../src/trial.js';
+import type { Capability } from '../src/types.js';
 
 const CLI = join(import.meta.dirname, '../src/cli.ts');
 const PROMPT = 'Write a Playwright test for the login page PROMPT-CANARY';
@@ -29,6 +30,7 @@ const temp = () => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
@@ -81,11 +83,12 @@ describe('trial hook', () => {
     expect(existsSync(join(dir, 'trial'))).toBe(false);
   });
 
-  it('shadow records what it would add, prints nothing and keeps no session state', () => {
+  it('shadow records what it would add, prints nothing and leaves live\'s session state alone', () => {
     const dir = home({ trial: 'shadow' });
     expect(ask(dir)).toMatchObject({ status: 0, stdout: '', stderr: '' });
     expect(existsSync(join(dir, 'sessions/hook'))).toBe(false);
     expect(ask(dir)).toMatchObject({ status: 0, stdout: '' });
+    expect(existsSync(join(dir, 'sessions/hook'))).toBe(false);
     const [first, second] = records(dir);
     expect(first).toEqual({
       type: 'decision', id: expect.stringMatching(/^[0-9a-f-]{36}$/), at: expect.stringMatching(/^\d{4}-.*Z$/), trial: 'shadow', host: 'claude',
@@ -95,8 +98,63 @@ describe('trial hook', () => {
     });
     expect(first.offered.length).toBeGreaterThan(0);
     expect(first.costUsd).toBeGreaterThan(0);
-    // Nothing was added the first time, so the same prompt is decided the same way again.
-    expect({ ...second, id: 0, at: 0, ms: 0, prompt: 0 }).toEqual({ ...first, id: 0, at: 0, ms: 0, prompt: 0 });
+    // As live, which has added them already.
+    expect(second).toMatchObject({ outcome: 'quiet', offered: [], injected: [], pointed: [] });
+    // Nothing reached the session, so live starts from nothing in it.
+    writeFileSync(join(dir, 'config.json'), JSON.stringify({ embeddings: false, trial: 'live' }));
+    expect(ask(dir).stdout).toContain('additionalContext');
+  });
+
+  /** answerPrompt() in this process, against a Jev that finds every skill fitting, and "winner" exact when asked "clearly". */
+  function promptsIn(trial: 'shadow' | 'live', size: number) {
+    const dir = home({ trial });
+    rmSync(join(dir, 'library/skills'), { recursive: true });
+    for (const name of ['winner', 'other-a', 'other-b', 'other-c', 'other-d']) {
+      mkdirSync(join(dir, 'library/skills', name), { recursive: true });
+      writeFileSync(join(dir, 'library/skills', name, 'SKILL.md'), `---\nname: ${name}\ndescription: ${'d'.repeat(160)}\n---\n${'x'.repeat(size)}`);
+    }
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      const { state, questions } = JSON.parse(init.body);
+      const exact = JSON.stringify(state).includes('clearly') ? 1 : 0.8;
+      return Response.json({ model: 'jev-1.2.3', usage: { input_tokens: 1000, output_tokens: 0 }, answers: Object.fromEntries(Object.entries<{ type: string; criteria: object }>(questions).map(([id, q]) => {
+        if (q.type === 'noul') return [id, { type: 'noul', noul: id === 'general_enough' ? 0 : 1 }];
+        if (q.type === 'score') return [id, { type: 'score', score: 3, confidence: 1, probabilities: { 2: 1 - exact, 3: exact } }];
+        const keys = Object.keys(q.criteria), choice = keys.includes('winner') ? 'winner' : keys[0]!;
+        return [id, { type: 'choice', choice, confidence: 1, probabilities: Object.fromEntries(keys.map((k) => [k, k === choice ? 1 - 0.02 * (keys.length - 1) : 0.02])) }];
+      })) });
+    });
+    const send = (prompt: string, ids: object = { prompt_id: `prompt-${++prompts}` }) => {
+      vi.stubEnv('LOADOUT_HOME', dir);
+      vi.stubEnv('TYPESAFE_API_KEY', ENV_KEY);
+      vi.stubEnv('TYPESAFE_BASE_URL', '');
+      return answerPrompt({ session_id: 'session-1', cwd: dir, prompt, ...ids }, { signal: new AbortController().signal }, { host: 'claude', by: 'server' });
+    };
+    return { dir, send };
+  }
+  const VAGUE = 'please sort this out now', CLEAR = 'please sort this out clearly now', NAMED = '/winner please sort this out';
+
+  it.each<{ name: string; size: number; asked: string[]; expected: string[] }>([
+    // The first list leaves no room for the winner; the second has nothing left to list.
+    { name: 'a winner that has room only once the rest is listed', size: 9_000, asked: [CLEAR, CLEAR, CLEAR], expected: ['5 pointed', '0 injected', '0'] },
+    { name: 'the same, with a compaction', size: 9_000, asked: [CLEAR, CLEAR, 'compact', CLEAR, CLEAR, CLEAR], expected: ['5 pointed', '0 injected', '5 pointed', '0 injected', '0'] },
+    { name: 'a listed skill that becomes the winner', size: 8_500, asked: [VAGUE, CLEAR, CLEAR], expected: ['5', '0 injected', '0'] },
+    { name: 'one that never fits', size: 11_000, asked: [VAGUE, CLEAR, CLEAR, 'compact', CLEAR], expected: ['5', '1 pointed', '0', '5 pointed'] },
+    { name: 'one that the user names', size: 500, asked: [CLEAR, NAMED, NAMED], expected: ['5 injected', '0 injected', '0 injected'] },
+  ])('shadow records what live adds: $name', async ({ size, asked, expected }) => {
+    const decided = async (trial: 'shadow' | 'live') => {
+      const { dir, send } = promptsIn(trial, size);
+      const answers: (string | undefined)[] = [];
+      for (const prompt of asked) {
+        if (prompt === 'compact') expect(cli(dir, ['hook', 'claude'], { hook_event_name: 'SessionStart', source: 'compact', session_id: 'session-1' })).toMatchObject({ status: 0, stdout: '' });
+        else answers.push(await send(prompt));
+      }
+      return { answers, records: records(dir).map((r) => ({ ...r, id: '', at: '', ms: 0, prompt: '', trial: '' })) };
+    };
+    const live = await decided('live'), shadow = await decided('shadow');
+    expect(live.records.map((r) => [r.offered.length, r.injected.length ? 'injected' : r.pointed.length ? 'pointed' : ''].join(' ').trim())).toEqual(expected);
+    expect(live.answers.map((a) => a !== undefined)).toEqual(expected.map((e) => e !== '0'));
+    expect(shadow.records).toEqual(live.records);
+    expect(shadow.answers.every((a) => a === undefined)).toBe(true);
   });
 
   it('live answers as when off, and records it', () => {
@@ -120,7 +178,61 @@ describe('trial hook', () => {
     expect(journalText(dir)).not.toMatch(/canary/i);
     expect(records(dir)).toHaveLength(4);
     expect(records(dir)[1]).not.toHaveProperty('session');
-    expect(records(dir).slice(2).map((r) => r.skill)).toEqual(['zeta', 'unknown']);
+    expect(records(dir).slice(2).map((r) => r.skill)).toEqual(['zeta', '']);
+  });
+
+  const CREDENTIAL = `sk-${'a1B2'.repeat(6)}`;
+  it('stores no credential, whichever field holds it', async () => {
+    const { dir, send } = promptsIn('live', 500);
+    // Both are named by the prompt: one is too long to inject, so `pointed` holds a key too.
+    for (const [folder, name, size] of [[CREDENTIAL, 'too-long', 11_000], ['AKIAABCDEFGH12345678', 'short', 500]] as const) {
+      mkdirSync(join(dir, 'library/skills', folder));
+      writeFileSync(join(dir, 'library/skills', folder, 'SKILL.md'), `---\nname: ${name}\ndescription: d\n---\n${'x'.repeat(size)}`);
+    }
+    const jev = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init: { body: string }) => Response.json({ ...await (await jev(url, init as never)).json() as object, model: CREDENTIAL }));
+    await send('/too-long and /short please', { session_id: CREDENTIAL, prompt_id: CREDENTIAL });
+    await send(CLEAR, { session_id: 's', prompt_id: undefined, turn_id: CREDENTIAL });
+    const library = scanLibrary(join(dir, 'library'));
+    const used = (tool_name: string, skill: string) => recordUse({ session_id: CREDENTIAL, prompt_id: CREDENTIAL, tool_name, tool_input: { skill } }, 'claude', 'live', library);
+    used('Skill', CREDENTIAL);
+    used('Skill', 'too-long');
+    used('mcp__loadout__load_skill', CREDENTIAL);
+    expect(journalText(dir)).not.toMatch(/sk-a1B2|AKIA/);
+    const [named, turn, host, sameAs, loaded] = records(dir);
+    // The same credential has the same name everywhere, so records still match.
+    const hidden = named.session;
+    expect(hidden).toMatch(/^\[REDACTED [0-9a-f]{8}\]$/);
+    expect(named).toMatchObject({ prompt: hidden, model: hidden, named: true, offered: expect.arrayContaining([hidden, ...named.injected]), pointed: [hidden] });
+    expect(named.top.map((t: { skill: string }) => t.skill)).not.toContain('[REDACTED]');
+    expect(turn).toMatchObject({ session: 's', prompt: hidden });
+    expect(host).toMatchObject({ session: hidden, prompt: hidden, skill: hidden, sameAs: [hidden] });
+    expect(sameAs).toMatchObject({ skill: 'too-long', sameAs: [hidden] });
+    expect(loaded.skill).toBe(hidden);
+    // Another credential has another name: opening that skill is not opening this one.
+    expect(named.injected).toEqual([expect.stringMatching(/^\[REDACTED [0-9a-f]{8}\]$/)]);
+    expect(named.injected).not.toEqual([hidden]);
+  });
+
+  it('does not take one credential-shaped skill for another', () => {
+    vi.stubEnv('LOADOUT_HOME', temp());
+    const [surfaced, other] = [CREDENTIAL, `sk-${'c3D4'.repeat(6)}`].map((name): Capability => ({ id: name, kind: 'skill', name, description: '', source: join('skills', name) }));
+    const opened = (skill: Capability) => {
+      const session_id = skill.name === surfaced!.name ? 'same' : 'other';
+      const decision = { router: 'jev', need: 1, scored: [], selected: [], stats: {} } as unknown as Routed['decision'];
+      recordDecision({ session_id }, 'claude', 'live', { decision, offered: [surfaced!.name], injected: [], pointed: [] }, 0, false);
+      recordUse({ session_id, tool_name: 'mcp__loadout__load_skill', tool_input: { skill: skill.name } }, 'claude', 'live', [surfaced!, other!]);
+      return /^ {2}opened {2}.*/m.exec(summary(readJournal(), 'live'))![0];
+    };
+    expect(opened(other!)).toContain('0 of 1');
+    expect(opened(surfaced!)).toContain('1 of 2');
+  });
+
+  it('keeps Codex\'s turn id, which stands for the prompt', async () => {
+    const { dir, send } = promptsIn('live', 500);
+    await send(CLEAR, { turn_id: 'turn-1' });
+    await send(CLEAR, { prompt_id: 'prompt-1', turn_id: 'turn-2' });
+    expect(records(dir).map((r) => r.prompt)).toEqual(['turn-1', 'prompt-1']);
   });
 
   it('records quiet and keyword decisions, but no follow-up', () => {
@@ -183,10 +295,11 @@ describe('opened skills', () => {
     // load_skill takes a key or a declared name; the journal always gets the key.
     ['mcp__plugin_loadout_loadout__load_skill', 'webapp--acme', { skill: 'webapp--acme', source: 'library' }],
     ['mcp__loadout__load_skill', 'loadout:webapp', { skill: 'webapp--acme', source: 'library' }],
-    ['mcp__loadout__load_skill', 'Not a key', { skill: 'unknown', source: 'library' }],
+    ['mcp__loadout__load_skill', 'Not a key', { skill: '', source: 'library' }],
     ['Skill', 'plugin:WebApp', { skill: 'WebApp', source: 'host', sameAs: ['webapp--acme'] }],
     ['Skill', 'apps/web:deploy', { skill: 'deploy', source: 'host' }],
-    ['Skill', undefined, { skill: 'unknown', source: 'host' }],
+    ['Skill', undefined, { skill: '', source: 'host' }],
+    ['Skill', 'unknown', { skill: 'unknown', source: 'host' }],
   ])('%s %s', (tool, skill, expected) => {
     expect(use(tool, skill)).toEqual([expected]);
   });
@@ -267,6 +380,14 @@ describe('journal file', () => {
       expect(statSync(file).mode & 0o777).toBe(0o600);
       expect(statSync(trial).mode & 0o777).toBe(0o700);
     }
+  });
+
+  it.skipIf(process.platform === 'win32')('makes a journal that others can read private again', () => {
+    const { dir, file } = setup();
+    append(dir);
+    chmodSync(file, 0o644);
+    append(dir);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 
   it('writes nothing through a linked folder, and reads nothing from one', () => {
@@ -378,83 +499,36 @@ describe('summary and labels', () => {
 
   it('says when the host stops naming the opened skills', () => {
     const d = surfaced('a');
-    const output = summary(journal({ decisions: [d], uses: [use('a', { skill: 'unknown', sameAs: undefined })], labels: [{ type: 'label', at: '', decision: d.id, label: 'helped' }] }), 'shadow');
+    const output = summary(journal({ decisions: [d], uses: [use('a', { skill: '', sameAs: undefined })], labels: [{ type: 'label', at: '', decision: d.id, label: 'helped' }] }), 'shadow');
     expect(row(output, 'without a name')).toContain('1 opened skills');
     expect(row(output, 'opened')).toContain('not observed');
     expect(row(output, 'live could help')).toContain('not known');
   });
 
-  it('counts a skill once per session in shadow, as live would list it', () => {
-    const again = { at: '2026-12-24T11:00:00.000Z' };
-    const [first, repeat, more] = [surfaced('a'), surfaced('a', again), surfaced('a', { ...again, offered: ['pdf', 'docx'] })];
-    // Opened, but surfaced by the first decision only: the later one would have added docx, which stayed closed.
-    // One the user named again is no repeat: live injects it every time.
-    const output = summary(journal({ decisions: [repeat, first, more, surfaced('a', { ...again, named: true })], uses: [use('a')] }), 'shadow');
-    expect(row(output, 'repeats')).toContain('1 surfaced only skills that had surfaced earlier');
-    expect(row(output, 'surfaced')).toContain('2 of 2');
-    expect(row(output, 'opened  ')).toContain('1 of 2');
+  it('counts a skill that is really named "unknown"', () => {
+    const output = summary(journal({ decisions: [surfaced('a')], uses: [use('a', { skill: 'unknown', sameAs: undefined })] }), 'shadow');
+    expect(row(output, 'without a name')).toBeUndefined();
+    expect(row(output, 'opened, not')).toContain('1, one per skill');
   });
 
   it('does not call it a repeat when a listed skill is injected later, and says when live added one again', () => {
     const again = { at: '2026-12-24T11:00:00.000Z' };
     for (const trial of ['shadow', 'live'] as const) {
-      const output = summary(journal({ decisions: [surfaced('a', { trial }), surfaced('a', { trial, ...again, offered: trial === 'live' ? [] : ['pdf'], injected: ['pdf'] })] }), trial);
+      const output = summary(journal({ decisions: [surfaced('a', { trial }), surfaced('a', { trial, ...again, offered: [], injected: ['pdf'] })] }), trial);
       expect(row(output, 'repeats')).toBeUndefined();
       expect(row(output, 'surfaced')).toContain('2 of 2');
     }
-    // After a compaction live adds a skill again: counted, and said.
-    const compacted = summary(journal({ decisions: [surfaced('b', { trial: 'live' }), surfaced('b', { trial: 'live', ...again })], uses: [use('b', { trial: 'live' })] }), 'live');
-    expect(row(compacted, 'surfaced')).toContain('2 of 2');
-    expect(row(compacted, 'opened  ')).toContain('2 of 2');
-    expect(row(compacted, 'repeats')).toMatch(/^repeats +1 .*added again, for example after a compaction/);
-  });
-
-  // Live points to the first and has room for the second, whose list shadow repeats.
-  it.each([[11_000, 'pointed'], [8_500, 'injected']] as const)('counts a listed skill of %i characters when it becomes the clear winner, which live %s', async (size, live) => {
-    const dir = temp();
-    vi.stubEnv('LOADOUT_HOME', dir);
-    for (const name of ['winner', 'other-a', 'other-b', 'other-c', 'other-d']) {
-      mkdirSync(join(dir, 'library/skills', name), { recursive: true });
-      writeFileSync(join(dir, 'library/skills', name, 'SKILL.md'), `---\nname: ${name}\ndescription: ${'d'.repeat(160)}\n---\n${'x'.repeat(size)}`);
-    }
-    // All five fit well enough to be listed; the winner is an exact fit only when asked for clearly.
-    const client = (exact: number): SystemOneClient => ({
-      ask: async (_state, questions) => ({
-        model: 'jev-1.2.3', usage: { input_tokens: 1000, output_tokens: 0 },
-        answers: Object.fromEntries(Object.entries(questions).map(([id, q]) => {
-          if (q.type === 'noul') return [id, { type: 'noul', noul: id === 'general_enough' ? 0 : 1 }];
-          if (q.type === 'score') return [id, { type: 'score', score: 3, confidence: 1, probabilities: { 2: 1 - exact, 3: exact } }];
-          return [id, { type: 'choice', choice: 'winner', confidence: 1, probabilities: Object.fromEntries(Object.keys(q.criteria).map((k) => [k, k === 'winner' ? 0.9 : 0.02])) }];
-        })) as never,
-      }),
-    });
+    // After a compaction a skill is added again: counted, and said. One the user named again is not judged at all.
     for (const trial of ['shadow', 'live'] as const) {
-      for (const exact of [0.8, 1, 1]) {
-        let routed: Routed | undefined;
-        // Shadow runs without a session, as in src/cli.ts.
-        await promptContext({ session_id: trial === 'live' ? trial : undefined, prompt: 'please sort this out now' }, {
-          library: scanLibrary(join(dir, 'library')), config: { ...DEFAULT_CONFIG, embeddings: false }, client: client(exact), stateDir: join(dir, 'sessions'), onRouted: (r) => { routed = r; },
-        });
-        recordDecision({ session_id: trial }, 'claude', trial, routed!, 0, false);
-      }
+      const compacted = summary(journal({ decisions: [surfaced('b', { trial, ...again }), surfaced('b', { trial }), surfaced('b', { trial, ...again, named: true })], uses: [use('b', { trial })] }), trial);
+      expect(row(compacted, 'surfaced')).toContain('2 of 2');
+      expect(row(compacted, 'opened  ')).toContain('2 of 2');
+      expect(row(compacted, 'repeats')).toMatch(/^repeats +1 .*again after a compaction/);
     }
-    const recorded = readJournal();
-    const none = { offered: [], injected: [], pointed: [] };
-    const all = expect.objectContaining({ length: 5 });
-    expect(recorded.decisions.map(({ offered, injected, pointed }) => ({ offered, injected, pointed }))).toEqual([
-      { ...none, offered: all }, { ...none, offered: all, pointed: ['winner'] }, { ...none, offered: all, pointed: ['winner'] },
-      { ...none, offered: all }, { ...none, offered: live === 'pointed' ? ['winner'] : [], [live]: ['winner'] }, none,
-    ]);
-    const [shadow, lived] = summary(recorded, 'live').split('\nlive,') as [string, string];
-    // Only the third prompt adds nothing in live.
-    expect(row(shadow, 'repeats')).toContain('1 surfaced only');
-    expect(row(shadow, 'surfaced')).toContain('2 of 2');
-    expect(row(lived, 'repeats')).toBeUndefined();
-    expect(row(lived, 'surfaced')).toContain('2 of 3');
   });
 
   it('counts an opened skill whose own name could not be stored when its library match is known', () => {
-    const output = summary(journal({ decisions: [surfaced('a')], uses: [use('a', { skill: 'unknown' })] }), 'shadow');
+    const output = summary(journal({ decisions: [surfaced('a')], uses: [use('a', { skill: '' })] }), 'shadow');
     expect(row(output, 'opened  ')).toContain('1 of 1');
     expect(row(output, 'without a name')).toBeUndefined();
   });
@@ -499,7 +573,7 @@ describe('summary and labels', () => {
   it('draws unlabelled decisions, quiet ones included, and stores each answer', async () => {
     const dir = temp();
     vi.stubEnv('LOADOUT_HOME', dir);
-    const [a, b, done, named] = [surfaced('sess-a', { offered: ['p\u001b[31mdf', 'old'] }), decision({ session: 'sess-b' }), surfaced('sess-c'), surfaced('sess-d', { named: true })];
+    const [a, b, done, named] = [surfaced('sess-a', { offered: ['p\u001b[31mdf'] }), decision({ session: 'sess-b' }), surfaced('sess-c'), surfaced('sess-d', { named: true })];
     const input = new PassThrough(), output = new PassThrough();
     input.end('?\nm\nn\n');
     const shown = text(output);
@@ -513,6 +587,26 @@ describe('summary and labels', () => {
     expect(printed).toMatch(/surfaced: p\[31mdf\n {2}surfaced earlier in the session: old\n/);
     expect(printed).not.toContain('\u001b');
     expect(printed).not.toMatch(/sess-[cd]/);
+  });
+
+  it('takes no label about surfaced skills where nothing surfaced, and does not count an old one', async () => {
+    const dir = temp();
+    vi.stubEnv('LOADOUT_HOME', dir);
+    const [quiet, shown] = [decision(), surfaced('b')];
+    const old = (d: Decision, label: Label['label']): Label => ({ type: 'label', at: '', decision: d.id, label });
+    const before = journal({ decisions: [quiet, shown], uses: [use('b', { skill: 'other', sameAs: undefined })], labels: [old(quiet, 'helped'), old(shown, 'helped')] });
+    expect(row(summary(before, 'shadow'), 'live could help')).toContain('1 of 1');
+    expect(row(summary(journal({ ...before, labels: [old(quiet, 'noise'), old(shown, 'noise')] }), 'shadow'), 'labels')).toContain('1 noise');
+    // A valid answer given before the impossible one stands.
+    expect(row(summary(journal({ ...before, labels: [old(quiet, 'missed'), old(quiet, 'helped')] }), 'shadow'), 'labels')).toContain('0 helped, 0 noise, 1 missed');
+    // The decision is asked about again.
+    const input = new PassThrough(), output = new PassThrough();
+    input.end('h\nn\nu\n');
+    const printed = text(output);
+    await labelDecisions(input, output, before, 'shadow');
+    output.end();
+    expect(readJournal().labels).toEqual([expect.objectContaining({ decision: quiet.id, label: 'not needed' })]);
+    expect((await printed).match(/^m\/u\/x\/q: /gm)).toHaveLength(1);
   });
 
   it('stops at the end of input without storing an answer', async () => {

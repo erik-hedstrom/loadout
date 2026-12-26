@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
+import { closeSync, constants, fchmodSync, fstatSync, lstatSync, mkdirSync, openSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { loadoutHome } from './config.js';
 
@@ -96,6 +96,8 @@ export function appendLine(dir: string, file: string, line: string): void {
   try {
     const st = fstatSync(fd);
     if (!st.isFile() || st.nlink !== 1) throw new Error('not a plain file');
+    // The mode above applies only when the file is created. Windows has no such modes and reports 0666.
+    if (process.platform !== 'win32' && st.mode & 0o077) fchmodSync(fd, 0o600);
     writeSync(fd, `\n${line}`);
   } finally {
     closeSync(fd);

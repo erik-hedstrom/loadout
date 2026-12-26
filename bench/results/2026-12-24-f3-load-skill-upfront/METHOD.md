@@ -1,8 +1,8 @@
 # F3 method (written 2026-12-24, before any of its runs)
 
 Claude Code defers MCP tools: the model sees their names and calls `ToolSearch` to get a definition before it can use
-one. In [E25](https://github.com/erik-hedstrom/loadout/pull/106) 26 of the 28 runs that called `load_skill` had called
-`ToolSearch` first. A tool can opt out with `_meta: {"anthropic/alwaysLoad": true}`
+one. In [E25](https://github.com/erik-hedstrom/loadout/pull/106) 20 of the 28 runs that called `load_skill` had called
+`ToolSearch` first (corrected 2026-12-26: this said 26, which counted six runs that called it after a failed `load_skill`). A tool can opt out with `_meta: {"anthropic/alwaysLoad": true}`
 ([docs](https://code.claude.com/docs/en/mcp), read 2026-12-24). Its definition is then in the prefix of every session.
 Question: does that lower cost or time, with skill opening intact?
 

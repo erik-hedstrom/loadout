@@ -110,6 +110,33 @@ describe('find_tools while the embedding index loads', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('waits when order decides which tied candidates are compared, so the match does not depend on the load', async () => {
+    // Jev sees all nine, scores them alike and rereads eight; by keywords alone, the one that fits comes last.
+    const library = [...Array.from({ length: DEFAULT_CONFIG.shortlist }, (_, i) => skill(`topic-${i}`, 'Something else')), ledger];
+    const ask = vi.fn<SystemOneClient['ask']>(async (_, questions) => ({
+      model: 'jev-test',
+      usage: { input_tokens: 0, output_tokens: 0 },
+      answers: Object.fromEntries(Object.entries(questions).map(([id, q]) => [id,
+        q.type === 'choice' ? { type: 'choice', choice: '', confidence: 0, probabilities: Object.fromEntries(Object.keys(q.criteria).map((k) => [k, 0.1])) }
+        : q.type === 'score' ? { type: 'score', score: 0, confidence: 0, probabilities: JSON.stringify(q).includes('Reconcile') ? { 3: 1 } : { 0: 1 } }
+        : { type: 'noul', noul: id === 'general_enough' ? 0 : 1 }])) as never,
+    }));
+    const index = pendingIndex();
+    const deps = { library, config: DEFAULT_CONFIG, client: { ask }, embeddings: index.promise };
+    const search = findTools(deps, wordless);
+    expect(await settledNow(search)).toBe(false);
+    expect(ask).not.toHaveBeenCalled();
+    const { store } = usableIndex();
+    index.resolve(store);
+    const found = await search;
+    expect(found).toContain('"ledger-close" (fit 1.00, best match)');
+    expect(await findTools(deps, wordless)).toBe(found);
+    // All eight that are left are compared in any order, so there is nothing to wait for.
+    const all = findTools({ ...deps, library: library.slice(1), embeddings: pendingIndex().promise }, wordless);
+    expect(await settledNow(all)).toBe(true);
+    expect(await all).toContain('"ledger-close" (fit 1.00, best match)');
+  });
+
   it('does not wait when no candidate may be sent to Jev', async () => {
     const ask = offline();
     const search = findTools({ library: [forms, ledger], config: { ...config, maxCandidates: 0 }, client: { ask }, embeddings: pendingIndex().promise }, goal);
@@ -173,13 +200,13 @@ describe('find_tools while the embedding index loads', () => {
     const home = mkdtempSync(join(tmpdir(), 'loadout-wait-'));
     try {
       const store = new EmbeddingStore(join(home, 'embeddings'));
-      const text = `${goal}\nKeywords: ledger`;
+      const text = `${goal} ledger`;
       const extract = vi.fn(async () => ({ data: new Float32Array(384).fill(1) }));
       vi.doMock('@huggingface/transformers', () => ({ env: {}, LogLevel: { NONE: 0 }, pipeline: async () => extract }));
       await store.ensure([ledger]);
       extract.mockClear();
       await findTools({ library: [forms, ledger], config, client: { ask: offline() }, embeddings: Promise.resolve(store) }, goal, ['ledger']);
-      expect(extract.mock.calls).toEqual([[[expect.stringContaining(text)], expect.anything()]]);
+      expect(extract.mock.calls).toEqual([[[expect.stringMatching(new RegExp(`${text}$`))], expect.anything()]]);
     } finally {
       vi.doUnmock('@huggingface/transformers');
       rmSync(home, { recursive: true, force: true });

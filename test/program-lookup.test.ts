@@ -68,27 +68,38 @@ describe.skipIf(process.platform !== 'win32')('programs planted in the project f
   });
 
   const script = ['--input-type=module', '-e'];
-  const server = (command: string) => ({ command, env: { NODE_OPTIONS: preload } });
+  const server = (command: string, args?: string[]) => ({ command, args, env: { NODE_OPTIONS: preload } });
+  const cmdExe = join(process.env.SystemRoot ?? '', 'System32', 'cmd.exe');
+  const gateway = (config: object) => [...script, `import { Gateway } from ${module('mcp')}; await new Gateway([{ kind: 'mcp', name: 's', server: ${JSON.stringify(config)} }]).tools('s');`];
   it.each([
     ['loadout add', 'git', () => [...script, `import { addFromGitHub } from ${module('library')}; addFromGitHub('github:owner/repo', 'library');`]],
     ['the launcher', 'claude', () => [src('cli'), 'claude', '--lexical', '--headless', 'fix tests']],
-    ['the MCP gateway', 'server', () => [...script, `import { Gateway } from ${module('mcp')}; await new Gateway([{ kind: 'mcp', name: 's', server: ${JSON.stringify(server('server'))} }]).tools('s');`]],
+    ['the MCP gateway', 'server', () => gateway(server('server'))],
+    ['a batch shim behind the MCP gateway', 'node', () => gateway(server('shim'))],
+    ['a missing program behind the MCP gateway', undefined, () => gateway(server(join(home, 'gone.exe')))],
+    ['cmd /c behind the MCP gateway', 'node', () => gateway(server(cmdExe, ['/c', 'node']))],
     ['the MCP relay', 'server', () => [src('cli'), 'mcp-launch', 'mcp:exe']],
     ['a batch shim behind the MCP relay', 'node', () => [src('cli'), 'mcp-launch', 'mcp:batch']],
+    ['a missing program behind the MCP relay', undefined, () => [src('cli'), 'mcp-launch', 'mcp:gone']],
+    ['cmd /c behind the MCP relay', 'node', () => [src('cli'), 'mcp-launch', 'mcp:cmd']],
   ] as const)('does not run one from %s', (_caller, name, args) => {
     mkdirSync(join(home, 'loadout/library'), { recursive: true });
-    writeFileSync(join(home, 'loadout/library/mcp.json'), JSON.stringify({ mcpServers: { exe: server('server'), batch: server('shim') } }));
+    writeFileSync(join(home, 'loadout/library/mcp.json'), JSON.stringify({ mcpServers: { exe: server('server'), batch: server('shim'), cmd: server(cmdExe, ['/c', 'node']), gone: server(join(home, 'gone.exe')) } }));
     for (const dir of [project, trusted]) {
-      plant(dir, name);
+      if (name) plant(dir, name);
       writeFileSync(join(dir, 'shim.cmd'), dir === project ? '@"%~dp0node.exe"\r\n' : '@node\r\n');
     }
+    // cross-spawn starts a bare cmd.exe when loadout itself has no ComSpec, as under a host that uses the MCP SDK's
+    // default environment.
+    plant(project, 'cmd');
+    vi.stubEnv('ComSpec', undefined);
     const result = spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), ...args()], {
       cwd: project, input: '', encoding: 'utf8', timeout: 20_000,
       env: { ...process.env, PATH: ['', '.', `"${trusted}"`].join(delimiter) },
     });
     // The launcher's first argument is an option that node refuses before it loads the logging script, naming itself.
     const refused = result.stderr.match(/^.*\.exe(?=: bad option)/gm) ?? [];
-    expect(new Set([...ran(), ...refused]), result.stderr).toEqual(new Set([join(trusted, `${name}.exe`)]));
+    expect(new Set([...ran(), ...refused]), result.stderr).toEqual(new Set(name ? [join(trusted, `${name}.exe`)] : []));
   }, 30_000);
 
   it('resolves an MCP server program as PATH orders it, and refuses one that is not there', () => {
@@ -97,9 +108,15 @@ describe.skipIf(process.platform !== 'win32')('programs planted in the project f
     file('tool');
     file('tool.cmd');
     const env = { PATH: trusted };
-    expect(serverProgram('python3.12', env)).toEqual({ command: join(trusted, 'python3.12.exe'), env });
-    expect(serverProgram('tool', env)).toEqual({ command: join(trusted, 'tool.cmd'), env: { PATH: trusted, NoDefaultCurrentDirectoryInExePath: '1' } });
-    expect(serverProgram('.\\bin\\server.exe', env)).toEqual({ command: '.\\bin\\server.exe', env });
-    expect(() => serverProgram('missing', env)).toThrow(expect.objectContaining({ code: 'ENOENT' }));
+    expect(serverProgram({ command: 'python3.12', env })).toEqual({ command: join(trusted, 'python3.12.exe'), env });
+    expect(serverProgram({ command: 'tool', env })).toEqual({ command: join(trusted, 'tool.cmd'), env: { PATH: trusted, NoDefaultCurrentDirectoryInExePath: '1' } });
+    expect(serverProgram({ command: '.\\bin\\server.exe', env })).toEqual({ command: '.\\bin\\server.exe', env });
+    expect(() => serverProgram({ command: 'missing', env })).toThrow(expect.objectContaining({ code: 'ENOENT' }));
+  });
+
+  it.each([undefined, 'Windows'])('refuses a batch file when SystemRoot (%s) names no trusted cmd.exe', (root) => {
+    writeFileSync(join(trusted, 'tool.cmd'), '');
+    vi.stubEnv('SystemRoot', root);
+    expect(() => serverProgram({ command: 'tool', env: { PATH: trusted } })).toThrow('no trusted cmd.exe');
   });
 });
