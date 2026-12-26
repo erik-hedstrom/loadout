@@ -31,7 +31,8 @@ import { systemError } from './system-error.js';
 import { canAutoInvoke, capabilityKey, hasTagText, KEY_CHARS, readConfined, resolveSkill, skillExcerpt, skillRoot } from './library.js';
 import { asJson, attr, escapeSkillTags, injectionBlock, oneLine, serverProgram } from './launch.js';
 import type { HookInput } from './hook.js';
-import { route } from './route.js';
+import { bm25 } from './prefilter.js';
+import { mentionedSkills, retrievalQuery, route } from './route.js';
 import { rememberTools, withTools } from './toolindex.js';
 import type { Capability, RepoSignals } from './types.js';
 
@@ -80,11 +81,11 @@ const slow = new WeakSet<Promise<EmbeddingStore | undefined>>();
 /**
  * The index with the goal already embedded, so route() finds that vector cached, or undefined (keywords only) when
  * this fails, takes longer than EMBEDDINGS_WAIT_MS or the caller leaves. The index is shared: only this wait stops.
- * `recall` says whether the index can bring in candidates; if not, a load in progress is not waited for.
+ * `decides` says whether the index can change which candidates are compared; if not, a load in progress is not waited for.
  */
-async function embedGoal(index: Promise<EmbeddingStore | undefined>, goal: string, recall: boolean, signal?: AbortSignal): Promise<EmbeddingStore | undefined> {
+async function embedGoal(index: Promise<EmbeddingStore | undefined>, goal: string, decides: boolean, signal?: AbortSignal): Promise<EmbeddingStore | undefined> {
   signal?.throwIfAborted();
-  if ((!recall || slow.has(index)) && await Promise.race([index, LOADING]) === LOADING) return undefined;
+  if ((!decides || slow.has(index)) && await Promise.race([index, LOADING]) === LOADING) return undefined;
   let stop!: () => void;
   const stopped = new Promise<undefined>((resolve) => (stop = () => resolve(undefined)));
   const timer = setTimeout(() => {
@@ -103,8 +104,25 @@ async function embedGoal(index: Promise<EmbeddingStore | undefined>, goal: strin
   }
 }
 
+/**
+ * The skills the agent named: in the goal as a user would (mentionedSkills()), or as a whole keyword or goal, by name
+ * or by key. A name that several copies share means one of them, the first in `ranked`.
+ */
+function namedSkills(goal: string, keywords: string[], library: Capability[], ranked: (copies: Capability[]) => Capability[]): Set<Capability> {
+  const exact = new Set([goal, ...keywords].map((w) => w.trim().toLowerCase().replace(/^[/@$]?(?:loadout:)?/, '')));
+  const calledExactly = (name: (c: Capability) => string) => library.filter((c) => c.kind === 'skill' && exact.has(name(c).toLowerCase()) && canAutoInvoke(c));
+  const named = new Set(calledExactly(capabilityKey));
+  const byName = [...[goal, keywords.join(', ')].flatMap((text) => mentionedSkills(text, library).map((m) => m.capability)), ...calledExactly((c) => c.name)];
+  for (const c of byName) {
+    const isCopy = (other: Capability) => other.name.toLowerCase() === c.name.toLowerCase();
+    if (![...named].some(isCopy)) named.add(ranked(byName.filter(isCopy))[0] ?? c);
+  }
+  return named;
+}
+
 export async function findTools(deps: SearchDeps, goal: string, keywords: string[] = [], signal?: AbortSignal): Promise<string> {
   const task = keywords.length ? `${goal}\nKeywords: ${keywords.join(', ')}` : goal;
+  const words = [goal, ...keywords].join(' ');
   const repo = deps.repo ?? { name: 'project', files: [], dependencies: [], languages: {} };
   // Only what the agent can use from here: skills it may pick itself, and servers opted into the gateway.
   const library = withTools(deps.library.filter((c) => (c.kind === 'skill' || c.gateway) && !c.disableModelInvocation), deps.toolIndex);
@@ -112,20 +130,29 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
   // A skill can turn manual after the scan. With none left to offer, route() need not read every manifest again.
   const searchable = deps.embeddings && !library.some(canAutoInvoke) ? [] : library;
   // A search never waits long for the index (e.g. a first-run model download); keywords alone still work. When Jev
-  // sees the whole library anyway (see rank()), the index only sets the order.
-  const { maxCandidates } = deps.config;
+  // sees the whole library anyway (see rank()), the index only sets the order, which breaks ties for the shortlist
+  // (see askJev()): that matters unless the whole library fits there too.
+  const { maxCandidates, shortlist } = deps.config;
   const embeddings = deps.embeddings && searchable.length && maxCandidates
-    ? await embedGoal(deps.embeddings, task, searchable.length > maxCandidates, signal)
+    ? await embedGoal(deps.embeddings, task, searchable.length > Math.min(maxCandidates, shortlist), signal)
     : undefined;
   // route() notices only after ranking, which reads every manifest.
   signal?.throwIfAborted();
-  const d = await route({ surface: 'search', task, repo, library: searchable, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
+  const d = await route({ surface: 'search', task, words, repo, library: searchable, config: deps.config, client: deps.client, excerpt: skillExcerpt, embeddings, signal });
   const best = new Set(d.selected.map((s) => s.capability));
   const lexical = d.router !== 'jev';
+  const named = namedSkills(goal, keywords, searchable, (copies) => {
+    const rated = d.scored.map((s) => s.capability).filter((c) => copies.includes(c));
+    return rated.length ? rated : bm25(retrievalQuery(words, repo), copies).map((r) => r.capability);
+  });
   // The agent asked, so the need gate does not hide good matches. But when Jev judges the goal to be
-  // general work, only near-certain exact fits are worth the agent's context.
-  const general = !lexical && d.quiet === true;
-  const matches = (lexical ? d.selected : d.scored.filter((s) => s.p >= SEARCH_MIN_FIT && (!general || (s.exact ?? 0) >= GENERAL_MIN_EXACT))).slice(0, SEARCH_MAX_RESULTS);
+  // general work, only near-certain exact fits are worth the agent's context. A skill the agent named is always shown.
+  const general = !lexical && d.quiet === true && !named.size;
+  const fits = lexical ? d.selected : d.scored.filter((s) => named.has(s.capability) || (s.p >= SEARCH_MIN_FIT && (!general || (s.exact ?? 0) >= GENERAL_MIN_EXACT)));
+  const missing = [...named].filter((c) => !fits.some((s) => s.capability === c)).map((capability) => ({ capability, p: undefined }));
+  let room = SEARCH_MAX_RESULTS - named.size;
+  // Jev's order says which fits best; a keyword score says less than a name.
+  const matches = (lexical ? [...missing, ...fits] : [...fits, ...missing]).filter((s) => named.has(s.capability) || room-- > 0);
   const note = d.warning ? `(${d.warning})\n` : '';
   if (matches.length === 0) {
     const top = d.scored[0];
@@ -137,7 +164,7 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
   const lines = matches.map((s) => {
     const c = s.capability;
     const count = c.tools ? `, ${c.tools.length} tool${c.tools.length === 1 ? '' : 's'}` : '';
-    const tags = [lexical ? 'keyword match' : `fit ${s.p.toFixed(2)}`, ...(best.has(c) && !lexical ? ['best match'] : []), ...(c.kind === 'mcp' ? [`MCP server${count}`] : [])];
+    const tags = [lexical ? 'keyword match' : s.p === undefined ? 'not rated' : `fit ${s.p.toFixed(2)}`, ...(named.has(c) ? ['named'] : []), ...(best.has(c) && !lexical ? ['best match'] : []), ...(c.kind === 'mcp' ? [`MCP server${count}`] : [])];
     return `- ${asJson(capabilityKey(c))} (${tags.join(', ')}): ${escapeSkillTags(oneLine(c.description, DESCRIPTION_CHARS))}`;
   });
   const quoted = (c: Capability) => asJson(capabilityKey(c));

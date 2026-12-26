@@ -67,6 +67,33 @@ describe('keyword search evidence', () => {
     expect(await search(library, STACK, 'improve the shop\nKeywords: shoes', ['moon'])).toEqual(['keywords']);
   });
 
+  it('does not read the label as naming a skill, nor let it order the matches', async () => {
+    const library = [skill('keywords', 'Choose SEO terms'), REACT, TAX];
+    expect(await search(library, repo(), 'find a skill', ['moon'])).toEqual([]);
+    expect(await search(library, repo(), 'find a skill', ['react'])).toEqual(['react-components']);
+    const tied = ['one', 'two', 'three', 'keywords'].map((name) => skill(name, 'Fill forms'));
+    expect(await search(tied, repo(), 'complete it', ['forms'])).toEqual(['one', 'two', 'three']);
+  });
+
+  it('always returns a skill given as a keyword, by name or key, before stronger matches', async () => {
+    const reports = skill('invoice-reports', 'Create invoice reports, tables and exports');
+    const pdf = skill('pdf', 'Work with documents');
+    const copy = skill('PDF', 'Work with documents, another copy', 'pdf--owner');
+    const goal = 'create invoice reports, tables and exports';
+    for (const keyword of ['pdf', ' PDF ', '/pdf', '@loadout:pdf', 'the pdf skill']) expect(await search([reports, pdf], repo(), goal, [keyword])).toEqual(['pdf', 'invoice-reports']);
+    expect(await search([reports, pdf, copy], repo(), goal, ['pdf--owner'])).toEqual(['pdf--owner', 'invoice-reports']);
+    // A name that copies share means one of them. Nothing here is a name: a part of one, or a server.
+    expect(await search([reports, pdf, copy], repo(), goal, ['pdf'])).toEqual(['pdf', 'invoice-reports']);
+    expect(await search([reports, pdf], repo(), goal, ['pdf files', 'pdfs'])).toEqual(['invoice-reports']);
+    expect(await search([reports, { ...pdf, disableModelInvocation: true }], repo(), goal, ['pdf', '/pdf'])).toEqual(['invoice-reports']);
+  });
+
+  it('returns every named skill, also more than the usual number of results', async () => {
+    const names = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta'];
+    const library = [...names.map((name) => skill(name, 'Something')), TAX];
+    expect((await search(library, repo(), 'file tax forms', names)).sort()).toEqual([...names].sort());
+  });
+
   it('does not let repository words push a direct match below the cutoff', async () => {
     const library = [skill('react-export', 'Export React views'), skill('vite-export', 'Export Vite builds'), skill('eslint-export', 'Export ESLint reports'), skill('invoice-export', 'Export invoices')];
     expect(await search(library, WIDE, 'export invoices')).toEqual(['invoice-export']);
@@ -122,6 +149,44 @@ describe('keyword search evidence', () => {
     const tools = [skill('tools', 'Vue helpers', 'tools-vue'), skill('tools', 'React helpers', 'tools-react')];
     expect(await search(tools, STACK, '/tools')).toEqual(['tools-react']);
     expect(await search(tools, STACK, UNRELATED)).toEqual([]);
+  });
+
+  describe('with Jev', () => {
+    const jev: Config = { ...config, router: 'jev' };
+    /** Rates each skill by name: its expected fit, which is also its share. Everything else fits nothing. */
+    const rating = (fit: Record<string, number>, need = 1) => vi.fn<SystemOneClient['ask']>(async (_, questions) => ({
+      model: 'jev-test',
+      usage: { input_tokens: 0, output_tokens: 0 },
+      answers: Object.fromEntries(Object.entries(questions).map(([id, q]) => {
+        if (q.type === 'choice') return [id, { type: 'choice', choice: '', confidence: 0, probabilities: Object.fromEntries(Object.keys(q.criteria).map((k) => [k, fit[k] ?? 0])) }];
+        const p = q.type === 'score' ? fit[(q.instructions as { skill: { name: string } }).skill.name] ?? 0 : 0;
+        return [id, q.type === 'score' ? { type: 'score', score: 0, confidence: 0, probabilities: { 0: 1 - p, 3: p } } : { type: 'noul', noul: id === 'general_enough' ? 1 - need : need }];
+      })) as never,
+    }));
+    const pdf = skill('pdf', 'Work with documents');
+
+    it.each([['a mention', 'use /pdf for this', []], ['a keyword', 'make a document', ['pdf']]])('returns a skill named by %s at zero fit, after what fits', async (_, goal, keywords) => {
+      const ask = rating({ 'tax-filing': 0.9 });
+      const text = await findTools({ library: [pdf, ...LIBRARY], repo: repo(), config: jev, client: { ask } }, goal, keywords);
+      expect(text).toContain('load_skill {"skill": "tax-filing"}');
+      expect(text).toMatch(/- "tax-filing" \(fit 0\.90, best match\).*\n- "pdf" \(fit 0\.00, named\)/);
+      // Jev is asked about the same request as before, label included.
+      expect((ask.mock.calls[0]![0] as { request: string }).request).toBe(keywords.length ? `${goal}\nKeywords: pdf` : goal);
+    });
+
+    it('returns a named skill that Jev was not asked about, and in a goal it calls general work', async () => {
+      const deps = { library: [TAX, pdf], repo: repo(), config: { ...jev, maxCandidates: 1 } };
+      expect(await findTools({ ...deps, client: { ask: rating({}) } }, 'file tax forms', ['pdf'])).toContain('- "pdf" (not rated, named)');
+      expect(await findTools({ ...deps, client: { ask: rating({}, 0) } }, 'rename a variable', ['pdf'])).toContain('"pdf"');
+    });
+
+    it('keeps a named skill among more fits than are shown, and picks the best rated copy', async () => {
+      const fitting = Array.from({ length: 6 }, (_, i) => skill(`fit-${i}`, 'Something'));
+      const copies = [skill('forms', 'Fill forms', 'forms-a'), skill('forms', 'Fill forms', 'forms-b')];
+      const fit = { ...Object.fromEntries(fitting.map((s) => [s.name, 0.9])), 'forms (skill)': 0.2, pdf: 0.1 };
+      const deps = { library: [...fitting, ...copies, pdf], repo: repo(), config: { ...jev, shortlist: 9 }, client: { ask: rating(fit) } };
+      expect(keys(await findTools(deps, 'fill a document', ['pdf', 'forms']))).toEqual(['fit-0', 'fit-1', 'fit-2', 'forms-b', 'pdf']);
+    });
   });
 
   it('leaves the launcher and hook rankings and the default tier alone', async () => {
