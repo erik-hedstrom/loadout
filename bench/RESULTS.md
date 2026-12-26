@@ -13,8 +13,8 @@ any paid run. The rows describe `main` at `4c506bb`.
 
 - **By the rule: do not switch.** Two of its four main checks fail, and the default stays `jev-1.13.0`.
 - **This does not show that 1.16.0 is worse.** The judge gave a skill to 61 of 300 requests (20%), where the
-  plan assumed 43%. At that size the rule would pass only 25% of the time even if the versions were equal
-  ([power](results/2026-12-26-c23-confirm/power-actual.txt)). The burden of proof was put on the switch,
+  plan assumed 43%. At that size the rule would pass 25% of the time even if the versions were equal, simulated as if its
+  checks were independent ([power](results/2026-12-26-c23-confirm/power-actual.txt)). They share requests, so probably more often. The burden of proof was put on the switch,
   because it buys no measured quality and, from 2027, no lower price.
 
 | Short form, paired; the rule's checks | 1.13.0 | 1.16.0 | Gained / lost | Difference in points (95%) | Must exclude | |
@@ -60,8 +60,8 @@ price on the subscription, Codex quota not priced.
 
 ## F7 (2026-12-26): 80 candidates and 4 reread skills save 54% of the Jev tokens but lose useful skills on new requests
 
-Plugin users pay TypeSafe for every routed prompt, so F7 asked which of its tokens can go. The setting that lost nothing on
-C1 dev failed its confirmation on C23's new requests. **The default stays at 200 candidates and 8 reread skills.**
+Plugin users pay TypeSafe for every routed prompt, so F7 asked which of its tokens can go. The setting that passed
+on C1 dev failed its confirmation on C23's new requests. **The default stays at 200 candidates and 8 reread skills.**
 
 ### Confirmation on C23's requests
 
@@ -79,10 +79,11 @@ answers, both send the same 500 request bodies and decide the same.
 
 - **This is a loss, not only a missing proof:** both failing intervals lie below zero.
 - **The full-length guard passes** on 30 requests: useful loads 19 and 19, loads or offers 22 and 19 (0 gained, 3 lost).
-- **The shorter candidate list is the cause** ([trace](results/2026-12-26-c23-confirm/f7-losses.md), exploratory). In 6 of the 7 lost short requests,
-  and all 3 full-length ones, the useful skill is at place 91 to 191 in loadout's own retrieval order, so Jev never saw it. In the seventh Jev
-  reread the skill and decided otherwise. C1 dev predicted that 3% of useful loads sit below place 80; here it is 6 of 37 (16%) on short requests.
-- **100 to 150 candidates would leave out 4 to 2 of the 37.** The retrieval order, not Jev, limits this saving.
+- **The shorter candidate list left out the skill in most of these losses** ([trace](results/2026-12-26-c23-confirm/f7-losses.md), exploratory). In 6 of the
+  7 lost short requests, and all 3 full-length ones, the skill that was useful before is at place 91 to 191 in loadout's own retrieval order, so Jev
+  could not see it. In the seventh Jev reread the skill and decided otherwise. No run changed only one of the two settings, so their effects are not
+  separated. C1 dev predicted that 3% of useful loads sit below place 80; here it is 6 of 37 (16%) on short requests.
+- **100 to 150 candidates would leave out 4 to 2 of the 37**, by the same retrieval order.
 - **Not tested:** 200 candidates with 4 reread skills, about 15% fewer tokens ($0.18 per 1,000 prompts at $0.042 per million).
 - **Limits:** C23's, plus: skills nobody had rated, on 15 requests, were rated in a separate pass by the same judge.
   That pass was repeated, because the first one ran without the library; no count changed ([method](results/2026-12-26-c23-confirm/METHOD.md#f7-arm-planned-and-run-2026-12-26)).
@@ -143,7 +144,7 @@ at 150 characters instead of 300, and 4 reread.
 
 - **Both pass the rule on dev, and the rule picks A**: B loads no more useful skills than A, saves only another 9% of A's tokens,
   and needs a code change.
-- **On `jev-1.16.0` with the gate at 0.3**, against C17's two stored runs: useful loads 29 for A and 26 for B, against 29 and 28;
+- **On `jev-1.16.0` with the gate at 0.3, exploratory** ([why](results/2026-12-26-f7-jev-tokens/METHOD.md#corrections-dated)), against C17's two stored runs: useful loads 29 for A and 26 for B, against 29 and 28;
   useful loads or offers 31 and 31, against 32 and 32; needless loads 10 everywhere. B's drop is within the margin but points down
   (unrated counted as useful, 0 gained and 5 lost against run 1, p = 0.06).
 - **Fewer skills are offered.** A lists 73 instead of 126 over the 99 requests, and 6 fewer known useful ones. Most requests keep another

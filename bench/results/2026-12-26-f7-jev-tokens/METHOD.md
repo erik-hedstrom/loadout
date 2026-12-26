@@ -120,3 +120,7 @@ neither passes, the result is negative and is recorded as such.
   `--max-candidates` and `--shortlist` options of `bench/sweep.ts`: 12,579 tokens, $0.0005. It
   is not in spend.jsonl. It ran without `--model`, and the machine's stored config still names
   an alias, so `jev-1.14.0` answered. Pass `--model`.
+- 2026-12-26, after a review: **the 1.16.0 comparison does not meet its condition above.** Today's 1.13.0 control sent the same
+  number of tokens as C17's run in the wide request on all 99 requests, but in both requests together on 64. The close
+  request follows from Jev's own answer to the wide one, so equal wide tokens still suggest unchanged input, but
+  that is not the condition written before the runs. The comparison is kept as exploratory; it chose no arm.

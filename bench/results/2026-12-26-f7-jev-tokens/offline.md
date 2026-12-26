@@ -167,4 +167,3 @@ Requests whose useful skill, loaded by a stored 1.13.0 run (C17), would sit belo
 | 200 | no | 16% | 13% | 11% | 6% | 3% | 3% | 0% |
 | 120 | yes | 3% | 3% | 0% | 0% | 0% | 0% | 0% |
 | 120 | no | 13% | 7% | 4% | 3% | 3% | 0% | 0% |
-

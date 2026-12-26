@@ -116,8 +116,12 @@ published counts. Other gates and everything under "Beside the rule" are explora
   hold paid Jev calls until Codex's reviews of the merged pull requests have landed. Nothing was started after it. The rows are
   kept, and describe main at 4c506bb only.
 - 2026-12-26, after the results: the judge gives a skill to 61 of the 300 requests (20%), not the assumed 43%, and to 30 of the 140
-  full-length ones. With those sizes the whole rule passes only 25% of the time if the versions are equal
+  full-length ones. With those sizes the whole rule passes 25% of the time if the versions are equal,
+  in a simulation that draws every check on its own, at C21's rates
   ([power-actual.txt](power-actual.txt), `power.ts 61 299 30`), so a failure of check 4 or a silent guard says little.
+  Checks 1, 3 and 4 share their requests and can only rise or fall together in part, so the real figure is probably higher. The same holds for the table under "Power".
+- `replay.ts` decides from Jev's answers and leaves out skills the request names itself. One request, c23-ml-07, names scikit-learn, and both versions
+  inject it. So the row "none needed: something injected" in `scores.md` counts 7 and 4, and the hook would have injected on 8 and 5. No check uses that row.
 - `score.ts` prints "a loss is shown" when one check's interval lies wholly on the wrong side of zero under every counting. Here that is
   check 2, by 0.1 point; its two-sided sign test gives p = 0.065. Read it as borderline.
 

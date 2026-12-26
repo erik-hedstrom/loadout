@@ -2,7 +2,6 @@
  * The F7 arm (80 candidates, 4 reread skills) against the shipped router, both on jev-1.13.0 with gate 0.5. Rule: METHOD.md, "F7 arm".
  *   npx tsx bench/results/2026-12-26-c23-confirm/score-f7.ts [study folder]
  */
-import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readJsonl, wilson } from '../../lib.js';
 import type { SweepRow } from '../../sweep.js';
@@ -18,12 +17,12 @@ const pts = (x: number) => `${x >= 0 ? '+' : ''}${(100 * x).toFixed(1)}`, pc = (
 let passed = true;
 console.log('# F7 arm\n\n| | Shipped | 80 candidates, 4 reread | Gained / lost | Difference in points (95%) | |\n|---|---|---|---|---|---|');
 for (const form of ['short', 'full'] as const) {
-  if (!existsSync(join(ROOT, `${form}-f7`))) { console.log(`| ${form}: not run | | | | | |`); continue; }
   const runs = [read(`${form}-1.13.0`), read(`${form}-f7`)] as const;
   const blind = new Map(readJsonl<{ id: string; need: string; useful: string[] }>(join(ROOT, `judge-${form}`, 'judge-blind.jsonl')).map((l) => [l.id, l]));
   const rated = ratings(ROOT, form);
   const useful = (id: string, k: string, generous: boolean) => { const r = rated.get(`${id} ${k}`); return r ? r === 'helpful' : blind.get(id)!.useful.includes(k) || generous; };
-  const ids = [...runs[1].keys()].filter((id) => runs[0].has(id) && blind.has(id));
+  const ids = [...runs[0].keys()];
+  if (!ids.length || ids.length !== runs[1].size || ids.some((id) => !runs[1].has(id) || !blind.has(id))) throw new Error(`${form}: the runs and the labels must cover the same requests`);
   const everyday = (id: string) => id.startsWith('c23-e-'), need = ids.filter((id) => !everyday(id) && blind.get(id)!.need !== 'none'), none = ids.filter((id) => everyday(id) || blind.get(id)!.need === 'none');
   const line = (label: string, set: string[], test: (id: string, o: Outcome) => boolean, kind: 'useful' | 'needless') => {
     let both = 0, gained = 0, lost = 0, neither = 0;
