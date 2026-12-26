@@ -315,7 +315,7 @@ export class Gateway {
         ? s.type === 'sse'
           ? new SSEClientTransport(url, { requestInit: { headers: s.headers ?? {} } })
           : new StreamableHTTPClientTransport(url, { requestInit: { headers: s.headers ?? {} } })
-        : new StdioClientTransport({ ...serverProgram(s.command!, { ...getDefaultEnvironment(), ...(s.env ?? {}) }), args: s.args ?? [], stderr: 'ignore' });
+        : new StdioClientTransport({ ...serverProgram({ ...s, command: s.command!, env: { ...getDefaultEnvironment(), ...(s.env ?? {}) } }), args: s.args ?? [], stderr: 'ignore' });
     } catch (err) {
       return gatewayFailure(c.name, origin)(err);
     }
