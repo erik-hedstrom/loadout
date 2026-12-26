@@ -3,7 +3,7 @@
  * and how the user judged a sample. It describes real work, so a record holds only ids, skill keys, numbers and
  * fixed words: never prompt text, file names, skill text or an error message.
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -11,7 +11,7 @@ import { paths, type Config } from './config.js';
 import type { HookInput, Routed } from './hook.js';
 import { LOAD_TOOLS, printable, SKILL_TOOL, type Agent } from './launch.js';
 import { capabilityKey, readConfined, resolveSkill } from './library.js';
-import { redactJson, redactText } from './redact.js';
+import { redactText } from './redact.js';
 import { appendLine, isPlainFolder, writeCacheFile } from './safefs.js';
 import type { Capability } from './types.js';
 
@@ -83,11 +83,8 @@ const UNNAMED = '';
 const JOURNAL_MAX_BYTES = 64 * 1024 * 1024;
 const TOP = 3;
 
-/**
- * Text from a host or an API, kept only when it has the shape of an id or a name: nothing else may reach the journal.
- * One that looks like a credential is dropped whole, because two sessions redacted alike would read as one.
- */
-const shaped = (value: unknown, shape: RegExp) => (typeof value === 'string' && shape.test(value) && !redactText(value).count ? value : undefined);
+/** Text from a host or an API, kept only when it has the shape of an id or a name: nothing else may reach the journal. */
+const shaped = (value: unknown, shape: RegExp) => (typeof value === 'string' && shape.test(value) ? value : undefined);
 const ID = /^[\w-]{1,128}$/;
 const NAME = /^[\w.-]{1,64}$/;
 
@@ -95,11 +92,17 @@ const hostIds = (input: HookInput, host: Agent, trial: Mode): HostIds => ({
   at: new Date().toISOString(), trial, host, session: shaped(input.session_id, ID), prompt: shaped(input.prompt_id, ID) ?? shaped(input.turn_id, ID),
 });
 
+/**
+ * A string that holds a credential's shape becomes a name of its own, the same in every record: an opened skill is
+ * matched to a surfaced one by its key, and records to a session by its id.
+ */
+const withoutCredentials = (_key: string, value: unknown) =>
+  typeof value === 'string' && redactText(value).count ? `[REDACTED ${createHash('sha256').update(value).digest('hex').slice(0, 8)}]` : value;
+
 /** Never throws: the journal must not change what the hook answers. */
 function append(record: Decision | Use | Label): boolean {
   try {
-    // Library keys are folder names, so they too can hold a credential.
-    appendLine(paths.trial(), FILE, redactJson(JSON.stringify(record)).json);
+    appendLine(paths.trial(), FILE, JSON.stringify(record, withoutCredentials));
   } catch {
     console.error('loadout: the trial journal could not be written');
     return false;

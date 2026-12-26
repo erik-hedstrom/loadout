@@ -9,12 +9,13 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG, loadConfig, type Config } from '../src/config.js';
-import { HOOK_FAILURE_NOTE, NO_KEY_WARNING, UNKNOWN_MODEL_WARNING } from '../src/hook.js';
+import { HOOK_FAILURE_NOTE, NO_KEY_WARNING, UNKNOWN_MODEL_WARNING, type Routed } from '../src/hook.js';
 import { scanLibrary } from '../src/library.js';
 import { createServer } from '../src/mcp.js';
 import { answerPrompt } from '../src/prompt-hook.js';
 import { appendLine } from '../src/safefs.js';
-import { labelDecisions, readJournal, recordUse, summary, type Decision, type Journal, type Label, type Use } from '../src/trial.js';
+import { labelDecisions, readJournal, recordDecision, recordUse, summary, type Decision, type Journal, type Label, type Use } from '../src/trial.js';
+import type { Capability } from '../src/types.js';
 
 const CLI = join(import.meta.dirname, '../src/cli.ts');
 const PROMPT = 'Write a Playwright test for the login page PROMPT-CANARY';
@@ -199,14 +200,32 @@ describe('trial hook', () => {
     used('mcp__loadout__load_skill', CREDENTIAL);
     expect(journalText(dir)).not.toMatch(/sk-a1B2|AKIA/);
     const [named, turn, host, sameAs, loaded] = records(dir);
-    expect(named).toMatchObject({ named: true, offered: expect.arrayContaining(['[REDACTED]']), injected: ['[REDACTED]'], pointed: ['[REDACTED]'] });
-    expect(host).toMatchObject({ skill: '', sameAs: ['[REDACTED]'] });
-    expect(sameAs).toMatchObject({ skill: 'too-long', sameAs: ['[REDACTED]'] });
-    expect(loaded.skill).toBe('[REDACTED]');
-    // Dropped, not redacted: two such sessions would read as one.
-    for (const r of [named, host, sameAs, loaded]) expect(r).not.toHaveProperty('session');
-    for (const r of records(dir)) expect([r.prompt, r.model]).toEqual([undefined, undefined]);
-    expect(turn.session).toBe('s');
+    // The same credential has the same name everywhere, so records still match.
+    const hidden = named.session;
+    expect(hidden).toMatch(/^\[REDACTED [0-9a-f]{8}\]$/);
+    expect(named).toMatchObject({ prompt: hidden, model: hidden, named: true, offered: expect.arrayContaining([hidden, ...named.injected]), pointed: [hidden] });
+    expect(named.top.map((t: { skill: string }) => t.skill)).not.toContain('[REDACTED]');
+    expect(turn).toMatchObject({ session: 's', prompt: hidden });
+    expect(host).toMatchObject({ session: hidden, prompt: hidden, skill: hidden, sameAs: [hidden] });
+    expect(sameAs).toMatchObject({ skill: 'too-long', sameAs: [hidden] });
+    expect(loaded.skill).toBe(hidden);
+    // Another credential has another name: opening that skill is not opening this one.
+    expect(named.injected).toEqual([expect.stringMatching(/^\[REDACTED [0-9a-f]{8}\]$/)]);
+    expect(named.injected).not.toEqual([hidden]);
+  });
+
+  it('does not take one credential-shaped skill for another', () => {
+    vi.stubEnv('LOADOUT_HOME', temp());
+    const [surfaced, other] = [CREDENTIAL, `sk-${'c3D4'.repeat(6)}`].map((name): Capability => ({ id: name, kind: 'skill', name, description: '', source: join('skills', name) }));
+    const opened = (skill: Capability) => {
+      const session_id = skill.name === surfaced!.name ? 'same' : 'other';
+      const decision = { router: 'jev', need: 1, scored: [], selected: [], stats: {} } as unknown as Routed['decision'];
+      recordDecision({ session_id }, 'claude', 'live', { decision, offered: [surfaced!.name], injected: [], pointed: [] }, 0, false);
+      recordUse({ session_id, tool_name: 'mcp__loadout__load_skill', tool_input: { skill: skill.name } }, 'claude', 'live', [surfaced!, other!]);
+      return /^ {2}opened {2}.*/m.exec(summary(readJournal(), 'live'))![0];
+    };
+    expect(opened(other!)).toContain('0 of 1');
+    expect(opened(surfaced!)).toContain('1 of 2');
   });
 
   it('keeps Codex\'s turn id, which stands for the prompt', async () => {
