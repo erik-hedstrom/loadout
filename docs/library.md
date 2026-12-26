@@ -36,7 +36,12 @@ bge-small-en-v1.5).
 - Nothing from the repo is executed.
 - Symlinks inside the searched folder are never followed; a skill whose `SKILL.md`
   is a symlink is skipped. Repos are cloned with `core.symlinks=false`.
-- Oversized skills are skipped with a reason.
+- Oversized skills, and skills that cannot be copied, are skipped with a reason.
+
+The library folder and its `skills/` folder may be links. A linked skill
+folder inside `skills/` is not used. A running search server reads each skill
+from the real folder it found at start-up: if a link takes the place of that
+folder or of one above it, `load_skill` refuses it until the server restarts.
 
 ### Manual-only skills
 
@@ -49,6 +54,10 @@ agent can still read a skill named otherwise by its exact key. An incidental
 name, a later command or a negated request doesn't opt in. If names collide, use a distinct skill folder key from
 `loadout list --json` (the `id` without `skill:`). A token matching multiple
 skills by name or key cannot select a manual copy.
+
+The flag also counts when the header around it is broken, for example when its
+closing `---` is indented or missing. Without a closing line the whole file is
+read as the header, so a flag in the text counts too.
 
 Only this `SKILL.md` flag counts. Codex's own setting,
 `policy.allow_implicit_invocation: false` in `agents/openai.yaml`, is not read.
@@ -206,7 +215,9 @@ together with the version; loadout does not adjust one to the other. For
 `jev-1.16.0` the value measured is 0.3, not yet confirmed on new requests
 ([C21](../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)).
 When TypeSafe rejects the version, the hook says so once per session and
-`loadout doctor` names this setting.
+`loadout doctor` names this setting. It says so on every routed prompt when the
+host sends no session id, or when the file that marks the session as told
+cannot be written under `~/.loadout/sessions/hook/`.
 
 `skillFolders` defaults to `true`: the hook and `load_skill` show skill
 folders for direct access, including binary assets. For a host whose file

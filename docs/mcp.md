@@ -6,7 +6,8 @@ know-how when the work drifts away from what the session started with:
 - `find_tools(goal, keywords?)`: a handful of skills, and gateway MCP
   servers, predicted to fit, with their fit; "nothing fits" when nothing
   does. A server match says it is an MCP server (with its tool count once
-  `server_tools` has listed it) and gives the next call. Jev ranks them;
+  `server_tools` has listed it) and gives the next call. Skills you
+  [name](#named-skills) are always among them. Jev ranks them;
   without a key, with `--lexical` or when Jev fails, keyword ranking does
   ([what counts as a match](#keyword-ranking)).
   It was called `find_skills` before D15 ([DESIGN](../DESIGN.md#search-server-loadout-mcp));
@@ -33,21 +34,45 @@ know-how when the work drifts away from what the session started with:
 both the manifest and supporting files. A declared name works only when
 it is itself the key. An agent can supply that key without a user command.
 
+## Named skills
+
+`find_tools` always returns a skill the search names, whatever its fit, unless
+it is manual-only:
+- `keywords` holds its name or library key, in any case and with or without a
+  leading `/`, `@` or `$`, or the goal is nothing else;
+- the goal or `keywords` names it as a prompt would: `/pdf`, "the pdf skill",
+  or a name of several parts such as `ledger-close` as written. "Do not use
+  /pdf" does not count.
+
+The result marks it `named`, and `not rated` if Jev did not compare it. Other
+matches fill the list up to five; if the search names more than five skills,
+all of those are returned. If several skills share a name, the best rated one
+counts as named, or the one whose key it is. The others, and MCP servers, need
+to fit.
+
+## Embedding index
+
+While the embedding index is still loading, a search waits up to three seconds
+for it, then ranks on keywords alone. It does not wait when the library fits on
+Jev's shortlist (8 by default), since the index cannot change what is compared.
+Searches after one that waited in vain do not wait for that load again.
+
 ## Keyword ranking
 
 Without Jev, `find_tools` matches the words of the goal and `keywords`
 against the name and description of each skill and server, and against a
 server's remembered tool text. It ignores common words such as "use", and
 drops matches that score under half of the best one. Words match exactly
-(`component` does not find `components`). Naming a skill, as in `/pdf`, also
-counts, whatever its score.
+(`component` does not find `components`). [Named skills](#named-skills) come
+first, whatever their score.
 
 The repository's name, files, dependencies and languages never make a match.
 They order the matches after the strongest one, and so decide which are left
 out when there are more than the limit (three skills and two servers by
 default). So "diagnose rendering in this project" does not find a skill
 described as "Build React components" because the project uses React: the
-goal or `keywords` must share a word with it, such as `react`, or name it.
+goal or `keywords` must share a word with it, such as `react`, or
+[name it](#named-skills).
 A vague goal can also match by coincidence, as "file" does in "find out why
 this file renders slowly" and "File tax forms".
 

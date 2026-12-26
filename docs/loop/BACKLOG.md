@@ -592,9 +592,8 @@ rendering in this project") must share a word with it, and may return only a
 coincidental match ([rule](../mcp.md#keyword-ranking)). Exempting "this
 project" would have returned the same false matches for unrelated goals. The
 launcher's keyword fallback still ranks on both, with the same weakness, and
-is out of scope. Left: the `Keywords:` label that `find_tools` adds is no
-longer evidence, but as before it can affect the order and complete a mention
-("find a skill" with the keyword `react` mentions a skill named `keywords`).
+is out of scope. What was left, the `Keywords:` label affecting the order and
+completing a mention, is fixed in C25.
 
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
@@ -608,6 +607,7 @@ longer evidence, but as before it can affect the order and complete a mention
 | C20 | P1 | Does Jev choose better than plain retrieval? | Claude | local | done ([#104](https://github.com/erik-hedstrom/loadout/pull/104)): yes, on C1 test a useful skill loaded 37 to 55 points more often than with embeddings; staying quiet is not shown to be better ([RESULTS](../../bench/RESULTS.md#c20-results-2026-12-24-jev-loads-more-useful-skills-than-plain-retrieval)) |
 | C21 | P1 | Move the default to `jev-1.16.0` with a need gate of 0.3 | Claude | local | held ([#107](https://github.com/erik-hedstrom/loadout/pull/107)): unconfirmed on fresh requests, nothing measured improves, and fewer skills are injected on full-length requests ([RESULTS](../../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)). Resume on a dated retirement notice for 1.13, or on C19's confirmation passing with gate 0.3 |
 | C22 | P1 | How much of loadout's gain is the router and how much is the instruction to check for a skill | Claude + Codex (judge) | local | todo, Codex part from 2026-12-28: one instruction gave a native listing 9 of 20 against loadout's 17 ([E25](../../bench/RESULTS.md#e25-c-which-skills-reach-the-agent)). Preregister it, add Sonnet and Codex as hosts, a small library, and a judge of another family for the stored outputs |
+| C25 | P0 | Skill reads and searches that a review of main found unsafe or incomplete | Claude | local | in review: the six findings of a Codex review of main, all reproduced and fixed (details below); hook and launcher routing unchanged in an offline replay |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |
@@ -681,6 +681,32 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c19-results-2026-12-24-w
 - Next, if Erik approves about $8: 300 new requests plus 60 short everyday ones, 1.13.0 as
   the control. Preregister the need gate at 0.3 with P(exact) at 0.8, not the policy above:
   E25 shows that one should not ship.
+
+**C25 · 2026-12-26 · Skill reads and named skills.** A Codex review of main
+(4c506bb) reported six problems. Each was reproduced before it was changed:
+
+| Finding | Before | Now |
+|---|---|---|
+| A skill folder replaced by a link after the scan | a running server read and listed files outside the skill, and on Windows followed a link to a share | the real folder is kept from the scan, and a link in its place is refused before it is followed |
+| Provenance and `add` | a link swapped in after the check was read, and copied into the library | both use the confined read; `add` still leaves out links and tooling folders, and skips a skill it cannot copy |
+| `disable-model-invocation: true` in a header with a missing or indented closing line, or an odd opening line | the skill was eligible everywhere | manual-only; the scan cache has a new version |
+| `find_tools` while the index loads | with more than eight skills (the shortlist), tied scores could drop the skill that fits | waits, at most three seconds, unless the whole library fits the shortlist |
+| Skills named in a search | a keyword `pdf`, or `/pdf` at zero fit, could go missing; "Keywords:" could complete a mention | [always returned](../mcp.md#named-skills), matched on the goal and keywords only |
+| Docs | the once-per-session warning had unlisted exceptions | listed in [library.md](../library.md#configuration) |
+
+Learnings:
+- Confined provenance reads made the scan that every prompt waits for 50 to
+  130 ms slower with 300 skills on one busy Windows laptop (five paired runs). The
+  origin is now in the scan cache with its own stamp, and that scan takes about 10 ms
+  instead of 29 to 44 (three paired runs). One machine, not a benchmark.
+- A name counts for a search only as an exact keyword or in the forms a prompt can
+  use. A part of a name does not.
+- A linked skill folder directly under `skills/` was never scanned, before or now;
+  links above it work and are pinned at the scan.
+- Not closed: a swap between the check and the use of a folder can still reach the
+  network on Windows, or list names, since Node has no `openat`
+  ([scope](../../DESIGN.md#search-server-loadout-mcp)). File contents are checked
+  after opening, so they stay confined.
 
 **C20. Jev against plain retrieval.** On one public benchmark two embedding
 retrievers did slightly better than Jev on held-out tasks
