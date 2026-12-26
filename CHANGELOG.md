@@ -26,7 +26,9 @@
 
 ### Security
 
-- On Windows, loadout no longer runs a program planted in the open project (for example `git.exe`) in place of the one on `PATH`, when it starts git, a library MCP server or a launched host. A library server's bare `command` must now be on `PATH` as a `.com`, `.exe`, `.bat` or `.cmd`; its `cwd` is not searched. A server started through a `.cmd` shim such as `npx` runs with `NoDefaultCurrentDirectoryInExePath=1`, so `cmd.exe` finds no bare program name in that server's current folder. `loadout claude|codex` ignores relative and empty `PATH` entries on every platform.
+- On Windows, loadout no longer looks in the open project for a program it starts by a bare name (for example `git`): git, a library MCP server or a launched host. A library server's bare `command` must now be on `PATH` as a `.com`, `.exe`, `.bat` or `.cmd`; its `cwd` is not searched. A server started through a batch file such as `npx.cmd`, or through `cmd /c`, runs with `NoDefaultCurrentDirectoryInExePath=1`, so `cmd.exe` finds no bare program name in that server's current folder. loadout always uses the system's own `cmd.exe`, also when `ComSpec` is not set. `loadout claude|codex` ignores relative and empty `PATH` entries on every platform. [What is not covered](SECURITY.md#programs-loadout-starts).
+- A library MCP server whose command is `npx` or `cmd /c npx`, started through the gateway or `loadout codex`, no longer takes its package from the open project or reads the project's `.npmrc`. [Other command lines](SECURITY.md#programs-loadout-starts) are not covered, and `loadout claude` hands servers to Claude Code, which this does not change. A Node server still works in the project folder; any other program stays in Node's own folder. An absolute `cwd` gives the server that folder and its packages. A `node-options` in your own `.npmrc` no longer reaches these servers; use `NODE_OPTIONS` in the server's `env`.
+- The gateway starts a library MCP server in its configured `cwd`, which it used to ignore.
 
 ## 0.1.0
 

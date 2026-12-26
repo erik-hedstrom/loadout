@@ -50,7 +50,7 @@ try {
   const manifest = json(join(ROOT, 'package.json'));
   // npm 12 keys the report by package name; earlier versions return an array.
   const [packed] = Object.values(JSON.parse(npm(['pack', '--json', '--pack-destination', project], ROOT))) as [{ filename: string; integrity: string; files: { path: string }[] }];
-  const modules = files(join(ROOT, 'src')).map((f) => f.replace(/\.ts$/, '.js'));
+  const modules = files(join(ROOT, 'src')).map((f) => f.replace(/\.(c?)ts$/, '.$1js'));
   // Both ways: a missing module breaks the package, and tsc leaves a deleted module's old output in dist/.
   assert.deepEqual(packed.files.map((f) => f.path).sort(), ['LICENSE', 'NOTICE', 'README.md', 'package.json', ...modules.map((m) => `dist/${m}`)].sort());
 

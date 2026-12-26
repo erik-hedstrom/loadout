@@ -49,7 +49,8 @@ for the agent, and current hosts do not offer it ([versions checked](bench/RESUL
 an agent that you allow to call it chooses the text sent to Jev, as with `find_tools`, and
 also the local folder whose file and dependency names go with it, and can mark skills as
 already listed for a session. Git lists that folder's files with `core.fsmonitor` and fetching off,
-the two ways known to us for its `.git/config` to start a program there (`gitFiles`). On Windows a crafted `.git/config`
+the two ways known to us for its `.git/config` to start a program there (`gitFiles`). The `core.fsmonitor` part was
+checked with git 2.54.0 on Windows; older versions, which may read that setting differently, were not. On Windows a crafted `.git/config`
 can still make git contact a server, with an `include.path` on a UNC share; any other git command in that folder does the same. It returns the same escaped, third-party-framed context.
 The `SessionStart` hook only deletes the session's state file (`resetSession`);
 it sends nothing.
@@ -69,7 +70,40 @@ HTTP; remote access needs a trusted HTTPS tunnel or TLS terminator.
 
 ### Programs loadout starts
 
-Windows looks for a bare program name in the current folder, often a cloned project, before `PATH`. loadout starts git from a folder outside the project, and resolves library MCP servers and launched hosts to files in absolute `PATH` folders (`gitFiles` in [repo.ts](src/repo.ts), `addFromGitHub` in [library.ts](src/library.ts), `serverProgram` in [launch.ts](src/launch.ts), `onPath` in [doctor.ts](src/doctor.ts)). Not covered: a library server whose `command` is a relative path, which runs from the open project as configured, or the path of a script with a `#!` line, whose interpreter is still looked up by name.
+A library MCP server gets the credentials in its config and, without a `cwd` of its own, runs in the open project,
+often a cloned one. What loadout does about programs in that project (`serverProgram` and `hostCommand` in
+[launch.ts](src/launch.ts), `gitFiles` in [repo.ts](src/repo.ts), `addFromGitHub` in [library.ts](src/library.ts),
+`onPath` in [doctor.ts](src/doctor.ts)):
+
+- **Bare names on Windows**, which looks in the current folder before `PATH`. git starts in a folder outside the
+  project. Library servers and launched hosts are resolved to files in absolute `PATH` folders. Batch files (`.cmd`,
+  `.bat`), and library programs that no longer exist, go to `cmd.exe` in `%SystemRoot%\System32`, whatever `ComSpec` says.
+  A server started as a batch file or through `cmd` finds no bare name in the current folder.
+- **npx**, which otherwise prefers the project's own packages and reads its `.npmrc` (registry, Node options). This is
+  prevented for two forms only: a `command` that is `npx`, by name or absolute path, and `cmd` with `/c` whose next
+  argument is npx or starts with the word `npx`. npx then starts in Node's own folder, and the server moves to the
+  project when its Node starts ([server-cwd.cts](src/server-cwd.cts)), through npm's `node-options` setting. A
+  `node-options` in your own `.npmrc` does not reach such a server; put `NODE_OPTIONS` in the server's `env` instead. A
+  server that is not a Node program, or whose config sets npm's `--node-options`, stays in Node's folder unless it has an
+  absolute `cwd`. Tried with npm 11.13.0 on Windows and 12.0.2 on Linux.
+- **uvx** needs no such step: uv 0.11.15 on Windows ignored the project's `uv.toml`, `pyproject.toml`, `.env`, `.venv`
+  and `.python-version`. Other versions were not tried.
+
+Not covered:
+
+- npx in any other command line: another shell or wrapper, `cmd /k`, a quoted path or `&&` inside one `cmd` argument.
+  Also `npm exec`, `pnpm dlx`, `yarn dlx`, `bunx` and `uv run`. loadout does not detect these. They run in the project
+  and can use its packages and settings.
+- A server whose `command` or relative arguments name a file in the project, or whose absolute `cwd` is a folder with its
+  own packages. That is the configuration's choice, and npx then uses that folder's packages.
+- The path of a script with a `#!` line, whose interpreter is looked up by name.
+- `PATH` itself. An absolute entry inside a project is used, and on Linux and macOS so is a relative one for a library
+  server's bare `command`.
+- Programs a server starts, and files it reads, once it runs in the project.
+- What the host starts. It finds `loadout` itself, for the hook and the MCP server, by its own lookup. `loadout claude`
+  hands the selected servers to Claude Code in the session's `mcp.json`, which starts them itself, in the project, with
+  none of the above. `loadout codex` has Codex start `loadout mcp-launch`, so the above applies. Gateway servers are
+  started by loadout in both.
 
 ### Credentials
 
