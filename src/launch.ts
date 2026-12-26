@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { accessSync, constants, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, delimiter, extname, isAbsolute, join } from 'node:path';
+import { basename, delimiter, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tierTarget, withoutKey, type Config } from './config.js';
 import { isPlainFolder } from './safefs.js';
@@ -397,12 +397,57 @@ export function hostSetup(host: Host, windows: boolean): { where: string; snippe
 export const absolutePath = (path = process.env.PATH ?? '') =>
   path.split(delimiter).map((d) => d.replace(/^"(.*)"$/, '$1')).filter((d) => isAbsolute(d));
 
+/** cmd.exe by its absolute path: a bare name could find one planted in the current folder or on PATH. */
+function systemShell(): string {
+  const root = process.env.SystemRoot;
+  if (!root || !isAbsolute(root)) throw new Error('SystemRoot is not an absolute path, so there is no trusted cmd.exe');
+  return join(root, 'System32', 'cmd.exe');
+}
+
+const isCmdExe = (command: string) => /^cmd(\.exe)?$/i.test(basename(command));
+
 /**
- * What to start for a library MCP server's command. The server runs in the open project, and on Windows the SDK's
- * cross-spawn, Node and cmd.exe each look for a bare name there before PATH, so it is resolved here instead.
+ * Whether a server is started with npx, by name or absolute path, also as `cmd /c npx`, the usual form on Windows. Other
+ * command lines are not parsed: SECURITY.md says which are not covered, so change both together.
  */
-export function serverProgram(command: string, env?: Record<string, string>): { command: string; env?: Record<string, string> } {
-  if (process.platform !== 'win32') return { command, env };
+function isNpx(command: string, args: string[] = []): boolean {
+  const named = (program: string) => /^npx(\.(cmd|exe))?$/i.test(basename(program)) && (isAbsolute(program) || !/[\\/]/.test(program));
+  if (!isCmdExe(command)) return named(command);
+  // One argument can be a path with spaces or a whole command line.
+  const line = (args[args.findIndex((a) => /^\/c$/i.test(a)) + 1] ?? '').trim();
+  return named(line) || named(line.split(/\s/)[0]!);
+}
+
+/**
+ * npx takes the package, the registry, Node's options and `node` itself from the folder it starts in, so for a library
+ * server it starts in Node's own folder, as git does in repo.ts. server-cwd.cts then moves the server to `folder`.
+ * Not `--prefix`: npx.cmd reads the project's .npmrc before npm sees it, and npm puts node_modules/.bin of the folder
+ * it runs in first on the server's PATH.
+ */
+function startNpx(folder: string, env?: Record<string, string>): { cwd: string; env: Record<string, string> } {
+  const preload = fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './server-cwd.cts' : './server-cwd.cjs', import.meta.url));
+  // Node splits its options on spaces outside quotes, with JSON's escapes for a quote and a backslash inside them.
+  // Through npm's setting, which npm gives to the scripts and servers it starts as NODE_OPTIONS: one in the user's
+  // .npmrc would replace a NODE_OPTIONS set here. npx itself does not load the file this way.
+  // npm takes its settings in any case and with - for _, and Windows keeps one of two spellings that differ in case, so a
+  // configured one is taken out first. So is an event: it could replace npm's own, which tells server-cwd.cts what started.
+  const entries = Object.entries(env ?? {});
+  const configured = entries.find(([name]) => /^npm_config_node[-_]options$/i.test(name))?.[1] ?? env?.NODE_OPTIONS;
+  const rest = Object.fromEntries(entries.filter(([name]) => !/^npm_(config_node[-_]options|lifecycle_event)$/i.test(name)));
+  const options = [configured, `--require ${JSON.stringify(preload)}`].filter(Boolean).join(' ');
+  return { cwd: dirname(process.execPath), env: { ...rest, npm_config_node_options: options, LOADOUT_SERVER_CWD: folder } };
+}
+
+/**
+ * How to start a library MCP server. Without an absolute `cwd` it runs in the open project, which must not choose the
+ * program. On Windows the SDK's cross-spawn, Node and cmd.exe each look for a bare name there before PATH, so it is
+ * resolved here instead.
+ */
+export function serverProgram(server: McpServerConfig & { command: string }): { command: string; cwd?: string; env?: Record<string, string> } {
+  const { command } = server;
+  // An absolute cwd is the user's own choice of folder, packages included.
+  const { cwd, env } = isNpx(command, server.args) && !(server.cwd && isAbsolute(server.cwd)) ? startNpx(resolve(server.cwd ?? ''), server.env) : server;
+  if (process.platform !== 'win32') return { command, cwd, env };
   // Not which(): it tries no extension on a dotted name such as python3.12, and could pick a script whose
   // interpreter cross-spawn would again look up by bare name.
   const dirs = absolutePath(env?.PATH);
@@ -419,10 +464,13 @@ export function serverProgram(command: string, env?: Record<string, string>): { 
       }
     });
   if (!program) throw Object.assign(new Error('MCP server program not on PATH'), { code: 'ENOENT' });
-  if (/\.(com|exe)$/i.test(program)) return { command: program, env };
+  // cross-spawn runs a batch file, or a program it cannot find, with this process's ComSpec, not the child's, and with a
+  // bare cmd.exe when it is unset, as in a loadout started by a host that uses the MCP SDK's default environment.
+  process.env.ComSpec = systemShell();
+  if (/\.(com|exe)$/i.test(program) && !isCmdExe(program)) return { command: program, cwd, env };
   // cmd.exe looks for a batch shim's interpreter in the current folder first too, as in hostCommand(). With the
   // variable set it finds nothing at all on a PATH that starts with an empty entry, so PATH is cleaned as well.
-  return { command: program, env: { ...env, PATH: dirs.join(delimiter), NoDefaultCurrentDirectoryInExePath: '1' } };
+  return { command: program, cwd, env: { ...env, PATH: dirs.join(delimiter), NoDefaultCurrentDirectoryInExePath: '1' } };
 }
 
 /** Locate an executable on PATH. */
@@ -602,8 +650,7 @@ export function hostCommand(bin: string, args: string[], env: NodeJS.ProcessEnv)
   if (args.some((arg) => /[^A-Za-z0-9 ._\-\/\\:=+,@]/.test(arg) || arg.endsWith('\\'))
     || /[\x00-\x1f\x7f"%!&|<>^]/.test(bin)) throw new Error(BATCH_REFUSAL);
   const command = `""${bin}" ${args.map((arg) => `"${arg}"`).join(' ')}"`;
-  // An absolute system path avoids cmd.exe planted in the current folder or on PATH.
-  const shell = join(process.env.SystemRoot!, 'System32', 'cmd.exe');
+  const shell = systemShell();
   const argv = ['/d', '/v:off', '/s', '/c', command];
   // cmd.exe truncates long command lines; never silently change a prompt or a flag.
   if ([`"${shell}"`, ...argv].join(' ').length > MAX_BATCH_COMMAND_LENGTH) throw new Error(BATCH_REFUSAL);
