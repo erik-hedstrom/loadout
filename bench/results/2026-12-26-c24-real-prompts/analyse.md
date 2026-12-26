@@ -8,10 +8,10 @@ Wilson 95% intervals. A surfaced skill is helpful if the judge rated it so with 
 
 | Stratum | Policy | Prompts | Not routed | Surfaced | Injected or pointed to | Judge: needs a skill | Useful | Needless | Missed | Skills shown that help | Misleading | Jev tokens a prompt |
 |---|---|---:|---:|---|---:|---|---|---|---|---|---:|---:|
-| erik | today | 44 | 0 | 36/44 = 82% (68–90%) | 1 | - | - | - | - | - | 0 | 28128 |
-| erik | gate-0.3 | 44 | 0 | 30/44 = 68% (53–80%) | 0 | - | - | - | - | - | 0 | 28092 |
-| agent | today | 40 | 0 | 28/40 = 70% (55–82%) | 2 | - | - | - | - | - | 0 | 29001 |
-| agent | gate-0.3 | 40 | 0 | 28/40 = 70% (55–82%) | 2 | - | - | - | - | - | 0 | 29139 |
+| erik | today | 44 | 0 | 36/44 = 82% (68–90%) | 1 | 28/44 = 64% (49–76%) | 21/44 = 48% (34–62%) | 15/44 = 34% (22–49%) | 8/28 = 29% (15–47%) | 37/120 = 31% (23–40%) | 19 | 28128 |
+| erik | gate-0.3 | 44 | 0 | 30/44 = 68% (53–80%) | 0 | 28/44 = 64% (49–76%) | 16/44 = 36% (24–51%) | 14/44 = 32% (20–47%) | 13/28 = 46% (30–64%) | 27/66 = 41% (30–53%) | 6 | 28092 |
+| agent | today | 40 | 0 | 28/40 = 70% (55–82%) | 2 | 9/40 = 23% (12–38%) | 12/40 = 30% (18–45%) | 16/40 = 40% (26–55%) | 1/9 = 11% (2–44%) | 14/114 = 12% (7–20%) | 9 | 29001 |
+| agent | gate-0.3 | 40 | 0 | 28/40 = 70% (55–82%) | 2 | 9/40 = 23% (12–38%) | 9/40 = 23% (12–38%) | 19/40 = 48% (33–63%) | 1/9 = 11% (2–44%) | 12/95 = 13% (7–21%) | 7 | 29139 |
 
 Jev, today: 2,397,682 tokens, $0.101.
 Jev, gate-0.3: 2,401,609 tokens, $0.050.
@@ -50,3 +50,34 @@ Per session: median of each arm, and the median of the paired differences with a
 | r3081647d/1 | 1 | 3 | 0 | 0 | - | writing-for-agents | 0 | $0.49 / $0.64 / $0.69 | 104 s / 117 s / 131 s |
 | r15f7afe3/1 | 1 | 4 | 0 | 0 | - | writing-for-agents | 0 | $0.39 / $0.35 / $0.28 | 27 s / 38 s / 35 s |
 | rb4e72605/1 | 2 | 2+3 | 0+0 | 0+0 | - | - | 0 | $0.35 / $0.42 / $0.34 | 93 s / 95 s / 102 s |
+
+## Sessions: opus (claude-opus-5-6, Claude Code 2.1.358)
+
+19 runs, 4 invalid, 0 ended at a limit; 5 of 5 sessions complete in all three arms. $37.93 at list price in total.
+
+Per session: median of each arm, and the median of the paired differences with a bootstrap 95% interval.
+
+| | none | native | loadout | loadout - none | loadout - native |
+|---|---:|---:|---:|---|---|
+| Claude, list price | $1.874 | $2.514 | $1.992 | +$0.005 (-$0.009 to +$0.355) | -$0.101 (-$0.522 to +$0.265) |
+| Jev | $0.0000 | $0.0000 | $0.0012 | +$0.0012 (+$0.0012 to +$0.0071) | +$0.0012 (+$0.0012 to +$0.0071) |
+| Model requests | 9.0 | 8.0 | 8.0 | +0.0 (-1.0 to +4.0) | +0.0 (+0.0 to +1.0) |
+| Uncached input tokens | 18 | 16 | 16 | +0 (-2 to +8) | +0 (+0 to +2) |
+| Cache-write tokens | 205,696 | 217,848 | 203,535 | +1,750 (-2,161 to +18,287) | -12,799 (-59,406 to +23,511) |
+| Cache-read tokens | 769,764 | 930,341 | 602,592 | +1,144 (-336,508 to +700,542) | -41,391 (-327,749 to +18,584) |
+| Output tokens | 18,757 | 20,294 | 23,967 | +43 (-2,524 to +18,728) | +952 (-2,462 to +3,673) |
+| Of them thinking | 6,008 | 7,376 | 9,055 | -1,181 (-2,182 to +5,340) | +0 (-2,716 to +1,679) |
+| Time to first token, first prompt | 1.1 s | 1.2 s | 2.7 s | +1.5 s (+0.7 s to +2.2 s) | +1.6 s (+0.7 s to +2.7 s) |
+| Wall time | 147 s | 176 s | 212 s | +2 s (-14 s to +135 s) | +4 s (-19 s to +36 s) |
+| Skills listed by the hook, all sessions | - | - | 29 | | |
+| Sessions that opened a skill | 0/5 (0–43%) | 0/5 (0–43%) | 4/5 (38–96%) | | |
+| Skills opened, all sessions | 0 | 0 | 15 | | |
+| Total cost of all sessions, Claude + Jev | $10.17 | $11.30 | $10.84 | | |
+
+| Session | Prompts | Listed | Injected | Pointed to | Opened: native | Opened: loadout | Searches | Cost none / native / loadout | Wall none / native / loadout |
+|---|---:|---:|---:|---:|---|---|---:|---|---|
+| r56f4df18/1 | 1 | 0 | 0 | 0 | - | - | 0 | $0.08 / $0.17 / $0.07 | 8 s / 8 s / 9 s |
+| rc19a317a/1 | 3 | 2+2+2 | 0+0+0 | 0+0+0 | - | open-sourcing, impeccable, experimental-design, json-canvas, xlsx, docx, statistical-power, yara-rule-authoring, semgrep-rule-creator, durable-objects | 3 | $3.13 / $3.38 / $3.44 | 374 s / 370 s / 386 s |
+| rfa3a783e/1 | 3 | 4+4+6 | 0+0+0 | 0+0+0 | - | audit-context-building, doubt-driven-development, planning-and-task-breakdown | 0 | $3.45 / $3.18 / $3.44 | 226 s / 176 s / 212 s |
+| r60f73041/1 | 1 | 3 | 0 | 0 | - | experimental-design | 0 | $1.64 / $2.51 / $1.99 | 147 s / 279 s / 283 s |
+| rc48f3fe0/1 | 1 | 6 | 0 | 0 | - | planning-and-task-breakdown | 0 | $1.87 / $2.05 / $1.88 | 72 s / 84 s / 65 s |
