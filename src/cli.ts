@@ -178,7 +178,8 @@ async function runHook(rest: string[]): Promise<number> {
     const input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as HookInput;
     if (input.hook_event_name === 'SessionStart') {
       // No output: the hosts would add it to the context.
-      resetSession(input, join(paths.sessions(), 'hook'));
+      // Also what shadow mode would have added; src/prompt-hook.ts names both folders.
+      for (const dir of ['hook', 'hook-shadow']) resetSession(input, join(paths.sessions(), dir));
       return undefined;
     }
     const host: Agent = positionals[0];

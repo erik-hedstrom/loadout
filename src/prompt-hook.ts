@@ -110,14 +110,15 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, l
     // Windows can sign in to on contact. The share the session is on stays fine.
     const reachable = by === 'process' || (input.cwd && !leadsToNetwork(input.cwd, process.cwd()));
     const cwd = input.cwd && reachable && existsSync(input.cwd) ? input.cwd : process.cwd();
-    // Shadow keeps no session state: nothing was added, so nothing may count as already added.
-    context = await promptContext(shadow ? { ...input, session_id: undefined } : input, {
+    context = await promptContext(input, {
       library,
       config,
       client,
       embeddings,
       repo: ranked ? repoSignals(cwd) : undefined,
-      stateDir,
+      // Shadow remembers what live would have added, so that it decides as live would. Apart from live's own
+      // state, because the session got none of it.
+      stateDir: shadow ? join(paths.sessions(), 'hook-shadow') : stateDir,
       signal: run.signal,
       onRouted: (r) => { routed = r; },
       ...(toPath ? { toPath } : {}),

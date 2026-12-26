@@ -11,6 +11,7 @@ import { paths, type Config } from './config.js';
 import type { HookInput, Routed } from './hook.js';
 import { LOAD_TOOLS, printable, SKILL_TOOL, type Agent } from './launch.js';
 import { capabilityKey, readConfined, resolveSkill } from './library.js';
+import { redactJson, redactText } from './redact.js';
 import { appendLine, isPlainFolder, writeCacheFile } from './safefs.js';
 import type { Capability } from './types.js';
 
@@ -49,7 +50,7 @@ export interface Decision extends HostIds {
 
 export interface Use extends HostIds {
   type: 'use';
-  /** UNNAMED when the host sent no usable name. */
+  /** UNNAMED when the host sent no usable name. Records from before D30 say 'unknown' then. */
   skill: string;
   source: 'library' | 'host';
   /** Library skills with the same name as this host skill. */
@@ -57,6 +58,9 @@ export interface Use extends HostIds {
 }
 
 export const LABELS = { h: 'helped', n: 'noise', m: 'missed', u: 'not needed', x: 'left out' } as const;
+
+/** The labels that judge what was surfaced, so they cannot fit a decision that surfaced nothing. */
+const ABOUT_SURFACED: string[] = [LABELS.h, LABELS.n];
 
 export interface Label {
   type: 'label';
@@ -73,24 +77,29 @@ export interface Journal {
 }
 
 const FILE = 'journal.jsonl';
-const UNNAMED = 'unknown';
+/** No skill can have this name. */
+const UNNAMED = '';
 /** Far more than a trial writes (a decision is under 1 KB). */
 const JOURNAL_MAX_BYTES = 64 * 1024 * 1024;
 const TOP = 3;
 
-/** Text from a host or an API, kept only when it has the shape of an id or a name: nothing else may reach the journal. */
-const shaped = (value: unknown, shape: RegExp) => (typeof value === 'string' && shape.test(value) ? value : undefined);
+/**
+ * Text from a host or an API, kept only when it has the shape of an id or a name: nothing else may reach the journal.
+ * One that looks like a credential is dropped whole, because two sessions redacted alike would read as one.
+ */
+const shaped = (value: unknown, shape: RegExp) => (typeof value === 'string' && shape.test(value) && !redactText(value).count ? value : undefined);
 const ID = /^[\w-]{1,128}$/;
 const NAME = /^[\w.-]{1,64}$/;
 
 const hostIds = (input: HookInput, host: Agent, trial: Mode): HostIds => ({
-  at: new Date().toISOString(), trial, host, session: shaped(input.session_id, ID), prompt: shaped(input.prompt_id, ID),
+  at: new Date().toISOString(), trial, host, session: shaped(input.session_id, ID), prompt: shaped(input.prompt_id, ID) ?? shaped(input.turn_id, ID),
 });
 
 /** Never throws: the journal must not change what the hook answers. */
 function append(record: Decision | Use | Label): boolean {
   try {
-    appendLine(paths.trial(), FILE, JSON.stringify(record));
+    // Library keys are folder names, so they too can hold a credential.
+    appendLine(paths.trial(), FILE, redactJson(JSON.stringify(record)).json);
   } catch {
     console.error('loadout: the trial journal could not be written');
     return false;
@@ -177,36 +186,31 @@ function ofMode({ decisions, uses, labels }: Journal, mode: Mode) {
   // Without a decision the plugin was off in that session, although the separate use hook still ran.
   const sessions = new Set(kept.map((d) => d.session));
   const seen = uses.filter((u) => u.trial === mode && u.session !== undefined && sessions.has(u.session));
-  // Live lists and injects a skill once per session, by the hook's session state, and again after a compaction.
-  // Shadow keeps no state and surfaces it each time, so what live would have added is worked out here.
   const states = new Map<string | undefined, { offered: Set<string>; injected: Set<string>; pointed: Set<string> }>();
-  const added = new Map<Decision, { keys: string[]; earlier: string[]; repeat: boolean }>();
+  const history = new Map<Decision, { earlier: string[]; repeat: boolean }>();
   for (const d of kept) {
     const state = states.get(d.session) ?? { offered: new Set<string>(), injected: new Set<string>(), pointed: new Set<string>() };
     states.set(d.session, state);
     const { offered = [], injected = [], pointed = [] } = d;
-    // Shadow lists everything again, so it can point to a skill that live had room to inject. Either way live adds it.
-    const fresh = [...new Set([...offered.filter((k) => !state.offered.has(k)), ...injected.filter((k) => !state.injected.has(k)), ...pointed.filter((k) => !state.injected.has(k) && !state.pointed.has(k))])];
-    added.set(d, {
-      keys: mode === 'live' ? surfacedKeys(d) : fresh,
-      earlier: [...new Set([...state.offered, ...state.injected])],
-      repeat: d.outcome === 'surfaced' && !fresh.length,
-    });
+    const fresh = offered.some((k) => !state.offered.has(k)) || injected.some((k) => !state.injected.has(k)) || pointed.some((k) => !state.injected.has(k) && !state.pointed.has(k));
+    history.set(d, { earlier: [...new Set([...state.offered, ...state.injected])], repeat: d.outcome === 'surfaced' && !fresh });
     for (const k of offered) state.offered.add(k);
     for (const k of injected) state.injected.add(k);
     for (const k of pointed) state.pointed.add(k);
   }
+  const empty = new Set(kept.filter((d) => !surfacedKeys(d).length).map((d) => d.id));
   return {
     kept,
     mixed: all.length - kept.length,
     costUsd: all.reduce((sum, d) => sum + (d.costUsd ?? 0), 0),
-    added,
+    history,
     uses: seen.filter((u) => !isUnnamed(u)),
     unnamed: seen.filter(isUnnamed).length,
     // Only Claude Code reports opened skills. What the user named is not the agent's pick, and without Jev there is nothing
-    // to judge. A repeat in shadow is one live would not have made.
-    judged: kept.filter((d) => d.host === 'claude' && d.session && !d.named && d.need !== undefined && !(mode === 'shadow' && added.get(d)!.repeat)),
-    labels: new Map(labels.map((l) => [l.decision, l.label])),
+    // to judge.
+    judged: kept.filter((d) => d.host === 'claude' && d.session && !d.named && d.need !== undefined),
+    // labelDecisions() refuses these labels now; it did not before D30.
+    labels: new Map(labels.filter((l) => !(empty.has(l.decision) && ABOUT_SURFACED.includes(l.label))).map((l) => [l.decision, l.label])),
   };
 }
 
@@ -221,21 +225,21 @@ const share = (k: number, n: number) => `${k} of ${n}${n ? ` (${Math.round((100 
 export function summary(journal: Journal, trial: Config['trial']): string {
   const lines = [EFFECT[trial]];
   for (const mode of ['shadow', 'live'] as const) {
-    const { kept, mixed, costUsd, added, uses, unnamed, judged, labels } = ofMode(journal, mode);
+    const { kept, mixed, costUsd, history, uses, unnamed, judged, labels } = ofMode(journal, mode);
     if (!kept.length && !mixed) continue;
     const count = (outcome: Decision['outcome']) => kept.filter((d) => d.outcome === outcome).length;
     const row = (name: string, text: string) => lines.push(`  ${name.padEnd(22)}${text}`);
     const inSession = (d: Decision) => uses.filter((u) => u.session === d.session);
-    const opened = (d: Decision) => inSession(d).some((u) => opens(u, added.get(d)!.keys));
+    const opened = (d: Decision) => inSession(d).some((u) => opens(u, surfacedKeys(d)));
     const surfaced = judged.filter((d) => d.outcome === 'surfaced');
 
     lines.push('', `${mode}${kept.length ? `, ${kept[0]!.at.slice(0, 10)} to ${kept.at(-1)!.at.slice(0, 10)}` : ''}`);
     row('decisions', `${kept.length}: ${(['surfaced', 'quiet', 'keyword', 'error', 'deadline'] as const).map((o) => `${count(o)} ${o}`).join(', ')}`);
     if (mixed) row('left out', `${mixed} more, from sessions that ran in both modes`);
-    const repeats = (mode === 'shadow' ? kept.filter((d) => !d.named) : surfaced).filter((d) => added.get(d)!.repeat).length;
+    const repeats = surfaced.filter((d) => history.get(d)!.repeat).length;
     const models = [...new Set(kept.flatMap((d) => d.model ?? []))];
     if (models.length) row('model', `${models.join(', ')}${models.length > 1 ? '. MIXED: scores differ between versions, so do not read these decisions as one trial' : ''}`);
-    if (repeats) row('repeats', `${repeats} surfaced only skills that had surfaced earlier in the session; ${mode === 'shadow' ? 'live would add nothing, so the rows below leave them out' : 'the skills were added again, for example after a compaction, and the rows below count them'}`);
+    if (repeats) row('repeats', `${repeats} surfaced only skills that had surfaced earlier in the session, for example again after a compaction; the rows below count them`);
     row('surfaced', `${share(surfaced.length, judged.length)} that Jev answered in Claude Code, without those where you named a skill`);
     if (!uses.length) row('opened', 'not observed: no opened skill was recorded. Is the use hook set up? See docs/trial.md');
     else {
@@ -283,7 +287,7 @@ const QUESTION = {
  * is drawn over everything unlabelled, so label after collection has ended.
  */
 export async function labelDecisions(input: NodeJS.ReadableStream, output: NodeJS.WritableStream, journal: Journal, mode: Mode): Promise<void> {
-  const { judged, added, uses, labels } = ofMode(journal, mode);
+  const { judged, history, uses, labels } = ofMode(journal, mode);
   const left = judged.filter((d) => !labels.has(d.id));
   let done = judged.length - left.length;
   const say = (text: string) => output.write(`${printable(text)}\n`);
@@ -297,20 +301,21 @@ export async function labelDecisions(input: NodeJS.ReadableStream, output: NodeJ
     const time = (at: string) => new Date(at).toLocaleString('sv-SE');
     const fits = new Map((d.top ?? []).map((t) => [t.skill, t.fit]));
     const names = (keys: string[]) => keys.map((k) => (fits.has(k) ? `${k} (fit ${fits.get(k)})` : k)).join(', ') || 'nothing';
-    const opened = uses.filter((u) => u.session === d.session).map((u) => `${u.skill} (${u.source}, ${time(u.at)})`);
+    const opened = uses.filter((u) => u.session === d.session).map((u) => `${u.skill || 'one without a name'} (${u.source}, ${time(u.at)})`);
     say('');
     say(`${time(d.at)}  session ${d.session}  [${done} labelled, ${left.length + 1} left]`);
-    const { keys, earlier } = added.get(d)!;
+    const keys = surfacedKeys(d), { earlier } = history.get(d)!;
+    const choices = Object.keys(LABELS).filter((k) => keys.length || !ABOUT_SURFACED.includes(LABELS[k as keyof typeof LABELS]));
     say(`  surfaced: ${names(keys)}`);
     if (earlier.length) say(`  surfaced earlier in the session: ${names(earlier)}`);
     say(`  closest:  ${names([...fits.keys()])}; need ${d.need!.toFixed(2)}`);
     say(`  opened in the session: ${opened.join(', ') || 'nothing recorded'}`);
     for (;;) {
-      output.write('h/n/m/u/x/q: ');
+      output.write(`${choices.join('/')}/q: `);
       const next = await lines.next();
       const answer = next.done ? 'q' : next.value.trim().toLowerCase();
       if (answer === 'q') return;
-      if (!Object.hasOwn(LABELS, answer)) continue;
+      if (!choices.includes(answer)) continue;
       if (!append({ type: 'label', at: new Date().toISOString(), decision: d.id, label: LABELS[answer as keyof typeof LABELS] })) return;
       done++;
       break;
