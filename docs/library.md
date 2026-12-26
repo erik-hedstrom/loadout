@@ -188,10 +188,11 @@ MCP servers go in the library's `mcp.json` in the usual
   `call_server_tool`. This is opt-in: the host approves `call_server_tool` as a
   whole, so a rule that allows it allows every tool of every gateway server.
 
-A server without a `cwd` runs in the open project. When loadout starts it with
-`npx`, the package does not come from the project; for a tool of your own, set
-its folder as an absolute `cwd`
-([details](../SECURITY.md#programs-loadout-starts)).
+A server without a `cwd` runs in the open project. When loadout starts it as
+`npx ...` or `cmd /c npx ...`, the package does not come from the project, and
+a server that is not a Node program runs in Node's own folder instead. An
+absolute `cwd` changes both: the server runs there, with that folder's packages
+([details and limits](../SECURITY.md#programs-loadout-starts)).
 
 ## Configuration
 

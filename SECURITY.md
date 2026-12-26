@@ -77,27 +77,33 @@ often a cloned one. What loadout does about programs in that project (`serverPro
 
 - **Bare names on Windows**, which looks in the current folder before `PATH`. git starts in a folder outside the
   project. Library servers and launched hosts are resolved to files in absolute `PATH` folders. Batch files (`.cmd`,
-  `.bat`) run with `cmd.exe` from `%SystemRoot%\System32`, whatever `ComSpec` says, and they and `cmd /c <name>` find no
-  bare name in the current folder.
-- **npx**, which otherwise prefers the project's own packages and reads its `.npmrc` (registry, Node options). A server
-  whose command is `npx` or `cmd /c npx` starts in Node's own folder, and the server moves to the project when its Node
-  starts ([server-cwd.cts](src/server-cwd.cts)). Tried with npm 11.13.0 on Windows and 12.0.2 on Linux.
+  `.bat`), and library programs that no longer exist, go to `cmd.exe` in `%SystemRoot%\System32`, whatever `ComSpec` says.
+  A server started as a batch file or through `cmd` finds no bare name in the current folder.
+- **npx**, which otherwise prefers the project's own packages and reads its `.npmrc` (registry, Node options). This is
+  prevented for two forms only: a `command` that is `npx`, by name or absolute path, and `cmd` with `/c` whose next
+  argument is npx or starts with the word `npx`. npx then starts in Node's own folder, and the server moves to the
+  project when its Node starts ([server-cwd.cts](src/server-cwd.cts)), through npm's `node-options` setting. A
+  `node-options` in your own `.npmrc` does not reach such a server; put `NODE_OPTIONS` in the server's `env` instead. A
+  server that is not a Node program, or whose config sets npm's `--node-options`, stays in Node's folder unless it has an
+  absolute `cwd`. Tried with npm 11.13.0 on Windows and 12.0.2 on Linux.
 - **uvx** needs no such step: uv 0.11.15 on Windows ignored the project's `uv.toml`, `pyproject.toml`, `.env`, `.venv`
   and `.python-version`. Other versions were not tried.
 
 Not covered:
 
-- `npm exec`, `pnpm dlx`, `yarn dlx`, `bunx`, `uv run`, and npx started through another shell or wrapper. They run in
-  the project and can use its packages and settings.
+- npx in any other command line: another shell or wrapper, `cmd /k`, a quoted path or `&&` inside one `cmd` argument.
+  Also `npm exec`, `pnpm dlx`, `yarn dlx`, `bunx` and `uv run`. loadout does not detect these. They run in the project
+  and can use its packages and settings.
 - A server whose `command` or relative arguments name a file in the project, or whose absolute `cwd` is a folder with its
   own packages. That is the configuration's choice, and npx then uses that folder's packages.
 - The path of a script with a `#!` line, whose interpreter is looked up by name.
 - `PATH` itself. An absolute entry inside a project is used, and on Linux and macOS so is a relative one for a library
   server's bare `command`.
 - Programs a server starts, and files it reads, once it runs in the project.
-- Servers the host starts. `loadout claude` hands the selected servers to Claude Code in the session's `mcp.json`, which
-  starts them itself, in the project, with none of the above. `loadout codex` has Codex start `loadout mcp-launch`, so
-  the above applies. Gateway servers are started by loadout in both.
+- What the host starts. It finds `loadout` itself, for the hook and the MCP server, by its own lookup. `loadout claude`
+  hands the selected servers to Claude Code in the session's `mcp.json`, which starts them itself, in the project, with
+  none of the above. `loadout codex` has Codex start `loadout mcp-launch`, so the above applies. Gateway servers are
+  started by loadout in both.
 
 ### Credentials
 

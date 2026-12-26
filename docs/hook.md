@@ -65,7 +65,8 @@ Then start new sessions. The plugin has no version, so Claude Code takes the com
 as its version ([versions](https://code.claude.com/docs/en/plugins/loading#versions-and-updates)).
 
 **If the server does not start.** The hook is `loadout hook claude` and the
-server is `loadout mcp`, so both run the `loadout` found on PATH. Off PATH,
+server is `loadout mcp`. The host looks `loadout` up, so its rules decide, not
+[loadout's](../SECURITY.md#programs-loadout-starts); it must be on PATH. Off PATH,
 neither runs: `/mcp` and `claude mcp list` show `loadout mcp ... Failed to
 connect`, and the hook adds nothing. If only the server fails, the command still
 adds the hook's context and names `load_skill`, which is then not there. On
