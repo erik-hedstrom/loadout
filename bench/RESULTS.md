@@ -5,6 +5,66 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## C24 (2026-12-26): on one user's real prompts, half got a helpful skill, and better finished work is not shown
+
+Erik asked for trials with his own prompts and real Claude models in stock Claude Code. [Method and rule](results/2026-12-26-c24-real-prompts/METHOD.md) were
+written before any paid call. The prompts and outputs are private; ids, counts, skill names and verdicts are [committed](results/2026-12-26-c24-real-prompts/).
+
+- **The rule for "worth installing on work like this" is not met on either model.** Where skills were shown, a blind judge had to prefer loadout's
+  work to work without skills in two thirds of the decided pairs. It did in 4 of 7 with Sonnet 5.6 and in 4 of 8 with Opus 5.6.
+- **This is not evidence of no effect.** With 9 sessions only a very large one could show.
+- **Routing finds something relevant for about half of the prompts Erik typed**, and shows a lot beside it.
+
+**Routing, today's defaults** (`jev-1.13.0`, gate 0.5; 84 prompts, each as a new session; Wilson 95%; ratings by Claude Opus 5.6):
+
+| | Typed by Erik (44) | Written by agents or the host (40) |
+|---|---:|---:|
+| At least one skill shown | 82% (68–90) | 70% (55–82) |
+| At least one helpful skill shown | 48% (34–62) | 30% (18–45) |
+| Only skills that do not help | 34% (22–49) | 40% (26–55) |
+| Judge: needs a skill | 64% (49–76) | 23% (12–38) |
+| Of those, no helpful skill shown | 8 of 28 | 1 of 9 |
+| Skills shown that help | 37 of 120 (31%) | 14 of 114 (12%) |
+
+`jev-1.16.0` with gate 0.3 shows fewer skills on Erik's prompts: helpful on 36% (24–51), missed on 13 of 28, 27 of 66 shown help. That agrees with
+[C23](#c23-2026-12-26-new-requests-do-not-support-moving-to-jev-1160-in-a-study-weaker-than-planned): no reason to switch.
+
+**Finished work.** 9 sessions (6 single prompts, 3 sequences of 2 or 3), each run without skills, with the same 1,204 skills installed natively, and with the
+loadout plugin. Codex (`gpt-6.3-astra`) compared the outputs blind, in both orders; only a preference that holds in both counts.
+A sequence is judged after its first prompt and again whole, so 12 comparisons come from 9 sessions:
+
+| loadout against | Model | loadout better | Other better | Order decided | Tie |
+|---|---|---:|---:|---:|---:|
+| No skills | Sonnet 5.6 | 4 | 3 | 4 | 1 |
+| No skills | Opus 5.6 | 5 | 4 | 3 | 0 |
+| Native skills | Sonnet 5.6 | 1 | 4 | 6 | 1 |
+| Native skills | Opus 5.6 | 3 | 4 | 4 | 1 |
+
+One of Opus's five wins is on the prompt where loadout showed nothing, so it says nothing about skills and is left out of the rule.
+The judge favoured what it read second: 57 of the 89 verdicts that were not ties.
+
+**Cost and time per session** (median of the paired differences, bootstrap 95%; [all tables](results/2026-12-26-c24-real-prompts/analyse.md)):
+
+| loadout minus | Sonnet: Claude cost | Sonnet: wall time | Opus: Claude cost | Opus: wall time |
+|---|---:|---:|---:|---:|
+| No skills | −$0.003 (−0.103 to +0.210) | +10 s (+4 to +12) | +$0.036 (−0.009 to +0.355) | +4 s (−14 to +16) |
+| Native skills | −$0.038 (−0.068 to +0.058) | 0 s (−5 to +14) | −$0.101 (−0.322 to +0.265) | +2 s (−19 to +16) |
+
+- **Jev** adds $0.0012 to $0.007 to a session, less than 1% of Claude's list price except on the shortest one.
+- **Agents open skills with loadout and hardly without it:** in 6 of 9 Sonnet and 5 of 9 Opus sessions, against 1 and 0 of 9 with native skills. That is use, not benefit.
+- **A slow machine loses the skills.** In one Opus run loadout's test suite took the processor, the hook hit its 20-second deadline and added nothing. The run was
+  discarded and repeated; a user in that state gets no skills for that prompt.
+
+**Limits.**
+- One user, one repository, and that repository is loadout. The sessions are mostly planning, review and handoff work, where a skill for a document or a
+  tool has little to do. Agents had no shell, network or subagents.
+- Sonnet ran on 4c506bb and Opus on 9da50a0, so the models are not pooled. Opus's times were disturbed ([method](results/2026-12-26-c24-real-prompts/METHOD.md#second-part-2026-12-26-from-1400)).
+- One run per cell. Claude rated the skills, and Claude wrote most agent briefs. Erik has not judged the packets.
+- A packet can still show its arm by its style, or by the skill it followed.
+
+**Cost:** Claude $67.49 at list price on the subscription (Sonnet $13.90, Opus $50.42 of which $5.64 discarded, ratings $3.15, checks $0.02), Jev $0.20, Codex
+quota not priced.
+
 ## C23 (2026-12-26): new requests do not support moving to `jev-1.16.0`, in a study weaker than planned
 
 C21's candidate, `jev-1.16.0` with a need gate of 0.3, against today's `jev-1.13.0` with 0.5, on

@@ -121,25 +121,20 @@ stops and reports what it has. Nothing is tuned here and no default changes.
 - In two of the 27 Sonnet runs (rb4e72605, `none` and `loadout`) one model request has no message event, so their request count is one too low. Tokens
   and cost come from the result events and include it.
 
-## What is left (2026-12-26)
+## Commands of the second part
 
-`<private>` is the private folder, `<full home>` a loadout home with the real library, and both use the key file through its path. Run in
-this checkout after merging the new main, then `npm ci && npm run build`. The sessions stay the ones that the routing on 4c506bb selected.
+`<private>` is the private folder, `<full home>` a loadout home with the real library. After `npm ci && npm run build`, in this folder unless a path says otherwise:
 
-| Step | Command | Jev | Claude, list price |
-|---|---|---:|---:|
-| Checks again, on the new main | `npx tsx session.ts --private <private> --check --model haiku` | about $0.0013 | about $0.01 |
-| Opus round, 27 runs | `npx tsx session.ts --private <private> --run --model opus --max-usd 36` | about $0.02 | about $28 |
-| Labels, today's policy | `LOADOUT_HOME=<full home> npx tsx bench/judge.ts <private>/route-today` | $0 | about $2, at most $5 |
-| Labels, gate 0.3 | `LOADOUT_HOME=<full home> npx tsx bench/judge.ts <private>/route-gate-0.3 --blind-from <private>/route-today` | $0 | about $1, at most $3 |
-| Tables | `npx tsx analyse.ts --import <private>` | $0 | $0 |
-| Opus packets | `npx tsx packets.ts --private <private> --model opus --flags`, read them, add to `redactions.json`, then without `--flags` | $0 | $0 |
-| Codex judges the packets | `npx tsx judge-packets.ts --private <private> --model sonnet`, then `--model opus` | $0 | $0 |
-| Open the key | `npx tsx judge-packets.ts --private <private> --model sonnet --score`, then `--model opus` | $0 | $0 |
-
-The Opus figure is the Sonnet round's tokens at Opus 5.6 prices, twice Sonnet 5.6 in every bucket; Opus may use more or fewer. The label figures
-are estimates from the catalog's size (about 75,000 tokens, 22 calls). Codex gets 48 comparisons per model, about 1.3 million characters (roughly 330,000 input
-tokens) for Sonnet, on the subscription. On Windows, `bench/judge.ts` needs the folder of `claude.exe` on PATH.
+```bash
+npx tsx session.ts --private <private> --check --model haiku
+npx tsx session.ts --private <private> --run --model opus --max-usd 60
+LOADOUT_HOME=<full home> npx tsx bench/judge.ts <private>/route-today                                              # from the repository root
+LOADOUT_HOME=<full home> npx tsx bench/judge.ts <private>/route-gate-0.3 --blind-from <private>/route-today        # from the repository root
+npx tsx analyse.ts --import <private>
+npx tsx packets.ts --private <private> --model opus --flags      # read, add to redactions.json, then without --flags
+npx tsx judge-packets.ts --private <private> --model opus --backend files --judge gpt-6.3-astra --effort high     # again once the answers are in
+npx tsx judge-packets.ts --private <private> --model opus --score
+```
 
 ## Second part (2026-12-26, from 14:00)
 
@@ -156,3 +151,7 @@ tokens) for Sonnet, on the subscription. On Windows, `bench/judge.ts` needs the 
 - **Batches.** The round stopped there. The rest runs at most 5 runs per batch with pauses, at Erik's request, so the arms of a session still start
   together, but the repeated `loadout` run does not have its own `none` and `native` beside it.
 - **The Claude cap goes from $60 to $75** at list price, because Opus cost about 3.5 times Sonnet and not twice.
+- **Arrival times.** The three arms run in one process that saves each arm's files after a turn, and reads the other arms' messages only when that is done. So a
+  message can be stamped up to about two seconds late (one hook reads as 0 ms). Times to first token and wall times carry that error.
+- **Results** are in [RESULTS](../../RESULTS.md#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown),
+  [analyse.md](analyse.md) and [judged.md](judged.md). The rule asks for two thirds of the decided pairs where something was shown: 4 of 7 (Sonnet) and 4 of 8 (Opus).
