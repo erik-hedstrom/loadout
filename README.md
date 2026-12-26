@@ -11,8 +11,10 @@ once its list is over budget.
 
 loadout is for people who use Claude Code or Codex with a large collection of
 skills. It keeps them in a library of its own. On each substantive prompt, a
-hook points the agent to the skills predicted to fit, with the full text of a
-clear winner, or adds nothing. The agent can also
+hook points the agent to the skills predicted to fit, or adds nothing. A clear
+winner's full text goes in too, but only while the hook's text stays within
+[10,000 bytes](docs/hook.md#when-a-skill-is-too-long); otherwise the agent gets a
+pointer to it. The agent can also
 [search the library](docs/mcp.md) itself. You keep starting `claude` or `codex`
 as usual.
 
@@ -23,8 +25,14 @@ A decision cost about $0.0012 in
 
 **Not proven:** that the finished work is better. A
 [small pilot](bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)
-did not show it. How often Claude Code or Codex miss a fitting skill on their
-own is not measured either. [What is measured](#what-is-measured) ·
+did not show it.
+
+**Measured in Claude Code, on long test prompts that each need a skill:** with 1,204
+skills in its own listing, it opened a useful one in 0 of 20 runs on Haiku 5.5 and
+0 of 10 on Sonnet 5.6. With loadout, a useful skill was opened or injected in 17 of
+20 and 8 of 10. One added instruction to check the listing gave 9 of 20 on Haiku
+([E25](bench/RESULTS.md#e25-c-which-skills-reach-the-agent)). How often this happens
+in everyday use, and in Codex, is not known. [What is measured](#what-is-measured) ·
 [Alternatives](docs/comparison.md)
 
 ## Quickstart
@@ -63,6 +71,9 @@ codex plugin marketplace add erik-hedstrom/loadout && codex plugin add loadout-c
 - **After step 3,** `loadout doctor` checks the key (one Jev call when Jev
   routing is on and a key is found), library, index and hosts, and prints a
   fix for each gap.
+- **To update,** pull and build loadout first, then the plugin, then start new
+  sessions: [Claude Code](docs/hook.md#claude-code), [Codex](docs/hook.md#codex-cli).
+  Codex runs a new or changed hook only after you trust it again in `/hooks`.
 - **Host checks:** Claude Code's Quickstart was walked once in a fresh home, on
   2026-11-03. The Codex plugin's hook is untested in a live model turn
   ([hosts](docs/hosts.md)).
@@ -102,9 +113,12 @@ All numbers, caveats and negative results: [bench/RESULTS.md](bench/RESULTS.md).
   ([C1](bench/RESULTS.md#c1-2026-10-08-new-held-out-requests)).
 - **Do agents open the skills?** All runs were headless and capped at 4 minutes
   (Claude Code on Sonnet 5.5, also at 8 turns); intervals are Wilson 95%. With
-  the current Claude Code plugin, Claude opened a useful skill in 3 of 10
+  the Claude Code plugin as it was on 2026-11-03, Claude opened a useful skill in 3 of 10
   sessions (11–60%), and the hook injected a skill's full text in 6 of 10
-  (31–83%); whether that text was followed is not shown. An earlier hook-only
+  (31–83%); whether that text was followed is not shown. Since 2026-12-24 a skill that would
+  take the hook's text over 10,000 bytes is pointed to instead
+  ([D29](bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-the-hosts-hook-cap)).
+  An earlier hook-only
   plugin gave 0 of 10 (0–28%), and a settings hook with search 6 of 10
   (31–83%); no difference from either is established
   ([D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03)).

@@ -82,6 +82,13 @@ Nothing is tuned here. No default changes in this pull request.
   folder is allowed explicitly. Four smoke rows made before this were discarded.
 - Part C runs the two arms side by side, one process each, in the same prompt order, instead of alternating.
 
+## Correction after publication (2026-12-26, F8)
+
+- Part A registers the blind labels. `short.ts` let C1's later ratings, which cover only what 1.13.0 loaded, win
+  over them. The blind labels now decide and the other scoring is a sensitivity check in `short.md`. The stored rows and
+  the rule above are unchanged. The rule's pairing (two runs agreeing against one control run) makes gains and losses
+  unequally likely when nothing differs, so `short.md` also tests each run alone.
+
 ## Correction during the runs (2026-12-24)
 
 - Five of the twelve native Sonnet runs ended on the subscription's 5-hour limit (HTTP 429), and the
