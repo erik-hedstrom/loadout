@@ -13,8 +13,14 @@ past a budget, starting with the skills used least.
 **loadout aims to put the skill that fits in front of the agent when it is
 needed, and to stay quiet when none fits,** from a library larger than the host
 will show. **Better finished work is not shown**
-([pilot](bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)), and
-neither is how often the stock CLIs miss a fitting skill.
+([pilot](bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)).
+
+On long test prompts that each need a skill, Claude Code with 1,204 skills in its own
+listing opened a useful one in 0 of 20 runs on Haiku 5.5 and 0 of 10 on Sonnet 5.6; with
+loadout, one was opened or injected in 17 of 20 and 8 of 10. One added instruction to check
+the listing gave 9 of 20 on Haiku
+([E25](bench/RESULTS.md#e25-c-which-skills-reach-the-agent)). How often this happens in
+everyday use, and in Codex, is not known.
 
 Two studies by others, on their own setups (read 2026-12-24), cut both ways:
 - [Discovery can fail at scale](https://arxiv.org/abs/2610.18522). With 1,000
@@ -372,7 +378,7 @@ library itself, in its own words, through MCP:
   `writeCacheFile` swallows). So are the prompt claims in `sessions/claims/`, which are
   removed after an hour. The trial journal grows in place, so it is appended
   to (`appendLine`): after the same folder check it refuses a link, a hard-linked
-  file and a FIFO, and writes each record in one call.
+  file and a FIFO, makes the file owner-only again, and writes each record in one call.
   - Scope: the checks refuse links that were there before loadout ran (synced
     dotfiles, extracted archives, mistakes). They are not a defence against a
     process of the same user racing them: it already has the user's
@@ -416,8 +422,8 @@ prompt, which shows the server, tool and arguments.
 
 ### Prompt hook
 
-The settings-file hook, the earlier hook-only plugin and the current plugin
-with its MCP server have separate measurements
+The settings-file hook, the earlier hook-only plugin and the plugin with its MCP
+server, as it was on 2026-11-03, have separate measurements
 ([earlier arms](bench/RESULTS.md#do-agents-use-what-they-are-given),
 [D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03)).
 Both plugins now carry `loadout mcp`, because the hook's context points to its

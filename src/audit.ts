@@ -48,6 +48,7 @@ const EVIDENCE = 'https://github.com/erik-hedstrom/loadout/blob/main/bench/RESUL
  * The price of 1,000 skill listing tokens, and the listing sizes to compare with loadout's tokens plus Jev, taking one
  * model request per prompt. The sizes are of the listing as sent, at the 5-minute price an API key pays: under
  * `dearerUnder` loadout costs more on every request, over `cheaperOver` less before any skill text loadout adds.
+ * Both hold only while the whole prompt is in the same row's price band with the listing as with loadout.
  */
 export function claudeListingCost(loadoutTokens: number, jevUsdPerPrompt: number) {
   return CLAUDE_PRICES.models.map(({ input, read, ...row }) => ({
@@ -614,6 +615,7 @@ function formatCost({ cost, loadout }: AuditReport): string[] {
         : `Over ${about(cheaperOver)}: less, before any skill text loadout adds. Between: less only in short sessions.`}`,
     ]),
     'The first request writes the listing to the cache and later ones read it: for 5 minutes with an API key or usage credits, 1 hour on a subscription. The sizes use the 5-minute price and assume one model request per prompt and no cache left by an earlier session. A prompt that takes more requests pays the listing on each and Jev once.',
+    'For Haiku 5.5 the sizes hold only if the prompt is on the same side of 100,000 tokens with the listing as with loadout. A listing that takes it over raises the price of the whole prompt, and loadout can then cost less at any listing size.',
     'Not counted: skill text that loadout injects or the agent opens. In E25, later requests cost more with loadout.',
     `Jev: ${count(JEV_TOKENS_PER_PROMPT)} tokens a prompt, measured with 1,262 skills, at your configured price. With under 200 skills it reads fewer and costs less, which lowers both sizes by an unmeasured amount.`,
     `Measured on Haiku 5.5 with 1,204 skills, Claude Code's first request was 12,933 tokens larger than with none: ${cost.evidence}`,
