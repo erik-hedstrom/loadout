@@ -1,0 +1,12 @@
+{"kind":"seeded","name":"data","request":"Can you put my meeting notes into a table of action items?","near":"v4-286","jaccard":0.4,"cosine":0.83}
+{"kind":"seeded","name":"devops","request":"I need a plain-English explanation of blue-green deployments.","near":"c1-devops-03","jaccard":0.3,"cosine":0.931}
+{"kind":"seeded","name":"everyday","request":"I have eggs, frozen peas, leftover rice and half a lemon. What can I make for dinner in one pan?","near":"c1-everyday-01","jaccard":0.45,"cosine":0.892}
+{"kind":"seeded","name":"productivity","request":"I need a polite way to decline a recurring meeting.","near":"c23-business-01","jaccard":0.43,"cosine":0.828}
+{"kind":"seeded","name":"questions","request":"Can I freeze leftover coconut milk?","near":"c23-everyday-12","jaccard":0.57,"cosine":0.917}
+{"kind":"everyday","name":"git","request":"squash the last two local commits and keep the first commit message","near":"e25-e25-1-02","jaccard":0.33,"cosine":0.856}
+{"kind":"everyday","name":"git","request":"draft a PR description from the diff against main","near":"e25-e25-1-04","jaccard":0.63,"cosine":0.899}
+{"kind":"everyday","name":"git","request":"undo my last local commit and keep the changes staged","near":"e25-e25-6-04","jaccard":0.45,"cosine":0.84}
+{"kind":"everyday","name":"runs","request":"does the failing test in parser.test.js pass when you run it on its own?","near":"e25-e25-3-01","jaccard":0.4,"cosine":0.771}
+{"kind":"everyday","name":"explain","request":"what's the difference between loadUser and getUser here?","near":"e25-e25-4-10","jaccard":0.4,"cosine":0.861}
+{"kind":"everyday","name":"fixes","request":"fix the typo in the error message when the email field is empty","near":"c23-e-edits-04","jaccard":0.44,"cosine":0.812}
+{"kind":"everyday","name":"chat","request":"where does the default page size come from?","near":"c23-e-explain-08","jaccard":0.8,"cosine":0.91}

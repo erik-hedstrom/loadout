@@ -1,0 +1,9 @@
+coverage of the 95% interval, equal: 94%
+coverage of the 95% interval, lost injections: 96%
+
+If the two are equal, each check passes: useful load 74%, needless 93%, loaded or offered 63%, injected 58%, full-length guard 99%
+If equal everywhere, the whole rule passes: 25%
+If short is equal and full-length loses as in C21: rule passes 21%; the guard alone vetoes 16%
+If short loses as full-length did in C21: rule passes 1%; injection check alone passes 7%, loaded or offered 19%
+If useful loads fall by 5 points: that check passes 23%
+If useful loads fall by 10 points: that check passes 4%

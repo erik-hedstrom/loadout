@@ -1,0 +1,15 @@
+[
+ "run the full test suite and show me the first failure",
+ "does the failing test in parser.test.js pass when you run it on its own?",
+ "try a clean build and check whether those warnings come back",
+ "check the server logs for errors around the last restart",
+ "run the sorting tests a few times to see if any fail intermittently",
+ "what's the expected output in the failing empty input test?",
+ "build the app and tell me which file the compiler complains about first",
+ "look through the logs and find the last request that finished before the crash",
+ "run just the tests for formatDate",
+ "compare the build warnings on this branch with the ones on main",
+ "how many tests got skipped on the last run, and why?",
+ "check whether the timeout happens during test setup or in the test itself",
+ "run the build with verbose output and see where it stalls"
+]

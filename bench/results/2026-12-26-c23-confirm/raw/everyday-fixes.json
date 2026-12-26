@@ -1,0 +1,15 @@
+[
+ "fix the typo in the error message when the email field is empty",
+ "the cart shows 1 items when there's only one item. fix the wording",
+ "stop the save button from getting stuck on “Saving…” after a failed save",
+ "fix the extra comma after the last name in the contact list",
+ "the search box still shows the old query after i click clear. fix that",
+ "fix the page counter showing “Page 1 of 0” for empty results",
+ "make the password mismatch error disappear once the two passwords match",
+ "fix the broken image icon next to users who haven't added a photo",
+ "the delete dialog shows the previous file's name when i open it again. fix it",
+ "fix the off-by-one in the character counter so it starts at 0",
+ "hide the empty parentheses after a user's name when they have no nickname",
+ "fix the dropdown getting cut off at the bottom of the settings panel",
+ "clicking Add once puts two rows in the table. fix the duplicate row"
+]

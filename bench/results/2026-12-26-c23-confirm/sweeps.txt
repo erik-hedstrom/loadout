@@ -1,0 +1,14 @@
+== short-1.13.0: jev-1.13.0, short.jsonl, 2026-12-26T00-50-36-sweep
+cost 0.4329 at $0.042 per million; 360 decisions, 10306749 tokens, 0 keyword fallbacks
+== short-1.16.0: jev-1.16.0, short.jsonl, 2026-12-26T00-52-51-sweep
+cost 0.2162 at $0.021 per million; 360 decisions, 10297377 tokens, 0 keyword fallbacks
+== short-1.16.0-repeat: jev-1.16.0, repeat.jsonl, 2026-12-26T00-55-34-sweep
+cost 0.0543 at $0.021 per million; 90 decisions, 2586505 tokens, 0 keyword fallbacks
+== full-1.13.0: jev-1.13.0, full.jsonl, 2026-12-26T00-56-31-sweep
+cost 0.1693 at $0.042 per million; 140 decisions, 4031801 tokens, 0 keyword fallbacks
+== full-1.16.0: jev-1.16.0, full.jsonl, 2026-12-26T00-57-27-sweep
+cost 0.0847 at $0.021 per million; 140 decisions, 4034807 tokens, 0 keyword fallbacks
+== short-f7: jev-1.13.0, short.jsonl, 2026-12-26T12-59-19-sweep
+cost 0.1975 at $0.042 per million; 360 decisions, 4701197 tokens, 0 keyword fallbacks
+== full-f7: jev-1.13.0, full.jsonl, 2026-12-26T13-01-08-sweep
+cost 0.0780 at $0.042 per million; 140 decisions, 1856252 tokens, 0 keyword fallbacks

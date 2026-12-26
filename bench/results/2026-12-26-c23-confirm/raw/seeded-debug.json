@@ -1,0 +1,19 @@
+[
+ "Why does my Python script print `None` after every greeting? I use `print(greet())`.",
+ "I muted a group chat. Why am I still getting alerts for mentions?",
+ "My bread collapses as it cools. What am I doing wrong?",
+ "Why does my spreadsheet show `####` when I enter a date?",
+ "I’m trying to count unique visitors in SQL. My query uses `COUNT(DISTINCT user_id)`, but it skips anonymous visitors. How can I count each anonymous session separately?",
+ "I washed a load of dark clothes and everything came out covered in white streaks. They rub off with a damp cloth. How do I keep this from happening again?",
+ "My React form reloads the page whenever I hit Enter. I put `preventDefault()` in the Save button’s click handler. Where should I handle keyboard submissions?",
+ "I get a sour taste from my espresso even though the shot takes 30 seconds. I’m using 18 grams of coffee and getting 60 grams out. What should I adjust first?",
+ "I’m seeing `Permission denied (publickey)` when I push to GitHub from one repository. Other repositories on the same laptop work. Help me figure out which key Git is using for this one.",
+ "My phone connects to the car and plays music fine, but calls come through the phone speaker. Where do I check the audio settings?",
+ "I wrote `if status == 'pending' or 'queued':` in Python and now every order gets processed. Can you explain why and fix the condition?",
+ "I’m printing address labels from a PDF. The first row lines up perfectly, then each row lands a little farther down the sheet. How do I fix the alignment?",
+ "My basil leaves are turning yellow from the bottom up. I water every morning, and the soil still feels damp by evening. How can I tell what’s causing it?",
+ "I have a scheduled job that runs at 2 a.m. every day in Stockholm. It ran twice on the Sunday the clocks went back, and both runs sent invoices. Can you help me work out how to make retries and clock changes safe while keeping the job on local time?",
+ "I’m trying to reconcile two sales reports for March. The totals agree when I group by order date, but one report comes out higher when I group by payment date. Some orders have multiple payments and partial refunds. Walk me through how to isolate the transactions causing the difference.",
+ "I replaced the batteries in my wireless thermostat yesterday. The display says the heating is on, but the boiler only starts when I press the manual override on the receiver. How can I check whether the thermostat lost its pairing and get it working again?",
+ "I maintain a CSV importer that started dropping the first customer from files exported by our new billing system. The older exports include a header row and the new ones start directly with customer data. How should I update the importer to handle both formats and verify that it keeps every record?"
+]
