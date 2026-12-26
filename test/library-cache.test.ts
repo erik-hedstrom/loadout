@@ -221,6 +221,42 @@ describe('library metadata cache', () => {
     expect(scanLibrary(library, { cache: true })[0]?.disableModelInvocation).toBeUndefined();
   });
 
+  const flag = 'disable-model-invocation: true';
+  it.each([
+    ['no closing line', `---\nname: x\n${flag}\n\n# Body\n`],
+    ['an indented closing line', `---\nname: x\n${flag}\n  ---\nBody\n`],
+    ['a closing line indented by a tab', `---\r\n${flag}\r\n\t---\r\nBody`],
+    ['an indented closing line and a later rule', `---\nname: x\n${flag}\n ---\n---\nBody`],
+    ['a YAML document end instead of a closing line', `---\n${flag}\n...\nBody`],
+    ['a blank first line', `\n---\nname: x\n${flag}\n---\nBody`],
+    ['an indented opening line', ` ---\n${flag}\n---\nBody`],
+    ['a longer opening line', `----\n${flag}\n---\nBody`],
+    ['old Mac line endings', `---\rname: x\r${flag}\r---\rBody`],
+  ])('keeps an opt-out in a header with %s, also on a cache hit', (_, text) => {
+    writeFileSync(join(library, 'skills', 'browser', 'SKILL.md'), text);
+    for (let i = 0; i < 2; i++) expect(scanLibrary(library, { cache: true })[0]?.disableModelInvocation).toBe(true);
+  });
+
+  it.each([
+    ['a body without a header', `# Skills\n${flag}\n`],
+    ['the body after a broken header', `---\nname: x\n ---\n${flag}\n`],
+    ['the body after a proper header', `---\nname: x\n---\n${flag}\n`],
+    ['a description', `---\nname: x\ndescription: |\n  ---\n  ${flag}\n---\nBody`],
+    ['a broken header that says false', `---\ndisable-model-invocation: false\n ---\nBody`],
+  ])('does not take an opt-out from %s', (_, text) => {
+    writeFileSync(join(library, 'skills', 'browser', 'SKILL.md'), text);
+    expect(scanLibrary(library, { cache: true })[0]?.disableModelInvocation).toBeUndefined();
+  });
+
+  it('does not reuse what an earlier version cached for a broken header', () => {
+    writeFileSync(join(library, 'skills', 'browser', 'SKILL.md'), `---\nname: browser\n${flag}\n ---\nBody`);
+    scanLibrary(library, { cache: true });
+    const cache = JSON.parse(readFileSync(file, 'utf8'));
+    const st = statSync(join(library, 'skills', 'browser', 'SKILL.md'), { bigint: true });
+    writeFileSync(file, JSON.stringify({ ...cache, version: 5, skills: [['browser', `${st.dev}:${st.ino}:${st.mode}:${st.size}:${st.mtimeNs}:${st.ctimeNs}`, 'browser', '', false]] }));
+    expect(scanLibrary(library, { cache: true })[0]?.disableModelInvocation).toBe(true);
+  });
+
   it.each(['true', 'YES', 'On', '1', '"true"'])('preserves defaults, folded descriptions and manual flag %s on a hit', (flag) => {
     writeFileSync(join(library, 'skills', 'browser', 'SKILL.md'), `\uFEFF---\nname: 42\ndescription: >-\n  Folded description\n  continues here.\ndisable-model-invocation: ${flag}\n---\nInstructions.`);
     const fresh = scanLibrary(library, { cache: true });

@@ -31,6 +31,8 @@ const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n-{3,}(?:[ \t]+#[^\r\n]
 // Used only when no line closes the block properly: text straight after the dashes must not lose a manual flag.
 const LOOSE_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
 const matchFrontmatter = (text: string) => FRONTMATTER.exec(text) ?? LOOSE_FRONTMATTER.exec(text);
+// A header neither accepts: an odd opening line, or a closing line that is indented or missing. Only searched for an opt-out.
+const BROKEN_FRONTMATTER = /^\uFEFF?\s*-{3,}[^\r\n]*((?:(?:\r\n?|\n)(?![ \t]*-{3,}[ \t]*(?:[\r\n]|$))[^\r\n]*)*)/;
 /** Provenance written next to each installed skill: where it came from, so re-adding updates in place. */
 const SOURCE_FILE = '.loadout-source.json';
 /** Budgets against hostile or accidental giant repositories. */
@@ -157,24 +159,27 @@ function readSource(root: string): SkillSource | undefined {
 }
 
 export function parseFrontmatter(text: string): Record<string, unknown> {
-  const match = matchFrontmatter(text);
-  if (!match?.[1]) return {};
-  try {
-    const meta: unknown = parseYaml(match[1], { logLevel: 'error' });
-    return meta !== null && typeof meta === 'object' && !Array.isArray(meta) ? meta as Record<string, unknown> : {};
-  } catch {
-    // A malformed description or duplicate key must not erase a visible opt-out.
-    for (const [, value] of match[1].matchAll(/^[ \t]*["']?disable-model-invocation["']?[ \t]*:(.*)$/gm)) {
-      if (!/^\s*(["']?)(?:false|no|off|0)\1\s*(?:#.*)?$/i.test(value!)) return { 'disable-model-invocation': true };
+  const header = matchFrontmatter(text)?.[1];
+  if (header) {
+    try {
+      const meta: unknown = parseYaml(header, { logLevel: 'error' });
+      if (meta !== null && typeof meta === 'object' && !Array.isArray(meta)) return meta as Record<string, unknown>;
+    } catch {
+      // Searched below, like a header without a proper end.
     }
-    return {};
   }
+  // A malformed description, duplicate key or closing line must not erase a visible opt-out.
+  for (const [, value] of (header ?? BROKEN_FRONTMATTER.exec(text)?.[1] ?? '').matchAll(/^[ \t]*["']?disable-model-invocation["']?[ \t]*:(.*)$/gm)) {
+    if (!/^\s*(["']?)(?:false|no|off|0)\1\s*(?:#.*)?$/i.test(value!)) return { 'disable-model-invocation': true };
+  }
+  return {};
 }
 
 // Claude Code accepts these boolean spellings even when the YAML parser returns a string.
 export function manualOnly(meta: Record<string, unknown>): boolean {
   const flag = meta['disable-model-invocation'];
-  return flag === true || flag === 1 || (typeof flag === 'string' && /^(?:true|yes|on|1)$/i.test(flag.trim()));
+  // YAML folds an indented closing line into the value ("true ---"), so what follows the word does not count.
+  return flag === true || flag === 1 || (typeof flag === 'string' && /^(?:true|yes|on|1)(?=\s|$)/i.test(flag.trim()));
 }
 
 /** `root` is the folder's real path, for a caller that knows it; `dir` may lead there through links. */
