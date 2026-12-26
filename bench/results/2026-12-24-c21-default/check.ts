@@ -3,6 +3,9 @@
  * model calls. It replays the answers with its own copy of the rule, so that a mistake in decide() or in E25's short.ts
  * would show, and so that a later change of defaults cannot change this output. From the repository root:
  *   npx tsx bench/results/2026-12-24-c21-default/check.ts
+ * Corrected 2026-12-26 (F8): the tests are per run. Asking two 1.16.0 runs to agree against one control run makes gains
+ * and losses unequally likely when nothing differs, so that count is only described. Rows with the blind labels alone,
+ * which E25 registered, were added; the others let C1's ratings of what 1.13.0 loaded win over them.
  */
 import { join } from 'node:path';
 import { exactSignTest, readJsonl, RESULTS, splitOf, wilson } from '../../lib.js';
@@ -55,6 +58,8 @@ const shows: Test = (_, o) => o.loaded.length + o.offered.length > 0;
 const injects: Test = (_, o) => o.injected;
 const usefulLoad: Test = (id, o) => o.loaded.some((k) => rate(id, k) === 'useful');
 const usefulLoadUnrated: Test = (id, o) => o.loaded.some((k) => rate(id, k) !== 'not');
+const usefulLoadBlind: Test = (id, o) => o.loaded.some((k) => blind.get(id)!.useful.includes(k));
+const usefulShownBlind: Test = (id, o) => [...o.loaded, ...o.offered].some((k) => blind.get(id)!.useful.includes(k));
 const usefulShown: Test = (id, o) => [...o.loaded, ...o.offered].some((k) => rate(id, k) === 'useful');
 const usefulShownUnrated: Test = (id, o) => [...o.loaded, ...o.offered].some((k) => rate(id, k) !== 'not');
 
@@ -62,13 +67,13 @@ function line(label: string, runs: Rows[], ids: string[], test: Test) {
   const [before, ...after] = runs.map((rows, i) => new Set(ids.filter((id) => test(id, replay(rows.get(id)!, i ? 0.3 : 0.5)))));
   const pair = (now: Set<string>[]) => {
     const gain = ids.filter((id) => now.every((r) => r.has(id)) && !before!.has(id)).length, lose = ids.filter((id) => !now.some((r) => r.has(id)) && before!.has(id)).length;
-    return `${gain} / ${lose}, p = ${exactSignTest(gain, lose).toFixed(3)}`;
+    return { counts: `${gain} / ${lose}`, p: exactSignTest(gain, lose).toFixed(3) };
   };
   const count = (s: Set<string>) => `${s.size} (${wilson(s.size, ids.length)})`;
-  console.log(`| ${label} | ${ids.length} | ${count(before!)} | ${after.map(count).join('; ')} | ${pair(after)} | ${after.map((r) => pair([r])).join('; ')} |`);
+  console.log(`| ${label} | ${ids.length} | ${count(before!)} | ${after.map(count).join('; ')} | ${after.map((r) => pair([r])).map((x) => `${x.counts}, p = ${x.p}`).join('; ')} | ${pair(after).counts} |`);
 }
-console.log('jev-1.13.0 at gate 0.5 against jev-1.16.0 at gate 0.3. Gained / lost: exact sign test, not corrected for the number of rows.\n');
-console.log('| | Requests | 1.13.0 | 1.16.0, run 1; run 2 | Gained / lost, both runs agreeing | Gained / lost, run 1; run 2 |');
+console.log('jev-1.13.0 at gate 0.5 against jev-1.16.0 at gate 0.3. Gained / lost: exact sign test for each run, not corrected for the number of rows. The runs share one control, so their tests are not independent.\n');
+console.log('| | Requests | 1.13.0 | 1.16.0, run 1; run 2 | Gained / lost, run 1; run 2 | Gained / lost, both runs agreeing (description) |');
 console.log('|---|---:|---|---|---|---|');
 const all = [...everyday[0]!.keys()];
 line('Everyday: loads', everyday, all, loads);
@@ -80,8 +85,10 @@ for (const split of ['test', 'dev'] as const) for (const [name, runs] of [['Shor
   const needed = part(split, true), none = part(split, false), at = `${name}, ${split}`;
   line(`${at}, skill needed: useful load`, runs, needed, usefulLoad);
   line(`${at}, skill needed: useful load, unrated counted`, runs, needed, usefulLoadUnrated);
+  line(`${at}, skill needed: useful load, blind labels only`, runs, needed, usefulLoadBlind);
   line(`${at}, skill needed: useful skill loaded or offered`, runs, needed, usefulShown);
   line(`${at}, skill needed: useful skill loaded or offered, unrated counted`, runs, needed, usefulShownUnrated);
+  line(`${at}, skill needed: useful skill loaded or offered, blind labels only`, runs, needed, usefulShownBlind);
   line(`${at}, skill needed: injects`, runs, needed, injects);
   line(`${at}, none needed: loads`, runs, none, loads);
 }
