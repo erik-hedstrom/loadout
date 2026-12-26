@@ -63,8 +63,8 @@ Windows side, so a loadout in WSL is not affected.
 
    Until both hold, the trial measures nothing. The second check matters because no live
    session has confirmed yet that the hook receives the skill's name.
-   [Delete](#delete) the test records before you check the next repository. After the last
-   one, [close every session](#new-sessions). The trial starts with the first new one.
+   After every check, also the last one, close all sessions and then [delete](#delete) the test
+   records. The trial starts with the first [new session](#new-sessions) after the last check.
 
 Each prompt waits for the routing although nothing is added ([latency](hook.md#latency)).
 Use a current Claude Code: some older versions show the agent the hook's own tool even in shadow

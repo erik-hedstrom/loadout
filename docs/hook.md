@@ -155,7 +155,7 @@ and library again for every prompt.
   loadout receives tells the second sending from the second handler, so it adds nothing and is not in the trial journal.
   What the first sending added is normally still in the turn. You lose something when the first one failed, when a
   compaction came in between, or when the second would have injected a skill you name with `/`, `@` or `$`
-  again, or one the first only pointed to. Changed text, or a new turn, is routed. The limit lasts as long as the turn.
+  again, or one the first only pointed to. Changed text, or a new turn, is routed. The limit can last as long as the turn.
 - **Older hosts:** Claude Code before 2.1.118 has no such hooks, and runs the command alone.
 - **Codex** runs the server's hook only once you trust it. Until then the command answers.
 
@@ -269,7 +269,9 @@ works as today and records too. `"off"` stops only the recording: loadout stays 
 How to run a trial: [trial.md](trial.md).
 
 Shadow remembers per session what live would have added, in `sessions/hook-shadow` in the
-loadout home, so that it lists, injects and points to the same skills as live would.
+loadout home, so that it lists, injects and points to the same skills as live would. Like live's
+state and the library scan cache, it holds skills' folder names as they are, credential-shaped ones too; the
+replacement below covers the journal. A state file untouched for 7 days is removed when another session writes one.
 
 The journal is `trial/journal.jsonl` in the loadout home, owner-only on Linux and
 macOS (each write restores that), and never uploaded. A record holds:
