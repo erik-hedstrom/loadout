@@ -58,6 +58,91 @@ people type short prompts; 140 also ran full-length (median 87).
 **Cost:** Jev $0.96 (31.3 million tokens, from reported usage at the published prices; no keyword fallbacks), Claude $7.33 at list
 price on the subscription, Codex quota not priced.
 
+## F7 (2026-12-26): 80 candidates and 4 reread skills cost 54% fewer Jev tokens, no loss shown on C1 dev
+
+Plugin users pay TypeSafe for every routed prompt, so F7 asked which of its tokens can go. **The
+default is unchanged**: this is a dev result, and it needs a confirmation on new requests.
+[Method](results/2026-12-26-f7-jev-tokens/METHOD.md), fixed after the offline part and before any paid call.
+
+**Where the tokens go** (`jev-1.13.0`, C1 dev, 99 requests). Totals are the API's own counts. The parts
+of a request are estimates from its characters, because TypeSafe publishes no tokenizer:
+
+| Part | Tokens per prompt |
+|---|---:|
+| Wide request | 19,238 |
+| of which 200 candidates, about 92 tokens each (measured on candidates 81 to 200) | about 18,300 |
+| of which questions, tier, prompt and repository | about 900 |
+| Close request | 8,830 |
+| of which the 8 reread skills, each text sent three times | about 7,100 |
+| of which questions, prompt and repository | about 1,700 |
+| **Together** | **28,069** |
+
+TypeSafe's docs (read 2026-12-26) name no price for cached input and no batch discount, so the only way to
+pay less is to send less.
+
+**What the cut could lose, offline.** The rank of each skill in loadout's own retrieval order, for the 30 dev
+requests where C17's 1.13.0 run loaded a useful skill, and the 44 where the blind judge listed one (Wilson intervals):
+
+| Requests left without one at | 25 | 40 | 60 | 80 | 100 | 150 | 200 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Useful skill loaded, of 30 | 33% (19–51) | 23% (12–41) | 7% (2–21) | 3% (1–17) | 0% (0–11) | 0% | 0% |
+| Any skill the judge listed, of 44 | 36% (24–51) | 27% (16–42) | 14% (6–27) | 11% (5–24) | 9% (4–21) | 5% (1–15) | 5% (1–15) |
+
+Jev's answers depend on the set it sees, so this is an upper bound on what survives. Replaying the close request
+with 4 of its 8 skills loses no request's useful load or its last useful offer. It drops 3 to 5 of the 26 to 31 useful offers in a run.
+
+**Paid check.** A is 80 candidates and 4 reread skills, both existing settings. B is 100 candidates, their descriptions cut
+at 150 characters instead of 300, and 4 reread.
+
+| C1 dev, `jev-1.13.0` | Today | A | B |
+|---|---:|---:|---:|
+| Tokens per prompt | 28,069 | **12,941 (−54%)** | 11,824 (−58%) |
+| Cost per 1,000 prompts at $0.042 per million (at $0.021) | $1.18 ($0.59) | $0.54 ($0.27) | $0.50 ($0.25) |
+| Useful skill loaded, of 44 that need one | 30 (68%, 53–80) | 31 (70%, 56–82) | 30 (68%, 53–80) |
+| Useful skill loaded or offered, of 44 | 34 (77%, 63–87) | 33 (75%, 61–85) | 34 (77%, 63–87) |
+| same, unrated skills counted as useful | 37 | 35 | 35 |
+| Something loaded, of 55 that need nothing | 13 (24%, 14–36) | 11 (20%, 12–32) | 12 (22%, 13–34) |
+| Requests with a skill injected, of 99 | 5 | 6 | 6 |
+| Skills offered, all / useful | 126 / 26 | 73 / 20 | 68 / 23 |
+| Routing time, median (p95) | 570 ms (982) | 437 ms (826) | 420 ms (855) |
+
+| Against today, in points (95% interval; gained / lost) | A | B |
+|---|---:|---:|
+| Useful skill loaded | +2 (−5 to +10); 1 / 0 | 0 (−6 to +6); 0 / 0 |
+| Useful skill loaded or offered | −2 (−10 to +5); 0 / 1 | 0 (−9 to +9); 1 / 1 |
+| same, unrated counted as useful | −5 (−13 to +4); 0 / 2 | −5 (−15 to +6); 1 / 3 |
+| Something loaded when none is needed | −4 (−12 to +5); 1 / 3 | −2 (−11 to +7); 2 / 3 |
+
+- **Both pass the rule on dev, and the rule picks A**: B loads no more useful skills than A, saves only another 9% of A's tokens,
+  and needs a code change.
+- **On `jev-1.16.0` with the gate at 0.3**, against C17's two stored runs: useful loads 29 for A and 26 for B, against 29 and 28;
+  useful loads or offers 31 and 31, against 32 and 32; needless loads 10 everywhere. B's drop is within the margin but points down
+  (unrated counted as useful, 0 gained and 5 lost against run 1, p = 0.06).
+- **Fewer skills are offered.** A lists 73 instead of 126 over the 99 requests, and 6 fewer known useful ones. Most requests keep another
+  useful skill. With 4 reread skills a prompt can list at most 4, where it could list 7.
+- **Without embeddings the cut costs more.** With keywords alone (no embeddings) in this library, 20% of the 30
+  useful loads would sit below 80 candidates, against 13% below 200.
+- **Skipping prompts before Jev: no safe rule found.** The hook already skips prompts under three words. C1 has no sessions, so
+  repeated prompts could not be counted. A cutoff on embedding similarity picked in hindsight would skip 21 of 99 requests without
+  losing a useful load, but it was chosen on the requests it is scored on.
+- **A further saving, not tested as an arm:** when the wide answer gives "no skill needed" at least 0.5, leaving out the close request
+  would have skipped it on 29 of 99 requests under A and lost no useful load or offer (11,547 tokens per prompt). It needs a new rule in code.
+
+**Not shown:** that nothing is lost. 44 requests leave room for a loss of 5 points in useful loads and 10 to 13 in useful loads or
+offers, and the arms were chosen on these same requests. Also not shown: `find_tools` and the launcher, which share the settings, short prompts, Jev's answers with a real repository in the request,
+other libraries, and agents' results.
+
+**Confirmation to run:** `jev-1.13.0`, gate 0.5, 80 candidates, 4 reread, on C23's new requests, paired with C23's own 1.13.0 runs
+(360 short and 140 full-length): 500 decisions, about 6.5M tokens, $0.27.
+
+```
+npx tsx bench/sweep.ts --requests <C23's file> --model jev-1.13.0 --max-candidates 80 --shortlist 4 --concurrency 2
+```
+
+Setup: `main` at 4c506bb, 1,262 skills (31 manual-only), empty repository, embeddings on; today's control sent the same number of wide tokens
+as C17's on all 99 requests; no keyword fallbacks in 495 decisions. C1 test was not scored. Cost: Jev $0.27 (7.7M tokens at the published prices;
+the invoice was not checked). [Offline tables](results/2026-12-26-f7-jev-tokens/offline.md), [report](results/2026-12-26-f7-jev-tokens/report.md).
+
 ## E25 (2026-12-24): quality, speed, tokens, caching and cost of what is on main
 
 Erik asked for an evaluation of the recent changes, with cache-aware tokens and total cost.
