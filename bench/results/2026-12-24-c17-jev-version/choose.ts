@@ -2,6 +2,8 @@
  * C17's choice rule on C1 dev (bench/RESULTS.md, "C17 method"), fixed before the first sweep. No model calls.
  *   npx tsx choose.ts                                   the floors, from C13's three C1 sweeps
  *   npx tsx choose.ts <control> <1.16 run 1> <1.16 run 2>
+ * Added 2026-12-26 (F8): a paired test for each run. The registered pairing asks two 1.16.0 runs to agree against one
+ * control run, which makes gains and losses unequally likely when nothing differs. The rule still uses it, as registered.
  */
 import { join } from 'node:path';
 import { readJsonl, RESULTS, splitOf } from '../../lib.js';
@@ -91,15 +93,18 @@ if (dirs.length) {
     });
     for (const [name, none] of [[MEASURES[0], false], [MEASURES[1], true]] as const) {
       let wins = 0, losses = 0;
+      const alone = runs.map(() => ({ wins: 0, losses: 0 }));
       for (const r of runs[0]!.filter((row) => (blind.get(row.id)!.need === 'none') === none)) {
         const both = [r, second.get(r.id)!].map((row) => succeeds(row, u));
         const before = succeeds(control.get(r.id)!, u);
         if (before && !both[0] && !both[1]) losses++;
         if (!before && both[0] && both[1]) wins++;
+        both.forEach((ok, i) => { if (before && !ok) alone[i]!.losses++; if (!before && ok) alone[i]!.wins++; });
       }
       const p = signTest(wins, losses);
       if (losses > wins && p < 0.05) failures.push(`${name}, loses to the control`);
       console.log(`paired | ${name} | ${label(u)} | for 1.16.0 ${wins}, against ${losses}, p = ${p.toFixed(3)}`);
+      alone.forEach((r, i) => console.log(`paired, run ${i + 1} alone | ${name} | ${label(u)} | for 1.16.0 ${r.wins}, against ${r.losses}, p = ${signTest(r.wins, r.losses).toFixed(3)}`));
     }
     return failures;
   });
