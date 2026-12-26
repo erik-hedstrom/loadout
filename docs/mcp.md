@@ -7,7 +7,7 @@ know-how when the work drifts away from what the session started with:
   servers, predicted to fit, with their fit; "nothing fits" when nothing
   does. A server match says it is an MCP server (with its tool count once
   `server_tools` has listed it) and gives the next call. Skills you
-  [name](#named-skills) are always among them. Jev ranks them;
+  [name](#named-skills) come before others when there are too many. Jev ranks them;
   without a key, with `--lexical` or when Jev fails, keyword ranking does
   ([what counts as a match](#keyword-ranking)).
   It was called `find_skills` before D15 ([DESIGN](../DESIGN.md#search-server-loadout-mcp));
@@ -36,17 +36,17 @@ it is itself the key. An agent can supply that key without a user command.
 
 ## Named skills
 
-`find_tools` always returns a skill the search names, whatever its fit, unless
-it is manual-only:
+`find_tools` returns a skill the search names whatever its fit, unless it is
+manual-only:
 - `keywords` holds its name or library key, in any case and with or without a
   leading `/`, `@` or `$`, or the goal is nothing else;
 - the goal or `keywords` names it as a prompt would: `/pdf`, "the pdf skill",
   or a name of several parts such as `ledger-close` as written. "Do not use
   /pdf" does not count.
 
-The result marks it `named`, and `not rated` if Jev did not compare it. Other
-matches fill the list up to five; if the search names more than five skills,
-all of those are returned. If several skills share a name, the best rated one
+The result marks it `named`, and `not rated` if Jev did not compare it. A search
+returns at most five matches, and named skills get those places first; Jev's
+results are still listed best fit first. If several skills share a name, the best rated one
 counts as named, or the one whose key it is. The others, and MCP servers, need
 to fit.
 

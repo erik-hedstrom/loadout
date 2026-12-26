@@ -56,8 +56,9 @@ name, a later command or a negated request doesn't opt in. If names collide, use
 skills by name or key cannot select a manual copy.
 
 The flag also counts when the header around it is broken, for example when its
-closing `---` is indented or missing. Without a closing line the whole file is
-read as the header, so a flag in the text counts too.
+closing `---` is indented or missing. Without a proper closing line it is not
+clear where the header ends, so a line that sets the flag counts anywhere in the
+file.
 
 Only this `SKILL.md` flag counts. Codex's own setting,
 `policy.allow_implicit_invocation: false` in `agents/openai.yaml`, is not read.

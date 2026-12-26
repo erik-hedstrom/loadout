@@ -306,7 +306,7 @@ library itself, in its own words, through MCP:
 - **`find_tools(goal, keywords?)`** runs the same two Jev requests on the
   agent's goal when there are candidates among the library's automatically
   eligible skills and its gateway MCP servers. It
-  returns at most 5 matches with fit ≥ 0.5, and every skill the
+  returns at most 5 matches, those with fit ≥ 0.5 and those the
   [search names](docs/mcp.md#named-skills), one line each (key, fit, a
   180-character description; "MCP server" and its tool count for a server),
   with the exact next call: `load_skill` for a skill, `server_tools` then
