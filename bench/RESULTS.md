@@ -1670,14 +1670,14 @@ E25's result for this policy holds, but **the default stays `jev-1.13.0` with th
   of 84, against 18 (p = 0.004 and 0.002), and a useful one is loaded or offered on 61 and 60, against 67
   (p = 0.031 and 0.016; 0.180 and 0.109 when unrated skills count as useful; 0.016 and 0.008 by the blind labels
   alone). Both comparisons were picked after the fact, without correction, so the p-values are only a guide.
-
-**Corrected 2026-12-26.** This said that gate 0.3 alone passed E25's rule; 1.16.0 with today's thresholds passes too, by the
-[registered scoring](#e25-a-jev-1160-on-short-prompts). The p-values now test each run instead of asking both runs to agree
-against one control run, and eight rows with the blind labels alone were added. The decision does not change.
 - **1.13 has no retirement date.** TypeSafe's [blog](https://typesafe.ai/blog/jev-1-16) of 2026-12-16 expects
   "to give deprecation notices for both 1.13 and 1.14 in the next month, unless there are some serious
   surprises". Its [changelog](https://docs.typesafe.ai/changelog) of the same day says they "remain available
   and are not being deprecated with this release" (both read 2026-12-25).
+
+**Corrected 2026-12-26.** This said that gate 0.3 alone passed E25's rule; 1.16.0 with today's thresholds passes too, by the
+[registered scoring](#e25-a-jev-1160-on-short-prompts). The p-values now test each run instead of asking both runs to agree
+against one control run, and eight rows with the blind labels alone were added. The decision does not change.
 
 **What would change this:** a dated retirement notice for 1.13, or a confirmation on new requests with
 this policy fixed in advance. That is [C19's proposed run](#c19-results-2026-12-24-without-the-need-gate-1160-recovers-the-useful-loads-on-c1-dev),
@@ -1903,15 +1903,14 @@ load precision as unrated not useful / unrated useful):
 | Loaded skills that are useful | 71% / 74% | 65% / 78% | 66% / 77% | 66% / 76% |
 | Unrated loads | 2 of 65 | 5 of 37 | 4 of 35 | 7 of 70 |
 
-Paired with the control, a useful load was lost in both 1.16.0 runs on 9 requests
-and gained on 1 (p = 0.021; 8 and 1, p = 0.039, with unrated loads counted
-useful). Quiet requests: 6 for 1.16.0 and 2 against (p = 0.289), so quieter is
-not shown.
+Paired with the control, each 1.16.0 run alone lost a useful load on 11 requests and gained one on 1
+(p = 0.006); with unrated loads counted useful, 10 and 2 (p = 0.039), and 11 and 1 (p = 0.006). Both
+runs agree on 9 lost and 1 gained (8 and 1 with unrated loads counted useful), and on 6 more quiet
+requests and 2 fewer.
 
-**Added 2026-12-26: each run alone.** The registered pairing asks two 1.16.0 runs to agree against one control run, which
-makes gains and losses unequally likely when nothing differs. A test of each run does not, and the loss stands. On dev, 11
-requests lose a useful load and 1 gains one in each run (p = 0.006); with unrated loads counted useful, 10 and 2
-(p = 0.039), and 11 and 1 (p = 0.006). On C1 test, 17 and 2 (p = 0.00073), and 18 and 2 (p = 0.00040;
+**Corrected 2026-12-26.** This gave p-values for the requests on which both runs agree. Two runs against one control run
+do not gain and lose equally often by chance, so those counts are now description only. The registered check used them and the script
+still applies it; the tests of each run alone show the same loss. On C1 test, 17 and 2 (p = 0.00073), and 18 and 2 (p = 0.00040;
 [short.md](results/2026-12-24-e25-evaluation/short.md)). Quieter is still not shown on dev (p = 0.289 and 0.180). The choice does
 not rest on this test: useful loads also fell below the earlier range.
 

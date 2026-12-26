@@ -2644,7 +2644,7 @@ with the core (section C). Changes to the shared contract follow
 | F4 | P2 | `loadout audit` reports cache-aware cost from measured numbers | Codex | cloud | done for Claude Code ([#109](https://github.com/erik-hedstrom/loadout/pull/109)); Codex, OpenCode and Cursor are "not shown" |
 | F5 | P3 | Start-up and path variability: Codex first-request tools, launcher session paths | Codex | local | todo |
 | F6 | P3 | Investigate opt-in compression of fresh MCP tool results (Headroom follow-up) | Codex | erik | proposal only; architecture approval required |
-| F8 | P1 | Correct published claims, docs and checks after a Codex review of main | Claude | cloud | in review: E25 A scored by its registered blind labels, so two of four policies pass, not one; tests per run in C17 and C21; no default changes ([RESULTS](../../bench/RESULTS.md#e25-a-jev-1160-on-short-prompts)) |
+| F8 | P1 | Correct published claims, docs and checks after a Codex review of main | Claude | cloud | in review ([#115](https://github.com/erik-hedstrom/loadout/pull/115)): E25 A scored by its registered blind labels, so two of four policies pass, not one; tests per run in C17 and C21; no default changes ([RESULTS](../../bench/RESULTS.md#e25-a-jev-1160-on-short-prompts)) |
 
 **B11. OpenCode cache and outcome study.** [PR #57](https://github.com/erik-hedstrom/loadout/pull/57) merged the harness, the 72-task dataset
 and historical pilots; [#63](https://github.com/erik-hedstrom/loadout/pull/63) recorded the completed replacement pilot

@@ -17,7 +17,8 @@ will show. **Better finished work is not shown**
 
 On long test prompts that each need a skill, Claude Code with 1,204 skills in its own
 listing opened a useful one in 0 of 20 runs on Haiku 5.5 and 0 of 10 on Sonnet 5.6; with
-loadout, one was opened or injected in 17 of 20 and 8 of 10
+loadout, one was opened or injected in 17 of 20 and 8 of 10. One added instruction to check
+the listing gave 9 of 20 on Haiku
 ([E25](bench/RESULTS.md#e25-c-which-skills-reach-the-agent)). How often this happens in
 everyday use, and in Codex, is not known.
 

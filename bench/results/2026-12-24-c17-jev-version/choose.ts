@@ -101,9 +101,9 @@ if (dirs.length) {
         if (!before && both[0] && both[1]) wins++;
         both.forEach((ok, i) => { if (before && !ok) alone[i]!.losses++; if (!before && ok) alone[i]!.wins++; });
       }
-      const p = signTest(wins, losses);
-      if (losses > wins && p < 0.05) failures.push(`${name}, loses to the control`);
-      console.log(`paired | ${name} | ${label(u)} | for 1.16.0 ${wins}, against ${losses}, p = ${p.toFixed(3)}`);
+      // The registered check. Its p is not printed: two runs against one control run do not gain and lose alike by chance.
+      if (losses > wins && signTest(wins, losses) < 0.05) failures.push(`${name}, loses to the control`);
+      console.log(`both runs agree | ${name} | ${label(u)} | for 1.16.0 ${wins}, against ${losses}`);
       alone.forEach((r, i) => console.log(`paired, run ${i + 1} alone | ${name} | ${label(u)} | for 1.16.0 ${r.wins}, against ${r.losses}, p = ${signTest(r.wins, r.losses).toFixed(3)}`));
     }
     return failures;
