@@ -65,7 +65,8 @@ Then start new sessions. The plugin has no version, so Claude Code takes the com
 as its version ([versions](https://code.claude.com/docs/en/plugins/loading#versions-and-updates)).
 
 **If the server does not start.** The hook is `loadout hook claude` and the
-server is `loadout mcp`, so both run the `loadout` found on PATH. Off PATH,
+server is `loadout mcp`. The host looks `loadout` up, so its rules decide, not
+[loadout's](../SECURITY.md#programs-loadout-starts); it must be on PATH. Off PATH,
 neither runs: `/mcp` and `claude mcp list` show `loadout mcp ... Failed to
 connect`, and the hook adds nothing. If only the server fails, the command still
 adds the hook's context and names `load_skill`, which is then not there. On
@@ -149,6 +150,13 @@ and library again for every prompt.
 - **The agent does not see the tool** in current hosts, so it adds no tokens. Some older Claude Code
   versions list it ([which](../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). There the agent could call it, with your
   approval, which would spend one routing and mark skills as already listed.
+- **The same text sent twice in one turn counts as one prompt.** Both hosts' ids name the turn: Claude Code 2.1.358
+  gave a prompt sent while the agent worked the running prompt's id, and Codex's own test expects one `turn_id` for three
+  prompts ([RESULTS](../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). Nothing
+  loadout receives tells the second sending from the second handler, so it adds nothing and is not in the trial journal.
+  What the first sending added is normally still in the turn. You lose something when the first one failed, when a
+  compaction came in between, or when the second would have injected a skill you name with `/`, `@` or `$`
+  again, or one the first only pointed to. Changed text, or a new turn, is routed. The limit can last as long as the turn.
 - **Older hosts:** Claude Code before 2.1.118 has no such hooks, and runs the command alone.
 - **Codex** runs the server's hook only once you trust it. Until then the command answers.
 
@@ -171,7 +179,7 @@ Exceptions:
   which both hosts document
   ([Claude Code](https://code.claude.com/docs/en/hooks#sessionstart),
   [Codex](https://learn.chatgpt.com/docs/hooks#sessionstart)). It deletes the
-  session's state file, prints nothing and calls no API. A subagent's
+  session's state files (live's and [shadow's](#trial-journal)), prints nothing and calls no API. A subagent's
   compaction resets nothing (in Claude Code from 2.1.323; before that, it cannot
   be told apart). Not yet run in a live session of either host.
 - **In a new session,** which is also what `/clear` starts, and a fork in Claude
@@ -248,7 +256,8 @@ The API destination and custom-home rules: [configuration](library.md#configurat
 Code-level detail: [SECURITY.md](../SECURITY.md#prompt-hook).
 
 To keep prompts local, set `"router": "lexical"` in loadout's config. Or leave
-the hook out.
+the hook out. `loadout mcp --lexical` keeps local only what that server answers, its
+prompt hook included; `loadout hook` follows the config.
 
 ## Trial journal
 
@@ -260,10 +269,15 @@ missing key and a rejected Jev version, because either makes a trial worthless.
 works as today and records too. `"off"` stops only the recording: loadout stays active.
 How to run a trial: [trial.md](trial.md).
 
-The journal is `trial/journal.jsonl` in the loadout home, owner-only on Linux and
-macOS, and never uploaded. A record holds:
+Shadow remembers per session what live would have added, in `sessions/hook-shadow` in the
+loadout home, so that it lists, injects and points to the same skills as live would. Like live's
+state and the library scan cache, it holds skills' folder names as they are, credential-shaped ones too; the
+replacement below covers the journal. A state file untouched for 7 days is removed when another session writes one.
 
-- **a decision:** time, mode, host, the host's session and prompt ids, the
+The journal is `trial/journal.jsonl` in the loadout home, owner-only on Linux and
+macOS (each write restores that), and never uploaded. A record holds:
+
+- **a decision:** time, mode, host, the host's session and prompt ids (Codex: the turn's), the
   outcome, whether the running server answered, the time (that server's own, or the age of the process),
   the need score, the three best skill keys with their fit, the keys it offered, injected and pointed to, whether you named a skill, Jev's model and
   cost;
@@ -271,6 +285,10 @@ macOS, and never uploaded. A record holds:
   time, mode, host, ids, the skill's name, whether it came from the library or the
   host, and the library skills of the same name;
 - **your label:** time, the decision's id and one of five fixed words.
+
+Times are when the record was written: for a prompt that is after routing, for an opened
+skill after it opened. An id, model or skill name with the shape of a credential (the shapes redacted
+before Jev) is stored as `[REDACTED ...]` with eight digits of its hash, so that equal ones still match.
 
 It holds no prompt text, file names, skill text, error messages or tool arguments
 other than the skill's name. Skill names, which in the library are folder names, still

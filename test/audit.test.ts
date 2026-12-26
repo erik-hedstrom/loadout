@@ -951,10 +951,11 @@ await new Promise(setImmediate);`;
   it('does not adopt a skill that turns manual while it is copied, but still refreshes one', () => {
     const source = join(home, 'source', 'changing');
     const library = join(home, '.loadout', 'library');
-    const copy = fs.cpSync;
-    const change = vi.spyOn(fs, 'cpSync').mockImplementation((...args) => {
-      file(join(source, 'SKILL.md'), '---\nname: changing\ndisable-model-invocation: true\n---\nnow manual');
-      copy(...args);
+    // The copy starts by making its staging folder.
+    const mkdir = fs.mkdirSync;
+    const change = vi.spyOn(fs, 'mkdirSync').mockImplementation((...args) => {
+      if (basename(String(args[0])).startsWith('.staging-')) file(join(source, 'SKILL.md'), '---\nname: changing\ndisable-model-invocation: true\n---\nnow manual');
+      return mkdir(...args);
     });
     syncBuiltinESMExports();
     try {
@@ -983,10 +984,11 @@ await new Promise(setImmediate);`;
     const source = join(home, 'source', 'changing');
     const library = join(home, '.loadout', 'library');
     skill(dirname(source), 'changing');
-    const copy = fs.cpSync;
-    const change = vi.spyOn(fs, 'cpSync').mockImplementation((...args) => {
-      file(join(source, 'SKILL.md'), `---\ndisable-model-invocation: true\n---\n${'x'.repeat(LIMITS.manifestBytes)}`);
-      copy(...args);
+    // The copy starts by making its staging folder.
+    const mkdir = fs.mkdirSync;
+    const change = vi.spyOn(fs, 'mkdirSync').mockImplementation((...args) => {
+      if (basename(String(args[0])).startsWith('.staging-')) file(join(source, 'SKILL.md'), `---\ndisable-model-invocation: true\n---\n${'x'.repeat(LIMITS.manifestBytes)}`);
+      return mkdir(...args);
     });
     syncBuiltinESMExports();
     try {
@@ -1567,6 +1569,7 @@ await new Promise(setImmediate);`;
     expect(output).toContain('Sonnet 5.6: 1,000 listing tokens cost $0.0025 on the first request (1-hour cache: $0.0040), then $0.00010 a request.');
     expect(output).toContain('less, before any skill text loadout adds.');
     expect(output).toContain('In E25, later requests cost more with loadout.');
+    expect(output).toContain('For Haiku 5.5 the sizes hold only if the prompt is on the same side of 100,000 tokens with the listing as with loadout.');
     expect(output).toContain('Cost for Codex, OpenCode, Cursor: not shown.');
   });
 });
@@ -1605,5 +1608,20 @@ describe('Claude listing cost', () => {
     expect(long.later).toBeCloseTo(0.00005, 10);
     expect(long.first5m).toBeCloseTo(0.000625, 10);
     expect(long.first1h).toBeCloseTo(0.001, 10);
+  });
+
+  // Why the audit limits the Haiku sizes to one price band.
+  it('makes loadout cheaper under dearerUnder when only the listing takes a Haiku prompt over 100,000 tokens', () => {
+    const short = of('Haiku 5.5, prompts up to 100,000 tokens');
+    const long = of('Haiku 5.5, prompts over 100,000 tokens').per1k;
+    const listing = 8_000, rest = 95_000;
+    expect(listing).toBeLessThan(short.dearerUnder);
+    expect(rest + listing).toBeGreaterThan(short.maxPrompt!);
+    for (const price of ['first5m', 'later'] as const) {
+      const withLoadout = (rest + 158) * short.per1k[price] / 1000 + jev;
+      expect((rest + listing) * long[price] / 1000).toBeGreaterThan(withLoadout);
+      // In one band, the same listing is the cheaper of the two.
+      expect((rest + listing) * short.per1k[price] / 1000).toBeLessThan(withLoadout);
+    }
   });
 });

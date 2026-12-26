@@ -31,7 +31,7 @@ scarce things are consent and evidence.
 | 0. Version check (C17) | Does routing hold on a pinned, current Jev? | Measured 2026-12-24: yes on 1.13.0, now the default; no on 1.16.0 with today's thresholds | Quality falls outside the earlier intervals: settle that first |
 | 1. Shadow (D26) | On real prompts, how often does a fitting skill exist that the agent does not open? | Ready since 2026-12-24 (D25, D26 and C17 are merged). It starts when Erik agrees the plan ([D26](docs/loop/BACKLOG.md#d-integrations-and-robustness)) and installs the Claude Code plugin with `--scope local` in repositories he picks (the default scope covers every project; the Codex plugin has no such scope, so Codex waits) | Consequential misses are rare |
 | 2. Live (D26) | Are surfaced skills used, and do they help? | Shadow shows misses worth fixing | Suggestions are ignored or mostly noise |
-| 3. Outcome study (C18) | Does surfacing a skill improve finished work? | Erik approves its cost | Handing the agent the right skill barely beats the native setup: no router can then help |
+| 3. Outcome study (C18) | Does surfacing a skill improve finished work? | Erik approves its cost | Handing the agent the task's own skills barely beats the native listing: a router that hands over the same skills then has little to gain in finished work |
 
 Stages 1 and 2 send Erik's real prompts to TypeSafe, so he starts them. Thresholds
 are fixed before each stage, in the item that runs it.

@@ -28,7 +28,8 @@ discovery first, measured in stages.
    D27, D29, E26, E27 and F4 are done, F3 was not adopted, and C21's switch is held. Next: C22, which needs Codex for its judge.
 3. **After shadow data:** D28, C4, and any other router tuning.
 4. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
-   D15's live check. D11's remainder moves to D27.
+   D15's live check. D11's remainder is superseded by
+   [D27](../../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook).
 
 **Frozen** until the shadow trial reports: A5, B2, B5, B7 with B10, B8, B9, B11's
 792-session study, C2, C3, C5, C6, C7, C9, D4, D5, F2, F5, F6. Most of them measure
@@ -592,9 +593,8 @@ rendering in this project") must share a word with it, and may return only a
 coincidental match ([rule](../mcp.md#keyword-ranking)). Exempting "this
 project" would have returned the same false matches for unrelated goals. The
 launcher's keyword fallback still ranks on both, with the same weakness, and
-is out of scope. Left: the `Keywords:` label that `find_tools` adds is no
-longer evidence, but as before it can affect the order and complete a mention
-("find a skill" with the keyword `react` mentions a skill named `keywords`).
+is out of scope. What was left, the `Keywords:` label affecting the order and
+completing a mention, is fixed in C25.
 
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
@@ -609,6 +609,7 @@ longer evidence, but as before it can affect the order and complete a mention
 | C21 | P1 | Move the default to `jev-1.16.0` with a need gate of 0.3 | Claude | local | held ([#107](https://github.com/erik-hedstrom/loadout/pull/107)): unconfirmed on fresh requests, nothing measured improves, and fewer skills are injected on full-length requests ([RESULTS](../../bench/RESULTS.md#c21-2026-12-24-jev-1160-with-a-need-gate-of-03-measured-not-adopted-yet)). Resume on a dated retirement notice for 1.13, or on C19's confirmation passing with gate 0.3 |
 | C22 | P1 | How much of loadout's gain is the router and how much is the instruction to check for a skill | Claude + Codex (judge) | local | todo, Codex part from 2026-12-28: one instruction gave a native listing 9 of 20 against loadout's 17 ([E25](../../bench/RESULTS.md#e25-c-which-skills-reach-the-agent)). Preregister it, add Sonnet and Codex as hosts, a small library, and a judge of another family for the stored outputs |
 | C23 | P1 | Confirm on new requests whether the default can move to `jev-1.16.0` with a need gate of 0.3 | Claude + Codex (requests) | local | results in, no PR yet: by the preregistered rule, do not switch, so C21 stays held. It does not show that 1.16.0 is worse: 61 of 300 requests need a skill, and equal versions would pass only 25% of the time ([RESULTS](../../bench/RESULTS.md#c23-2026-12-26-new-requests-do-not-support-moving-to-jev-1160-in-a-study-weaker-than-planned)). Rows are from 4c506bb; before reusing them as a control, run its `same-routing.ts` |
+| C25 | P0 | Skill reads and searches that a review of main found unsafe or incomplete | Claude | local | in review ([#118](https://github.com/erik-hedstrom/loadout/pull/118)): the six findings of a Codex review of main, all reproduced and fixed (details below); hook and launcher routing unchanged in an offline replay |
 | C5 | P2 | Retrieval beyond 200 candidates (Jev tournament) | Codex | cloud | todo |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |
@@ -683,6 +684,37 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c19-results-2026-12-24-w
   the control. Preregister the need gate at 0.3 with P(exact) at 0.8, not the policy above:
   E25 shows that one should not ship.
 
+**C25 · 2026-12-26 · Skill reads and named skills.** A Codex review of main
+(4c506bb) reported six problems. Each was reproduced before it was changed:
+
+| Finding | Before | Now |
+|---|---|---|
+| A skill folder replaced by a link after the scan | a running server read and listed files outside the skill, and on Windows followed a link to a share | the real folder is kept from the scan, and a link in its place, or in that of a folder above it, is refused before it is followed, also when the launcher or adoption copies it |
+| Provenance and `add` | a link swapped in after the check was read, and copied into the library | both use the confined read; `add` still leaves out links and tooling folders, and skips a skill it cannot copy |
+| `disable-model-invocation: true` in a header with a missing or indented closing line, or an odd opening line | the skill was eligible everywhere | manual-only; without a proper closing line the flag counts anywhere in the file; the scan cache has a new version |
+| `find_tools` while the index loads | with more than eight skills (the shortlist), tied scores could drop the skill that fits | waits, at most three seconds, unless the whole library fits the shortlist |
+| Skills named in a search | a keyword `pdf`, or `/pdf` at zero fit, could go missing; "Keywords:" could complete a mention | [returned](../mcp.md#named-skills) first when more than five match, on the goal and keywords only |
+| Docs | the once-per-session warning had unlisted exceptions | listed in [library.md](../library.md#configuration) |
+
+Learnings:
+- Confined provenance reads made the scan that every prompt waits for 50 to
+  130 ms slower with 300 skills on one busy Windows laptop (five paired runs). The
+  origin is now in the scan cache with its own stamp, and that scan takes about 10 ms
+  instead of 29 to 44 (three paired runs). One machine, not a benchmark.
+- The eligibility check looks at the shared `skills/` folder once per pass over the
+  library, not once per skill: with 1,262 skills a pass took 21 to 24 ms before and
+  after (three runs each, same laptop).
+- An origin that could not be read is not cached: routing tells skills of the same
+  name apart by it.
+- A name counts for a search only as an exact keyword or in the forms a prompt can
+  use. A part of a name does not.
+- A linked skill folder directly under `skills/` was never scanned, before or now;
+  links above it work and are pinned at the scan.
+- Not closed: a swap between the check and the use of a folder can still reach the
+  network on Windows, or list names, since Node has no `openat`
+  ([scope](../../DESIGN.md#search-server-loadout-mcp)). File contents are checked
+  after opening, so they stay confined.
+
 **C20. Jev against plain retrieval.** On one public benchmark two embedding
 retrievers did slightly better than Jev on held-out tasks
 ([C18's reading](../../bench/RESULTS.md#c18-method-preregistered-not-run)). In our
@@ -721,9 +753,9 @@ Learnings, 2026-12-24 ([RESULTS](../../bench/RESULTS.md#c20-results-2026-12-24-j
 - Not tried: a stronger embedding model, a local reranker, shorter queries, and short
   prompts. Those are the ways this result could still be overturned.
 
-**C18. Outcome study.** HANDOFF's stage 3. The most any router can gain is the
-gap between handing the agent the right skill and leaving a large native library
-to it. Measure that gap before measuring loadout.
+**C18. Outcome study.** HANDOFF's stage 3. The room for a router that hands over a
+task's own skills is the gap between giving the agent those skills directly and leaving a
+large native library to it. Measure that gap before measuring loadout.
 
 Acceptance ($0, no model run):
 - A preregistration in RESULTS: arms (no skills; native library with the task's
@@ -740,7 +772,7 @@ Acceptance ($0, no model run):
 
 Learnings ([RESULTS](../../bench/RESULTS.md#c18-method-preregistered-not-run)):
 - Tasks differ so much in how far a skill helps that 83 tasks with three runs would
-  show "no router can matter" at best about half the time, even with no gap.
+  show a gap below 5 points at best about half the time, even with no gap.
 - The run would cost $76 to $3,031 depending on the model, and needs an exception to
   rule 5 and a rented VM. Erik's decision is open; the recommendation is to wait for
   the shadow trial (D26).
@@ -1255,12 +1287,13 @@ order Jev sees, which needs a paid comparison.
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
 | D10 | P0 | In-host first: loadout as a Claude Code plugin (hook), CLI then desktop app | Codex | cloud + local + erik | blocked: desktop app check (Erik). Plugin merged in [#9](https://github.com/erik-hedstrom/loadout/pull/9) |
-| D11 | P0 | Cut the hook's per-prompt start cost | Codex | cloud + local | in progress ([#14](https://github.com/erik-hedstrom/loadout/pull/14), [#24](https://github.com/erik-hedstrom/loadout/pull/24) merged: the hook's new process p50 1,781 → 1,543 ms, scan 136 → 22 ms, [RESULTS](../../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)); [#89](https://github.com/erik-hedstrom/loadout/pull/89) merged: the child's steps timed offline, and libraries with nothing to rank skip the embedding package and git, [RESULTS](../../bench/RESULTS.md#the-hooks-own-steps-timed-in-the-child-d11-2026-12-23); left: real-Jev timing, and the embedding model load (needs a long-lived process: Erik decides) |
+| D11 | P0 | Cut the hook's per-prompt start cost | Codex | cloud + local | done ([#14](https://github.com/erik-hedstrom/loadout/pull/14), [#24](https://github.com/erik-hedstrom/loadout/pull/24) merged: the hook's new process p50 1,781 → 1,543 ms, scan 136 → 22 ms, [RESULTS](../../bench/RESULTS.md#routed-prompts-with-the-library-scan-cache-d11-2026-10-12)); [#89](https://github.com/erik-hedstrom/loadout/pull/89) merged: the child's steps timed offline, and libraries with nothing to rank skip the embedding package and git, [RESULTS](../../bench/RESULTS.md#the-hooks-own-steps-timed-in-the-child-d11-2026-12-23). The rest is superseded by [D27](../../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook), which answers from the running server |
 | D25 | P0 | Offer and inject skills again when the session has lost them | Claude | local | done ([#99](https://github.com/erik-hedstrom/loadout/pull/99)): `/`, `@` and `$` mentions repeat, and a `SessionStart` hook resets after a compaction; not yet seen in a live session |
 | D26 | P0 | Shadow mode and an opt-in local trial journal | Claude | local | done ([#97](https://github.com/erik-hedstrom/loadout/pull/97)): `"trial"` setting, journal, `loadout trial` and `loadout trial label`; [steps to start](../trial.md). Left: Erik's plan and start, a Codex review, one live check that the use hook gets the skill's name |
 | D27 | P1 | Route through the running MCP server (`mcp_tool` hooks) to drop the per-prompt process | Claude | local | done ([#111](https://github.com/erik-hedstrom/loadout/pull/111)): in Claude Code a later prompt waits 643 ms at the median instead of 1,493 ([RESULTS](../../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). Not checked: how the hook error looks in an interactive session, and Codex timing |
 | D28 | P2 | Route at better moments than prompt submission: a subagent's task, a failed command | Claude | local | todo (design from the shadow data, not before) |
 | D29 | P0 | Injected skills over the host's 10,000-character cap reach the agent as a preview | Claude | local | done ([#108](https://github.com/erik-hedstrom/loadout/pull/108)): a skill that does not fit is pointed to instead ([RESULTS](../../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-the-hosts-hook-cap)). Not shown: a live Codex session, and how often an agent follows the pointer when the router picked the skill |
+| D30 | P0 | The trial journal's counts can be trusted: findings of a Codex review of `main` | Claude | local | in review ([#117](https://github.com/erik-hedstrom/loadout/pull/117)): shadow records what live would have added, no field holds a credential shape, impossible labels are refused, and `--lexical` covers the server's hook. Left: the same text sent twice in one turn still counts once ([limit](../hook.md#two-handlers-per-prompt)); not yet seen in a live session |
 | D1 | P0 | Validate on the new native Linux machine | Claude | local | todo (machine pending) |
 | D7 | P1 | `loadout doctor` | Claude | cloud | done ([#20](https://github.com/erik-hedstrom/loadout/pull/20)) |
 | D2 | P0 | Live Codex hook test | Claude | local + erik | partial ([#78](https://github.com/erik-hedstrom/loadout/pull/78)): README walk 2026-11-03 in a throwaway WSL home; the plugin's hook injected a skill into `codex exec` before the model call; the live model turn needs a Codex login in that home (Erik). Doctor review Lows: [#82](https://github.com/erik-hedstrom/loadout/pull/82) |
@@ -1363,6 +1396,29 @@ file; a claim per prompt makes a parallel fallback safe, but it needs the prompt
 text, because the hosts' ids name a turn. Possible follow-up: `loadout doctor`
 compares the installed plugin with the build, since a plugin newer than loadout
 reports an error on every prompt.
+
+**D30. Counts the trial can rely on.** Before a real trial, because recorded data cannot
+be repaired. A Codex review of `main` at `4c506bb` reported eleven points; each was checked
+on that commit first and held.
+- Shadow had no session state. For three identical prompts and a 9,000-byte winner, live
+  pointed, injected, then added nothing, while shadow pointed three times. Shadow now runs live's code with a
+  state folder of its own (`sessions/hook-shadow`), which a compaction resets too, and the
+  summary no longer guesses what live would have done.
+- A stored string with a credential's shape becomes a name with a short hash, so two such skills stay apart.
+- `helped` and `noise` are refused where nothing surfaced; old ones do not count.
+- Codex's `turn_id` is stored. A skill named `unknown` is no longer "unnamed".
+- `loadout mcp --lexical` covers the prompt hook, and a library without skills to route does not
+  warm the model.
+- Kept: an expired claim still blocks its own prompt, because only the same text sent again in the same turn meets
+  it, and reclaiming it could let both handlers route. The same text twice in one turn stays one
+  prompt: neither host sent an id per submission (D27), and counting per handler would route a prompt
+  twice where a plugin and a hand-merged hook run side by side.
+- The journal is made owner-only on each write (Linux, macOS).
+
+Live hook output is meant to be unchanged: its tests in `test/loadout.test.ts` pass unedited. Cache effect: none.
+The new tests show the same decisions in shadow and live for five sequences, two with a compaction.
+Learned: a simulation should run the real code with separate state, because rules
+rebuilt in the reader drift from it.
 
 **D18. The hook and `load_skill` can offer `load_skill` only, with no folder.**
 Both currently suggest reading skill files directly, even when the host's
@@ -2086,6 +2142,7 @@ Learnings (2026-10-09):
 | E25 | P1 | Evaluate what is on main: quality, speed, tokens, caching, cost | Claude | local | done ([#106](https://github.com/erik-hedstrom/loadout/pull/106), [RESULTS](../../bench/RESULTS.md#e25-2026-12-24-quality-speed-tokens-caching-and-cost-of-what-is-on-main)); not done: judged outcomes and Codex as a host, see C22 |
 | E26 | P1 | Patch the advisories of 2026-12-24 (`cross-spawn` critical, `hono`, `@hono/node-server`, `semver`; `vite` in development) | Claude | cloud | done ([#110](https://github.com/erik-hedstrom/loadout/pull/110)); `hono` 4.13.28 fixes further advisories and waited because it was three days old on 2026-12-25 |
 | E27 | P0 | On Windows, never run a program planted in the open project in place of the one on `PATH`: git, library MCP servers, launched hosts. Left: a library server whose `command` is the path of a `#!` script | Claude | local | done ([#113](https://github.com/erik-hedstrom/loadout/pull/113)) |
+| E28 | P0 | Keep the open project from choosing the program, or the npx package, of a library MCP server loadout starts. Found: with no `ComSpec` in loadout's own environment, a batch file ran the project's `cmd.exe`; `npx` ran the project's package, `.npmrc` settings and `node_modules/.bin/node`; `cmd /c <name>` ran the project's file; the gateway dropped `cwd`. Done: the system's `cmd.exe` always, `npx` and `cmd /c npx` started outside the project and a Node server moved back, `cwd` honoured. uvx needed nothing. Learned: cross-spawn reads the parent's `ComSpec`, so setting it for the server does not help; `npx --prefix` still lets the project's `.npmrc` (through `npx.cmd`) and its `.bin/node` through; a `node-options` in the user's `.npmrc` replaces `NODE_OPTIONS`, so the preload goes through npm's setting. Left: npx in other command lines, `npm exec` and other package runners, and servers that Claude Code starts itself ([scope](../../SECURITY.md#programs-loadout-starts)) | Claude | local | in review ([#116](https://github.com/erik-hedstrom/loadout/pull/116)) |
 
 ### E24. Windows test cleanup
 
@@ -2638,12 +2695,13 @@ with the core (section C). Changes to the shared contract follow
 | ID | P | Task | Agent | Lane | Status |
 |---|---|---|---|---|---|
 | B11 | P1 | OpenCode session cost and task checks with automatic prompt caching | Codex | local | partial ([#57](https://github.com/erik-hedstrom/loadout/pull/57)): harness and dataset merged; replacement pilot complete ([#63](https://github.com/erik-hedstrom/loadout/pull/63)); the 792-session study is not completed |
-| F1 | P1 | Prefix continuity on real hosts: loadout keeps the cached prefix turn after turn | Codex | local | partial: protocol planned in [F2 notes](F2-CAPTURE.md); Claude Code measured, no cached token lost over six turns ([E25](../../bench/RESULTS.md#e25-b-six-cached-turns-on-claude-code-f1)); Codex and OpenCode not measured; source, budget decisions pending |
+| F1 | P1 | Prefix continuity on real hosts: loadout keeps the cached prefix turn after turn | Codex | local | partial: protocol planned in [F2 notes](F2-CAPTURE.md); Claude Code measured, no cached token lost with loadout over six turns ([E25](../../bench/RESULTS.md#e25-b-six-cached-turns-on-claude-code-f1)); Codex and OpenCode not measured; source, budget decisions pending |
 | F2 | P1 | Session-cost capture: Jev cost and latency columns, B7 session rollup and shapes, Codex outcome per-request usage (Claude per-request capture is in `ab.ts`) | Codex | local | partial ([#86](https://github.com/erik-hedstrom/loadout/pull/86)): offline prototype merged. Erik chose the per-run Jev journal (channel A) and one dedicated benchmark `CODEX_HOME` on 2026-11-05; its rollout reader, an environment-propagation canary and live work are pending ([design and limits](F2-CAPTURE.md)) |
 | F3 | P2 | Shorter constant MCP text and fewer discovery requests, at unchanged task success | Codex | local | `load_skill` upfront measured on Claude Code ([#112](https://github.com/erik-hedstrom/loadout/pull/112)): not adopted under the rule as written, inconclusive because skills cut by the host's cap decided it ([RESULTS](../../bench/RESULTS.md#f3-2026-12-24-loading-load_skill-upfront-saves-a-request-not-adopted-inconclusive-on-skill-opening)). Next: rerun now that D29 is on main, with one stored hook answer replayed to both arms. Open: shorter constant text, and Codex |
 | F4 | P2 | `loadout audit` reports cache-aware cost from measured numbers | Codex | cloud | done for Claude Code ([#109](https://github.com/erik-hedstrom/loadout/pull/109)); Codex, OpenCode and Cursor are "not shown" |
 | F5 | P3 | Start-up and path variability: Codex first-request tools, launcher session paths | Codex | local | todo |
 | F6 | P3 | Investigate opt-in compression of fresh MCP tool results (Headroom follow-up) | Codex | erik | proposal only; architecture approval required |
+| F8 | P1 | Correct published claims, docs and checks after a Codex review of main | Claude | cloud | in review ([#115](https://github.com/erik-hedstrom/loadout/pull/115)): E25 A scored by its registered blind labels, so two of four policies pass, not one; tests per run in C17 and C21; no default changes ([RESULTS](../../bench/RESULTS.md#e25-a-jev-1160-on-short-prompts)) |
 
 **B11. OpenCode cache and outcome study.** [PR #57](https://github.com/erik-hedstrom/loadout/pull/57) merged the harness, the 72-task dataset
 and historical pilots; [#63](https://github.com/erik-hedstrom/loadout/pull/63) recorded the completed replacement pilot
@@ -2747,6 +2805,27 @@ timestamps into copied skill paths (`src/launch.ts`).
 
 Acceptance: measure first-request tool presence and cross-session cache loss
 first; change start-up or paths only where the measurement shows a cost.
+
+**F8. Corrections after a Codex review of main.** Each finding was reproduced from the stored rows, the code or the
+vendor's page before anything changed. $0: no Jev call and no agent run.
+
+| Finding | Checked | Done |
+|---|---|---|
+| E25 A let later ratings win over the registered blind labels | confirmed: 47 of 84 for the control; two policies pass | main result rescored, old scoring kept as a sensitivity check |
+| C17 and C21 ask two runs to agree against one control run | confirmed for C17's script; C21's already printed each run, but RESULTS quoted the other count | each run tested; C17's loss and C21's decision stand |
+| C18 says no router can matter | confirmed | limited to skills given directly against the native listing, before any run |
+| "No cached token lost" in any arm; "1.5 to 1.7 s" on every prompt; F3's 26 of 28 | confirmed: one no-skills session fell short by one token on four turns; single hooks took up to 4.1 s; 20 of 28 | reworded |
+| README, DESIGN and the comparison call native misses unmeasured, and D13's plugin current | confirmed | E25 C and its limits stated; D13 dated; the 10,000-byte limit named; update steps linked |
+| D11's remainder is still listed | confirmed | replaced by a link to D27 |
+| The package smoke test drops the plugins' `env` | confirmed | the env and the declared hook arguments are used, and `route_prompt` must answer |
+| The audit's Haiku sizes assume one price band | confirmed on [Anthropic's page](https://platform.claude.com/docs/en/about-claude/pricing) (read 2026-12-26): over 100,000 tokens the whole request costs five times as much | the audit says so; a test covers the crossing |
+
+Learnings:
+- A scoring helper copied from an earlier study brought that study's rule with it. Check a script against its METHOD.md
+  before the first run.
+- `route_prompt` answers `{}` without a prompt or turn id, by design: the command handler answers then. A check that
+  calls it must send the arguments the plugin declares.
+- C19's comparison with the control has C17's pairing too. It is noted there and not recomputed; neither its choice nor its recovery rule uses it.
 
 ## Iteration log
 

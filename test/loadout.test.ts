@@ -838,12 +838,15 @@ catch (err) { console.log(err.message); }
     writeFileSync(join(dir, 'SKILL.md'), '---\nname: canary\ndescription: Playwright\n---\nBody');
     writeFileSync(join(outside, 'secret.txt'), 'outside-secret');
     const skill = parseSkillDir(dir)!;
-    if (kind === 'root') {
-      const link = join(tempDir('loadout-e9-link-'), 'skill');
-      symlinkSync(dir, link, 'junction');
-      skill.source = link;
-    } else symlinkSync(kind === 'file' ? join(outside, 'secret.txt') : outside, join(dir, 'link'), kind === 'file' ? 'file' : 'junction');
+    if (kind !== 'root') symlinkSync(kind === 'file' ? join(outside, 'secret.txt') : outside, join(dir, 'link'), kind === 'file' ? 'file' : 'junction');
     const decision = await runRoute([skill]);
+    expect(decision.selected.map((s) => s.capability)).toEqual([skill]);
+    // After routing, which would not pick a skill whose folder is a link.
+    if (kind === 'root') {
+      fs.renameSync(dir, `${dir}.old`);
+      temps.push(`${dir}.old`);
+      symlinkSync(outside, dir, 'junction');
+    }
     expect(() => materialize(decision, 'codex', config, tempDir('loadout-s-'))).toThrow(/link/i);
   });
 

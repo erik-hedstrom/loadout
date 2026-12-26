@@ -68,9 +68,12 @@ Claude Code 2.1.357 on Windows, 1,204 skills (part A: 1,262), `main` at `9200812
   17 of 20 prompts against 0 of 20 on Haiku 5.5, 8 of 10 against 0 of 10 on Sonnet 5.6. About half
   of that is available without a router, in an exploratory arm added after the native result: the
   native listing plus one instruction reached 9 of 20 on Haiku.
-- **It keeps the prompt cache.** No cached token was lost between turns in any arm.
+- **It keeps the prompt cache.** No session with loadout or the native listing lost a cached token between turns.
 - **It costs less than a listing of this size, Jev included, except on Haiku in short chats.**
-- **It adds 1.5 to 1.7 s to every prompt.** Two thirds of that is starting a process.
+- **The hook takes a median of 1.5 to 1.7 s per prompt** in the sessions of parts B and D. Single hooks in B took 1.49 to
+  2.67 s; in C, with two arms side by side, the median was 2.1 s and the longest 4.1 s. Two thirds of the
+  median is starting a process, which later prompts no longer wait for since
+  [D27](#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook).
 - **A defect:** Claude Code cuts hook context above 10,000 characters to a preview. 48% of the
   library's skills are longer than that once wrapped, and loadout still counts them as delivered.
 
@@ -82,21 +85,38 @@ family; Codex is out until 2026-12-28. Codex as a host was not run.
 `jev-1.16.0` is half the price of 1.13.0 until 2026-12-31. C19 left open whether it is safe on short
 prompts. Test split of the C1 seeds (84 need a skill), and 90 everyday requests written to need none:
 
-| Policy | Everyday: something loaded | Seeds: useful skill loaded | Useful, gained / lost against today | Safe by the rule |
-|---|---:|---:|---:|---|
-| 1.13.0, today | 26 of 90 (21–39%) | 50 of 84 (49–69%) | | |
-| 1.16.0, today's thresholds | 13, 14 | 40, 38 | 2 / 12, p = 0.013 | no |
-| **1.16.0, need gate 0.3** | **26, 26** | **50, 49** | **3 / 3, p = 1.0** | **yes** |
-| 1.16.0, no gate | 36, 36 | 52, 51 | 4 / 2 | no |
-| 1.16.0, no gate, P(exact) ≥ 0.5 (C19's choice) | 48, 50 | 53, 53 | 4 / 1 | no |
+| Policy | Everyday: something loaded | Seeds: useful skill loaded | Gained / lost against today, both runs agreeing | Each run alone | Safe by the rule |
+|---|---:|---:|---:|---:|---|
+| 1.13.0, today | 26 of 90 (21–39%) | 47 of 84 (45–66%) | | | |
+| **1.16.0, today's thresholds** | 13, 14 | 39, 37 | 3 / 11, p = 0.057 | 3 / 11, p = 0.057; 4 / 14, p = 0.031 | **yes, narrowly** |
+| **1.16.0, need gate 0.3** | 26, 26 | 48, 48 | 4 / 3, p = 1.0 | 4 / 3, p = 1.0; 5 / 4, p = 1.0 | **yes** |
+| 1.16.0, no gate | 36, 36 | 50, 50 | 5 / 2, p = 0.453 | 5 / 2, p = 0.453; 6 / 3, p = 0.508 | no |
+| 1.16.0, no gate, P(exact) ≥ 0.5 (C19's choice) | 48, 50 | 52, 52 | 5 / 1, p = 0.219 | 6 / 1, p = 0.125, both | no |
 
-- Two numbers are the two runs. Gate 0.3 also holds on C1's full-length test requests, from C17's stored
-  sweeps: 57 and 56 of 84 against 60 (gained 2, lost 5, p = 0.453), needless loads 24 and 26
-  against 28 of 117.
+**Corrected 2026-12-26.** The method registered the blind labels, but the script let C1's later ratings win over
+them. Those cover only what 1.13.0 loaded, which favours it. The table now uses the blind labels, and **two policies pass
+the rule, not one**. The rows are unchanged. The earlier scoring, kept as a sensitivity check that was not registered:
+
+| Later ratings first | Seeds: useful skill loaded | Gained / lost, both runs agreeing | Safe |
+|---|---:|---:|---|
+| 1.13.0, today | 50 of 84 | | |
+| 1.16.0, today's thresholds | 40, 38 | 2 / 12, p = 0.013 | no |
+| 1.16.0, need gate 0.3 | 50, 49 | 3 / 3, p = 1.0 | yes |
+| 1.16.0, no gate | 52, 51 | 4 / 2, p = 0.688 | no |
+| 1.16.0, no gate, P(exact) ≥ 0.5 | 53, 53 | 4 / 1, p = 0.375 | no |
+
+- **Passing does not make 1.16.0 with today's thresholds a candidate.** It misses significance by little, fails
+  in the second run alone, and on C1's full-length test requests it loads a useful skill on 42 and 42 of 84 against 58 (gained 2,
+  lost 18 in each run, p < 0.001).
+- The rule asks two runs to agree against one control run, so gains and losses are not equally likely when nothing
+  differs. It stays as registered; the tests of each run alone do not have that flaw.
+- Two numbers are the two runs. With gate 0.3 no loss is shown on C1's full-length test requests either, from C17's stored
+  sweeps: 54 and 52 of 84 against 58 (gained 2, lost 6, p = 0.289; gained 2, lost 8, p = 0.109; later ratings first,
+  57 and 56 against 60). Needless loads are 24 and 26 against 28 of 117.
 - On the 117 seeds that need no skill, gate 0.3 loads something on 32 and 32, against 25 today (gained 10,
   lost 3, p = 0.09). The rule does not cover these. "Safe by the rule" means no significant loss of useful
   loads and at most 5 points more everyday loads; it does not show that the two are equivalent.
-- Gate 0.3 is the one of four candidates that passed, on these same test requests. It is not confirmed on
+- Gate 0.3 is one of two candidates out of four that passed, on these same test requests. It is not confirmed on
   fresh ones.
 - C19's choice loads something on more than half of the everyday requests, so **it should not ship**.
 - 29% of everyday requests load something today. Generic skills do it: `git-workflow-and-versioning` on
@@ -115,12 +135,14 @@ Haiku 5.5, median of three sessions per arm:
 | First request, input tokens | 10,842 | 23,775 | 11,000 |
 | Input tokens, all six requests | 72,972 | 149,713 | 79,271 |
 | of which read from cache | 70,134 | 147,063 | 74,303 |
-| Cached tokens lost between turns | 0 | 0 | 0 |
+| Largest shortfall in cached tokens between two turns | 0 | 0 | 0 |
 | Time to first token per turn | 2.1 s | 2.0 s | 3.7 s |
 | Input cost, Haiku 5.5 | $0.0033 | $0.0065 | $0.0038 + $0.0072 Jev |
 | Input cost, Sonnet 5.6 | $0.061 | $0.118 | $0.070 + $0.007 Jev |
 | Input cost, Opus 5.6 | $0.121 | $0.236 | $0.140 + $0.007 Jev |
 
+- The shortfall is each session's largest, then the median. No loadout or native session had any. One of the three
+  measured sessions without skills read one token less than expected on four of its five later turns.
 - Costs price Haiku's token buckets at each model's list price (1-hour writes, no prefix cached
   beforehand). Only Haiku ran. On Haiku, Jev costs more than the model's input.
 - The saving is all in the first request. Requests 2 to 6 together cost more with loadout than with the native
@@ -630,9 +652,13 @@ backlog, B7).
 Written 2026-12-24. No model ran, nothing from SkillsBench was executed, and
 nothing was spent. **Recommendation: do not run it now.**
 
-**Question.** A router can gain at most the difference between handing the agent
-the right skill (D) and leaving a large native library to it (B). Is D − B large
-enough for any router to matter?
+**Question.** How much better is the work when the agent is handed the task's own skills (D)
+than when it picks from a large native library (B)? D − B is the room for a router
+that hands over those same skills in the same way.
+
+**Amended 2026-12-26, before any run:** this section said that a small D − B means no router can matter. The study
+compares only skills given directly with the native listing. It cannot speak for other skills in the library, other ways of
+handing them over, or a router's effect on tokens, cost or time.
 
 ### C18: decision for Erik
 
@@ -720,7 +746,7 @@ Read top down; the first match applies.
 | Result | Meaning for loadout |
 |---|---|
 | D − A interval not wholly above 0 | These skills do not measurably help this model, so the study says nothing about routers |
-| D − B interval below 5 points | No router can matter on tasks like these: work on which skills are in the library |
+| D − B interval below 5 points | On tasks like these, giving the agent the task's skills directly gains less than 5 points over the native listing, so a router that hands over the same skills has little to gain in task success: work on which skills are in the library |
 | D − B interval above 0 | Room for a router: preregister arm L, and run it if it could detect loadout's share of the gap |
 | Anything else | Inconclusive. Arm L is not run |
 
@@ -754,8 +780,8 @@ arm: Opus 4.7 (73 tasks) and Haiku 4.5 (87), in
   approximation; run-to-run noise as in the public runs, which had open network;
   tasks treated as a sample of similar tasks. No public run has both B and D, so the
   true spread is unknown.
-- **Consequence.** Even with no gap at all, the study would show "no router can
-  matter" at best about half the time. With the 2.7-point difference seen for Opus 4.6,
+- **Consequence.** Even with no gap at all, the study would show a D − B below 5
+  points at best about half the time. With the 2.7-point difference seen for Opus 4.6,
   it would most likely end inconclusive.
 - D − A is detectable in 82–95% of cases with one run per arm.
 - If the reference check leaves 60 tasks, power at 10 points falls to 49–81%, and the
@@ -1691,38 +1717,42 @@ The arms and the comparison are computed by
 
 [E25 A](#e25-a-jev-1160-on-short-prompts) found this policy safe on short prompts by a rule fixed
 beforehand. C21 replayed the same stored answers to try to refute that before changing the default.
-E25's result holds, but **the default stays `jev-1.13.0` with the gate at 0.5**:
+E25's result for this policy holds, but **the default stays `jev-1.13.0` with the gate at 0.5**:
 
-- **It is unconfirmed on fresh requests.** Gate 0.3 was the one of four candidates that passed on these
+- **It is unconfirmed on fresh requests.** Gate 0.3 was one of two candidates out of four that passed on these
   same test and everyday requests.
-- **Nothing measured improves.** None of the 30 comparisons shows a gain for 1.16.0.
+- **Nothing measured improves.** None of the 38 comparisons shows a gain for 1.16.0 in either run.
 - **On full-length requests that need a skill, less reaches the agent.** A skill is injected on 9 and 8
-  of 84, against 18 (p = 0.004), and a useful one is loaded or offered on 61 and 60, against 67
-  (p = 0.031; p = 0.180 when unrated skills count as useful). Both comparisons were picked after the
-  fact from the 30, without correction, so the p-values are only a guide.
+  of 84, against 18 (p = 0.004 and 0.002), and a useful one is loaded or offered on 61 and 60, against 67
+  (p = 0.031 and 0.016; 0.180 and 0.109 when unrated skills count as useful; 0.016 and 0.008 by the blind labels
+  alone). Both comparisons were picked after the fact, without correction, so the p-values are only a guide.
 - **1.13 has no retirement date.** TypeSafe's [blog](https://typesafe.ai/blog/jev-1-16) of 2026-12-16 expects
   "to give deprecation notices for both 1.13 and 1.14 in the next month, unless there are some serious
   surprises". Its [changelog](https://docs.typesafe.ai/changelog) of the same day says they "remain available
   and are not being deprecated with this release" (both read 2026-12-25).
 
+**Corrected 2026-12-26.** This said that gate 0.3 alone passed E25's rule; 1.16.0 with today's thresholds passes too, by the
+[registered scoring](#e25-a-jev-1160-on-short-prompts). The p-values now test each run instead of asking both runs to agree
+against one control run, and eight rows with the blind labels alone were added. The decision does not change.
+
 **What would change this:** a dated retirement notice for 1.13, or a confirmation on new requests with
 this policy fixed in advance. That is [C19's proposed run](#c19-results-2026-12-24-without-the-need-gate-1160-recovers-the-useful-loads-on-c1-dev),
 about $8, with gate 0.3 in place of the policy C19 chose, which E25 shows should not ship.
 
-1.13.0 with the gate at 0.5 (today's defaults) against 1.16.0 with the gate at 0.3. Gained and lost
-count the requests on which both 1.16.0 runs agree; Wilson intervals are in the
+1.13.0 with the gate at 0.5 (today's defaults) against 1.16.0 with the gate at 0.3. "Useful" here lets C1's later ratings
+win over the blind labels. Wilson intervals and the rows by blind labels are in the
 [full table](results/2026-12-24-c21-default/check.md):
 
-| C1 test split and everyday requests | 1.13.0 | 1.16.0, two runs | Gained / lost |
-|---|---:|---:|---|
-| Everyday, none needed: something loaded, of 90 | 26 | 26, 26 | 6 / 6, p = 1.000 |
-| Everyday, none needed: something loaded or offered, of 90 | 32 | 37, 38 | 10 / 5, p = 0.302 |
-| Short, skill needed: useful skill loaded, of 84 | 50 | 50, 49 | 3 / 3, p = 1.000 |
-| Short, none needed: something loaded, of 117 | 25 | 32, 32 | 10 / 3, p = 0.092 |
-| Full-length, skill needed: useful skill loaded, of 84 | 60 | 57, 56 | 2 / 5, p = 0.453 |
-| Full-length, skill needed: useful skill loaded or offered, of 84 | 67 | 61, 60 | 0 / 6, p = 0.031 |
-| Full-length, skill needed: a skill injected, of 84 | 18 | 9, 8 | 0 / 9, p = 0.004 |
-| Full-length, none needed: something loaded, of 117 | 28 | 24, 26 | 6 / 8, p = 0.791 |
+| C1 test split and everyday requests | 1.13.0 | 1.16.0, two runs | Gained / lost, run 1; run 2 | Both runs agree |
+|---|---:|---:|---|---:|
+| Everyday, none needed: something loaded, of 90 | 26 | 26, 26 | 7 / 7, p = 1.000; 7 / 7, p = 1.000 | 6 / 6 |
+| Everyday, none needed: something loaded or offered, of 90 | 32 | 37, 38 | 11 / 6, p = 0.332; 12 / 6, p = 0.238 | 10 / 5 |
+| Short, skill needed: useful skill loaded, of 84 | 50 | 50, 49 | 3 / 3, p = 1.000; 4 / 5, p = 1.000 | 3 / 3 |
+| Short, none needed: something loaded, of 117 | 25 | 32, 32 | 10 / 3, p = 0.092; 10 / 3, p = 0.092 | 10 / 3 |
+| Full-length, skill needed: useful skill loaded, of 84 | 60 | 57, 56 | 2 / 5, p = 0.453; 2 / 6, p = 0.289 | 2 / 5 |
+| Full-length, skill needed: useful skill loaded or offered, of 84 | 67 | 61, 60 | 0 / 6, p = 0.031; 0 / 7, p = 0.016 | 0 / 6 |
+| Full-length, skill needed: a skill injected, of 84 | 18 | 9, 8 | 0 / 9, p = 0.004; 0 / 10, p = 0.002 | 0 / 9 |
+| Full-length, none needed: something loaded, of 117 | 28 | 24, 26 | 6 / 10, p = 0.454; 6 / 8, p = 0.791 | 6 / 8 |
 
 - **The replay is sound.** A second implementation of the rule gives the stored loads for all 2,070
   decisions.
@@ -1773,7 +1803,8 @@ not useful / unrated useful; three of the nine changed policies, the rest in
 - **Against today's policy on 1.16.0**, the chosen one gains a useful load on 12
   requests and loses none (13 and 0 with unrated useful; p < 0.001 for both).
 - **Against the control**, 5 requests gain and 1 loses (p = 0.219; 7 and 0, p = 0.016,
-  with unrated useful). Loads where none is needed: 4 fewer, 3 more (p = 1.0). So
+  with unrated useful). Loads where none is needed: 4 fewer, 3 more (p = 1.0). (Noted 2026-12-26: these ask two runs to
+  agree against one, so the p-values are only a guide. The choice and the recovery rule do not use them.) So
   1.16.0 is no longer shown to be worse. Better than, or equal to, 1.13.0 is **not
   shown**; 44 requests are too few.
 - **The gate does the work.** Removing it, with P(exact) still at 0.8, recovers 32–33
@@ -1928,10 +1959,16 @@ load precision as unrated not useful / unrated useful):
 | Loaded skills that are useful | 71% / 74% | 65% / 78% | 66% / 77% | 66% / 76% |
 | Unrated loads | 2 of 65 | 5 of 37 | 4 of 35 | 7 of 70 |
 
-Paired with the control, a useful load was lost in both 1.16.0 runs on 9 requests
-and gained on 1 (p = 0.021; 8 and 1, p = 0.039, with unrated loads counted
-useful). Quiet requests: 6 for 1.16.0 and 2 against (p = 0.289), so quieter is
-not shown.
+Paired with the control, each 1.16.0 run alone lost a useful load on 11 requests and gained one on 1
+(p = 0.006); with unrated loads counted useful, 10 and 2 (p = 0.039), and 11 and 1 (p = 0.006). Both
+runs agree on 9 lost and 1 gained (8 and 1 with unrated loads counted useful), and on 6 more quiet
+requests and 2 fewer.
+
+**Corrected 2026-12-26.** This gave p-values for the requests on which both runs agree. Two runs against one control run
+do not gain and lose equally often by chance, so those counts are now description only. The registered check used them and the script
+still applies it; the tests of each run alone show the same loss. On C1 test, 17 and 2 (p = 0.00073), and 18 and 2 (p = 0.00040;
+[short.md](results/2026-12-24-e25-evaluation/short.md)). Quieter is still not shown on dev (p = 0.289 and 0.180). The choice does
+not rest on this test: useful loads also fell below the earlier range.
 
 **C1 test, which reports** (201 requests, 84 need a skill):
 

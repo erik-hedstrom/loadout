@@ -64,7 +64,7 @@ const preload = (dir: string, extra: string) => {
   `);
   return ['--import', pathToFileURL(file).href];
 };
-interface Opts { preload?: string; env?: Record<string, string>; cwd?: string; host?: 'claude' | 'codex' }
+interface Opts { args?: string[]; preload?: string; env?: Record<string, string>; cwd?: string; host?: 'claude' | 'codex' }
 const childEnv = (dir: string, opts: Opts) => ({ ...(process.env as Record<string, string>), LOADOUT_HOME: dir, TYPESAFE_API_KEY: 'prompt-hook-fake', TYPESAFE_BASE_URL: '', ...opts.env });
 type Prompt = { session_id: string; prompt_id?: string; turn_id?: string; prompt: string; cwd: string };
 let prompts = 0;
@@ -73,7 +73,7 @@ const event = (dir: string, input: Partial<Prompt> = {}): Prompt => ({ session_i
 /** The plugin's server; asks its hook tool as Claude Code does. No answer is `{}`, read here as ''. */
 async function server(dir: string, opts: Opts = {}) {
   const transport = new StdioClientTransport({
-    command: process.execPath, args: [...preload(dir, opts.preload ?? ''), ...CLI, ...declared.args], cwd: opts.cwd ?? ROOT, stderr: 'pipe', env: { ...childEnv(dir, opts), ...declared.env, ...(opts.host ? { LOADOUT_PROMPT_HOOK: opts.host } : {}) },
+    command: process.execPath, args: [...preload(dir, opts.preload ?? ''), ...CLI, ...declared.args, ...(opts.args ?? [])], cwd: opts.cwd ?? ROOT, stderr: 'pipe', env: { ...childEnv(dir, opts), ...declared.env, ...(opts.host ? { LOADOUT_PROMPT_HOOK: opts.host } : {}) },
   });
   const said = { stderr: '' };
   transport.stderr?.on('data', (chunk) => { said.stderr += chunk; });
@@ -167,6 +167,16 @@ describe('the running server answers as the command does', () => {
     expect(jevCalls(dir)).toHaveLength(calls.length);
     expect(journal(dir).map((r) => r.session)).toEqual(['session-1', 'session-2']);
   });
+});
+
+it('a server started with --lexical never asks Jev, although it has a key', async () => {
+  const dir = home({ trial: 'live' });
+  const { ask, said } = await server(dir, { args: ['--lexical'] });
+  expect(await ask(event(dir))).toBe('');
+  expect(await ask(event(dir, { prompt: '/zeta the login page' }))).toContain('Body of zeta');
+  expect(jevCalls(dir)).toEqual([]);
+  expect(journal(dir).map((r) => r.outcome)).toEqual(['keyword', 'keyword']);
+  expect(said.stderr).toBe('');
 });
 
 describe('a prompt sent to both handlers', () => {
@@ -311,20 +321,26 @@ describe('a hostile or half-set-up environment', () => {
   });
 
   // module.registerHooks came in Node 22.15.
-  it.runIf('registerHooks' in module).each([
+  it.runIf('registerHooks' in module).each<[string, boolean, string, boolean, ('no skills' | '--lexical')?]>([
     ['no key', false, '', true],
     // In shadow, because the live server builds a missing index itself, for find_tools.
     ['no index', false, 'prompt-hook-fake', false],
     ['a key and an index', true, 'prompt-hook-fake', true],
-  ])('in shadow, loads the embedding model at start only when a prompt can use it: %s', async (_why, loads, key, indexed) => {
+    ['a library with MCP servers only', false, 'prompt-hook-fake', true, 'no skills'],
+    ['a lexical server', false, 'prompt-hook-fake', true, '--lexical'],
+  ])('in shadow, loads the embedding model at start only when a prompt can use it: %s', async (_why, loads, key, indexed, how) => {
     const dir = home({ embeddings: true, trial: 'shadow' });
     vi.stubEnv('LOADOUT_HOME', dir);
+    if (how === 'no skills') {
+      await rm(join(dir, 'library/skills'), { recursive: true });
+      writeFileSync(join(dir, 'library/mcp.json'), JSON.stringify({ mcpServers: { db: { command: 'db', description: 'Queries a database' } } }));
+    }
     const index = join(dir, 'index/embeddings');
     if (indexed) await syntheticEmbeddings(index, scanLibrary(join(dir, 'library')), []);
     const loaded = join(dir, 'loaded');
     // The package itself is replaced, so nothing is downloaded and it need not be installed.
     const fake = `data:text/javascript,${encodeURIComponent(`import { appendFileSync } from 'node:fs'; export const env = {}; export const LogLevel = { NONE: 0 }; export const pipeline = async () => { appendFileSync(${JSON.stringify(loaded)}, 'x'); return async (texts) => ({ data: new Float32Array(384 * texts.length) }); };`)}`;
-    await server(dir, { env: { TYPESAFE_API_KEY: key }, preload: `
+    await server(dir, { args: how === '--lexical' ? [how] : [], env: { TYPESAFE_API_KEY: key }, preload: `
       const { registerHooks } = await import('node:module');
       registerHooks({ resolve: (specifier, context, next) => specifier === '@huggingface/transformers' ? { url: ${JSON.stringify(fake)}, shortCircuit: true } : next(specifier, context) });` });
     await new Promise((r) => setTimeout(r, 1_000));
