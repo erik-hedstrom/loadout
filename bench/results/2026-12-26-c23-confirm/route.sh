@@ -1,7 +1,8 @@
 #!/bin/bash
 # C23: one sweep, with a spending stop: $0.97 in total, or CAP. Run from the repository root on Linux or WSL.
 #   bash route.sh <run name> <Jev version> <requests file> <$ per million tokens> <most it may cost> [more sweep.ts options]
-set -eu
+# pipefail: a failed sweep must stop here, or the newest folder would be an older sweep's.
+set -euo pipefail
 D=bench/results/2026-12-26-c23-confirm
 LOG=$D/sweeps.txt
 touch "$LOG"
@@ -11,7 +12,7 @@ if [ "$power" != Online ]; then echo 'not on mains power'; exit 1; fi
 spent=$(awk '/^cost/ {s+=$2} END {print s+0}' "$LOG")
 if awk "BEGIN { exit !($spent + $5 > ${CAP:-0.97}) }"; then echo "stopped before $1: \$$spent spent"; exit 1; fi
 npx tsx bench/sweep.ts --model "$2" --requests "$D/$3" --concurrency 2 "${@:6}" 2>&1 | tail -3
-dir=$(ls -td bench/results/*-sweep | head -1)
+dir=$(ls -trd bench/results/*-sweep | tail -1)
 cp -r "$dir" "$D/$1"
 echo "== $1: $2, $3, $(basename "$dir")" >> "$LOG"
 # The rows hold the tokens; sweep.ts prices them at the list price.

@@ -5,6 +5,59 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## C23 (2026-12-26): new requests do not support moving to `jev-1.16.0`, in a study weaker than planned
+
+C21's candidate, `jev-1.16.0` with a need gate of 0.3, against today's `jev-1.13.0` with 0.5, on
+requests nobody has tuned on. [Method and rule](results/2026-12-26-c23-confirm/METHOD.md), committed before
+any paid run. The rows describe `main` at `4c506bb`.
+
+- **By the rule: do not switch.** Two of its four main checks fail, and the default stays `jev-1.13.0`.
+- **This does not show that 1.16.0 is worse.** The judge gave a skill to 61 of 300 requests (20%), where the
+  plan assumed 43%. At that size the rule would pass only 25% of the time even if the versions were equal
+  ([power](results/2026-12-26-c23-confirm/power-actual.txt)). The burden of proof was put on the switch,
+  because it buys no measured quality and, from 2027, no lower price.
+
+| Short form, paired; the rule's checks | 1.13.0 | 1.16.0 | Gained / lost | Difference in points (95%) | Must exclude | |
+|---|---:|---:|---:|---|---|---|
+| 1. Skill needed: useful skill loaded | 37 of 61 | 38 of 61 | 3 / 2 | +1.6 (−5.5 to +8.7) | −10 | pass |
+| 2. None needed: something loaded | 72 of 299 | 86 of 299 | 32 / 18 | +4.7 (+0.1 to +9.3) | +7.5 | **fail** |
+| 3. Skill needed: useful skill loaded or offered | 39 of 61 | 42 of 61 | 3 / 0 | +4.9 (−0.6 to +10.6) | −10 | pass |
+| 4. Skill needed: useful skill injected | 11 of 61 | 9 of 61 | 1 / 3 | −3.3 (−10.9 to +3.8) | −10 | **fail** |
+
+- **Check 2** fails because more than 7.5 points of extra loads is not excluded. Whether 1.16.0 loads more at all is
+  borderline: the interval clears zero by 0.1 point, and the sign test gives p = 0.065.
+- **Check 4** fails on four requests that differ. With 61 requests it would fail 42% of the time between equal versions.
+- **The full-length guard does not veto**, and says little: 30 of 140 requests need a skill. Useful loads 19 and
+  19, loads or offers 22 and 20, injections 7 and 6 (1.13.0 first). C21's losses there (18 injections against 9 and 8 of 84) are
+  neither confirmed nor ruled out.
+- **Everyday requests:** 18 of 60 load something on both versions, 6 gained and 6 lost.
+- **Answers vary:** a second 1.16.0 run on 90 requests loaded the same set on 84 (93%, 86–97).
+- **Tokens do not differ:** about 28,600 Jev input tokens per decision on each. 1,000 decisions cost $1.20 on
+  1.13.0, and $0.60 on 1.16.0 until 2026-12-31, then $1.20.
+
+**Exploratory, not part of the rule** ([all tables](results/2026-12-26-c23-confirm/scores.md)):
+
+- On the 239 seeded requests that need no skill, 1.16.0 loads something on 68 against 54 (26 gained, 12 lost, p = 0.034,
+  uncorrected). C21 leaned the same way on short requests (10 gained, 3 lost).
+- With the gate at 0.4, 1.16.0 has the control's counts on checks 1 and 2 (37 of 61, 72 of 299). That was read off
+  these answers, so it would need new requests.
+- On these requests 36% of 1.13.0's loads are useful (48 of 135) and 31% of 1.16.0's (48 of 154). C1's figures were higher, with other requests
+  and an earlier judge, so the cause is not shown.
+
+**Requests.** Codex (`gpt-6.2-sol`, medium) wrote 300 by C1's process and 60 everyday ones without seeing the library; 12
+near-duplicates of earlier requests or of each other were replaced before routing. The short form decides (seeded median 26 words) because
+people type short prompts; 140 also ran full-length (median 87).
+
+**Limits.**
+- Written by a model, one library, one judge (Claude Opus 5.6, which did not see which version chose what). Every load and offer is rated.
+- "None needed" for the 60 everyday requests is the writer's instruction. The judge disagrees on 2; leaving them out changes nothing.
+- Why fewer requests need a skill than in C1 is not shown: the requests, their form and the judge's version all differ.
+- Whether the finished work changes is not measured.
+- `scores.md` prints "a loss is shown" for check 2's interval alone; read it as the borderline result above.
+
+**Cost:** Jev $0.96 (31.3 million tokens, from reported usage at the published prices; no keyword fallbacks), Claude $7.33 at list
+price on the subscription, Codex quota not priced.
+
 ## E25 (2026-12-24): quality, speed, tokens, caching and cost of what is on main
 
 Erik asked for an evaluation of the recent changes, with cache-aware tokens and total cost.
@@ -1632,6 +1685,9 @@ The arms and the comparison are computed by
 [retrieval-arms.ts](retrieval-arms.ts), committed with this section.
 
 ## C21 (2026-12-24): `jev-1.16.0` with a need gate of 0.3, measured, not adopted yet
+
+**Update, C23 (2026-12-26):** the confirmation on new requests has run and does not support the switch, without showing that
+1.16.0 is worse ([C23](#c23-2026-12-26-new-requests-do-not-support-moving-to-jev-1160-in-a-study-weaker-than-planned)).
 
 [E25 A](#e25-a-jev-1160-on-short-prompts) found this policy safe on short prompts by a rule fixed
 beforehand. C21 replayed the same stored answers to try to refute that before changing the default.

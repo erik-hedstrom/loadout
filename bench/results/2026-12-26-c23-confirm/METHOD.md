@@ -142,12 +142,19 @@ sent, and what is done with the answer, is the same. These files invalidate them
 `src/route.ts`, `src/retrieve.ts`, `src/config.ts` (policy, candidates, shortlist), and also `src/prefilter.ts`, `src/embed.ts`, `src/library.ts`,
 `src/jev.ts`, `src/redact.ts`, `src/repo.ts`, `src/types.ts`, `src/launch.ts` (escaping) and `bench/sweep.ts` beyond F7's two options. So does a changed library.
 
+**The check that decides** (added 2026-12-26, free): [same-routing.ts](same-routing.ts). A changed file is only a warning; `src/library.ts`, for one, will
+change with the review fixes. The script scans the real library and compares each skill's key, name, description, excerpt and eligibility for
+routing. Then it runs `route()` on the 500 requests with the stored 1.13.0 answers in place of the network, and compares every request body the
+client would send and every decision. `SAME` means the stored rows remain a valid control, whatever files changed. On `DIFFERENT` it
+names the skills and requests. [routing-4c506bb.json](routing-4c506bb.json) holds the hashes for 4c506bb, where all 500 stored shortlists, loads and
+offers are reproduced. It does not cover `bench/sweep.ts` itself or a change on Jev's side.
+
 Spent: $0.958 of Jev. The ceiling for C23 and F7 together is $1.40.
 
 | Case | Run | Jev, total |
 |---|---|---:|
-| Files unchanged | F7 on 360 + 140 | $0.27, $1.23 |
-| Files changed | A new 1.13.0 control and F7 on 240 short requests (`subset.jsonl`, first by hash); cut: the full-length form, the other 120, and repeating 1.16.0 | $0.42, $1.38 |
+| `SAME` | F7 on 360 + 140 | $0.27, $1.23 |
+| `DIFFERENT` | A new 1.13.0 control and F7 on 240 short requests (`subset.jsonl`, first by hash); cut: the full-length form, the other 120, and repeating 1.16.0 | $0.42, $1.38 |
 
 In the second case C23's comparison of the two versions stays a statement about 4c506bb. Repeating it whole would cost another $0.96, $1.92 in total without F7.
 
@@ -157,11 +164,13 @@ Commands, on WSL in a checkout of the new main with `npm ci` done, F7's `bench/s
 D=bench/results/2026-12-26-c23-confirm
 git diff --stat 4c506bb HEAD -- src/route.ts src/retrieve.ts src/config.ts src/prefilter.ts src/embed.ts src/library.ts src/jev.ts src/redact.ts src/repo.ts src/types.ts src/launch.ts bench/sweep.ts
 
-# Files unchanged
+npx tsx $D/same-routing.ts write /tmp/new-main.json && npx tsx $D/same-routing.ts compare $D/routing-4c506bb.json /tmp/new-main.json
+
+# SAME
 CAP=1.30 bash $D/route.sh short-f7 jev-1.13.0 short.jsonl 0.042 0.21 --max-candidates 80 --shortlist 4
 CAP=1.30 bash $D/route.sh full-f7 jev-1.13.0 full.jsonl 0.042 0.09 --max-candidates 80 --shortlist 4
 
-# Files changed, instead
+# DIFFERENT, instead
 CAP=1.40 bash $D/route.sh short-1.13.0-again jev-1.13.0 subset.jsonl 0.042 0.30
 CAP=1.40 bash $D/route.sh short-f7 jev-1.13.0 subset.jsonl 0.042 0.14 --max-candidates 80 --shortlist 4
 
@@ -178,4 +187,6 @@ npx tsx $D/score-f7.ts > $D/scores-f7.md
 ```
 
 Tested offline: `score.ts` on C1's stored rows (it gives C21's counts), `score-f7.ts` on F7's C1 dev rows (it gives F7's counts), `study.ts f7`
-on a stand-in. Not tested: `route.sh` with the two extra options, and `retry` and `merge`, since no run had a fallback.
+on a stand-in. [dry-run.sh](dry-run.sh) runs `route.sh` with F7's options, a run with 34 fallbacks, `retry`, `merge` and the ratings list against a stand-in Jev on this
+machine ([stand-in.ts](stand-in.ts), $0): all its checks passed on 2026-12-26. It also found that `route.sh` would have copied an older sweep after a failed one; it now stops.
+`same-routing.ts` says `SAME` for F7's branch, whose `src/` is unchanged, and `DIFFERENT` after one character was cut from the description limit in `src/route.ts`.
