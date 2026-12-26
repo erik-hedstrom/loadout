@@ -93,3 +93,12 @@ stops and reports what it has. Nothing is tuned here and no default changes.
 - Many of the prompts were sent to Codex or through another client; everything here runs on Claude Code.
 - One run per cell, unless the second Sonnet repeat happens.
 - The labels come from Claude, and Claude wrote most agent briefs.
+
+## Changes after the checks, before any measured run (2026-12-26, 02:00)
+
+- The first check of the `loadout` arm was invalid: the hook reached its 20-second deadline and added nothing. The cause is the first
+  start of ONNX Runtime in a process, which took 16 to 30 seconds of CPU time on this laptop tonight, also in E25's older checkout; a
+  second load in the same process took 0.3 seconds. The plugin's server loads the model when the session starts, so every arm now waits
+  30 seconds between starting Claude Code and sending the first prompt. The wait is not counted in any time. A user who
+  sends a prompt sooner on a machine in this state gets no skills for that prompt.
+- Writing inside the folder is allowed explicitly, as in E25: the edit mode alone refused it.
