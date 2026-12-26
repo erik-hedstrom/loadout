@@ -66,7 +66,7 @@ at 150 characters instead of 300, and 4 reread.
   useful loads or offers 31 and 31, against 32 and 32; needless loads 10 everywhere. B's drop is within the margin but points down
   (unrated counted as useful, 0 gained and 5 lost against run 1, p = 0.06).
 - **Fewer skills are offered.** A lists 73 instead of 126 over the 99 requests, and 6 fewer known useful ones. Most requests keep another
-  useful skill.
+  useful skill. With 4 reread skills a prompt can list at most 4, where it could list 7.
 - **Without embeddings the cut costs more.** With keywords alone (no embeddings) in this library, 20% of the 30
   useful loads would sit below 80 candidates, against 13% below 200.
 - **Skipping prompts before Jev: no safe rule found.** The hook already skips prompts under three words. C1 has no sessions, so
