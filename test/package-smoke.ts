@@ -115,8 +115,8 @@ try {
     assert.match(prose, /AUTO-BODY/, `${host}: prose adds a named skill`);
     assert.doesNotMatch(prose, /MANUAL-BODY|release-steps/, `${host}: prose does not add a manual skill`);
 
-    const server = json(join(ROOT, 'plugins', plugin, '.mcp.json')).mcpServers.loadout as { command: string; args: string[] };
-    const transport = new StdioClientTransport({ command: server.command, args: server.args, cwd, env, stderr: 'pipe' });
+    const server = json(join(ROOT, 'plugins', plugin, '.mcp.json')).mcpServers.loadout as { command: string; args: string[]; env: Record<string, string> };
+    const transport = new StdioClientTransport({ command: server.command, args: server.args, cwd, env: { ...env, ...server.env }, stderr: 'pipe' });
     let stderr = '';
     transport.stderr?.on('data', (chunk) => { stderr += chunk; });
     const client = new Client({ name: 'package-smoke', version: '1' });
@@ -127,11 +127,16 @@ try {
     };
     try {
       await client.connect(transport);
-      assert.deepEqual((await client.listTools()).tools.map((t) => t.name), SEARCH_TOOLS);
+      const { tool, input } = json(join(ROOT, 'plugins', plugin, 'hooks/server.json')).hooks.UserPromptSubmit[0].hooks[0] as { tool: string; input: Record<string, string> };
+      assert.deepEqual((await client.listTools()).tools.map((t) => t.name), [...SEARCH_TOOLS, tool]);
       const found = await call('find_tools', { goal: 'Extract invoice tables from supplier documents' });
       assert.match(found, /invoice-tables/);
       assert.doesNotMatch(found, /release-steps/);
       assert.match(await call('load_skill', { skill: 'invoice-tables' }), /AUTO-BODY/);
+      // The plugin's other hook handler, with the arguments it declares. A skill named with / needs no Jev.
+      const event: Record<string, string> = { '${session_id}': randomUUID(), '${prompt_id}': randomUUID(), '${turn_id}': randomUUID(), '${prompt}': '/release-steps for the next version', '${cwd}': cwd };
+      const args = Object.fromEntries(Object.entries(input).map(([name, field]) => [name, event[field]]));
+      assert.match(await call(tool, args), /MANUAL-BODY/, `${host}: the running server answers the prompt hook`);
     } finally {
       await client.close();
     }
