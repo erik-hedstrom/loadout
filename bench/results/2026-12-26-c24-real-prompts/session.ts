@@ -21,13 +21,15 @@ import { byHash, checkout, commitBefore, HERE, manifest, opened, REPO, ROOT, tur
 
 const { values: v } = parseArgs({ options: {
   private: { type: 'string' }, run: { type: 'boolean' }, check: { type: 'boolean' }, model: { type: 'string', default: 'sonnet' }, repeat: { type: 'string', default: '1' },
-  limit: { type: 'string' }, 'max-usd': { type: 'string', default: '30' },
+  limit: { type: 'string' }, 'max-usd': { type: 'string', default: '30' }, 'max-runs': { type: 'string', default: '5' },
 } });
 if (!v.private) throw new Error('needs --private');
 const PRIVATE = v.private, HOME = join(ROOT, 'home'), NATIVE = join(ROOT, 'native'), CLI = join(REPO, 'dist', 'cli.js');
 type Arm = 'none' | 'native' | 'loadout';
 const ARMS: Arm[] = ['none', 'native', 'loadout'];
 const TURN_TIMEOUT_MS = 20 * 60_000;
+/** The subscription's usage limit: says nothing about the arm, so it does not use up the one repeat. */
+const LIMITED = /API error 429/;
 /** Between starting Claude Code and the first prompt, in every arm: the plugin's server loads its embedding model meanwhile (METHOD.md, changes). */
 const START_WAIT_MS = 30_000;
 /** No shell, no network, no other agent or session, no schedule. The rest works on files in the folder. */
@@ -89,6 +91,8 @@ function measure(d: Drive, ids: string[]): { requests: Req[]; turns: Turn[]; hoo
         turn.hookMs = Math.round(at - Math.min(...begun.values()));
         if (e.outcome !== 'success') hookProblems.push(String(e.outcome));
         if (String(e.stderr ?? '').includes(JEV_FALLBACK_NOTE)) hookProblems.push('keyword fallback');
+        // The hook exits 0 when it gives up, so the outcome above does not show it.
+        if (String(e.stderr ?? '').includes('hook: deadline reached')) hookProblems.push('deadline');
         let context = '';
         try { context = JSON.parse(e.stdout || e.output).hookSpecificOutput?.additionalContext ?? ''; } catch { /* the handler that stayed silent */ }
         if (context) {
@@ -220,6 +224,7 @@ if (v.check) {
 } else {
   const out = join(HERE, `rows-${v.model}.jsonl`), all = sessions(), repeat = Number(v.repeat);
   const rows = existsSync(out) ? readJsonl<any>(out) : [];
+  let started = 0;
   let spent = rows.reduce((n: number, r: any) => n + r.usd, 0);
   console.log(`${all.length} sessions: ${all.map((s) => `${s.id}(${s.ids.length}) at ${s.commit.slice(0, 7)}`).join(', ')}; $${spent.toFixed(2)} so far`);
   if (v.run) for (const [i, s] of all.entries()) {
@@ -227,8 +232,10 @@ if (v.check) {
     const order = ARMS.map((_, k) => ARMS[(k + i + repeat - 1) % ARMS.length]!);
     for (let attempt = 0; attempt < 2; attempt++) {
       const mine = (a: Arm) => rows.filter((r) => r.session === s.id && r.arm === a && r.repeat === repeat);
-      const todo = order.filter((a) => !mine(a).some((r) => !r.problem) && mine(a).length < 2);
+      const todo = order.filter((a) => !mine(a).some((r) => !r.problem) && mine(a).filter((r) => !LIMITED.test(r.problem ?? '')).length < 2);
       if (!todo.length) break;
+      if (started + todo.length > Number(v['max-runs'])) { console.log(`stopped: ${started} runs in this batch`); process.exit(0); }
+      started += todo.length;
       if (spent > Number(v['max-usd'])) { console.log(`stopped at $${spent.toFixed(2)}`); process.exit(0); }
       const power = execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus'], { encoding: 'utf8' }).trim();
       if (power !== 'Online') { console.log(`stopped: power is ${power}`); process.exit(0); }
@@ -240,7 +247,7 @@ if (v.check) {
         console.log(`${row.arm}/${s.id} ${row.problem ?? row.capped ?? 'ok'} $${row.usd.toFixed(3)} ${Math.round(row.wallMs / 1000)}s requests=${row.requests.length} listed=${row.turns.map((t: Turn) => t.listed.length).join('+')} opened=${row.opened.join('|')} jev=${row.jev.inputTokens} total=$${spent.toFixed(2)}`);
       }
       // A limit of the subscription will not pass by trying again now.
-      if (got.some((r) => /API error 429/.test(r.problem ?? ''))) { console.log('stopped: usage limit'); process.exit(0); }
+      if (got.some((r) => LIMITED.test(r.problem ?? ''))) { console.log('stopped: usage limit'); process.exit(0); }
     }
   }
 }

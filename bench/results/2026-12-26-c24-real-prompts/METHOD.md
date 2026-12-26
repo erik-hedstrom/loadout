@@ -150,3 +150,9 @@ tokens) for Sonnet, on the subscription. On Windows, `bench/judge.ts` needs the 
 - **Opus runs on `main` at 9da50a0**, with every fix from the Codex reviews; the checks passed again on it first.
 - **The laptop was not idle during the Opus round.** Loadout's test suite ran for 90 seconds at the start, and two code reviews and the
   packet judge ran beside it. The three arms of a prompt start together, so all of them met it, but Opus's times are less exact than Sonnet's.
+- **Discarded and repeated** (18:15): one `loadout` run (rc19a317a) whose hook reached its 20-second deadline on the first prompt and added nothing, while the
+  test suite above took the processor; the script had not counted that as a problem and now does. Three runs of rc48f3fe0 that ended on the subscription's
+  usage limit without an answer. All four rows stay in the file with their problem. The other rows of both rounds were checked for the same faults: none.
+- **Batches.** The round stopped there. The rest runs at most 5 runs per batch with pauses, at Erik's request, so the arms of a session still start
+  together, but the repeated `loadout` run does not have its own `none` and `native` beside it.
+- **The Claude cap goes from $60 to $75** at list price, because Opus cost about 3.5 times Sonnet and not twice.
