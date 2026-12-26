@@ -429,8 +429,13 @@ function startNpx(folder: string, env?: Record<string, string>): { cwd: string; 
   // Node splits its options on spaces outside quotes, with JSON's escapes for a quote and a backslash inside them.
   // Through npm's setting, which npm gives to the scripts and servers it starts as NODE_OPTIONS: one in the user's
   // .npmrc would replace a NODE_OPTIONS set here. npx itself does not load the file this way.
-  const options = [env?.npm_config_node_options ?? env?.NODE_OPTIONS, `--require ${JSON.stringify(preload)}`].filter(Boolean).join(' ');
-  return { cwd: dirname(process.execPath), env: { ...env, npm_config_node_options: options, LOADOUT_SERVER_CWD: folder } };
+  // npm takes its settings in any case and with - for _, and Windows keeps one of two spellings that differ in case, so a
+  // configured one is taken out first. So is an event: it could replace npm's own, which tells server-cwd.cts what started.
+  const entries = Object.entries(env ?? {});
+  const configured = entries.find(([name]) => /^npm_config_node[-_]options$/i.test(name))?.[1] ?? env?.NODE_OPTIONS;
+  const rest = Object.fromEntries(entries.filter(([name]) => !/^npm_(config_node[-_]options|lifecycle_event)$/i.test(name)));
+  const options = [configured, `--require ${JSON.stringify(preload)}`].filter(Boolean).join(' ');
+  return { cwd: dirname(process.execPath), env: { ...rest, npm_config_node_options: options, LOADOUT_SERVER_CWD: folder } };
 }
 
 /**

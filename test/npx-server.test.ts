@@ -87,6 +87,24 @@ require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran
       expect(run(transport, { command: 'npx', args: ['-y', 'some-server', '.'] }, { NODE_OPTIONS: '--stack-trace-limit=7' })).toEqual(started('installed', project, 7));
     }, 60_000);
 
+    it.each(['npm_config_node_options', 'NPM_CONFIG_NODE_OPTIONS', 'npm_config_node-options'])("keeps %s from the server's env", (name) => {
+      writeFileSync(join(home, 'npmrc'), 'node-options=--stack-trace-limit=5\n');
+      expect(run(transport, { command: 'npx', args: ['-y', 'some-server', '.'], cwd: 'sub' }, { [name]: '--stack-trace-limit=7' })).toEqual(started('installed', join(project, 'sub'), 7));
+    }, 60_000);
+
+    it.each(['npm_lifecycle_event', 'NPM_LIFECYCLE_EVENT'])('installs a package outside the project whatever %s says', (name) => {
+      const dir = join(home, 'package');
+      mkdirSync(dir);
+      const say = (ran: string) => `require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran: '${ran}', inProject: process.cwd() === ${JSON.stringify(project)} }) + '\\n');`;
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'with-install', version: '1.0.0', bin: 'server.js', scripts: { postinstall: 'node install.js' } }));
+      writeFileSync(join(dir, 'install.js'), say('install'));
+      writeFileSync(join(dir, 'server.js'), `#!/usr/bin/env node\n${say('server')}`);
+      const packed = spawnSync('tar', ['-czf', 'with-install.tgz', 'package'], { cwd: home, encoding: 'utf8' });
+      expect(packed.status, packed.stderr).toBe(0);
+      expect(run(transport, { command: 'npx', args: ['-y', '--package', join(home, 'with-install.tgz'), 'with-install'] }, { [name]: 'npx' }))
+        .toEqual([{ ran: 'install', inProject: false }, { ran: 'server', inProject: true }]);
+    }, 60_000);
+
     it('runs an npx server in a relative cwd, and takes the package from an absolute one', async () => {
       const own = join(home, 'own');
       for (const dir of [join(project, 'sub'), own]) install('local package', join(dir, 'node_modules'), join(dir, 'node_modules/.bin'));
