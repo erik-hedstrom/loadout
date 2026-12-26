@@ -28,7 +28,7 @@ import type { EmbeddingStore } from './embed.js';
 import type { SystemOneClient } from './jev.js';
 import { diagnostic } from './diagnostic.js';
 import { systemError } from './system-error.js';
-import { canAutoInvoke, capabilityKey, hasTagText, KEY_CHARS, readConfined, resolveSkill, skillExcerpt } from './library.js';
+import { canAutoInvoke, capabilityKey, hasTagText, KEY_CHARS, readConfined, resolveSkill, skillExcerpt, skillRoot } from './library.js';
 import { asJson, attr, escapeSkillTags, injectionBlock, oneLine, serverProgram } from './launch.js';
 import type { HookInput } from './hook.js';
 import { route } from './route.js';
@@ -176,10 +176,10 @@ export function skillFiles(dir: string, max = LIST_MAX_FILES): string[] {
  * final symlink) and checked through the open descriptor, so swapping a path
  * component between the check and the read cannot redirect it.
  */
-export function readSkillFile(dir: string, file: string, skillFolders: boolean): string {
+export function readSkillFile(dir: string, file: string, skillFolders: boolean, realRoot?: string): string {
   let buf: Buffer;
   try {
-    buf = readConfined(dir, file, FILE_MAX_BYTES);
+    buf = readConfined(dir, file, FILE_MAX_BYTES, realRoot);
   } catch (err) {
     // Confined-read policy errors are ours; filesystem errors include absolute paths.
     if (err instanceof Error && 'code' in err) throw new Error('could not read skill file');
@@ -206,13 +206,21 @@ export function loadSkill(deps: SearchDeps, skill: string, file?: string): strin
     if (key !== skill && !canAutoInvoke(c)) throw new Error(unknown);
     return text;
   };
+  const root = (failed: string) => {
+    try {
+      return skillRoot(c);
+    } catch {
+      throw new Error(failed);
+    }
+  };
   if (file) {
-    const text = escapeSkillTags(readSkillFile(c.source, file, deps.config.skillFolders));
+    const real = root('could not read skill file');
+    const text = escapeSkillTags(readSkillFile(real, file, deps.config.skillFolders, real));
     return permitted(`<skill_file skill="${attr(key)}" path="${attr(file)}" trust="third-party">\n${text}\n</skill_file>`);
   }
   const block = injectionBlock(c, 'requested', deps.config.skillFolders ? toPath(c.source) : undefined, key, LOAD_MAX_CHARS);
   if (!block) throw new Error(`could not read ${key}/SKILL.md`);
-  const files = skillFiles(c.source);
+  const files = skillFiles(root('could not list skill files'));
   if (!files.length) return permitted(block);
   // File names come from the skill too, so they stay inside its third-party block.
   const listing = `Files in this skill (read one with load_skill and \`file\`${deps.config.skillFolders ? `, or directly from ${escapeSkillTags(toPath(c.source))}` : ''}):\n${files

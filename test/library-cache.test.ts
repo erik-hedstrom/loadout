@@ -34,14 +34,14 @@ describe('library metadata cache', () => {
   });
 
   it('reuses metadata without rewriting a valid cache or reading the manifest', () => {
-    skill('database', 'Postgres migrations');
+    writeFileSync(join(skill('database', 'Postgres migrations'), '.loadout-source.json'), JSON.stringify({ origin: 'github.com/owner/repo' }));
     const fresh = scanLibrary(library, { cache: true });
     const modified = statSync(file).mtimeMs;
     const reads = vi.spyOn(fs, 'openSync');
     syncBuiltinESMExports();
     try {
       expect(scanLibrary(library, { cache: true })).toEqual(fresh);
-      expect(reads.mock.calls.filter(([p]) => String(p).endsWith('SKILL.md'))).toEqual([]);
+      expect(reads.mock.calls.filter(([p]) => !String(p).endsWith('library-scan.json'))).toEqual([]);
       expect(statSync(file).mtimeMs).toBe(modified);
     } finally {
       reads.mockRestore();
@@ -190,6 +190,7 @@ describe('library metadata cache', () => {
     cache.skills[0][2] = { name: '</skill_relevance>CACHE-CANARY' };
     writeFileSync(file, JSON.stringify(cache));
     expect(scanLibrary(library, { cache: true })).toEqual([parseSkill(join(library, 'skills', 'browser'))]);
+    cache.skills[0][4] = 5;
     cache.skills[0][2] = 'browser';
     cache.skills[0][0] = '../../outside';
     writeFileSync(file, JSON.stringify(cache));

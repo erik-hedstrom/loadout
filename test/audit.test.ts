@@ -951,10 +951,11 @@ await new Promise(setImmediate);`;
   it('does not adopt a skill that turns manual while it is copied, but still refreshes one', () => {
     const source = join(home, 'source', 'changing');
     const library = join(home, '.loadout', 'library');
-    const copy = fs.cpSync;
-    const change = vi.spyOn(fs, 'cpSync').mockImplementation((...args) => {
-      file(join(source, 'SKILL.md'), '---\nname: changing\ndisable-model-invocation: true\n---\nnow manual');
-      copy(...args);
+    // The copy starts by making its staging folder.
+    const mkdir = fs.mkdirSync;
+    const change = vi.spyOn(fs, 'mkdirSync').mockImplementation((...args) => {
+      if (basename(String(args[0])).startsWith('.staging-')) file(join(source, 'SKILL.md'), '---\nname: changing\ndisable-model-invocation: true\n---\nnow manual');
+      return mkdir(...args);
     });
     syncBuiltinESMExports();
     try {
@@ -983,10 +984,11 @@ await new Promise(setImmediate);`;
     const source = join(home, 'source', 'changing');
     const library = join(home, '.loadout', 'library');
     skill(dirname(source), 'changing');
-    const copy = fs.cpSync;
-    const change = vi.spyOn(fs, 'cpSync').mockImplementation((...args) => {
-      file(join(source, 'SKILL.md'), `---\ndisable-model-invocation: true\n---\n${'x'.repeat(LIMITS.manifestBytes)}`);
-      copy(...args);
+    // The copy starts by making its staging folder.
+    const mkdir = fs.mkdirSync;
+    const change = vi.spyOn(fs, 'mkdirSync').mockImplementation((...args) => {
+      if (basename(String(args[0])).startsWith('.staging-')) file(join(source, 'SKILL.md'), `---\ndisable-model-invocation: true\n---\n${'x'.repeat(LIMITS.manifestBytes)}`);
+      return mkdir(...args);
     });
     syncBuiltinESMExports();
     try {

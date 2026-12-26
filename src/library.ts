@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import {
   closeSync,
   constants,
-  cpSync,
   existsSync,
   fstatSync,
   lstatSync,
@@ -21,10 +20,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { paths, withoutKey } from './config.js';
 import { isLinked, isPlainFolder, isPresent, leadsToNetwork, writeCacheFile } from './safefs.js';
+import { systemError } from './system-error.js';
 import type { Capability, McpServerConfig } from './types.js';
 
 const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n-{3,}(?:[ \t]+#[^\r\n]*|[ \t]*)(?=\r?\n|$)/;
@@ -51,7 +51,7 @@ export const LIMITS = {
  * through /proc on Linux, elsewhere by matching
  * the descriptor's inode with the resolved path's. Swapping a path component
  * between a check and the read therefore cannot redirect it. Throws otherwise.
- * Multi-file copies pin `realRoot` so later reads cannot reset confinement.
+ * Callers that read a folder more than once pin `realRoot`, so a folder replaced in between is not trusted anew.
  */
 export function readConfined(root: string, rel: string, maxBytes: number, realRoot = realpathSync(root)): Buffer {
   if (isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) throw new Error('give a path relative to the skill folder');
@@ -87,15 +87,23 @@ export function readConfined(root: string, rel: string, maxBytes: number, realRo
 }
 
 export function copySkillConfined(source: string, destination: string, allowManual = false): void {
-  if (lstatSync(source).isSymbolicLink()) throw new Error('skill contains a link');
-  const root = realpathSync(source);
+  // The folder's own name is not resolved, so a link that takes its place is refused like any other.
+  copyConfined(join(realpathSync(dirname(source)), basename(source)), destination, allowManual, false);
+}
+
+/** Copy the skill at the real path `root`. `forLibrary` leaves out links and tooling folders; otherwise a link is refused. */
+function copyConfined(root: string, destination: string, allowManual: boolean, forLibrary: boolean): void {
   let files = 0;
   let bytes = 0;
   let manifest = 'SKILL.md';
   const walk = (rel: string, depth: number): void => {
     const path = join(root, rel);
+    if (forLibrary && rel && SKIP_DIRS.has(basename(rel))) return;
     const st = lstatSync(path);
-    if (st.isSymbolicLink()) throw new Error('skill contains a link');
+    if (st.isSymbolicLink()) {
+      if (forLibrary && rel) return;
+      throw new Error('skill contains a link');
+    }
     if (st.isDirectory()) {
       if (depth > LIMITS.skillDepth) throw new Error(`skill nested deeper than ${LIMITS.skillDepth} folders`);
       mkdirSync(join(destination, rel), { recursive: true });
@@ -119,9 +127,9 @@ export function copySkillConfined(source: string, destination: string, allowManu
 }
 
 /** A skill's SKILL.md text, or undefined if it is missing, a link, outside the folder or oversized. */
-export function readManifest(dir: string): string | undefined {
+export function readManifest(dir: string, realRoot?: string): string | undefined {
   try {
-    return readConfined(dir, 'SKILL.md', LIMITS.manifestBytes).toString('utf8');
+    return readConfined(dir, 'SKILL.md', LIMITS.manifestBytes, realRoot).toString('utf8');
   } catch {
     return undefined;
   }
@@ -139,11 +147,10 @@ interface SkillSource {
   addedAt: string;
 }
 
-function readSource(dir: string): SkillSource | undefined {
-  const file = join(dir, SOURCE_FILE);
-  if (isLinked(file)) return undefined;
+/** `root` is the skill folder's real path. */
+function readSource(root: string): SkillSource | undefined {
   try {
-    return JSON.parse(readFileSync(file, 'utf8')) as SkillSource;
+    return JSON.parse(readConfined(root, SOURCE_FILE, LIMITS.manifestBytes, root).toString('utf8')) as SkillSource;
   } catch {
     return undefined;
   }
@@ -170,21 +177,29 @@ export function manualOnly(meta: Record<string, unknown>): boolean {
   return flag === true || flag === 1 || (typeof flag === 'string' && /^(?:true|yes|on|1)$/i.test(flag.trim()));
 }
 
-export function parseSkill(dir: string): Capability | undefined {
+/** `root` is the folder's real path, for a caller that knows it; `dir` may lead there through links. */
+export function parseSkill(dir: string, root?: string): Capability | undefined {
+  try {
+    root ??= realpathSync(dir);
+  } catch {
+    return undefined;
+  }
   // Never follow a symlinked manifest, and never read an outsized one whole.
-  const text = readManifest(dir);
+  const text = readManifest(root, root);
   if (text === undefined) return undefined;
   const meta = parseFrontmatter(text);
   const name = typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : basename(dir);
   const description = typeof meta.description === 'string' ? meta.description.trim() : '';
-  return skillCapability(dir, { name, description, ...(manualOnly(meta) ? { disableModelInvocation: true } : {}) });
+  return skillCapability(dir, root, name, description, manualOnly(meta), readSource(root)?.origin);
 }
 
-function skillCapability(dir: string, metadata: Pick<Capability, 'name' | 'description' | 'disableModelInvocation'>): Capability {
-  const origin = readSource(dir)?.origin;
+function skillCapability(dir: string, root: string, name: string, description: string, manual: boolean, origin: unknown): Capability {
   // The id is the library folder, which is unique; the name is what the skill calls itself.
-  const skill: Capability = { id: `skill:${basename(dir)}`, kind: 'skill', ...metadata, source: dir, ...(origin ? { origin } : {}) };
-  scannedStamps.set(skill, undefined);
+  const skill: Capability = {
+    id: `skill:${basename(dir)}`, kind: 'skill', name, description, ...(manual ? { disableModelInvocation: true } : {}), source: dir,
+    ...(origin && typeof origin === 'string' ? { origin } : {}),
+  };
+  scanned.set(skill, { root });
   return skill;
 }
 
@@ -217,17 +232,18 @@ const SCAN_CACHE_FILE = 'library-scan.json';
 const SCAN_CACHE_BYTES = 32 * 1024 * 1024;
 const RACY_WINDOW_MS = 2_000;
 // Bump when parsing or cacheability changes: file fingerprints cannot detect changes to the code.
-const SCAN_CACHE_VERSION = 5;
-type CachedSkill = [folder: string, stamp: string, name: string, description: string, disableModelInvocation: boolean];
+const SCAN_CACHE_VERSION = 6;
+type CachedSkill = [folder: string, stamp: string, name: string, description: string, origin: string, disableModelInvocation: boolean];
 interface ScanCache {
   version: typeof SCAN_CACHE_VERSION;
   root: string;
   skills: CachedSkill[];
 }
 
-function manifestStamp(dir: string, cutoffNs: bigint): string | undefined {
+function fileStamp(file: string, cutoffNs: bigint, absent?: string): string | undefined {
   try {
-    const st = lstatSync(join(dir, 'SKILL.md'), { bigint: true });
+    const st = lstatSync(file, { bigint: true, throwIfNoEntry: false });
+    if (!st) return absent;
     // Coarse timestamp ticks can hide same-size edits during a scan; recent files must be parsed again.
     if (st.mtimeNs >= cutoffNs || st.ctimeNs >= cutoffNs) return undefined;
     // ctime catches edits with restored mtimes; inode and mode catch replacements and permission changes.
@@ -235,6 +251,15 @@ function manifestStamp(dir: string, cutoffNs: bigint): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+const manifestStamp = (dir: string, cutoffNs: bigint) => fileStamp(join(dir, 'SKILL.md'), cutoffNs);
+
+/** What a cached entry was read from: the manifest, and the provenance file if there is one. */
+function entryStamp(dir: string, cutoffNs: bigint): string | undefined {
+  const manifest = manifestStamp(dir, cutoffNs);
+  const source = manifest && fileStamp(join(dir, SOURCE_FILE), cutoffNs, 'none');
+  return source && `${manifest} ${source}`;
 }
 
 function readScanCache(dir: string, root: string): ScanCache | undefined {
@@ -245,7 +270,7 @@ function readScanCache(dir: string, root: string): ScanCache | undefined {
     const c = cache as Partial<ScanCache>;
     if (c.version !== SCAN_CACHE_VERSION || c.root !== root || !Array.isArray(c.skills)) return undefined;
     for (const entry of c.skills) {
-      if (!Array.isArray(entry) || entry.length !== 5 || !entry.slice(0, 4).every(v => typeof v === 'string') || typeof entry[4] !== 'boolean') return undefined;
+      if (!Array.isArray(entry) || entry.length !== 6 || !entry.slice(0, 5).every(v => typeof v === 'string') || typeof entry[5] !== 'boolean') return undefined;
     }
     return c as ScanCache;
   } catch {
@@ -255,22 +280,44 @@ function readScanCache(dir: string, root: string): ScanCache | undefined {
 
 // File-backed skills can change between Jev requests or during a long-lived MCP session.
 // In-memory benchmark candidates have no manifest to check.
-const scannedStamps = new WeakMap<Capability, string | undefined>();
+const scanned = new WeakMap<Capability, { root: string; stamp?: string }>();
+
+/**
+ * The real path a skill was scanned from, to read its files against. Throws when a link has taken the place of the
+ * folder or of one above it, without following it: on Windows that alone can contact the machine it names.
+ */
+export function skillRoot(skill: Capability): string {
+  const root = scanned.get(skill)?.root;
+  if (root === undefined) return realpathSync(skill.source);
+  if (leadsToNetwork(root) || realpathSync(root) !== root) throw new Error('the skill folder was replaced by a link');
+  return root;
+}
+
+function currentManifest(skill: Capability): string | undefined {
+  try {
+    const root = skillRoot(skill);
+    return readManifest(root, root);
+  } catch {
+    return undefined;
+  }
+}
 
 export function canAutoInvoke(skill: Capability): boolean {
   if (skill.disableModelInvocation) return false;
-  if (!scannedStamps.has(skill)) return true;
-  const stamp = scannedStamps.get(skill);
-  if (stamp && stamp === manifestStamp(skill.source, BigInt(Date.now() - RACY_WINDOW_MS) * 1_000_000n)) return true;
-  const text = readManifest(skill.source);
+  const seen = scanned.get(skill);
+  if (!seen) return true;
+  // Even looking at a file behind a new link could contact the machine it names.
+  if (seen.stamp && !isLinked(seen.root) && seen.stamp === manifestStamp(seen.root, BigInt(Date.now() - RACY_WINDOW_MS) * 1_000_000n)) return true;
+  const text = currentManifest(skill);
   return text !== undefined && !manualOnly(parseFrontmatter(text));
 }
 
 export function scanLibrary(libraryDir: string, options: { cache?: boolean; skipped?: string[] } = {}): Capability[] {
-  const dirs = subdirs(join(libraryDir, 'skills'));
+  const folder = join(libraryDir, 'skills');
+  const root = existsSync(folder) ? realpathSync(folder) : '';
+  const dirs = subdirs(folder);
   // Routing opts in; audit, doctor and other read-only callers must neither create nor refresh the cache.
   const cacheDir = options.cache ? paths.index() : undefined;
-  const root = cacheDir && existsSync(join(libraryDir, 'skills')) ? realpathSync(join(libraryDir, 'skills')) : '';
   const cache = cacheDir ? readScanCache(cacheDir, root) : undefined;
   const cutoffNs = BigInt(Date.now() - RACY_WINDOW_MS) * 1_000_000n;
   const byFolder = new Map(cache?.skills.map(entry => [entry[0], entry]));
@@ -283,15 +330,16 @@ export function scanLibrary(libraryDir: string, options: { cache?: boolean; skip
       options.skipped?.push(basename(dir));
       continue;
     }
-    const stamp = cacheDir ? manifestStamp(dir, cutoffNs) : undefined;
+    const real = join(root, basename(dir));
+    const stamp = cacheDir ? entryStamp(dir, cutoffNs) : undefined;
     const cached = byFolder.get(basename(dir));
     const hit = stamp !== undefined && cached?.[1] === stamp;
-    const skill = hit ? skillCapability(dir, { name: cached[2], description: cached[3], ...(cached[4] ? { disableModelInvocation: true } : {}) }) : parseSkill(dir);
+    const skill = hit ? skillCapability(dir, real, cached[2], cached[3], cached[5], cached[4]) : parseSkill(dir, real);
     if (skill) capabilities.push(skill);
-    const cacheable = cacheDir && skill && stamp !== undefined && (hit || manifestStamp(dir, cutoffNs) === stamp);
+    const cacheable = cacheDir && skill && stamp !== undefined && (hit || entryStamp(dir, cutoffNs) === stamp);
     if (cacheable) {
-      scannedStamps.set(skill, stamp);
-      skills.push([basename(dir), stamp, skill.name, skill.description, skill.disableModelInvocation === true]);
+      scanned.set(skill, { root: real, stamp: stamp.split(' ')[0] });
+      skills.push([basename(dir), stamp, skill.name, skill.description, skill.origin ?? '', skill.disableModelInvocation === true]);
     }
     if (!hit && (cached || cacheable)) changed = true;
   }
@@ -313,7 +361,8 @@ export function scanLibrary(libraryDir: string, options: { cache?: boolean; skip
 /** Where the library's skills came from: one entry per origin, with the revisions seen and a skill count. */
 export function librarySources(libraryDir: string): { origin: string; skills: number; revisions: string[] }[] {
   const byOrigin = new Map<string, { skills: number; revisions: Set<string> }>();
-  for (const dir of subdirs(join(libraryDir, 'skills'))) {
+  const skills = join(libraryDir, 'skills');
+  for (const dir of existsSync(skills) ? subdirs(realpathSync(skills)) : []) {
     const s = readSource(dir);
     const key = s?.origin ?? '(unknown)';
     const e = byOrigin.get(key) ?? { skills: 0, revisions: new Set<string>() };
@@ -520,11 +569,14 @@ export function addSkills(
     const owner = slug(origin.replace(/^github\.com\//, '').split('/')[0] ?? 'local');
     const dirs = findSkillDirs(root, opts.adopt ? 0 : undefined);
     if (dirs.length > LIMITS.skillsPerAdd) throw new Error(`${dirs.length} skills found (limit ${LIMITS.skillsPerAdd}); point at a subfolder`);
+    // The folder's own name stays unresolved, so from here on a link in its place, or in a skill's, is refused.
+    const realRoot = dirs.length ? join(realpathSync(dirname(root)), basename(root)) : root;
     const sources = prior.length && dirs.length
       ? prior.map(({ origin, path }) => ({ dir: root, origin, path }))
       : dirs.map(dir => ({ dir, origin, path: relative(base, dir).split('\\').join('/') || '.' }));
     for (const { dir, origin, path } of sources) {
-      const skill = parseSkill(dir);
+      const real = join(realRoot, relative(root, dir));
+      const skill = parseSkill(dir, real);
       if (!skill) {
         result.skipped.push({ path, reason: `SKILL.md is a symlink or larger than ${LIMITS.manifestBytes / 1024} KB` });
         continue;
@@ -535,7 +587,7 @@ export function addSkills(
         result.skipped.push({ path, reason: 'restricted' });
         continue;
       }
-      const tooBig = overBudget(dir);
+      const tooBig = overBudget(real);
       if (tooBig) {
         result.skipped.push({ path, reason: tooBig });
         continue;
@@ -559,10 +611,13 @@ export function addSkills(
 
       const staging = join(target, `.staging-${folder}-${process.pid}`);
       rmSync(staging, { recursive: true, force: true });
-      cpSync(dir, staging, {
-        recursive: true,
-        filter: (src) => !lstatSync(src).isSymbolicLink() && (src === dir || !SKIP_DIRS.has(basename(src))),
-      });
+      try {
+        copyConfined(real, staging, true, true);
+      } catch (err) {
+        rmSync(staging, { recursive: true, force: true });
+        result.skipped.push({ path, reason: `could not be copied: ${err instanceof Error && !('code' in err) ? err.message : systemError(err)}` });
+        continue;
+      }
       // Check the bytes about to be installed: the source can have changed since it was parsed.
       if (!update && opts.adopt) {
         const staged = parseSkill(staging);
@@ -636,7 +691,7 @@ export function skillExcerpt(c: Capability, chars = 700): string | undefined {
 /** The full SKILL.md body after the frontmatter. */
 export function skillBody(c: Capability, allowManual: boolean): string | undefined {
   if (c.kind !== 'skill') return undefined;
-  const text = readManifest(c.source);
+  const text = currentManifest(c);
   if (!text || (!allowManual && manualOnly(parseFrontmatter(text)))) return undefined;
   return text.slice(matchFrontmatter(text)?.[0].length ?? 0).trim() || undefined;
 }
