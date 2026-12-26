@@ -273,8 +273,9 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
   const maxListed = context.listed.length;
   // A skill that does not fit whole, even without the folders, is left to load_skill: the agent could take the start of one for all of it.
   for (const s of blocks.keys()) {
-    const more = [folders, false].map((f) => compose([...context.injected, s], f, maxListed)).find(fits);
-    if (more) context = more;
+    let more = compose([...context.injected, s], folders, maxListed);
+    if (folders && !fits(more)) more = compose([...context.injected, s], false, maxListed);
+    if (fits(more)) context = more;
   }
   const { listed, pointed, injected, text } = context;
   if (!text) return void nothing();
