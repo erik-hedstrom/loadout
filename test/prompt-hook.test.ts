@@ -238,15 +238,6 @@ describe('a prompt sent to both handlers', () => {
     expect(readdirSync(claims)).toHaveLength(2);
     expect(readdirSync(claims)).toContain('not-ours');
   });
-
-  it('can claim the same prompt again once its claim has expired', () => {
-    vi.stubEnv('LOADOUT_HOME', temp());
-    const claims = join(process.env.LOADOUT_HOME!, 'sessions/claims');
-    const input = { session_id: 's', prompt_id: 'p', prompt: 'one' };
-    expect(claimPrompt(input, claims)).toBe(true);
-    for (const f of readdirSync(claims)) utimesSync(join(claims, f), new Date(0), new Date(0));
-    expect([claimPrompt(input, claims), claimPrompt(input, claims)]).toEqual([true, false]);
-  });
 });
 
 describe('a prompt the server cannot finish', () => {

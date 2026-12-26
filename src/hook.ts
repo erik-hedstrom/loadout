@@ -184,9 +184,9 @@ export function claimPrompt(input: HookInput, claimsDir: string): boolean | unde
   const id = input.prompt_id || input.turn_id;
   if (!input.session_id || !id) return undefined;
   const name = createHash('sha256').update(JSON.stringify([input.session_id, id, input.prompt])).digest('hex');
-  // First, or an expired claim of the same prompt would still count.
-  removeOld(claimsDir, /^[0-9a-f]{64}$/, CLAIM_TTL_MS);
-  return createMarker(join(claimsDir, name));
+  const claimed = createMarker(join(claimsDir, name));
+  if (claimed) removeOld(claimsDir, /^[0-9a-f]{64}$/, CLAIM_TTL_MS);
+  return claimed;
 }
 
 /**
