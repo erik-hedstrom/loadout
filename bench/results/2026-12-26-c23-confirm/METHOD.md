@@ -112,7 +112,7 @@ published counts. Other gates and everything under "Beside the rule" are explora
 
 - 2026-12-26, 01:52, before any routing: Codex wrote the short requests of a batch first, so taking them in order and
   leaving the last ones as spares would have dropped the longest. `study.ts select` now takes them by a hash of the text.
-- 2026-12-26, 02:15: the paid part had finished (routing 01:53 to 01:58, judging 01:56 to 02:11) when the instruction arrived to
+- 2026-12-26, 02:12: the paid part had finished (routing 01:50 to 01:58, judging 01:56 to 02:11) when the instruction arrived to
   hold paid Jev calls until Codex's reviews of the merged pull requests have landed. Nothing was started after it. The rows are
   kept, and describe main at 4c506bb only.
 - 2026-12-26, after the results: the judge gives a skill to 61 of the 300 requests (20%), not the assumed 43%, and to 30 of the 140
