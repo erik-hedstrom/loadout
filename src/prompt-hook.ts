@@ -20,7 +20,7 @@ import type { Capability } from './types.js';
 /** A prompt hook gives up after this long, adding nothing: the host waits for it before every prompt. */
 const HOOK_DEADLINE_MS = 20_000;
 
-export interface HookRun {
+interface HookRun {
   /** Aborted at the deadline, or when the host cancels the call. */
   signal: AbortSignal;
   /** Set once a prompt is to be routed with a trial on; cleared by the first record, so a prompt has only one. */
@@ -53,19 +53,21 @@ export async function withinDeadline(work: (run: HookRun) => Promise<string | un
   }
 }
 
-export interface PromptOptions {
+interface PromptOptions {
   host: Agent;
   /**
    * Who asks. The plugins send each prompt to both, and the first to claim it answers. When a claim is
    * not possible the process answers and the server leaves it: no plugin has the server's handler alone.
    */
   by: 'process' | 'server';
+  /** Never ask Jev, whatever the config says: the server was started with `--lexical`. */
+  lexical?: boolean;
   /** Translate library paths for the agent (identity unless a Windows agent under WSL). */
   toPath?: (p: string) => string;
 }
 
 /** The hook's JSON output for a prompt, or undefined to add nothing. */
-export async function answerPrompt(input: HookInput, run: HookRun, { host, by, toPath }: PromptOptions): Promise<string | undefined> {
+export async function answerPrompt(input: HookInput, run: HookRun, { host, by, lexical, toPath }: PromptOptions): Promise<string | undefined> {
   // A process's clock starts with it, so its start-up counts as time the prompt waited.
   const started = by === 'process' ? 0 : performance.now();
   const prompt = input.prompt?.trim();
@@ -73,7 +75,8 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, t
   const claimed = claimPrompt(input, join(paths.sessions(), 'claims'));
   if (by === 'process' ? claimed === false : !claimed) return undefined;
   const stateDir = join(paths.sessions(), 'hook');
-  const config = loadConfig();
+  const loaded = loadConfig();
+  const config: Config = lexical ? { ...loaded, router: 'lexical' } : loaded;
   const { trial } = config;
   const shadow = trial === 'shadow';
   let routed: Routed | undefined;
@@ -132,7 +135,7 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, t
 /** At server start: load the model the first prompt would wait for, but only if answerPrompt() will use it. Without a key or an index it must not be downloaded. */
 export async function warmPromptHook(library: Capability[], config: Config): Promise<void> {
   try {
-    if (!config.embeddings || config.router !== 'jev' || !library.some(canAutoInvoke) || !resolveApiKey(config)) return;
+    if (!config.embeddings || config.router !== 'jev' || !library.some((c) => c.kind === 'skill' && canAutoInvoke(c)) || !resolveApiKey(config)) return;
     if (await cachedEmbeddings(paths.embeddings())) await warmEmbeddings(paths.embeddings());
   } catch {
     // An unreadable key file: the prompt itself reports it.

@@ -369,7 +369,7 @@ async function main(): Promise<number> {
       // Set by the plugins' .mcp.json to the host whose hook asks this server. An environment variable, because an older
       // loadout ignores it, while an unknown argument would stop its server from starting.
       const hookHost = (['claude', 'codex'] as const).find((h) => h === process.env.LOADOUT_PROMPT_HOOK);
-      if (hookHost) void warmPromptHook(library, config);
+      if (hookHost && !values.lexical) void warmPromptHook(library, config);
       await serveStdio({
         library,
         config,
@@ -379,7 +379,7 @@ async function main(): Promise<number> {
         // Loaded in the background: the host's startup timeout must not wait for the model.
         embeddings: client ? embeddingsFor(library, config) : undefined,
         ...(toPath ? { toPath } : {}),
-        ...(hookHost ? { promptHook: (input, signal) => withinDeadline((run) => answerPrompt(input, run, { host: hookHost, by: 'server', ...(toPath ? { toPath } : {}) }), signal) } : {}),
+        ...(hookHost ? { promptHook: (input, signal) => withinDeadline((run) => answerPrompt(input, run, { host: hookHost, by: 'server', lexical: values.lexical, ...(toPath ? { toPath } : {}) }), signal) } : {}),
       });
       return 0;
     }
