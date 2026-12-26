@@ -121,7 +121,7 @@ published counts. Other gates and everything under "Beside the rule" are explora
 - `score.ts` prints "a loss is shown" when one check's interval lies wholly on the wrong side of zero under every counting. Here that is
   check 2, by 0.1 point; its two-sided sign test gives p = 0.065. Read it as borderline.
 
-## F7 arm (planned 2026-12-26, not run)
+## F7 arm (planned and run 2026-12-26)
 
 **Question.** Do 80 candidates and 4 reread skills, F7's arm A (`agent/f7-jev-tokens`, its
 `bench/results/2026-12-26-f7-jev-tokens/METHOD.md`), hold on requests F7 was not chosen on? `jev-1.13.0`, gate 0.5, all else as shipped.
@@ -134,6 +134,8 @@ published counts. Other gates and everything under "Beside the rule" are explora
   on the full-length form, and at least 40% fewer tokens. Passing supports proposing the change; it changes no default.
 - The control's scores were known when this was written; no F7 answer on these requests was.
 - With 61 requests that need a skill, one or two lost requests more than gained can fail a check. A failure is not proof of a loss.
+- **Result: does not pass** ([scores-f7.md](scores-f7.md)). The `SAME` case applied, on `main` at 9da50a0. Afterwards, not planned: 
+  [f7-losses.ts](f7-losses.ts) traces each loss to its place in the retrieval order.
 
 ## Running from the new main
 
@@ -149,7 +151,7 @@ client would send and every decision. `SAME` means the stored rows remain a vali
 names the skills and requests. [routing-4c506bb.json](routing-4c506bb.json) holds the hashes for 4c506bb, where all 500 stored shortlists, loads and
 offers are reproduced. It does not cover `bench/sweep.ts` itself or a change on Jev's side.
 
-Spent: $0.958 of Jev. The ceiling for C23 and F7 together is $1.40.
+Spent before F7: $0.958 of Jev; F7 took $0.276. The ceiling for C23 and F7 together is $1.40.
 
 | Case | Run | Jev, total |
 |---|---|---:|

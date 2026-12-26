@@ -58,10 +58,37 @@ people type short prompts; 140 also ran full-length (median 87).
 **Cost:** Jev $0.96 (31.3 million tokens, from reported usage at the published prices; no keyword fallbacks), Claude $7.33 at list
 price on the subscription, Codex quota not priced.
 
-## F7 (2026-12-26): 80 candidates and 4 reread skills cost 54% fewer Jev tokens, no loss shown on C1 dev
+## F7 (2026-12-26): 80 candidates and 4 reread skills save 54% of the Jev tokens but lose useful skills on new requests
 
-Plugin users pay TypeSafe for every routed prompt, so F7 asked which of its tokens can go. **The
-default is unchanged**: this is a dev result, and it needs a confirmation on new requests.
+Plugin users pay TypeSafe for every routed prompt, so F7 asked which of its tokens can go. The setting that lost nothing on
+C1 dev failed its confirmation on C23's new requests. **The default stays at 200 candidates and 8 reread skills.**
+
+### Confirmation on C23's requests
+
+`jev-1.13.0`, gate 0.5, paired with C23's stored 1.13.0 rows; [rule](results/2026-12-26-c23-confirm/METHOD.md#f7-arm-planned-and-run-2026-12-26) written before the
+run, [all tables](results/2026-12-26-c23-confirm/scores-f7.md). The arm ran on `main` at 9da50a0 and the control on 4c506bb; replayed with the stored
+answers, both send the same 500 request bodies and decide the same.
+
+| Short form, the rule's checks | 200 and 8 | 80 and 4 | Gained / lost | Difference in points (95%) | Must exclude | |
+|---|---:|---:|---:|---|---|---|
+| Skill needed: useful skill loaded | 37 of 61 | 31 of 61 | 1 / 7 | −9.8 (−18.2 to −1.1) | −10 | **fail** |
+| None needed: something loaded | 72 of 299 | 61 of 299 | 9 / 20 | −3.7 (−7.3 to −0.2) | +7.5 | pass |
+| Skill needed: useful skill loaded or offered | 39 of 61 | 32 of 61 | 0 / 7 | −11.5 (−19.1 to −3.5) | −10 | **fail** |
+| Skill needed: useful skill injected | 11 of 61 | 12 of 61 | 2 / 1 | +1.6 (−4.8 to +8.3) | −10 | pass |
+| Jev tokens per decision | 28,630 | 13,059 | | −54% | | |
+
+- **This is a loss, not only a missing proof:** both failing intervals lie below zero.
+- **The full-length guard passes** on 30 requests: useful loads 19 and 19, loads or offers 22 and 19 (0 gained, 3 lost).
+- **The shorter candidate list is the cause** ([trace](results/2026-12-26-c23-confirm/f7-losses.md), exploratory). In 6 of the 7 lost short requests,
+  and all 3 full-length ones, the useful skill is at place 91 to 191 in loadout's own retrieval order, so Jev never saw it. In the seventh Jev
+  reread the skill and decided otherwise. C1 dev predicted that 3% of useful loads sit below place 80; here it is 6 of 37 (16%) on short requests.
+- **100 to 150 candidates would leave out 4 to 2 of the 37.** The retrieval order, not Jev, limits this saving.
+- **Not tested:** 200 candidates with 4 reread skills, about 15% fewer tokens ($0.18 per 1,000 prompts at $0.042 per million).
+- **Limits:** C23's, plus: skills nobody had rated, on 15 requests, were rated in a separate pass by the same judge.
+- **Cost:** Jev $0.28 (6.6M tokens, no keyword fallbacks), Claude $0.22 at list price on the subscription.
+
+### The dev study that chose the setting
+
 [Method](results/2026-12-26-f7-jev-tokens/METHOD.md), fixed after the offline part and before any paid call.
 
 **Where the tokens go** (`jev-1.13.0`, C1 dev, 99 requests). Totals are the API's own counts. The parts
@@ -131,13 +158,6 @@ at 150 characters instead of 300, and 4 reread.
 **Not shown:** that nothing is lost. 44 requests leave room for a loss of 5 points in useful loads and 10 to 13 in useful loads or
 offers, and the arms were chosen on these same requests. Also not shown: `find_tools` and the launcher, which share the settings, short prompts, Jev's answers with a real repository in the request,
 other libraries, and agents' results.
-
-**Confirmation to run:** `jev-1.13.0`, gate 0.5, 80 candidates, 4 reread, on C23's new requests, paired with C23's own 1.13.0 runs
-(360 short and 140 full-length): 500 decisions, about 6.5M tokens, $0.27.
-
-```
-npx tsx bench/sweep.ts --requests <C23's file> --model jev-1.13.0 --max-candidates 80 --shortlist 4 --concurrency 2
-```
 
 Setup: `main` at 4c506bb, 1,262 skills (31 manual-only), empty repository, embeddings on; today's control sent the same number of wide tokens
 as C17's on all 99 requests; no keyword fallbacks in 495 decisions. C1 test was not scored. Cost: Jev $0.27 (7.7M tokens at the published prices;
