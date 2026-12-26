@@ -76,15 +76,17 @@ describe.skipIf(process.platform !== 'win32')('programs planted in the project f
     ['the launcher', 'claude', () => [src('cli'), 'claude', '--lexical', '--headless', 'fix tests']],
     ['the MCP gateway', 'server', () => gateway(server('server'))],
     ['a batch shim behind the MCP gateway', 'node', () => gateway(server('shim'))],
+    ['a missing program behind the MCP gateway', undefined, () => gateway(server(join(home, 'gone.exe')))],
     ['cmd /c behind the MCP gateway', 'node', () => gateway(server(cmdExe, ['/c', 'node']))],
     ['the MCP relay', 'server', () => [src('cli'), 'mcp-launch', 'mcp:exe']],
     ['a batch shim behind the MCP relay', 'node', () => [src('cli'), 'mcp-launch', 'mcp:batch']],
+    ['a missing program behind the MCP relay', undefined, () => [src('cli'), 'mcp-launch', 'mcp:gone']],
     ['cmd /c behind the MCP relay', 'node', () => [src('cli'), 'mcp-launch', 'mcp:cmd']],
   ] as const)('does not run one from %s', (_caller, name, args) => {
     mkdirSync(join(home, 'loadout/library'), { recursive: true });
-    writeFileSync(join(home, 'loadout/library/mcp.json'), JSON.stringify({ mcpServers: { exe: server('server'), batch: server('shim'), cmd: server(cmdExe, ['/c', 'node']) } }));
+    writeFileSync(join(home, 'loadout/library/mcp.json'), JSON.stringify({ mcpServers: { exe: server('server'), batch: server('shim'), cmd: server(cmdExe, ['/c', 'node']), gone: server(join(home, 'gone.exe')) } }));
     for (const dir of [project, trusted]) {
-      plant(dir, name);
+      if (name) plant(dir, name);
       writeFileSync(join(dir, 'shim.cmd'), dir === project ? '@"%~dp0node.exe"\r\n' : '@node\r\n');
     }
     // cross-spawn starts a bare cmd.exe when loadout itself has no ComSpec, as under a host that uses the MCP SDK's
@@ -97,7 +99,7 @@ describe.skipIf(process.platform !== 'win32')('programs planted in the project f
     });
     // The launcher's first argument is an option that node refuses before it loads the logging script, naming itself.
     const refused = result.stderr.match(/^.*\.exe(?=: bad option)/gm) ?? [];
-    expect(new Set([...ran(), ...refused]), result.stderr).toEqual(new Set([join(trusted, `${name}.exe`)]));
+    expect(new Set([...ran(), ...refused]), result.stderr).toEqual(new Set(name ? [join(trusted, `${name}.exe`)] : []));
   }, 30_000);
 
   it('resolves an MCP server program as PATH orders it, and refuses one that is not there', () => {

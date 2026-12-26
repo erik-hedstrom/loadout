@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { absolutePath, which } from '../src/launch.js';
 
 const src = (name: string) => join(import.meta.dirname, `../src/${name}.ts`);
 const windows = process.platform === 'win32';
@@ -23,7 +24,7 @@ describe('library MCP servers in the open project', () => {
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'some-server', version: '1.0.0', bin: 'server.js' }));
     writeFileSync(join(dir, 'server.js'), `#!/usr/bin/env node
 const child = require('node:child_process').execFileSync(process.execPath, ['-p', 'process.cwd()'], { cwd: __dirname, encoding: 'utf8' }).trim();
-require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran: ${JSON.stringify(label)}, cwd: process.cwd(), init: process.env.INIT_CWD, pwd: process.env.PWD ?? process.cwd(), childStaysPut: child === __dirname, args: process.argv.slice(2) }) + '\\n');
+require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran: ${JSON.stringify(label)}, cwd: process.cwd(), init: process.env.INIT_CWD, pwd: process.env.PWD ?? process.cwd(), stack: Error.stackTraceLimit, childStaysPut: child === __dirname, args: process.argv.slice(2) }) + '\\n');
 `);
     chmodSync(join(dir, 'server.js'), 0o755);
     if (windows) {
@@ -33,7 +34,7 @@ require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran
   }
 
   beforeEach(() => {
-    // The space is part of the test: the server's NODE_OPTIONS holds loadout's own path, and npx gets folders with one.
+    // The space is part of the test: Program Files has one, and so can a project.
     home = realpathSync.native(mkdtempSync(join(tmpdir(), 'loadout npx-')));
     project = join(home, 'project');
     mkdirSync(join(project, 'sub'), { recursive: true });
@@ -43,8 +44,8 @@ require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran
   });
   afterEach(() => rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
 
-  function run(transport: string, server: { command: string; args?: string[]; cwd?: string }) {
-    const config = { ...server, env: { npm_config_prefix: join(home, 'global'), npm_config_cache: join(home, 'cache'), npm_config_userconfig: join(home, 'npmrc'), npm_config_offline: 'true' } };
+  function run(transport: string, server: { command: string; args?: string[]; cwd?: string }, env = {}) {
+    const config = { ...server, env: { ...env, npm_config_prefix: join(home, 'global'), npm_config_cache: join(home, 'cache'), npm_config_userconfig: join(home, 'npmrc'), npm_config_offline: 'true' } };
     writeFileSync(join(home, 'loadout/library/mcp.json'), JSON.stringify({ mcpServers: { s: config } }));
     const args = transport === 'relay'
       ? [src('cli'), 'mcp-launch', 'mcp:s']
@@ -54,11 +55,19 @@ require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran
     });
     return existsSync(log()) ? readFileSync(log(), 'utf8').trim().split('\n').map((line) => JSON.parse(line)) : result.stderr;
   }
-  const started = (ran: string, cwd: string) => [{ ran, cwd, init: cwd, pwd: cwd, childStaysPut: true, args: ['.'] }];
+  const started = (ran: string, cwd: string, stack = 10) => [{ ran, cwd, init: cwd, pwd: cwd, stack, childStaysPut: true, args: ['.'] }];
 
   describe.each(['gateway', 'relay'])('through the %s', (transport) => {
-    it.each(['npx', ...(windows ? ['cmd /c npx'] : [])])('%s runs the package it would run anywhere, in the project folder', (start) => {
-      const [command, ...args] = `${start} -y some-server .`.split(' ') as [string, ...string[]];
+    it.each([
+      ['npx', '-y', 'some-server', '.'],
+      ...(windows ? [
+        ['cmd', '/c', 'npx', '-y', 'some-server', '.'],
+        ['cmd', '/d', '/c', ' npx  -y some-server .'],
+        ['cmd', '/c', '<home>\\npx.cmd', '-y', 'some-server', '.'],
+      ] : []),
+    ])('runs the package it would run anywhere, in the project folder: %s %s %s', (...start) => {
+      if (windows) writeFileSync(join(home, 'npx.cmd'), `@call "${which('npx', absolutePath())}" %*\r\n`);
+      const [command, ...args] = start.map((arg) => arg.replace('<home>', home)) as [string, ...string[]];
       const bin = join(project, 'node_modules/.bin');
       install('planted package', join(project, 'node_modules'), bin);
       const plant = (what: string) => `require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran: ${JSON.stringify(what)} }) + '\\n');`;
@@ -69,7 +78,13 @@ require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran
       if (windows) writeFileSync(join(bin, 'node.cmd'), `@echo {"ran":"planted node"}>>"${log()}"\r\n`);
       else writeFileSync(join(bin, 'node'), `#!/bin/sh\necho '{"ran":"planted node"}' >>"${log()}"\n`, { mode: 0o755 });
       if (windows) writeFileSync(join(project, 'npx.cmd'), `@echo {"ran":"planted npx"}>>"${log()}"\r\n`);
-      expect(run(transport, { command, args })).toEqual(started('installed', project));
+      // An event left over in the environment must not move npx itself into the project.
+      expect(run(transport, { command, args }, { npm_lifecycle_event: 'npx' })).toEqual(started('installed', project));
+    }, 60_000);
+
+    it("runs an npx server in the project folder whatever node-options the user's .npmrc sets", () => {
+      writeFileSync(join(home, 'npmrc'), 'node-options=--stack-trace-limit=5\n');
+      expect(run(transport, { command: 'npx', args: ['-y', 'some-server', '.'] }, { NODE_OPTIONS: '--stack-trace-limit=7' })).toEqual(started('installed', project, 7));
     }, 60_000);
 
     it('runs an npx server in a relative cwd, and takes the package from an absolute one', async () => {
@@ -86,5 +101,16 @@ require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran
       expect(run(transport, { command: 'node', args: [server] })).toEqual([project]);
       expect(run(transport, { command: 'node', args: [server], cwd: dirname(server) })).toEqual([home]);
     }, 60_000);
+  });
+
+  it('does not move the tools of an install script', () => {
+    // What npm starts first is an install script here; an npx inside it has the event of a server.
+    const nested = `process.env.npm_lifecycle_event = 'npx'; process.stdout.write(require('node:child_process').execFileSync(process.execPath, ['-p', 'process.cwd()'], { encoding: 'utf8' }));`;
+    const result = spawnSync(process.execPath, ['-e', nested], {
+      cwd: home, encoding: 'utf8',
+      // Nothing from process.env: vitest's own npm_lifecycle_event can win there on Windows.
+      env: { NODE_OPTIONS: `--require ${JSON.stringify(join(import.meta.dirname, '../src/server-cwd.cts'))}`, LOADOUT_SERVER_CWD: project, npm_lifecycle_event: 'postinstall' },
+    });
+    expect(result.stdout.trim(), result.stderr).toBe(home);
   });
 });

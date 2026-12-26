@@ -406,10 +406,16 @@ function systemShell(): string {
 
 const isCmdExe = (command: string) => /^cmd(\.exe)?$/i.test(basename(command));
 
-/** Whether a server is started with npx, by name or absolute path, also as `cmd /c npx`, the usual form on Windows. */
+/**
+ * Whether a server is started with npx, by name or absolute path, also as `cmd /c npx`, the usual form on Windows. Other
+ * command lines are not parsed: SECURITY.md says which are not covered, so change both together.
+ */
 function isNpx(command: string, args: string[] = []): boolean {
-  const program = isCmdExe(command) ? (args[args.findIndex((a) => /^\/c$/i.test(a)) + 1] ?? '').split(' ')[0]! : command;
-  return /^npx(\.(cmd|exe))?$/i.test(basename(program)) && (isAbsolute(program) || !/[\\/]/.test(program));
+  const named = (program: string) => /^npx(\.(cmd|exe))?$/i.test(basename(program)) && (isAbsolute(program) || !/[\\/]/.test(program));
+  if (!isCmdExe(command)) return named(command);
+  // One argument can be a path with spaces or a whole command line.
+  const line = (args[args.findIndex((a) => /^\/c$/i.test(a)) + 1] ?? '').trim();
+  return named(line) || named(line.split(/\s/)[0]!);
 }
 
 /**
@@ -420,9 +426,11 @@ function isNpx(command: string, args: string[] = []): boolean {
  */
 function startNpx(folder: string, env?: Record<string, string>): { cwd: string; env: Record<string, string> } {
   const preload = fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './server-cwd.cts' : './server-cwd.cjs', import.meta.url));
-  // NODE_OPTIONS splits on spaces outside quotes, with JSON's escapes for a quote and a backslash inside them.
-  const options = [env?.NODE_OPTIONS, `--require ${JSON.stringify(preload)}`].filter(Boolean).join(' ');
-  return { cwd: dirname(process.execPath), env: { ...env, NODE_OPTIONS: options, LOADOUT_SERVER_CWD: folder } };
+  // Node splits its options on spaces outside quotes, with JSON's escapes for a quote and a backslash inside them.
+  // Through npm's setting, which npm gives to the scripts and servers it starts as NODE_OPTIONS: one in the user's
+  // .npmrc would replace a NODE_OPTIONS set here. npx itself does not load the file this way.
+  const options = [env?.npm_config_node_options ?? env?.NODE_OPTIONS, `--require ${JSON.stringify(preload)}`].filter(Boolean).join(' ');
+  return { cwd: dirname(process.execPath), env: { ...env, npm_config_node_options: options, LOADOUT_SERVER_CWD: folder } };
 }
 
 /**
@@ -451,10 +459,10 @@ export function serverProgram(server: McpServerConfig & { command: string }): { 
       }
     });
   if (!program) throw Object.assign(new Error('MCP server program not on PATH'), { code: 'ENOENT' });
-  if (/\.(com|exe)$/i.test(program) && !isCmdExe(program)) return { command: program, cwd, env };
-  // cross-spawn runs a batch file with this process's ComSpec, not the child's, and with a bare cmd.exe when it is
-  // unset, as in a loadout started by a host that uses the MCP SDK's default environment.
+  // cross-spawn runs a batch file, or a program it cannot find, with this process's ComSpec, not the child's, and with a
+  // bare cmd.exe when it is unset, as in a loadout started by a host that uses the MCP SDK's default environment.
   process.env.ComSpec = systemShell();
+  if (/\.(com|exe)$/i.test(program) && !isCmdExe(program)) return { command: program, cwd, env };
   // cmd.exe looks for a batch shim's interpreter in the current folder first too, as in hostCommand(). With the
   // variable set it finds nothing at all on a PATH that starts with an empty entry, so PATH is cleaned as well.
   return { command: program, cwd, env: { ...env, PATH: dirs.join(delimiter), NoDefaultCurrentDirectoryInExePath: '1' } };
