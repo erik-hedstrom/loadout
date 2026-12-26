@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -267,6 +267,14 @@ describe('journal file', () => {
       expect(statSync(file).mode & 0o777).toBe(0o600);
       expect(statSync(trial).mode & 0o777).toBe(0o700);
     }
+  });
+
+  it.skipIf(process.platform === 'win32')('makes a journal that others can read private again', () => {
+    const { dir, file } = setup();
+    append(dir);
+    chmodSync(file, 0o644);
+    append(dir);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 
   it('writes nothing through a linked folder, and reads nothing from one', () => {
