@@ -64,7 +64,7 @@ Windows side, so a loadout in WSL is not affected.
    Until both hold, the trial measures nothing. The second check matters because no live
    session has confirmed yet that the hook receives the skill's name.
    [Delete](#delete) the test records before you check the next repository. After the last
-   one, the trial starts with the next prompt.
+   one, [close every session](#new-sessions). The trial starts with the first new one.
 
 Each prompt waits for the routing although nothing is added ([latency](hook.md#latency)).
 Use a current Claude Code: some older versions show the agent the hook's own tool even in shadow
@@ -116,8 +116,16 @@ before Claude Code deletes old sessions (after 30 days by default, `cleanupPerio
 labels from an older loadout do not count, and the decision is asked about again.
 A skill you do not know about cannot be labelled `missed`, so that count is a lower bound.
 
-After changing `"trial"`, restart all sessions: one that ran in both modes is left out. In
-shadow mode `loadout claude` and `loadout codex` refuse to start.
+In shadow mode `loadout claude` and `loadout codex` refuse to start.
+
+## New sessions
+
+Close all open sessions and start new ones, without resuming, each time you
+- delete records, or
+- change `"trial"` between `"off"`, `"shadow"` and `"live"`, in any direction.
+
+loadout remembers for each session what it has surfaced. A session that goes on records `quiet` for a skill
+whose earlier surfacing is deleted or was never recorded. One that ran in both shadow and live is left out.
 
 ## Stop
 

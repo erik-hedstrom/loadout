@@ -22,7 +22,7 @@
 ### Fixed
 
 - The [trial journal](docs/hook.md#trial-journal): shadow mode now records what live would have added over the whole session, compactions included. No stored field can hold a credential-shaped string, `helped` and `noise` are refused where nothing surfaced, Codex's turn id is stored, and the file is made owner-only again on Linux and macOS. Delete a journal from an earlier build before a trial.
-- `loadout mcp --lexical` no longer sends prompts to Jev through the plugin's prompt hook, and a library without a skill to route no longer loads the embedding model for that hook. A prompt repeated in the same turn after an hour is routed again.
+- `loadout mcp --lexical` no longer sends prompts to Jev through the plugin's prompt hook, and a library without a skill to route no longer loads the embedding model for that hook.
 
 ### Security
 

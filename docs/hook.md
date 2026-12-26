@@ -155,7 +155,7 @@ and library again for every prompt.
   loadout receives tells the second sending from the second handler, so it adds nothing and is not in the trial journal.
   What the first sending added is normally still in the turn. You lose something when the first one failed, when a
   compaction came in between, or when the second would have injected a skill you name with `/`, `@` or `$`
-  again, or one the first only pointed to. Changed text, or a new turn, is routed. The limit ends after an hour.
+  again, or one the first only pointed to. Changed text, or a new turn, is routed. The limit lasts as long as the turn.
 - **Older hosts:** Claude Code before 2.1.118 has no such hooks, and runs the command alone.
 - **Codex** runs the server's hook only once you trust it. Until then the command answers.
 
@@ -284,8 +284,8 @@ macOS (each write restores that), and never uploaded. A record holds:
 - **your label:** time, the decision's id and one of five fixed words.
 
 Times are when the record was written: for a prompt that is after routing, for an opened
-skill after it opened. An id, model or host skill name that looks like a credential is left out, and
-a key-shaped part of a library key becomes `[REDACTED]`; the shapes are those redacted before Jev.
+skill after it opened. An id, model or skill name with the shape of a credential (the shapes redacted
+before Jev) is stored as `[REDACTED ...]` with eight digits of its hash, so that equal ones still match.
 
 It holds no prompt text, file names, skill text, error messages or tool arguments
 other than the skill's name. Skill names, which in the library are folder names, still
