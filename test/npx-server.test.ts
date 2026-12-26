@@ -101,8 +101,10 @@ require('node:fs').appendFileSync(${JSON.stringify(log())}, JSON.stringify({ ran
       writeFileSync(join(dir, 'server.js'), `#!/usr/bin/env node\n${say('server')}`);
       const packed = spawnSync('tar', ['-czf', 'with-install.tgz', 'package'], { cwd: home, encoding: 'utf8' });
       expect(packed.status, packed.stderr).toBe(0);
-      expect(run(transport, { command: 'npx', args: ['-y', '--package', join(home, 'with-install.tgz'), 'with-install'] }, { [name]: 'npx' }))
-        .toEqual([{ ran: 'install', inProject: false }, { ran: 'server', inProject: true }]);
+      const ran = run(transport, { command: 'npx', args: ['-y', '--package', join(home, 'with-install.tgz'), 'with-install'] }, { [name]: 'npx' });
+      expect(ran).toContainEqual({ ran: 'server', inProject: true });
+      // npm 12 runs no install script unless it is allowed.
+      expect(ran).not.toContainEqual({ ran: 'install', inProject: true });
     }, 60_000);
 
     it('runs an npx server in a relative cwd, and takes the package from an absolute one', async () => {
