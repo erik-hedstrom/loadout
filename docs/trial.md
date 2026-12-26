@@ -91,14 +91,16 @@ or name.
 - In shadow, the agent opens a skill on its own or because you asked for it in words, never
   because of loadout, and it can only open skills the host has too. A skill that is only in
   the library therefore always counts as not opened.
-- Live lists a skill once per session, and [again after a compaction](hook.md#when-a-skill-is-added-again).
-  Shadow adds nothing and so finds it on each fitting prompt; only its first time in the
-  session counts. `repeats` are decisions with nothing new: left out in shadow, counted in
-  live. Shadow does not see compactions, so it misses what live would add again after one. A skill that shadow
-  first points to as too long and later has room to inject can count twice in a session.
+- A skill is listed once per session, and [again after a compaction](hook.md#when-a-skill-is-added-again).
+  Shadow keeps track of what live would have added, so the same prompts and Jev answers give the
+  same decisions in both. `repeats` are decisions with nothing new, for example after a compaction.
+  They count in both modes.
 - "Live could help" can be too low: it counts a decision as opened if any of its surfaced
   skills was, even when you found another one useful, or had asked for that one yourself.
-- In live, opens through `load_skill` after loadout surfaced the skill have their own row.
+- In live, opens through `load_skill` after loadout surfaced the skill have their own row. Reading one of
+  a skill's other files with `load_skill` counts as opening the skill.
+- "After" compares when the two records were written. The use hook runs in the background, so an
+  open just before a decision can be recorded after it.
 - `server time` is what the plugin's running server took. `process time` also includes the start of
   the process that answered instead, so do not compare the two. Neither includes the host's own part.
 - Not seen: a skill you type as `/name`, one the agent reads as a file, and whether the
@@ -110,6 +112,8 @@ still do the work well.
 `loadout trial label` shows decisions in random order, quiet ones included, and stores your
 answer. Label after the last decision is recorded, so that each has the same chance, and
 before Claude Code deletes old sessions (after 30 days by default, `cleanupPeriodDays`).
+`helped` and `noise` are about the surfaced skills, so they are not offered when nothing surfaced; such
+labels from an older loadout do not count, and the decision is asked about again.
 A skill you do not know about cannot be labelled `missed`, so that count is a lower bound.
 
 After changing `"trial"`, restart all sessions: one that ran in both modes is left out. In
@@ -122,6 +126,9 @@ the `PostToolUse` block from `.claude\settings.local.json`. Then, unless you use
 elsewhere, `claude plugin marketplace remove loadout`.
 
 ## Delete
+
+Also delete a journal written by a loadout from before D30 (2026-12-26) before you start a trial. Its
+shadow records say what one prompt alone would add, not what live would, and are not converted.
 
 The journal is kept until you delete its folder. This cannot be undone:
 

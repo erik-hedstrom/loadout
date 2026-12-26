@@ -19,6 +19,11 @@
 - [Adoption](docs/library.md#adoption) skips new restricted copies across overlapping host inventories and refreshes existing copies after native hiding.
 - The Claude Code plugin also declares the `loadout mcp` server so the hook can point to `load_skill`. [D13](bench/RESULTS.md#the-plugin-with-its-mcp-server-d13-2026-11-03) checked ten headless sessions on Claude Code 2.1.316. Interactive use and the plugin's token cost remain unmeasured. If you already added the server with `claude mcp add`, `loadout doctor` flags the duplicate.
 
+### Fixed
+
+- The [trial journal](docs/hook.md#trial-journal): shadow mode now records what live would have added over the whole session, compactions included. No stored field can hold a credential-shaped string, `helped` and `noise` are refused where nothing surfaced, Codex's turn id is stored, and the file is made owner-only again on Linux and macOS. Delete a journal from an earlier build before a trial.
+- `loadout mcp --lexical` no longer sends prompts to Jev through the plugin's prompt hook, and a library without a skill to route no longer loads the embedding model for that hook. A prompt repeated in the same turn after an hour is routed again.
+
 ### Security
 
 - On Windows, loadout no longer runs a program planted in the open project (for example `git.exe`) in place of the one on `PATH`, when it starts git, a library MCP server or a launched host. A library server's bare `command` must now be on `PATH` as a `.com`, `.exe`, `.bat` or `.cmd`; its `cwd` is not searched. A server started through a `.cmd` shim such as `npx` runs with `NoDefaultCurrentDirectoryInExePath=1`, so `cmd.exe` finds no bare program name in that server's current folder. `loadout claude|codex` ignores relative and empty `PATH` entries on every platform.
