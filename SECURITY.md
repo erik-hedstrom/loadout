@@ -81,11 +81,12 @@ often a cloned one. What loadout does about programs in that project (`serverPro
   A server started as a batch file or through `cmd` finds no bare name in the current folder.
 - **npx**, which otherwise prefers the project's own packages and reads its `.npmrc` (registry, Node options). This is
   prevented for two forms only: a `command` that is `npx`, by name or absolute path, and `cmd` with `/c` whose next
-  argument is npx or starts with the word `npx`. npx then starts in Node's own folder, and the server moves to the
-  project when its Node starts ([server-cwd.cts](src/server-cwd.cts)), through npm's `node-options` setting. A
-  `node-options` in your own `.npmrc` does not reach such a server; put `NODE_OPTIONS` in the server's `env` instead. A
-  server that is not a Node program, or whose config sets npm's `--node-options`, stays in Node's folder unless it has an
-  absolute `cwd`. Tried with npm 11.13.0 on Windows and 12.0.2 on Linux.
+  argument is npx or starts with the word `npx`. Without an absolute `cwd`, npx then starts in Node's own folder, and the
+  server moves to the project, or to its relative `cwd` there, when its Node starts
+  ([server-cwd.cts](src/server-cwd.cts)), through npm's `node-options` setting. So a `node-options` in your own `.npmrc`
+  does not reach such a server; put `NODE_OPTIONS` in the server's `env` instead. A server that is not a Node program, or
+  whose config sets npm's `--node-options`, stays in Node's folder. An absolute `cwd` is used as it is, with that folder's
+  packages and `.npmrc`. Tried with npm 11.13.0 on Windows and 12.0.2 on Linux.
 - **uvx** needs no such step: uv 0.11.15 on Windows ignored the project's `uv.toml`, `pyproject.toml`, `.env`, `.venv`
   and `.python-version`. Other versions were not tried.
 
