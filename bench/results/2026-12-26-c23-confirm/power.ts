@@ -17,7 +17,8 @@ const noVeto = (n: number, r: number[]) => { const [, g, l] = draw(n, r[0]!, r[1
 const SHORT = { load: [0.53, 0.05, 0.05], needless: [0.17, 0.07, 0.07], shown: [0.62, 0.06, 0.06], inject: [0.10, 0.06, 0.06] };
 const FULL_EQUAL = { load: [0.66, 0.04, 0.04], shown: [0.74, 0.035, 0.035], inject: [0.11, 0.05, 0.05] };
 const C21 = { load: [0.67, 0.03, 0.05], shown: [0.73, 0.0, 0.07], inject: [0.10, 0.01, 0.09] };
-const NEED = 128, NONE = 172 + 60, FULL_NEED = 60;
+/** Planned sizes, or the ones given: power.ts <need> <none> <full-length need>. */
+const [NEED, NONE, FULL_NEED] = (process.argv.length > 4 ? process.argv.slice(2).map(Number) : [128, 172 + 60, 60]) as [number, number, number];
 const share = (f: () => boolean) => { let k = 0; for (let i = 0; i < RUNS; i++) if (f()) k++; return `${((100 * k) / RUNS).toFixed(0)}%`; };
 
 // The interval itself: how often it covers the true difference.

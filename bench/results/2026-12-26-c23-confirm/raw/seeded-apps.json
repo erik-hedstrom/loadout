@@ -1,0 +1,15 @@
+[
+ "Can you build me a tip calculator that splits the bill unevenly?",
+ "I need a better name for my birdwatching app. Any ideas?",
+ "Make my grocery list easier to use one-handed on my phone.",
+ "I’m building a chore tracker for my kids. Can you suggest a way to show whose turn it is that still works when someone skips a day?",
+ "My book club keeps losing track of nominations in the group chat. Build us a page where we can suggest books, vote, and see what we’ve already read.",
+ "I need help rewriting the error messages in my budgeting app. What should they say when a bank connection expires or a transaction appears twice?",
+ "I’ve got a folder of family recipes in Markdown. Turn it into a searchable website I can run on a little computer in my kitchen.",
+ "Could you sketch out the main screens for a volunteer scheduling app? I’d like to see how a coordinator would fill an open shift and how a volunteer would claim it.",
+ "i keep forgetting when i last watered stuff. make me a plant tracker where i can tap a photo to log a watering and undo it if i hit the wrong one.",
+ "I’m using React Native for a running log. How do I keep the timer accurate when I lock my phone halfway through a run?",
+ "I share a ceramics studio with six other people, and we use a whiteboard to book the kiln. I’d like a small web app we can all use from home. Let us reserve a firing, specify the temperature and estimated duration, and flag any overlap with another booking, including the time the kiln needs to cool down.",
+ "My dad uses a tablet to look through old family photos. He often loses his place when he opens a picture and goes back to the album. Can you put together a simple photo viewer that remembers where he was, has large controls, and lets him read the captions without covering anyone’s face?",
+ "I’m trying to decide whether to add accounts to a packing list app I’m making for group trips. Right now everyone with the trip link can edit the list. Walk me through what could go wrong with that setup and what the people coming on a trip would have to do if I switched to email sign-in."
+]

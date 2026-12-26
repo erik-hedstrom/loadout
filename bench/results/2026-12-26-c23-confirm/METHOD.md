@@ -107,3 +107,75 @@ published counts. Other gates and everything under "Beside the rule" are explora
 - Requests written by a model are not real prompts. The library is one user's.
 - Whether better or worse loads change the finished work is not measured.
 - One judge rates everything. A list with more skills in it may make each look less needed; that affects both arms alike.
+
+## Corrections (dated)
+
+- 2026-12-26, 01:52, before any routing: Codex wrote the short requests of a batch first, so taking them in order and
+  leaving the last ones as spares would have dropped the longest. `study.ts select` now takes them by a hash of the text.
+- 2026-12-26, 02:15: the paid part had finished (routing 01:53 to 01:58, judging 01:56 to 02:11) when the instruction arrived to
+  hold paid Jev calls until Codex's reviews of the merged pull requests have landed. Nothing was started after it. The rows are
+  kept, and describe main at 4c506bb only.
+- 2026-12-26, after the results: the judge gives a skill to 61 of the 300 requests (20%), not the assumed 43%, and to 30 of the 140
+  full-length ones. With those sizes the whole rule passes only 25% of the time if the versions are equal
+  ([power-actual.txt](power-actual.txt), `power.ts 61 299 30`), so a failure of check 4 or a silent guard says little.
+- `score.ts` prints "a loss is shown" when one check's interval lies wholly on the wrong side of zero under every counting. Here that is
+  check 2, by 0.1 point; its two-sided sign test gives p = 0.065. Read it as borderline.
+
+## F7 arm (planned 2026-12-26, not run)
+
+**Question.** Do 80 candidates and 4 reread skills, F7's arm A (`agent/f7-jev-tokens`, its
+`bench/results/2026-12-26-f7-jev-tokens/METHOD.md`), hold on requests F7 was not chosen on? `jev-1.13.0`, gate 0.5, all else as shipped.
+
+- **Requests:** the 360 short and the 140 full-length ones. About 6.5M tokens, $0.27.
+- **Control:** the stored 1.13.0 rows, if routing is unchanged on the main it runs from (next section).
+- **Ratings:** the plan was to route this before the second judge pass. That pass has run, so whatever F7 loads or offers that nobody has
+  rated gets one more pass, with the same judge and prompt. Being rated apart from the earlier skills is a limit.
+- **Rule** ([score-f7.ts](score-f7.ts)): checks 1 to 4 on the short form with the same margins and both countings, no one-sided sign-test loss
+  on the full-length form, and at least 40% fewer tokens. Passing supports proposing the change; it changes no default.
+- The control's scores were known when this was written; no F7 answer on these requests was.
+- With 61 requests that need a skill, one or two lost requests more than gained can fail a check. A failure is not proof of a loss.
+
+## Running from the new main
+
+Routing must run from the main that holds the review fixes. The stored rows stay comparable only if the code that decides what Jev is
+sent, and what is done with the answer, is the same. These files invalidate them if they change in more than comments:
+`src/route.ts`, `src/retrieve.ts`, `src/config.ts` (policy, candidates, shortlist), and also `src/prefilter.ts`, `src/embed.ts`, `src/library.ts`,
+`src/jev.ts`, `src/redact.ts`, `src/repo.ts`, `src/types.ts`, `src/launch.ts` (escaping) and `bench/sweep.ts` beyond F7's two options. So does a changed library.
+
+Spent: $0.958 of Jev. The ceiling for C23 and F7 together is $1.40.
+
+| Case | Run | Jev, total |
+|---|---|---:|
+| Files unchanged | F7 on 360 + 140 | $0.27, $1.23 |
+| Files changed | A new 1.13.0 control and F7 on 240 short requests (`subset.jsonl`, first by hash); cut: the full-length form, the other 120, and repeating 1.16.0 | $0.42, $1.38 |
+
+In the second case C23's comparison of the two versions stays a statement about 4c506bb. Repeating it whole would cost another $0.96, $1.92 in total without F7.
+
+Commands, on WSL in a checkout of the new main with `npm ci` done, F7's `bench/sweep.ts`, and this folder copied in:
+
+```bash
+D=bench/results/2026-12-26-c23-confirm
+git diff --stat 4c506bb HEAD -- src/route.ts src/retrieve.ts src/config.ts src/prefilter.ts src/embed.ts src/library.ts src/jev.ts src/redact.ts src/repo.ts src/types.ts src/launch.ts bench/sweep.ts
+
+# Files unchanged
+CAP=1.30 bash $D/route.sh short-f7 jev-1.13.0 short.jsonl 0.042 0.21 --max-candidates 80 --shortlist 4
+CAP=1.30 bash $D/route.sh full-f7 jev-1.13.0 full.jsonl 0.042 0.09 --max-candidates 80 --shortlist 4
+
+# Files changed, instead
+CAP=1.40 bash $D/route.sh short-1.13.0-again jev-1.13.0 subset.jsonl 0.042 0.30
+CAP=1.40 bash $D/route.sh short-f7 jev-1.13.0 subset.jsonl 0.042 0.14 --max-candidates 80 --shortlist 4
+
+# Keyword fallbacks, once per run: study.ts retry <run>, route.sh <run>-retry ... retry.jsonl ..., study.ts merge <run> $D/<run>-retry
+
+# Ratings, about $1 to $1.50 of Claude at list price; $7.33 of the $9 is used. "full" only if full-f7 was run.
+npx tsx $D/study.ts f7 short
+npx tsx bench/judge.ts $D/judge-short-f7 --blind-from $D/judge-short --model claude-opus-5-6 --requests $D/short.jsonl
+npx tsx $D/study.ts f7 full
+npx tsx bench/judge.ts $D/judge-full-f7 --blind-from $D/judge-full --model claude-opus-5-6 --requests $D/expand/requests.jsonl
+
+npx tsx $D/score.ts > $D/scores.md      # C23, free
+npx tsx $D/score-f7.ts > $D/scores-f7.md
+```
+
+Tested offline: `score.ts` on C1's stored rows (it gives C21's counts), `score-f7.ts` on F7's C1 dev rows (it gives F7's counts), `study.ts f7`
+on a stand-in. Not tested: `route.sh` with the two extra options, and `retry` and `merge`, since no run had a fallback.
