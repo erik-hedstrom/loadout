@@ -248,12 +248,15 @@ export function loadSkill(deps: SearchDeps, skill: string, file?: string): strin
     const text = escapeSkillTags(readSkillFile(real, file, deps.config.skillFolders, real));
     return permitted(`<skill_file skill="${attr(key)}" path="${attr(file)}" trust="third-party">\n${text}\n</skill_file>`);
   }
-  const block = injectionBlock(c, 'requested', deps.config.skillFolders ? toPath(c.source) : undefined, key, LOAD_MAX_CHARS);
-  if (!block) throw new Error(`could not read ${key}/SKILL.md`);
+  // The agent is pointed to the folder that is read here: `source` can lead through a link that has moved since the scan.
+  const unread = `could not read ${key}/SKILL.md`;
+  const folder = deps.config.skillFolders ? toPath(root(unread)) : undefined;
+  const block = injectionBlock(c, 'requested', folder, key, LOAD_MAX_CHARS);
+  if (!block) throw new Error(unread);
   const files = skillFiles(root('could not list skill files'));
   if (!files.length) return permitted(block);
   // File names come from the skill too, so they stay inside its third-party block.
-  const listing = `Files in this skill (read one with load_skill and \`file\`${deps.config.skillFolders ? `, or directly from ${escapeSkillTags(toPath(c.source))}` : ''}):\n${files
+  const listing = `Files in this skill (read one with load_skill and \`file\`${folder ? `, or directly from ${escapeSkillTags(folder)}` : ''}):\n${files
     .map((f) => `- ${escapeSkillTags(f)}`)
     .join('\n')}${files.length >= LIST_MAX_FILES ? '\n- …' : ''}`;
   // A callback, so `$&` and friends in file names stay literal.

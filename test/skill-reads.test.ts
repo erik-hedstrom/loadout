@@ -143,8 +143,11 @@ describe('a skill folder replaced after the scan', () => {
     expect(loadSkill(deps, 'ledger', 'refs/deep.md')).toContain('deep');
     rmSync(link);
     symlinkSync(linked === 'library' ? dirname(dirname(outside)) : dirname(outside), link, 'junction');
-    // The folder that was scanned is still there, and still the one that is read.
+    // The folder that was scanned is still there, and still the one that is read, also by an agent that opens files itself.
     expect(loadSkill(deps, 'ledger', 'notes.md')).not.toContain(SECRET);
+    const direct = { ...deps, config: { ...config, skillFolders: true } };
+    expect(loadSkill(direct, 'ledger')).toContain(`or directly from ${realpathSync(join(home, 'real', ...(linked === 'library' ? ['skills'] : []), 'ledger'))})`);
+    expect(loadSkill(direct, 'ledger')).not.toContain(link);
   });
 
   it('keeps working for a skill parsed through a link', () => {

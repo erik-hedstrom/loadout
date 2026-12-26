@@ -46,7 +46,7 @@ manual-only:
 
 The result marks it `named`, and `not rated` if Jev did not compare it. A search
 returns at most five matches, and named skills get those places first; Jev's
-results are still listed best fit first. If several skills share a name, the best rated one
+results are still listed in Jev's order, its closest choice first. If several skills share a name, the best rated one
 counts as named, or the one whose key it is. The others, and MCP servers, need
 to fit.
 
