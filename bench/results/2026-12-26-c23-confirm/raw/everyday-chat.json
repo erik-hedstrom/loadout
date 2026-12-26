@@ -1,0 +1,15 @@
+[
+ "where does the default page size come from?",
+ "quick check, does sortByDate change the original list?",
+ "I think we can drop the null check in getName. Am I missing a caller?",
+ "what's a clearer name for the flag that skips empty rows?",
+ "remind me why we trim spaces before splitting the line",
+ "just spotted a typo in the welcome message. Can you fix “welome”?",
+ "does the retry count include the first attempt?",
+ "which test covers deleting the last item in a folder?",
+ "any idea why the loop in readLines starts at 1?",
+ "leave a short comment explaining why we copy the list before iterating",
+ "how would you explain the difference between findUser and getUser to a new teammate?",
+ "can you show me an input that makes parseRange return an empty list?",
+ "looks like we print the same error twice when a file is missing. Could you check?"
+]

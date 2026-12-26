@@ -1,0 +1,19 @@
+[
+ "I lost my phone. How do I sign out of Gmail remotely?",
+ "Can I safely share my boarding pass on Instagram after landing?",
+ "I keep getting login approval prompts I didn’t request. What should I do?",
+ "How do I check who can see my Google Calendar?",
+ "I’m selling my old laptop to a neighbor. Walk me through wiping it so they can’t recover my files and can set up Windows 11 themselves.",
+ "I need a short message for our team explaining why we’re asking everyone to stop putting customer details in the subject lines of support tickets.",
+ "My bank texted me a link to verify a purchase. I recognize the amount but the merchant name looks odd. How should I check it?",
+ "I’m setting up Wi-Fi for a small café. What router settings should I use to keep customers’ devices separate from our till and receipt printer?",
+ "I accidentally committed a live API key to a private GitHub repo. Give me a cleanup checklist in the order I should tackle it.",
+ "I’m choosing between two daycare apps. What should I look for in their privacy policies before I agree to let staff upload photos of my child?",
+ "I want to add a check to our GitHub Actions workflow that fails a pull request if it gives the workflow more permissions than it needs. What can I automate reliably?",
+ "I’ve got a work trip coming up and the hotel offers free Wi-Fi. Is it okay to join video calls over it if I use my company VPN?",
+ "I need to explain to our board what we’d lose if our payroll provider went offline for three business days. Help me outline the questions I should ask finance and IT before I put a dollar figure on that risk.",
+ "I maintain a Django app where users can download invoices by ID. We’ve had a report that one customer saw another customer’s invoice. Help me write a regression test that creates two accounts and verifies each can download only its own invoices, including when someone pastes a download URL directly into the browser.",
+ "My dad got a call from someone claiming to be me and asking for money. He hung up, but he’s shaken because the voice sounded familiar. Help me come up with a simple way our family can verify urgent requests that’ll work even if one of us has lost our phone.",
+ "I’m reviewing our backup plan for a six-person architecture firm. We sync project folders to the cloud and copy them to a USB drive that stays plugged into the office PC. How exposed are we to ransomware, and how can I test whether we could restore a whole project without disrupting anyone’s work?",
+ "I run a community food pantry and we’re moving volunteer signups into a shared spreadsheet. Coordinators need phone numbers to arrange shifts, and volunteers only need to see which slots are open. Can you suggest a setup in Google Sheets that keeps contact details private and lets me revoke access when a coordinator leaves?"
+]

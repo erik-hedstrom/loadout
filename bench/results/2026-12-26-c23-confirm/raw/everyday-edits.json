@@ -1,0 +1,15 @@
+[
+ "rename getItems to getVisibleItems and update its callers",
+ "drop the unused index argument from the loop in renderList",
+ "fix the typo in the empty search results message",
+ "move the default page size into a constant at the top of the file",
+ "make formatName skip the extra space when there's no last name",
+ "rename the retryCount variable to retriesRemaining in sendRequest",
+ "remove the debug print from the save handler",
+ "use an early return in findMatch when the list is empty",
+ "change the cancel button label to “Go back”",
+ "extract the repeated email trimming code into a helper",
+ "rename utils.js to stringUtils.js and fix the imports",
+ "give the two variables in swapRows clearer names than a and b",
+ "update the comment above sortEntries to say newest first"
+]

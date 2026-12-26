@@ -7,13 +7,13 @@
  * saw the library, so they carry none of its vocabulary: terse seeds from one
  * model, expanded into detailed prompts by another (bench/expand.ts).
  *
- *   npx tsx bench/sweep.ts [--requests bench/data/requests.jsonl] [--limit 50] [--seed] [--model jev-1.16.0]
+ *   npx tsx bench/sweep.ts [--requests bench/data/requests.jsonl] [--limit 50] [--seed] [--model jev-1.16.0] [--max-candidates 80] [--shortlist 4]
  */
 import { assertNoSecrets, persistJson, heldSecrets, benchmarkFailure } from './redact.js';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { jevBaseUrl, loadConfig, paths, resolveApiKey } from '../src/config.js';
+import { jevBaseUrl, loadConfig, paths, resolveApiKey, validateConfig } from '../src/config.js';
 import { libraryEmbeddings } from '../src/embed.js';
 import { jevClient } from '../src/jev.js';
 import { capabilityKey, scanLibrary, skillExcerpt } from '../src/library.js';
@@ -63,6 +63,9 @@ if (isEntry(import.meta.url)) {
       concurrency: { type: 'string', default: '4' },
       /** The Jev version to route with, instead of the configured one. */
       model: { type: 'string' },
+      /** Smaller Jev requests than the configured ones (backlog F7). */
+      'max-candidates': { type: 'string' },
+      shortlist: { type: 'string' },
       /** Route the terse seed instead of the expanded prompt (for comparison). */
       seed: { type: 'boolean', default: false },
     },
@@ -70,7 +73,8 @@ if (isEntry(import.meta.url)) {
   const requests = readJsonl<SweepRequest>(values.requests!)
     .slice(0, values.limit ? Number(values.limit) : undefined)
     .map((r) => (values.seed ? { ...r, request: r.seed ?? r.request } : r));
-  const config = loadConfig();
+  const user = loadConfig();
+  const config = validateConfig({ ...user, maxCandidates: Number(values['max-candidates'] ?? user.maxCandidates), shortlist: Number(values.shortlist ?? user.shortlist) });
   const apiKey = resolveApiKey(config);
   const secrets = heldSecrets(apiKey);
   if (!apiKey) throw new Error('needs a TypeSafe key (loadout init)');

@@ -1,0 +1,15 @@
+[
+ "what changed on this branch since it split from main?",
+ "stage just the fix in parser.py and leave the formatting edits unstaged",
+ "write a short commit message for the staged changes",
+ "which commit removed the empty string check from parseName?",
+ "draft a PR description from the diff against main",
+ "check this PR for unrelated changes",
+ "squash the last two local commits and keep the first commit message",
+ "rename the current branch to fix-empty-names",
+ "show me the files that would conflict if I merged main into this branch",
+ "undo my last local commit and keep the changes staged",
+ "did we accidentally include any debug prints in this PR?",
+ "find the branch where I added the retry button",
+ "suggest a clearer PR title based on what actually changed"
+]

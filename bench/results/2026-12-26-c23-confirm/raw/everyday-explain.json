@@ -1,0 +1,15 @@
+[
+ "where does the app decide which page to show on startup?",
+ "walk me through what happens when someone clicks Save",
+ "which files read the settings we write on exit?",
+ "why does the search box clear when I switch tabs?",
+ "find the code that turns a file path into a display name",
+ "what's the difference between loadUser and getUser here?",
+ "where do we check for duplicate names before creating a folder?",
+ "show me a test that covers renaming an empty folder",
+ "how does the list keep track of the selected row after sorting?",
+ "where does the default page size of 20 come from?",
+ "which callers rely on findById returning null?",
+ "help me trace the error message 'Could not open file' back to where it starts",
+ "why do we copy the items array before passing it to renderList?"
+]

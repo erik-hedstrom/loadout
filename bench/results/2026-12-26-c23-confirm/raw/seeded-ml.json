@@ -1,0 +1,19 @@
+[
+ "Can you explain overfitting to me using a house price example?",
+ "I’ve got 800 labeled photos. Is that enough to train a classifier?",
+ "Help me figure out why my validation loss keeps climbing.",
+ "I need a plain-English definition of recall for a slide.",
+ "I’m training a churn model on monthly customer snapshots. How should I split the data so I can estimate how well it’ll work next quarter?",
+ "My spam filter catches almost everything, but it keeps flagging receipts. Can you walk me through picking a better decision threshold using my labeled emails?",
+ "I want to group customer reviews by topic without defining the categories up front. How do I tell whether the clusters make sense?",
+ "I’m fine-tuning a language model to extract invoice fields. Could you give me three examples of how to format the training records as JSONL?",
+ "My random forest beats my neural net on tabular sales data. Is that common, and what should I check before settling on the forest?",
+ "I need to compare two speech recognition models for a call center. Which metrics would capture how often they get names and account numbers right?",
+ "I’ve got a scikit-learn pipeline that takes 40 minutes to fit. How can I tell whether preprocessing or the estimator is eating most of that time?",
+ "I’m writing a short guide for junior analysts. Can you explain when they should use a regression model and when they should use a classifier, with an example of each?",
+ "I trained an image classifier on product photos from our studio. It gets 96% accuracy on held-out studio shots and 71% on photos customers upload. I can afford to label 500 more images. How should I choose them, and how should I measure whether retraining helped?",
+ "I’m building a model to predict how long a delivery will take at checkout. My historical orders include the actual dispatch time, the assigned driver, and the route they took. Can you help me decide which fields I can use and suggest a baseline to compare against?",
+ "I have a CSV with one row per patient visit and a binary column indicating whether the patient returned within 30 days. Please write Python code to train a logistic regression model, keep each patient in a single fold, and report precision and recall across five folds.",
+ "I’m trying to forecast weekly demand for spare parts. Most parts sell zero units in a typical week, then a repair shop orders a dozen at once. What would you use as a first model, and how would you score its forecasts given all those zeros?",
+ "I run a support queue where agents can accept or correct the category suggested by our model. I’d like to use those decisions as training data for the next version. How can I check whether agents are just accepting the default and estimate how much that affects the labels?"
+]
