@@ -188,6 +188,11 @@ MCP servers go in the library's `mcp.json` in the usual
   `call_server_tool`. This is opt-in: the host approves `call_server_tool` as a
   whole, so a rule that allows it allows every tool of every gateway server.
 
+A server without a `cwd` runs in the open project. When loadout starts it with
+`npx`, the package does not come from the project; for a tool of your own, set
+its folder as an absolute `cwd`
+([details](../SECURITY.md#programs-loadout-starts)).
+
 ## Configuration
 
 `~/.loadout/config.json` (`$LOADOUT_HOME/config.json` when set) holds the
