@@ -5,7 +5,7 @@ import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { DEFAULT_CONFIG, loadConfig, paths } from './config.js';
-import { addSkills, findSkillDirs, manualOnly, parseFrontmatter, parseSkill, readConfined, scanLibrary } from './library.js';
+import { addSkills, findSkillDirs, manualOnly, parseFrontmatter, parseSkill, readConfined, scanLibrary, skillRoot } from './library.js';
 import { createServer } from './mcp.js';
 import { isLinked, isPresent, leadsToNetwork } from './safefs.js';
 import type { Capability } from './types.js';
@@ -558,7 +558,7 @@ export async function audit(cwd = process.cwd(), adopt = false): Promise<AuditRe
         continue;
       }
       let result: ReturnType<typeof addSkills>;
-      try { result = addSkills(skill.source, paths.library(), { adopt: restricted ? 'restricted' : 'visible' }); } catch {
+      try { result = addSkills(skill.source, paths.library(), { adopt: restricted ? 'restricted' : 'visible', realRoot: skillRoot(skill) }); } catch {
         throw new Error('Could not adopt a discovered skill: check library locks and file access. Earlier copies were retained; host files were unchanged.');
       }
       report.adopted.added += result.added.length;

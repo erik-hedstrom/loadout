@@ -31,8 +31,7 @@ const FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n-{3,}(?:[ \t]+#[^\r\n]
 // Used only when no line closes the block properly: text straight after the dashes must not lose a manual flag.
 const LOOSE_FRONTMATTER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
 const matchFrontmatter = (text: string) => FRONTMATTER.exec(text) ?? LOOSE_FRONTMATTER.exec(text);
-// A header neither accepts: an odd opening line, or a closing line that is indented or missing. Only searched for an opt-out.
-const BROKEN_FRONTMATTER = /^\uFEFF?\s*-{3,}[^\r\n]*((?:(?:\r\n?|\n)(?![ \t]*-{3,}[ \t]*(?:[\r\n]|$))[^\r\n]*)*)/;
+const OPENS_FRONTMATTER = /^\uFEFF?\s*---/;
 /** Provenance written next to each installed skill: where it came from, so re-adding updates in place. */
 const SOURCE_FILE = '.loadout-source.json';
 /** Budgets against hostile or accidental giant repositories. */
@@ -88,13 +87,11 @@ export function readConfined(root: string, rel: string, maxBytes: number, realRo
   }
 }
 
-export function copySkillConfined(source: string, destination: string, allowManual = false): void {
-  // The folder's own name is not resolved, so a link that takes its place is refused like any other.
-  copyConfined(join(realpathSync(dirname(source)), basename(source)), destination, allowManual, false);
-}
-
-/** Copy the skill at the real path `root`. `forLibrary` leaves out links and tooling folders; otherwise a link is refused. */
-function copyConfined(root: string, destination: string, allowManual: boolean, forLibrary: boolean): void {
+/**
+ * Copy the skill at `root`, its real path from the scan, which is not resolved again: a link that took its place or
+ * that of a folder above it is refused. `forLibrary` leaves out links and tooling folders inside it; otherwise a link is refused.
+ */
+export function copySkillConfined(root: string, destination: string, allowManual = false, forLibrary = false): void {
   let files = 0;
   let bytes = 0;
   let manifest = 'SKILL.md';
@@ -159,20 +156,21 @@ function readSource(root: string): SkillSource | undefined {
 }
 
 export function parseFrontmatter(text: string): Record<string, unknown> {
-  const header = matchFrontmatter(text)?.[1];
-  if (header) {
-    try {
-      const meta: unknown = parseYaml(header, { logLevel: 'error' });
-      if (meta !== null && typeof meta === 'object' && !Array.isArray(meta)) return meta as Record<string, unknown>;
-    } catch {
-      // Searched below, like a header without a proper end.
-    }
+  const closed = FRONTMATTER.exec(text)?.[1];
+  let meta: Record<string, unknown> | undefined;
+  try {
+    const parsed: unknown = parseYaml(matchFrontmatter(text)?.[1] ?? '', { logLevel: 'error' });
+    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) meta = parsed as Record<string, unknown>;
+  } catch {
+    // Searched below, like a header without a proper end.
   }
-  // A malformed description, duplicate key or closing line must not erase a visible opt-out.
-  for (const [, value] of (header ?? BROKEN_FRONTMATTER.exec(text)?.[1] ?? '').matchAll(/^[ \t]*["']?disable-model-invocation["']?[ \t]*:(.*)$/gm)) {
-    if (!/^\s*(["']?)(?:false|no|off|0)\1\s*(?:#.*)?$/i.test(value!)) return { 'disable-model-invocation': true };
+  if (closed !== undefined && meta) return meta;
+  // A malformed description, duplicate key or closing line must not erase a visible opt-out. Without a proper closing
+  // line nobody can tell where the header ends, so a line anywhere in the file counts.
+  for (const [, value] of (closed ?? (OPENS_FRONTMATTER.test(text) ? text : '')).matchAll(/^[ \t]*["']?disable-model-invocation["']?[ \t]*:(.*)$/gm)) {
+    if (!/^\s*(["']?)(?:false|no|off|0)\1\s*(?:#.*)?$/i.test(value!)) return { ...meta, 'disable-model-invocation': true };
   }
-  return {};
+  return meta ?? {};
 }
 
 // Claude Code accepts these boolean spellings even when the YAML parser returns a string.
@@ -237,7 +235,7 @@ const SCAN_CACHE_FILE = 'library-scan.json';
 const SCAN_CACHE_BYTES = 32 * 1024 * 1024;
 const RACY_WINDOW_MS = 2_000;
 // Bump when parsing or cacheability changes: file fingerprints cannot detect changes to the code.
-const SCAN_CACHE_VERSION = 6;
+const SCAN_CACHE_VERSION = 7;
 type CachedSkill = [folder: string, stamp: string, name: string, description: string, origin: string, disableModelInvocation: boolean];
 interface ScanCache {
   version: typeof SCAN_CACHE_VERSION;
@@ -307,11 +305,29 @@ function currentManifest(skill: Capability): string | undefined {
   }
 }
 
+const checkedParents = new Map<string, boolean>();
+
+/** Whether a link now leads to a library's skills folder. Asked for each skill in turn, so one pass over them shares the answer. */
+function isMoved(parent: string): boolean {
+  let moved = checkedParents.get(parent);
+  if (moved === undefined) {
+    if (!checkedParents.size) queueMicrotask(() => checkedParents.clear());
+    try {
+      moved = leadsToNetwork(parent) || realpathSync(parent) !== parent;
+    } catch {
+      moved = true;
+    }
+    checkedParents.set(parent, moved);
+  }
+  return moved;
+}
+
 export function canAutoInvoke(skill: Capability): boolean {
   if (skill.disableModelInvocation) return false;
   const seen = scanned.get(skill);
   if (!seen) return true;
   // Even looking at a file behind a new link could contact the machine it names.
+  if (isMoved(dirname(seen.root))) return false;
   if (seen.stamp && !isLinked(seen.root) && seen.stamp === manifestStamp(seen.root, BigInt(Date.now() - RACY_WINDOW_MS) * 1_000_000n)) return true;
   const text = currentManifest(skill);
   return text !== undefined && !manualOnly(parseFrontmatter(text));
@@ -341,7 +357,9 @@ export function scanLibrary(libraryDir: string, options: { cache?: boolean; skip
     const hit = stamp !== undefined && cached?.[1] === stamp;
     const skill = hit ? skillCapability(dir, real, cached[2], cached[3], cached[5], cached[4]) : parseSkill(dir, real);
     if (skill) capabilities.push(skill);
-    const cacheable = cacheDir && skill && stamp !== undefined && (hit || entryStamp(dir, cutoffNs) === stamp);
+    // A provenance file that gave no origin may only have been busy, and routing tells same-named skills apart by origin.
+    const complete = skill?.origin !== undefined || stamp?.endsWith(' none');
+    const cacheable = cacheDir && skill && complete && stamp !== undefined && (hit || entryStamp(dir, cutoffNs) === stamp);
     if (cacheable) {
       scanned.set(skill, { root: real, stamp: stamp.split(' ')[0] });
       skills.push([basename(dir), stamp, skill.name, skill.description, skill.origin ?? '', skill.disableModelInvocation === true]);
@@ -542,7 +560,7 @@ function withLock<T>(target: string, fn: () => T): T {
 export function addSkills(
   from: string,
   libraryDir: string,
-  opts: { origin?: string; base?: string; revision?: string; adopt?: 'visible' | 'restricted' } = {},
+  opts: { origin?: string; base?: string; revision?: string; adopt?: 'visible' | 'restricted'; realRoot?: string } = {},
 ): AddResult {
   const root = resolve(from);
   mkdirSync(resolve(libraryDir, 'skills'), { recursive: true });
@@ -575,7 +593,7 @@ export function addSkills(
     const dirs = findSkillDirs(root, opts.adopt ? 0 : undefined);
     if (dirs.length > LIMITS.skillsPerAdd) throw new Error(`${dirs.length} skills found (limit ${LIMITS.skillsPerAdd}); point at a subfolder`);
     // The folder's own name stays unresolved, so from here on a link in its place, or in a skill's, is refused.
-    const realRoot = dirs.length ? join(realpathSync(dirname(root)), basename(root)) : root;
+    const realRoot = opts.realRoot ?? (dirs.length ? join(realpathSync(dirname(root)), basename(root)) : root);
     const sources = prior.length && dirs.length
       ? prior.map(({ origin, path }) => ({ dir: root, origin, path }))
       : dirs.map(dir => ({ dir, origin, path: relative(base, dir).split('\\').join('/') || '.' }));
@@ -604,7 +622,6 @@ export function addSkills(
           const stem = `${folder}--${owner}`;
           folder = stem;
           for (let i = 2; existsSync(join(target, folder)); i++) folder = `${stem}-${i}`;
-          result.renamed.push({ name: skill.name, folder });
         }
         installed.set(identity, folder);
       }
@@ -617,7 +634,7 @@ export function addSkills(
       const staging = join(target, `.staging-${folder}-${process.pid}`);
       rmSync(staging, { recursive: true, force: true });
       try {
-        copyConfined(real, staging, true, true);
+        copySkillConfined(real, staging, true, true);
       } catch (err) {
         rmSync(staging, { recursive: true, force: true });
         result.skipped.push({ path, reason: `could not be copied: ${err instanceof Error && !('code' in err) ? err.message : systemError(err)}` });
@@ -646,6 +663,7 @@ export function addSkills(
       }
       if (hadPrevious) rmSync(previous, { recursive: true, force: true });
       (update ? result.updated : result.added).push(folder);
+      if (!update && folder !== slug(skill.name)) result.renamed.push({ name: skill.name, folder });
     }
     return result;
   });

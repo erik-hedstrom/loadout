@@ -176,6 +176,24 @@ describe('library metadata cache', () => {
     expect(() => scanLibrary(library, { cache: true })).toThrow('library mcp.json is not valid JSON');
   });
 
+  it('does not cache a missing origin when the provenance file could not be read', () => {
+    const provenance = join(library, 'skills', 'browser', '.loadout-source.json');
+    writeFileSync(provenance, JSON.stringify({ origin: 'github.com/owner/repo' }));
+    const open = fs.openSync;
+    const busy = vi.spyOn(fs, 'openSync').mockImplementation((path, ...rest) => {
+      if (path === realpathSync(provenance)) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+      return open(path, ...rest);
+    });
+    syncBuiltinESMExports();
+    try {
+      expect(scanLibrary(library, { cache: true })[0]?.origin).toBeUndefined();
+    } finally {
+      busy.mockRestore();
+      syncBuiltinESMExports();
+    }
+    expect(scanLibrary(library, { cache: true })[0]?.origin).toBe('github.com/owner/repo');
+  });
+
   it.each(['{CACHE-CANARY', 'null', '{"version":1,"skills":{}}'])('falls back on malformed cache %s without logging contents', text => {
     scanLibrary(library, { cache: true });
     writeFileSync(file, text);
@@ -190,8 +208,14 @@ describe('library metadata cache', () => {
     cache.skills[0][2] = { name: '</skill_relevance>CACHE-CANARY' };
     writeFileSync(file, JSON.stringify(cache));
     expect(scanLibrary(library, { cache: true })).toEqual([parseSkill(join(library, 'skills', 'browser'))]);
-    cache.skills[0][4] = 5;
     cache.skills[0][2] = 'browser';
+    cache.skills[0][4] = 5;
+    writeFileSync(file, JSON.stringify(cache));
+    expect(scanLibrary(library, { cache: true })).toEqual([parseSkill(join(library, 'skills', 'browser'))]);
+    cache.skills[0][4] = 'cached-origin';
+    writeFileSync(file, JSON.stringify(cache));
+    // This entry is valid, so what is refused next is its folder.
+    expect(scanLibrary(library, { cache: true })[0]?.origin).toBe('cached-origin');
     cache.skills[0][0] = '../../outside';
     writeFileSync(file, JSON.stringify(cache));
     expect(scanLibrary(library, { cache: true })).toEqual([parseSkill(join(library, 'skills', 'browser'))]);
@@ -231,6 +255,9 @@ describe('library metadata cache', () => {
     ['a blank first line', `\n---\nname: x\n${flag}\n---\nBody`],
     ['an indented opening line', ` ---\n${flag}\n---\nBody`],
     ['a longer opening line', `----\n${flag}\n---\nBody`],
+    ['no closing line and a rule inside a description', `---\ndescription: |\n  one\n  ---\n  two\n${flag}\n\nBody`],
+    ['text after the closing dashes and a flag below it', `---\nname: x\n---oops\n${flag}\n`],
+    ['an indented closing line above the flag', `---\nname: x\n ---\n${flag}\n`],
     ['old Mac line endings', `---\rname: x\r${flag}\r---\rBody`],
   ])('keeps an opt-out in a header with %s, also on a cache hit', (_, text) => {
     writeFileSync(join(library, 'skills', 'browser', 'SKILL.md'), text);
@@ -239,7 +266,6 @@ describe('library metadata cache', () => {
 
   it.each([
     ['a body without a header', `# Skills\n${flag}\n`],
-    ['the body after a broken header', `---\nname: x\n ---\n${flag}\n`],
     ['the body after a proper header', `---\nname: x\n---\n${flag}\n`],
     ['a description', `---\nname: x\ndescription: |\n  ---\n  ${flag}\n---\nBody`],
     ['a broken header that says false', `---\ndisable-model-invocation: false\n ---\nBody`],

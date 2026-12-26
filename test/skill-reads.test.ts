@@ -4,8 +4,11 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG } from '../src/config.js';
+import { audit } from '../src/audit.js';
+import { materialize } from '../src/launch.js';
 import { addSkills, canAutoInvoke, librarySources, LIMITS, parseSkill, scanLibrary, skillExcerpt } from '../src/library.js';
 import { findTools, loadSkill } from '../src/mcp.js';
+import type { RouteDecision } from '../src/types.js';
 
 /** C25: what is read from a skill folder stays inside the folder that was scanned, also when something replaces it. */
 
@@ -58,6 +61,7 @@ beforeEach(() => {
   writeFileSync(join(outside, `${SECRET}.md`), '');
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   syncBuiltinESMExports();
   vi.unstubAllEnvs();
@@ -86,6 +90,15 @@ describe('a skill folder replaced after the scan', () => {
     expect(canAutoInvoke(deps.library[0]!)).toBe(false);
     expect(skillExcerpt(deps.library[0]!)).toBeUndefined();
     expect(await findTools(deps, 'close the ledger')).toMatch(/^No skill/);
+  });
+
+  it.each(['the skill folder', 'the folder above it'])('is not copied into a session when %s became a link', (what) => {
+    const capability = scanLibrary(library)[0]!;
+    if (what === 'the skill folder') replace(join(library, 'skills', 'ledger'), outside);
+    else replace(join(library, 'skills'), dirname(outside));
+    const decision: RouteDecision = { tier: 'medium', selected: [{ capability, p: 1 }], suggested: [], scored: [], router: 'jev', stats: { librarySize: 1, candidates: 1, ms: 0 } };
+    expect(() => materialize(decision, 'codex', { ...config, search: false }, join(home, 'sessions'))).toThrow(/link/);
+    expect(readdirSync(join(home, 'sessions'), { recursive: true }).join()).not.toMatch(/SKILL\.md|notes/);
   });
 
   it('does not list the files of a folder that replaced it once its manifest was read', () => {
@@ -145,11 +158,14 @@ describe('a skill folder replaced after the scan', () => {
     expect(attempt(() => loadSkill(deps, 'link', 'notes.md'))).not.toContain(SECRET);
   });
 
-  it.runIf(process.platform === 'win32')('does not contact the share that a replacement points to', () => {
+  it.runIf(process.platform === 'win32').each(['the skill folder', 'the folder above it'])('does not contact the share that a link in place of %s points to', (what) => {
     // A reserved name that never resolves; the calls that would follow a link are intercepted as well.
     const share = '\\\\server.invalid\\share\\ledger';
-    const deps = { library: scanLibrary(library), config };
-    const dir = join(library, 'skills', 'ledger');
+    // Cached stamps are used only for files that were not just written.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+    scanLibrary(library, { cache: true });
+    const deps = { library: scanLibrary(library, { cache: true }), config };
+    const dir = what === 'the skill folder' ? join(library, 'skills', 'ledger') : join(library, 'skills');
     renameSync(dir, `${dir}.old`);
     symlinkSync(share, dir, 'dir');
     const contacts: string[] = [];
@@ -225,6 +241,38 @@ describe('adding a skill', () => {
     expect(addSkills(source, library, { adopt: 'visible' }).added).toEqual(['fresh']);
     expect(files(installed())).toEqual(['.loadout-source.json', 'SKILL.md', 'notes.md', 'refs', 'refs/deep.md', 'refs/kept', 'refs/kept/data.bin']);
     expect(readFileSync(join(installed(), 'refs', 'kept', 'data.bin'))).toEqual(Buffer.from([0, 255]));
+  });
+
+  it('is not adopted from a project folder that a link replaced after the audit found it', async () => {
+    const project = join(home, 'project');
+    const found = skill(join(project, '.agents', 'skills', 'found'));
+    mkdirSync(join(project, '.git'));
+    skill(join(home, 'planted', 'found'), SECRET);
+    for (const name of ['HOME', 'USERPROFILE']) vi.stubEnv(name, home);
+    for (const name of ['CLAUDE_CONFIG_DIR', 'CODEX_HOME']) vi.stubEnv(name, join(home, name));
+    vi.stubEnv('LOADOUT_HOME', join(home, '.loadout'));
+    // Adoption starts by making the library's folder; by then the audit has found everything.
+    const mkdir = fs.mkdirSync;
+    let done = false;
+    vi.spyOn(fs, 'mkdirSync').mockImplementation((...args) => {
+      if (!done && String(args[0]).endsWith(join('library', 'skills'))) {
+        done = true;
+        replace(dirname(found), join(home, 'planted'));
+      }
+      return mkdir(...args);
+    });
+    syncBuiltinESMExports();
+    expect((await audit(project, true)).adopted).toEqual({ added: 0, updated: 0, skipped: 1 });
+    expect(done).toBe(true);
+    expect(readdirSync(join(home, '.loadout', 'library', 'skills'))).toEqual([]);
+  });
+
+  it('does not report a rename for a skill that could not be copied', () => {
+    writeFileSync(join(source, 'SKILL.md'), '---\nname: ledger\n---\nBODY');
+    beforeRead(join(source, 'refs', 'deep.md'), () => replace(join(source, 'refs'), join(outside, 'refs')));
+    expect(addSkills(source, library)).toMatchObject({ added: [], renamed: [], skipped: [{ path: '.' }] });
+    rmSync(join(source, 'refs'), { recursive: true });
+    expect(addSkills(source, library).renamed).toEqual([{ name: 'ledger', folder: expect.stringMatching(/^ledger--/) }]);
   });
 
   it('adds a manual-only skill when asked for by path', () => {

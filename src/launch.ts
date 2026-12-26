@@ -4,7 +4,7 @@ import { basename, delimiter, extname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tierTarget, withoutKey, type Config } from './config.js';
 import { isPlainFolder } from './safefs.js';
-import { capabilityKey, copySkillConfined, skillBody } from './library.js';
+import { capabilityKey, copySkillConfined, skillBody, skillRoot } from './library.js';
 import { reportJson, type Capability, type McpServerConfig, type RouteDecision } from './types.js';
 
 export const oneLine = (s: string, n: number) => {
@@ -231,7 +231,7 @@ export function materialize(
     session.skillsDir = join(session.pluginDir ?? dir, 'skills');
     for (const skill of skills) {
       const manual = skill.disableModelInvocation && decision.selected.some(s => s.capability === skill && s.inject === 'mentioned');
-      copySkillConfined(skill.source, join(session.skillsDir, basename(skill.source)), manual);
+      copySkillConfined(skillRoot(skill), join(session.skillsDir, basename(skill.source)), manual);
     }
   }
 
