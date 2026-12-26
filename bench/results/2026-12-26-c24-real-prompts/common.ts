@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import type { Event } from '../../stream.js';
 
 export const HERE = import.meta.dirname;
 export const REPO = resolve(HERE, '..', '..', '..');
@@ -15,6 +16,26 @@ export const manifest = (dir: string): Manifest => JSON.parse(readFileSync(join(
 
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 export const byHash = (a: string, b: string) => sha(a).localeCompare(sha(b));
+
+/** Skills whose instructions the agent opened. Not ab.ts's openedSkills(): that also counts a SKILL.md path inside text the agent wrote. */
+export const opened = (events: Event[]): string[] => [...new Set(events.filter((e) => e.ok).flatMap((e) => {
+  let input: any = {};
+  try { input = JSON.parse(e.detail); } catch { return []; }
+  if (e.tool === 'Skill' || e.tool.endsWith('__load_skill')) return [String(input.skill ?? input.key)];
+  const read = e.tool === 'Read' ? /skills[\\/]([\w.-]+)[\\/]SKILL\.md$/.exec(String(input.file_path)) : null;
+  return read ? [read[1]!] : [];
+}))];
+
+export interface Tokens { uncached: number; write5m: number; write1h: number; read: number; output: number; thinking: number }
+/** Tokens of one turn, from its result event: with partial messages on, an assistant event's output count is only what had been written by then. */
+export function turnTokens(result: any): Tokens {
+  const t: Tokens = { uncached: 0, write5m: 0, write1h: 0, read: 0, output: 0, thinking: 0 };
+  for (const u of Object.values<any>(result.model_usage_since_last_result ?? {})) {
+    t.uncached += u.inputTokens; t.write5m += u.cacheCreationEphemeral5mInputTokens; t.write1h += u.cacheCreationEphemeral1hInputTokens;
+    t.read += u.cacheReadInputTokens; t.output += u.outputTokens; t.thinking += u.thinkingTokens ?? 0;
+  }
+  return t;
+}
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }).trim();
 

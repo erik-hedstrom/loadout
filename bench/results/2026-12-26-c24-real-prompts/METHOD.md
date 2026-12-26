@@ -102,3 +102,41 @@ stops and reports what it has. Nothing is tuned here and no default changes.
   30 seconds between starting Claude Code and sending the first prompt. The wait is not counted in any time. A user who
   sends a prompt sooner on a machine in this state gets no skills for that prompt.
 - Writing inside the folder is allowed explicitly, as in E25: the edit mode alone refused it.
+
+## Status and corrections (2026-12-26, 11:30)
+
+- **Which code.** The routing replay (both policies) and the Sonnet round ran on 4c506bb between 01:41 and 02:17, before the instruction
+  arrived to wait for Codex's reviews of the merged pull requests and the fixes they bring. Those rows stay as made on 4c506bb. The Opus round and the labels
+  wait for the new main. So the two models do not run the same loadout, and are not pooled.
+- The first three Opus sessions were stopped before their prompt was sent. They have no rows, answers or Jev calls.
+- `opened` first counted any `SKILL.md` path in a tool call, also in text the agent wrote. It now counts Skill, load_skill, and a
+  Read of a `SKILL.md`. Output tokens first came from partial messages and were far too low; they now come from the result of each turn. Both were
+  taken again from the saved streams for the Sonnet rows.
+- The checkouts have CRLF files and the harness compared them with LF, so its saved diffs show every file as changed. The packets
+  are made from the index saved after each turn, with line ends ignored.
+- In the packets, the sentences in which an agent speaks of the skills it was shown or tried to open are removed by hand, listed in the private folder.
+  A packet can still give an arm away by its style or by following a skill.
+- The agent may not read outside its folder, and loadout's context names skill folders there. One loadout session tried such a folder, was refused, and did
+  not open that skill another way. A user would be asked for permission instead.
+- In two of the 27 Sonnet runs (rb4e72605, `none` and `loadout`) one model request has no message event, so their request count is one too low. Tokens
+  and cost come from the result events and include it.
+
+## What is left (2026-12-26)
+
+`<private>` is the private folder, `<full home>` a loadout home with the real library, and both use the key file through its path. Run in
+this checkout after merging the new main, then `npm ci && npm run build`. The sessions stay the ones that the routing on 4c506bb selected.
+
+| Step | Command | Jev | Claude, list price |
+|---|---|---:|---:|
+| Checks again, on the new main | `npx tsx session.ts --private <private> --check --model haiku` | about $0.0013 | about $0.01 |
+| Opus round, 27 runs | `npx tsx session.ts --private <private> --run --model opus --max-usd 36` | about $0.02 | about $28 |
+| Labels, today's policy | `LOADOUT_HOME=<full home> npx tsx bench/judge.ts <private>/route-today` | $0 | about $2, at most $5 |
+| Labels, gate 0.3 | `LOADOUT_HOME=<full home> npx tsx bench/judge.ts <private>/route-gate-0.3 --blind-from <private>/route-today` | $0 | about $1, at most $3 |
+| Tables | `npx tsx analyse.ts --import <private>` | $0 | $0 |
+| Opus packets | `npx tsx packets.ts --private <private> --model opus --flags`, read them, add to `redactions.json`, then without `--flags` | $0 | $0 |
+| Codex judges the packets | `npx tsx judge-packets.ts --private <private> --model sonnet`, then `--model opus` | $0 | $0 |
+| Open the key | `npx tsx judge-packets.ts --private <private> --model sonnet --score`, then `--model opus` | $0 | $0 |
+
+The Opus figure is the Sonnet round's tokens at Opus 5.6 prices, twice Sonnet 5.6 in every bucket; Opus may use more or fewer. The label figures
+are estimates from the catalog's size (about 75,000 tokens, 22 calls). Codex gets 48 comparisons per model, about 1.3 million characters (roughly 330,000 input
+tokens) for Sonnet, on the subscription. On Windows, `bench/judge.ts` needs the folder of `claude.exe` on PATH.

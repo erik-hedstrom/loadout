@@ -13,12 +13,11 @@ import { delimiter, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { JEV_FALLBACK_NOTE } from '../../../src/hook.js';
 import { JEV_USAGE_MARKER, JEV_USAGE_MARKER_TEXT } from '../../../src/jev-usage.js';
-import { openedSkills } from '../../ab.js';
 import { readJsonl } from '../../lib.js';
 import { childEnv, claudeEnv } from '../../mcp-overhead.js';
 import { claudeIsolation, cli } from '../../overhead.js';
 import { toolEvents } from '../../stream.js';
-import { byHash, checkout, commitBefore, HERE, manifest, REPO, ROOT } from './common.js';
+import { byHash, checkout, commitBefore, HERE, manifest, opened, REPO, ROOT, turnTokens, type Tokens } from './common.js';
 
 const { values: v } = parseArgs({ options: {
   private: { type: 'string' }, run: { type: 'boolean' }, check: { type: 'boolean' }, model: { type: 'string', default: 'sonnet' }, repeat: { type: 'string', default: '1' },
@@ -39,8 +38,8 @@ const KNOWN = new Set(['Edit', 'Glob', 'Grep', 'NotebookEdit', 'Read', 'ReportFi
 const git = (gitDir: string, tree: string, index: string, ...args: string[]) =>
   execFileSync('git', [`--git-dir=${gitDir}`, `--work-tree=${tree}`, '-c', 'core.fsmonitor=false', '-c', 'core.autocrlf=false', ...args], { cwd: tree, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GIT_INDEX_FILE: index } });
 
-interface Req { turn: number; uncached: number; write5m: number; write1h: number; read: number; output: number }
-interface Turn { prompt: string; listed: string[]; injected: string[]; pointed: string[]; contextBytes: number; answeredBy: string | null; hookMs: number | null; firstTokenMs: number | null; wallMs: number; stop: string; agentTurns: number; usd: number }
+interface Req { turn: number; uncached: number; write5m: number; write1h: number; read: number }
+interface Turn { prompt: string; listed: string[]; injected: string[]; pointed: string[]; contextBytes: number; answeredBy: string | null; hookMs: number | null; firstTokenMs: number | null; wallMs: number; stop: string; agentTurns: number; usd: number; tokens: Tokens }
 
 interface Drive { stamped: { at: number; e: any }[]; sent: number[]; ended: number[]; code: number | null; timedOut: boolean }
 /** One process; `after` runs when a turn's result arrives, before the next prompt is sent. Lines are stamped on arrival. */
@@ -102,11 +101,11 @@ function measure(d: Drive, ids: string[]): { requests: Req[]; turns: Turn[]; hoo
       }
     } else if (e.type === 'stream_event') turn.firstTokenMs ??= Math.round(at - sent);
     else if (e.type === 'assistant' && e.message?.model !== '<synthetic>') {
-      const u = e.message.usage, id = String(e.message.id), prev = byId.get(id);
-      byId.set(id, { turn: turns.length + 1, uncached: u.input_tokens ?? 0, write5m: u.cache_creation?.ephemeral_5m_input_tokens ?? 0, write1h: u.cache_creation?.ephemeral_1h_input_tokens ?? 0, read: u.cache_read_input_tokens ?? 0, output: Math.max(prev?.output ?? 0, u.output_tokens ?? 0) });
+      const u = e.message.usage, id = String(e.message.id);
+      byId.set(id, { turn: turns.length + 1, uncached: u.input_tokens ?? 0, write5m: u.cache_creation?.ephemeral_5m_input_tokens ?? 0, write1h: u.cache_creation?.ephemeral_1h_input_tokens ?? 0, read: u.cache_read_input_tokens ?? 0 });
     } else if (e.type === 'result') {
       // total_cost_usd counts from the start of the process.
-      turns.push({ prompt: ids[turns.length]!, ...turn, wallMs: Math.round(at - sent), stop: String(e.subtype), agentTurns: e.num_turns ?? 0, usd: +((e.total_cost_usd ?? 0) - usd).toFixed(6) });
+      turns.push({ prompt: ids[turns.length]!, ...turn, wallMs: Math.round(at - sent), stop: String(e.subtype), agentTurns: e.num_turns ?? 0, usd: +((e.total_cost_usd ?? 0) - usd).toFixed(6), tokens: turnTokens(e) });
       usd = e.total_cost_usd ?? usd;
       turn = blank(); begun = new Map();
     }
@@ -186,7 +185,7 @@ async function one(arm: Arm, s: Session, repeat: number, model: string, delayMs 
   for (const e of seen.events) { calls[e.tool] = (calls[e.tool] ?? 0) + 1; if (!e.ok) failed[e.tool] = (failed[e.tool] ?? 0) + 1; }
   return {
     session: s.id, prompts: s.ids, commit: s.commit.slice(0, 12), arm, model, repeat, run, at: new Date().toISOString(), version: init?.claude_code_version, resolved: init?.model, exit: d.code,
-    ...(problem ? { problem } : {}), ...(capped ? { capped } : {}), skills: init?.skills?.length, tools: init?.tools, mcp, wallMs, usd: last?.total_cost_usd ?? 0, turns, opened: openedSkills(seen.events), calls, failed, requests,
+    ...(problem ? { problem } : {}), ...(capped ? { capped } : {}), skills: init?.skills?.length, tools: init?.tools, mcp, wallMs, usd: last?.total_cost_usd ?? 0, turns, opened: opened(seen.events), calls, failed, requests,
     jev: { hook: tokensOf(records, 'hook'), search: tokensOf(records, 'router'), calls: records.filter((r) => r.type === 'call').length, inputTokens: records.reduce((n, r) => n + (r.type === 'finish' ? r.inputTokens ?? 0 : 0), 0) },
   };
 }
