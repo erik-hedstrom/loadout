@@ -200,13 +200,13 @@ describe('find_tools while the embedding index loads', () => {
     const home = mkdtempSync(join(tmpdir(), 'loadout-wait-'));
     try {
       const store = new EmbeddingStore(join(home, 'embeddings'));
-      const text = `${goal}\nKeywords: ledger`;
+      const text = `${goal} ledger`;
       const extract = vi.fn(async () => ({ data: new Float32Array(384).fill(1) }));
       vi.doMock('@huggingface/transformers', () => ({ env: {}, LogLevel: { NONE: 0 }, pipeline: async () => extract }));
       await store.ensure([ledger]);
       extract.mockClear();
       await findTools({ library: [forms, ledger], config, client: { ask: offline() }, embeddings: Promise.resolve(store) }, goal, ['ledger']);
-      expect(extract.mock.calls).toEqual([[[expect.stringContaining(text)], expect.anything()]]);
+      expect(extract.mock.calls).toEqual([[[expect.stringMatching(new RegExp(`${text}$`))], expect.anything()]]);
     } finally {
       vi.doUnmock('@huggingface/transformers');
       rmSync(home, { recursive: true, force: true });

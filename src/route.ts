@@ -555,7 +555,7 @@ async function rank(input: RouteInput): Promise<RouteDecision> {
   // MCP search reuses a startup snapshot. A newly manual entry must not displace another candidate.
   const library = input.surface === 'search' ? input.library.filter(canAutoInvoke) : input.library;
   // Embeddings only add recall; if the query cannot be embedded, keyword retrieval alone still works.
-  const queryVector = library.length && input.embeddings && input.embeddings.size > 0 ? await input.embeddings.query(task).catch(() => undefined) : undefined;
+  const queryVector = library.length && input.embeddings && input.embeddings.size > 0 ? await input.embeddings.query(input.words ?? task).catch(() => undefined) : undefined;
   const embeddings = queryVector ? { store: input.embeddings!, query: queryVector } : undefined;
   const ranked = hybridRank(query, library, embeddings);
 

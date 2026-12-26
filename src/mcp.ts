@@ -109,7 +109,8 @@ async function embedGoal(index: Promise<EmbeddingStore | undefined>, goal: strin
  * or by key. A name that several copies share means one of them, the first in `ranked`.
  */
 function namedSkills(goal: string, keywords: string[], library: Capability[], ranked: (copies: Capability[]) => Capability[]): Set<Capability> {
-  const exact = new Set([goal, ...keywords].map((w) => w.trim().toLowerCase().replace(/^[/@$]?(?:loadout:)?/, '')));
+  // As written too: a name can itself start with a sigil (@acme/pdf).
+  const exact = new Set([goal, ...keywords].map((w) => w.trim().toLowerCase()).flatMap((w) => [w, w.replace(/^[/@$]?(?:loadout:)?/, '')]));
   const calledExactly = (name: (c: Capability) => string) => library.filter((c) => c.kind === 'skill' && exact.has(name(c).toLowerCase()) && canAutoInvoke(c));
   const named = new Set(calledExactly(capabilityKey));
   const byName = [...[goal, keywords.join(', ')].flatMap((text) => mentionedSkills(text, library).map((m) => m.capability)), ...calledExactly((c) => c.name)];
@@ -134,7 +135,7 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
   // (see askJev()): that matters unless the whole library fits there too.
   const { maxCandidates, shortlist } = deps.config;
   const embeddings = deps.embeddings && searchable.length && maxCandidates
-    ? await embedGoal(deps.embeddings, task, searchable.length > Math.min(maxCandidates, shortlist), signal)
+    ? await embedGoal(deps.embeddings, words, searchable.length > Math.min(maxCandidates, shortlist), signal)
     : undefined;
   // route() notices only after ranking, which reads every manifest.
   signal?.throwIfAborted();
@@ -146,13 +147,15 @@ export async function findTools(deps: SearchDeps, goal: string, keywords: string
     return rated.length ? rated : bm25(retrievalQuery(words, repo), copies).map((r) => r.capability);
   });
   // The agent asked, so the need gate does not hide good matches. But when Jev judges the goal to be
-  // general work, only near-certain exact fits are worth the agent's context. A skill the agent named is always shown.
+  // general work, only near-certain exact fits are worth the agent's context. A skill the agent named needs no fit.
   const general = !lexical && d.quiet === true && !named.size;
   const fits = lexical ? d.selected : d.scored.filter((s) => named.has(s.capability) || (s.p >= SEARCH_MIN_FIT && (!general || (s.exact ?? 0) >= GENERAL_MIN_EXACT)));
   const missing = [...named].filter((c) => !fits.some((s) => s.capability === c)).map((capability) => ({ capability, p: undefined }));
-  let room = SEARCH_MAX_RESULTS - named.size;
+  const all = [...fits, ...missing];
+  const isNamed = (s: (typeof all)[number]) => named.has(s.capability);
+  const shown = [...all.filter(isNamed), ...all.filter((s) => !isNamed(s))].slice(0, SEARCH_MAX_RESULTS);
   // Jev's order says which fits best; a keyword score says less than a name.
-  const matches = (lexical ? [...missing, ...fits] : [...fits, ...missing]).filter((s) => named.has(s.capability) || room-- > 0);
+  const matches = lexical ? shown : all.filter((s) => shown.includes(s));
   const note = d.warning ? `(${d.warning})\n` : '';
   if (matches.length === 0) {
     const top = d.scored[0];

@@ -82,16 +82,20 @@ describe('keyword search evidence', () => {
     const goal = 'create invoice reports, tables and exports';
     for (const keyword of ['pdf', ' PDF ', '/pdf', '@loadout:pdf', 'the pdf skill']) expect(await search([reports, pdf], repo(), goal, [keyword])).toEqual(['pdf', 'invoice-reports']);
     expect(await search([reports, pdf, copy], repo(), goal, ['pdf--owner'])).toEqual(['pdf--owner', 'invoice-reports']);
+    const scoped = skill('@acme/pdf', 'Work with documents', 'acme-pdf');
+    expect(await search([reports, scoped], repo(), goal, ['@acme/pdf'])).toEqual(['acme-pdf', 'invoice-reports']);
+    // Also when it matches by itself, only less well.
+    expect(await search([skill('invoice-reports', 'Create invoice reports'), skill('pdf', 'Read PDF files')], repo(), 'invoice reports', ['pdf'])).toEqual(['pdf', 'invoice-reports']);
     // A name that copies share means one of them. Nothing here is a name: a part of one, or a server.
     expect(await search([reports, pdf, copy], repo(), goal, ['pdf'])).toEqual(['pdf', 'invoice-reports']);
     expect(await search([reports, pdf], repo(), goal, ['pdf files', 'pdfs'])).toEqual(['invoice-reports']);
     expect(await search([reports, { ...pdf, disableModelInvocation: true }], repo(), goal, ['pdf', '/pdf'])).toEqual(['invoice-reports']);
   });
 
-  it('returns every named skill, also more than the usual number of results', async () => {
-    const names = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta'];
-    const library = [...names.map((name) => skill(name, 'Something')), TAX];
-    expect((await search(library, repo(), 'file tax forms', names)).sort()).toEqual([...names].sort());
+  it('returns at most five results, however many skills are named', async () => {
+    const library = [TAX, ...Array.from({ length: 200 }, (_, i) => skill(`s${i}`, 'Something'))];
+    const goal = `file tax forms ${library.slice(1).map((s) => `/${s.name}`).join(' ')}`;
+    expect(await search(library, repo(), goal)).toEqual(['s0', 's1', 's2', 's3', 's4']);
   });
 
   it('does not let repository words push a direct match below the cutoff', async () => {
@@ -186,6 +190,8 @@ describe('keyword search evidence', () => {
       const fit = { ...Object.fromEntries(fitting.map((s) => [s.name, 0.9])), 'forms (skill)': 0.2, pdf: 0.1 };
       const deps = { library: [...fitting, ...copies, pdf], repo: repo(), config: { ...jev, shortlist: 9 }, client: { ask: rating(fit) } };
       expect(keys(await findTools(deps, 'fill a document', ['pdf', 'forms']))).toEqual(['fit-0', 'fit-1', 'fit-2', 'forms-b', 'pdf']);
+      const many = await findTools(deps, `fill ${fitting.map((f) => `/${f.name}`).join(' ')}`, ['pdf', 'forms']);
+      expect(keys(many)).toEqual(['fit-0', 'fit-1', 'fit-2', 'fit-3', 'fit-4']);
     });
   });
 
