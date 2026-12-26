@@ -140,3 +140,10 @@ this checkout after merging the new main, then `npm ci && npm run build`. The se
 The Opus figure is the Sonnet round's tokens at Opus 5.6 prices, twice Sonnet 5.6 in every bucket; Opus may use more or fewer. The label figures
 are estimates from the catalog's size (about 75,000 tokens, 22 calls). Codex gets 48 comparisons per model, about 1.3 million characters (roughly 330,000 input
 tokens) for Sonnet, on the subscription. On Windows, `bench/judge.ts` needs the folder of `claude.exe` on PATH.
+
+## Second part (2026-12-26, from 14:00)
+
+- **Judge**, chosen before any packet was judged: Codex `gpt-6.3-astra` at medium effort, for both models' packets.
+- **Opus runs on `main` at 9da50a0**, with every fix from the Codex reviews; the checks passed again on it first.
+- **The laptop was not idle during the Opus round.** Loadout's test suite ran for 90 seconds at the start, and two code reviews and the
+  packet judge ran beside it. The three arms of a prompt start together, so all of them met it, but Opus's times are less exact than Sonnet's.
