@@ -59,7 +59,7 @@ export function readJsonl<T>(file: string): T[] {
 
 /** What the router and the judge read of the skills they may pick. Steps of one study that saw another library get another value. */
 export const catalogHash = (library: Capability[]): string =>
-  createHash('sha256').update(JSON.stringify(library.filter(canAutoInvoke).map((c) => [capabilityKey(c), c.description, skillExcerpt(c)]).sort())).digest('hex').slice(0, 16);
+  createHash('sha256').update(JSON.stringify(library.filter(canAutoInvoke).map((c) => [capabilityKey(c), c.name, c.origin, c.description, skillExcerpt(c)]).sort())).digest('hex').slice(0, 16);
 
 /** Rebuild a stored decision without routing again. Empty arms keep the row's tier so both arms of a pair run the same model: the comparison is about skills, not tier. */
 export function decisionFor(row: SweepRow, library: Capability[], empty: boolean): RouteDecision {
@@ -274,12 +274,15 @@ let codexToolsChecked = false;
 
 export async function modelJson<T>(prompt: string, schema: z.ZodType<T>, opts: {
   backend: string; model: string; system: string; out: string; effort?: string; secrets?: string[];
+  /** Claude only: what the call cost, before its answer is checked. */
+  onCost?: (usd: number) => void;
 }): Promise<{ output: T; costUsd: number | null } | null> {
   backendOf(opts.backend, opts.effort);
   const secrets = opts.secrets ?? heldSecrets(resolveApiKey(loadConfig()));
   const jsonSchema = z.toJSONSchema(schema, { target: 'draft-07' });
   if (opts.backend === 'claude') {
     const res = await claudeJson<unknown>(prompt, jsonSchema, { ...opts, secrets });
+    opts.onCost?.(res.costUsd);
     return { output: schema.parse(res.output), costUsd: res.costUsd };
   }
   if (opts.backend === 'files') {

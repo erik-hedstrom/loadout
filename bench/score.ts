@@ -8,9 +8,10 @@
  * --labels may be given several times. The blind labels come from the first
  * folder that has them. The first rating of a skill counts. A skill without one
  * is helpful when the blind list names it, except with --rated-only, for labels
- * from judge.ts --pass rate, which rates the blind list too. A policy changes
- * only the values it names; the rest is what loadout ships. --against makes the
- * first sweep the candidate and prints the marks (see `marks`).
+ * from judge.ts --pass rate, which rates the blind list too; that pass must be
+ * finished. A policy changes only the values it names; the rest is what loadout
+ * ships. --against makes the first sweep the candidate and prints the marks
+ * (see `marks`).
  *
  * Sweeps of skills only: a row with an MCP server is refused. Not covered:
  * skills that a request names itself, which the hook adds whatever the router
@@ -29,14 +30,15 @@ import type { SweepRow } from './sweep.js';
 type Raw = NonNullable<SweepRow['raw']>;
 export type Rating = 'helpful' | 'neutral' | 'misleading';
 interface Blind { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
-interface Labels { blind: Map<string, Blind>; ratings: Map<string, Rating>; requests: Map<string, string> }
+interface Labels { blind: Map<string, Blind>; ratings: Map<string, Rating>; requests: Map<string, string>; /** With ratedOnly: how often a request's ratings were asked for. */ asked?: Map<string, number> }
 
 export function readLabels(dirs: string[], ratedOnly = false): Labels {
   const files = (name: string) => dirs.map((d) => join(d, name)).filter((f) => existsSync(f));
   const [blindFile] = files('judge-blind.jsonl');
   if (!blindFile) throw new Error('no judge-blind.jsonl in the label folders');
-  const ratings = new Map<string, Rating>();
+  const ratings = new Map<string, Rating>(), asked = new Map<string, number>();
   for (const v of files('judge-verdicts.jsonl').flatMap((f) => readJsonl<{ id: string; loaded: { key: string; rating: Rating }[] }>(f))) {
+    asked.set(v.id, (asked.get(v.id) ?? 0) + 1);
     for (const l of v.loaded) if (!ratings.has(`${v.id} ${l.key}`)) ratings.set(`${v.id} ${l.key}`, l.rating);
   }
   // Two forms of one request share an id, and a label holds only for the text the judge read.
@@ -45,7 +47,7 @@ export function readLabels(dirs: string[], ratedOnly = false): Labels {
     if (requests.has(id) && requests.get(id) !== request) throw new Error(`the label folders have two texts for ${id}`);
     requests.set(id, request);
   }
-  return { requests, blind: new Map(readJsonl<Blind>(blindFile).map((b) => [b.id, ratedOnly ? { ...b, useful: [] } : b])), ratings };
+  return { requests, ...(ratedOnly ? { asked } : {}), blind: new Map(readJsonl<Blind>(blindFile).map((b) => [b.id, ratedOnly ? { ...b, useful: [] } : b])), ratings };
 }
 
 /** What loadout ships, with the named values changed, inside `inject` and `winner` too. A misspelled one would silently score another policy. */
@@ -75,14 +77,18 @@ export function shown(raw: Raw, policy: Policy): { keys: string[]; injected?: st
 
 export interface Outcome { need: Blind['need']; ratings: (Rating | undefined)[]; injected?: Rating | 'unrated'; tokens: number; stopped: number }
 /** By request id. A request that Jev did not answer, or that has no label, is left out. `missing` stands in for a rating nobody gave. */
-export function score(rows: SweepRow[], { blind, ratings, requests }: Labels, policy: Policy, missing?: Rating): Map<string, Outcome> {
+export function score(rows: SweepRow[], { blind, ratings, requests, asked }: Labels, policy: Policy, missing?: Rating): Map<string, Outcome> {
   const out = new Map<string, Outcome>();
   for (const { id, request, raw } of rows) {
     const label = blind.get(id);
     if (label && requests.get(id) !== request) throw new Error(`${id} is not the request that was labelled`);
     if (!raw || !label) continue;
     if (out.has(id)) throw new Error(`duplicate request ID: ${id}`);
-    const rate = (key: string) => ratings.get(`${id} ${key}`) ?? (label.useful.includes(key) ? 'helpful' : missing);
+    const rate = (key: string) => {
+      const rating = ratings.get(`${id} ${key}`);
+      if (!rating && asked && (asked.get(id) ?? 0) < 2) throw new Error(`the ratings are not finished: ${key} for ${id} has none and was not asked for twice`);
+      return rating ?? (label.useful.includes(key) ? 'helpful' : missing);
+    };
     const { keys, injected } = shown(raw, policy);
     out.set(id, {
       need: label.need, ratings: keys.map(rate), ...(injected ? { injected: rate(injected) ?? 'unrated' } : {}),

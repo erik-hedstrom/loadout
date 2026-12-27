@@ -81,10 +81,18 @@ describe('labels', () => {
   });
 
   it('count a skill nobody rated as asked, and the blind list as no rating when it was rated too', () => {
-    const dir = labels(blind);
+    const dir = labels(blind, [...rated([]), ...rated([])]);
     expect(ratings([dir], false, 'misleading')).toEqual([['r', ['helpful', 'misleading']]]);
     expect(ratings([dir], true, 'misleading')).toEqual([['r', ['misleading', 'misleading']]]);
     expect(ratings([dir], true, 'helpful')).toEqual([['r', ['helpful', 'helpful']]]);
+  });
+
+  it('are refused while a rating that is missing has not been asked for twice', () => {
+    const once = rated([{ key: 'a', rating: 'helpful' }]);
+    expect(() => ratings([labels(blind)], true, 'helpful')).toThrow(/ratings are not finished: a for r/);
+    expect(() => ratings([labels(blind, once)], true, 'helpful')).toThrow(/ratings are not finished: b for r/);
+    expect(ratings([labels(blind, [...once, ...rated([{ key: 'b', rating: 'neutral' }])])], true)).toEqual([['r', ['helpful', 'neutral']]]);
+    expect(ratings([labels(blind, [...once, ...rated([])])], true, 'misleading')).toEqual([['r', ['helpful', 'misleading']]]);
   });
 
   it('hold only for the text that was labelled, not for another form with the same id', () => {

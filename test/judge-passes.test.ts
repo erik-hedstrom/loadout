@@ -1,11 +1,16 @@
 /** bench/judge.ts with a manual-only skill and an MCP server in the library, and its two separate passes. Answers come from files, so no model runs. */
+import { spawn, type ChildProcess } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { judgeSweep } from '../bench/judge.js';
 import { catalogHash, readJsonl } from '../bench/lib.js';
 import { scanLibrary } from '../src/library.js';
+
+vi.mock('node:child_process', async (original) => ({ ...(await original<typeof import('node:child_process')>()), spawn: vi.fn() }));
 
 let home: string, labels: string, union: string;
 const jsonl = (dir: string, name: string, rows: object[]) => writeFileSync(join(dir, name), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
@@ -46,14 +51,27 @@ describe('the blind pass', () => {
     expect(existsSync(join(labels, 'report.md'))).toBe(false);
   });
 
-  it('starts no call at its cap, with earlier starts counted', async () => {
+  it('counts every Claude call, also without a usable answer, and fails at its cap', async () => {
     jsonl(labels, 'decisions.jsonl', [row('a')]);
-    jsonl(labels, 'judge-cost.jsonl', [{ usd: 20 }, { usd: 10 }]);
-    await judge(labels, '--pass', 'blind', '--max-usd', '30');
-    expect(existsSync(join(labels, 'batches'))).toBe(false);
-    await judge(labels, '--pass', 'blind', '--max-usd', '30.01');
-    expect(prompts(labels)).toHaveLength(1);
-    await expect(judge(labels, '--pass', 'blind', '--max-usd', 'ten')).rejects.toThrow(/above 0/);
+    vi.stubEnv('PATH', home);
+    const replies: (object | undefined)[] = [{ need: 'maybe' }, undefined, { need: 'none', useful: [], note: '' }];
+    vi.mocked(spawn).mockImplementation(() => {
+      const stdin = new PassThrough().resume(), stdout = new PassThrough(), child = Object.assign(new EventEmitter(), { stdin, stdout, kill: () => true }), reply = replies.shift();
+      stdin.on('finish', () => {
+        if (reply) stdout.emit('data', Buffer.from(JSON.stringify({ structured_output: { results: [{ id: 'a', ...reply }] }, total_cost_usd: 3, duration_ms: 1 })));
+        queueMicrotask(() => child.emit('close', 0));
+      });
+      return child as unknown as ChildProcess;
+    });
+    const start = (cap: string) => judgeSweep([labels, '--pass', 'blind', '--max-usd', cap]);
+    await expect(start('4')).rejects.toThrow();
+    await expect(start('4')).rejects.toThrow(/response unavailable/);
+    // $3 for the answer that did not fit, and $1 for the call that never said what it cost.
+    await expect(start('4')).rejects.toThrow(/stopped at the cap, not finished: \$4\.00/);
+    expect(spawn).toHaveBeenCalledTimes(2);
+    await start('4.01');
+    expect(readJsonl(join(labels, 'judge-blind.jsonl'))).toMatchObject([{ id: 'a', need: 'none' }]);
+    await expect(start('ten')).rejects.toThrow(/above 0/);
   });
 });
 
