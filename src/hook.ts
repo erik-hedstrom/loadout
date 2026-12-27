@@ -84,7 +84,7 @@ const HOST_BLOCK = /^<(system-reminder|task-notification|agent-message)(?: [^<>\
  */
 const NOTICES = [
   /^Delegated task node:\S+ \([^\n]*\) in child thread thread:\S+ \[(?:completed|failed|cancelled|interrupted)\]:[^\S\n]*(?:\n|$)/,
-  /^Delegated task "[^\n]*" \[(?:completed|failed|cancelled|interrupted)\] in child thread \S+ \(\S{1,80}\)(?:\. Use task_status with taskId \S+ to read the result\.|:)[^\S\n]*(?:\n|$)/,
+  /^Delegated task (?:"[^\n]*" )?\[(?:completed|failed|cancelled|interrupted)\](?: in child thread \S+)? \(\S{1,80}\)(?:\. Use task_status with taskId \S+ to read the result\.|:)[^\S\n]*(?:\n|$)/,
   /^Update on pull request #\d+ \(https:\/\/\S+\), which T3 Code is watching for you:[^\S\n]*(?:\n|$)/,
   /^Pull request #\d+ \(https:\/\/\S+\) was merged into \S+(?: by \S+)?(?: as [0-9a-f]{7,40})?, so T3 Code stopped watching it\.[^\S\n]*(?:\n|$)/,
   /^Pull request #\d+ \(https:\/\/\S+\) was closed without merging, so T3 Code stopped watching it\. If it is reopened, call watch_pull_request to watch it again\.[^\S\n]*(?:\n|$)/,

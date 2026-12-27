@@ -148,8 +148,9 @@ Before it routes, the hook:
   either, whoever wrote it.
 
 Claude Code writes a block's tags alone on a line. Only such tags count, and the last end tag ends the block, so a report
-that quotes these tags is still removed whole. Words of yours after a block are cut if they hold the same end tag alone
-on a line. T3 Code's reports are recognised by their whole first line. A sentence of yours that only begins like one is
+that quotes these tags is removed whole, unless it quotes an end tag alone on a line and then a whole block: that one is
+cut at the end tag, and the rest is routed. Words of yours after a block are cut if they hold the same end tag alone on a
+line. T3 Code's reports are recognised by their whole first line. A sentence of yours that only begins like one is
 routed, and so is T3 Code's note about a restart, because your next message can follow it.
 
 A skill named only inside such a block is not added. After one, a
