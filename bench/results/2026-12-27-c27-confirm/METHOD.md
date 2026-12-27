@@ -2,7 +2,7 @@
 
 **Question.** On requests nobody has tuned on, does the prompt rule of C26 (`promptRule` with `none` 0.2 and `fit` 0.6, "P60" below) show as many
 useful skills as today's rule and fewer needless ones? If it passes, P60 becomes the default for prompts. It was chosen after about 110 tried
-rules, on requests used before, so those cannot confirm it.
+rules, on requests used before, test splits included, so those cannot confirm it.
 
 **Status:** not run. It needs a budget from Erik. Nothing is chosen or tuned on these requests, whatever the outcome.
 

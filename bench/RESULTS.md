@@ -57,8 +57,11 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
 | C1 dev | 33 → 32 of 44 | 25 → 18 of 55 | 188 → 102 | 1 → 1 |
 | E25's everyday requests | none needed | 32 → 17 of 90 | – | – |
 
-- **Not confirmed.** All these requests had been used before, and about 110 rules were tried on them. New requests
-  decide whether the rule becomes the default.
+- **Not confirmed, and chosen on test requests.** About 110 rules were compared on these requests, on the synthetic
+  test split below, and on 84 private prompts from one user's sessions. The table includes C1's test split and the
+  requests of C23 that fall in it, so this broke the rule never to tune on test. Read the table as the outcome of a
+  search, not as a test. None of these requests can test a prompt rule again: only new ones decide whether this rule
+  becomes the default.
 - **Not shown: better work.** The rule removes skills that agents may ignore anyway. It also finds no more of the
   needed skills: on C1 it shows a useful one on 1 request fewer in each split.
 - **Counting.** "Needed" is the blind judge's label on all requests; C23's own tables count its everyday requests as
@@ -66,7 +69,9 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
   the judge named it before seeing any list. Some have neither, so the misleading counts are lower bounds: under the
   rule 15 of the 162 skills on C23 short and 9 of 70 on full length, and none in today's lists there. On C1 many lack a
   rating (test: 185 of 344 today, 50 of 180 under the rule; dev: 97 of 188 and 28 of 102), so its misleading counts say little.
-- **Injected skills:** on C23 as many as today, equally often helpful (12 of 18 short, 7 of 7 full length).
+  C1 test leaves out 2 of its 201 requests: Jev was unavailable for them, so there is no answer to replay.
+- **Injected skills:** on C23 as many as today, equally often helpful (12 of 18 short, 7 of 7 full length). These are
+  the ones the rule injects itself; one more was injected on C23 short because its request names the skill.
 - **Large libraries:** on the synthetic test split (two runs, 1,000 to 20,000 skills) the rule shows something on 1 of
   20 tasks that need nothing, and the right skill on 99 to 104 of about 110.
 - **Tokens:** when the first answer ends it, the hook skips the second request. That would have saved 22.0% of the Jev
