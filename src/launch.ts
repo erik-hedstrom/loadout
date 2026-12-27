@@ -129,11 +129,10 @@ const INJECT_MAX_CHARS = 12_000;
 export const escapeSkillTags = (text: string) => text.replace(/<(\/?skill)/gi, '&lt;$1');
 
 /**
- * A value the agent may send back (a key, a tool or argument name, a path, a schema), as JSON on one line with each `<`
- * written `\u003c`: quotes keep separators inside a name, and tag escaping cannot change it. JSON leaves Unicode's two
- * line separators as they are.
+ * A value the agent may send back (a key, a tool or argument name, a path, a schema), as JSON with each `<` written
+ * `\u003c`: quotes keep separators inside a name, and tag escaping cannot change it.
  */
-export const asJson = (value: unknown) => JSON.stringify(value).replace(/[<\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+export const asJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 export const attr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
