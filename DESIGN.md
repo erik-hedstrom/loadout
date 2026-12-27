@@ -451,7 +451,8 @@ the configured Jev version, it also shows the user a one-line warning (a
 
 It runs before the host sends the prompt, so it has a hard budget. It gives
 up after 20 s with no output, never retries Jev, and only uses the cached
-embedding index. Any error adds nothing.
+embedding index. A new process on Windows ranks by keywords alone, because loading the model there can block it, its
+deadline included ([D31](bench/RESULTS.md#d31-2026-12-27-on-windows-a-new-hook-process-no-longer-loads-the-embedding-model)). Any error adds nothing.
 
 The plugins send each prompt to two handlers at once: the
 `route_prompt` tool of their running server, which has the embedding model loaded,

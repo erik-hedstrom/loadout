@@ -20,10 +20,11 @@ import { performance } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey, withoutKey } from '../src/config.js';
-import { cachedEmbeddings, capabilityText, EMBED_MODEL, EmbeddingStore } from '../src/embed.js';
+import { capabilityText, EMBED_MODEL, EmbeddingStore } from '../src/embed.js';
 import { hookOutput, promptContext } from '../src/hook.js';
 import { jevClient, type Answer, type SystemOneClient, type SystemOneResponse } from '../src/jev.js';
 import { scanLibrary } from '../src/library.js';
+import { promptEmbeddings } from '../src/prompt-hook.js';
 import { repoSignals } from '../src/repo.js';
 import { NONE } from '../src/route.js';
 import { systemError } from '../src/system-error.js';
@@ -258,7 +259,7 @@ async function offline(args: string[]): Promise<void> {
       const fake = fakeClient();
       const context = await promptContext({ prompt: s.prompt, cwd: root, session_id: session }, {
         config: loadConfig(), library: scanLibrary(paths.library(), { cache: true }), repo: repoSignals(root), stateDir: join(paths.sessions(), 'hook'),
-        embeddings: s.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined,
+        embeddings: s.embeddings ? await promptEmbeddings('process') : undefined,
         client: { ask: async (state, questions) => { const reply = await fake.ask(state, questions); replies.push(reply); return reply; } },
       });
       const preload = join(temp, `replay-${i}.mjs`);
@@ -357,7 +358,7 @@ if (isEntry(import.meta.url)) {
     const current = await time('config load', loadConfig);
     const library = await time('scanLibrary', () => scanLibrary(paths.library(), { cache: true }));
     if (!library.some((c) => c.kind === 'skill') || !current.maxCandidates || !current.shortlist) throw new Error('needs a nonempty skill library and nonzero candidate/shortlist limits');
-    const embeddings = current.embeddings ? await time('cachedEmbeddings', () => cachedEmbeddings(paths.embeddings())) : undefined;
+    const embeddings = current.embeddings ? await time('cachedEmbeddings', () => promptEmbeddings('process')) : undefined;
     const replies: SystemOneResponse[] = [];
     const timed: SystemOneClient = {
       async ask(state, questions) {

@@ -6,7 +6,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { jevBaseUrl, loadConfig, paths, resolveApiKey, type Config } from './config.js';
-import { cachedEmbeddings, warmEmbeddings } from './embed.js';
+import { cachedEmbeddings, warmEmbeddings, type EmbeddingStore } from './embed.js';
 import { claimPrompt, HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, unknownModelWarning, type HookInput, type Routed } from './hook.js';
 import { jevClient, UnknownModelError, type SystemOneClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
@@ -66,6 +66,14 @@ interface PromptOptions {
   toPath?: (p: string) => string;
 }
 
+/**
+ * The library's vectors for ranking a prompt, or undefined to rank by keywords alone. A new process on Windows does
+ * without: on one laptop the model's first use took it 8 to 30 s, and blocked the deadline's own timer (D31). The
+ * server loads the model once, at its start.
+ */
+export const promptEmbeddings = async (by: PromptOptions['by']): Promise<EmbeddingStore | undefined> =>
+  by === 'process' && process.platform === 'win32' ? undefined : cachedEmbeddings(paths.embeddings());
+
 /** The hook's JSON output for a prompt, or undefined to add nothing. */
 export async function answerPrompt(input: HookInput, run: HookRun, { host, by, lexical, toPath }: PromptOptions): Promise<string | undefined> {
   // A process's clock starts with it, so its start-up counts as time the prompt waited.
@@ -104,7 +112,7 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, l
     // Embeddings and repository signals only rank skills route() may pick by itself. Without one, skip
     // loading the embedding package and running git; a manual skill can still be named.
     const ranked = library.some((c) => c.kind === 'skill' && !c.disableModelInvocation);
-    const embeddings = ranked && client && config.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined;
+    const embeddings = ranked && client && config.embeddings ? await promptEmbeddings(by) : undefined;
     // After that wait, in case the folder comes or goes meanwhile. Not skipped: process.cwd() throws if it is gone.
     // A host that shows the server's tool to the agent lets it pick the folder: not one on another machine, which
     // Windows can sign in to on contact. The share the session is on stays fine.
