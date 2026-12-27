@@ -229,7 +229,7 @@ literal, atomic questions; every decision rule is code (`decide()` in
      84% (67–93, 95% Wilson interval) of injected skills are useful on test.
    - The prompt hook has a stricter rule for *load* and *offer*, off by default
      ([`promptRule`](docs/library.md#configuration)). It also ends the routing
-     after the wide request when that already says no skill is needed
+     after the wide request when that gives "no skill needed" more than a set limit
      ([C26](bench/RESULTS.md#c26-2026-12-27-a-stricter-rule-for-prompts-shows-fewer-needless-skills-on-old-requests-not-confirmed-off-by-default)).
 5. **Mentions override.** [Manual-only skills](docs/library.md#manual-only-skills)
    bypass ranking and require a unique leading command in a hook or launcher

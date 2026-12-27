@@ -555,7 +555,7 @@ function withMentions(decision: RouteDecision, task: string, library: Capability
 export async function route(input: RouteInput): Promise<RouteDecision> {
   // Mentions are resolved locally. Keep the opt-out ahead of both rankings and the small-library fill.
   const library = input.library.filter(c => !c.disableModelInvocation);
-  const rule = input.surface === 'hook' ? input.config.promptRule : undefined;
+  const rule = policyFrom(input.config, input.surface).promptRule;
   // withMentions() picks among copies of a named skill by the close answers, so a prompt that names one gets both requests.
   const stopAbove = rule && !mentionedSkills(input.task, input.library).length ? rule.none : undefined;
   const decision = await rank({ ...input, library }, stopAbove);

@@ -29,18 +29,21 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
   needed skills: on C1 it shows a useful one on 1 request fewer in each split.
 - **Counting.** "Needed" is the blind judge's label on all requests; C23's own tables count its everyday requests as
   needing none. "Shown" is the list in the hook's text. A skill has the judge's rating, or counts as useful when
-  the judge named it before seeing any list. Under the rule 15 of the 162 skills on C23 short, 9 of 70 on full length and
-  50 of 180 on C1 test have neither, so the misleading counts are lower bounds.
+  the judge named it before seeing any list. Some have neither, so the misleading counts are lower bounds: under the
+  rule 15 of the 162 skills on C23 short and 9 of 70 on full length, and none in today's lists there. On C1 most lack a
+  rating (test: 185 of 344 today, 50 of 180 under the rule; dev: 97 of 188 and 28 of 102), so its misleading counts say little.
 - **Injected skills:** on C23 as many as today, equally often helpful (12 of 18 short, 7 of 7 full length).
 - **Large libraries:** on the synthetic test split (two runs, 1,000 to 20,000 skills) the rule shows something on 1 of
   20 tasks that need nothing, and the right skill on 99 to 104 of about 110.
 - **Tokens:** when the first answer ends it, the hook skips the second request. That would have saved 22.0% of the Jev
   tokens on C23 short, 21.0% on full length, 14.2% on C1 test and 13.1% on C1 dev. A prompt that names a skill
   still gets both requests, because the second picks among copies of a skill.
-- **`jev-1.16.0`, same rule:** 39 of 63 and 39 of 297 on C23 short, 20 of 30 and 15 of 110 on full length.
+- **`jev-1.16.0`, same rule and need gate:** a smaller effect. C23 short: useful 37 → 39 of 63, needless 67 → 39 of 297.
+  Full length: useful 18 → 20 of 30, needless 17 → 15 of 110.
 
-`test/prompt-rule.test.ts` replays the C23 and synthetic rows with the shipped code. The C1 rows are in
-`results/2026-10-08T13-13-52-sweep/`, the everyday rows in `results/2026-12-24T17-40-24-sweep/`.
+`test/prompt-rule.test.ts` replays the C23 and synthetic rows with the shipped code. The other figures come from a script
+that calls the same code and is not committed; the C1 rows are in `results/2026-10-08T13-13-52-sweep/`, the everyday rows in
+`results/2026-12-24T17-40-24-sweep/`. The number of rules tried is an estimate from working notes.
 
 ## C24 (2026-12-26): on one user's real prompts, half got a helpful skill, and better finished work is not shown
 
