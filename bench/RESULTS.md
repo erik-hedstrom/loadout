@@ -58,9 +58,9 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
 | E25's everyday requests | none needed | 32 → 17 of 90 | – | – |
 
 - **Not confirmed, and chosen on test requests.** About 110 rules were compared on these requests, on the synthetic
-  test split below, and on 84 private prompts from one user's sessions. The table includes C1's test split and the
-  requests of C23 that fall in it, so this broke the rule never to tune on test. Read the table as the outcome of a
-  search, not as a test. None of these requests can test a prompt rule again: only new ones decide whether this rule
+  test split below, and on 84 private prompts from one user's sessions. The table includes test-split requests: C1's,
+  and by the same hash about two thirds of C23's and E25's. So this broke the rule never to tune on test. Read the
+  table as the outcome of a search, not as a test. None of these requests can test a prompt rule again: only new ones decide whether this rule
   becomes the default.
 - **Not shown: better work.** The rule removes skills that agents may ignore anyway. It also finds no more of the
   needed skills: on C1 it shows a useful one on 1 request fewer in each split.
