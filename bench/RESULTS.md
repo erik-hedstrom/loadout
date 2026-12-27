@@ -30,7 +30,7 @@ How long a session's first prompt waits, ms, median (range), 10 runs each, befor
   did not, and the hook added nothing ([C24](#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown)).
 - **What it costs.** Keywords alone miss some skills that the two together find. Of the stored prompts that showed a skill the blind
   judge named, keywords still put one among the 200 candidates for 37 of 40 (C23, short requests; Wilson 80 to 97%) and 23 of 25 (C24; 75 to 98%).
-  With both it is all 65, so 5 of 65 are lost (3 to 17%). These counts leave out the repository's name, files and dependencies, which the hook also searches with, and what Jev would pick was not asked.
+  With both it is all 65, so 5 of 65 are lost (3 to 17%). These counts leave out the repository's name, files, dependencies and languages, which the hook also searches with, and what Jev would pick was not asked.
   They concern every prompt that the command answers on Windows: usually the first one or none while the plugin's server answers,
   otherwise all of them ([when](../docs/hook.md#two-handlers-per-prompt)).
 
