@@ -48,6 +48,21 @@ describe('hook latency benchmark', () => {
     }
   });
 
+  it('D31: its scripts fail on a missing model file instead of downloading it', async (test) => {
+    if (!(await hasTransformers())) test.skip();
+    const home = tempHome(), requests = join(home, 'requests.txt');
+    syntheticLibrary(home, 1, false);
+    const [skill] = scanLibrary(join(home, 'library'));
+    writeFileSync(join(home, 'blind.jsonl'), JSON.stringify({ id: 'a', need: 'helpful', useful: [skill!.name] }));
+    writeFileSync(join(home, 'decisions.jsonl'), JSON.stringify({ id: 'a', request: 'A request', loaded: [], offered: [] }));
+    const log = `data:text/javascript,${encodeURIComponent(`import { writeFileSync } from 'node:fs'; globalThis.fetch = async (url) => { writeFileSync(${JSON.stringify(requests)}, String(url)); throw new Error('offline'); };`)}`;
+    const { status, stderr } = spawnSync(process.execPath, ['--import', 'tsx', '--import', log, 'bench/results/2026-12-27-d31-first-prompt/reach.ts', join(home, 'blind.jsonl'), join(home, 'decisions.jsonl')],
+      { encoding: 'utf8', timeout: 25_000, env: { ...process.env, LOADOUT_HOME: home, HF_TOKEN: 'FAKE-hugging-face-token' } });
+    expect(existsSync(requests) && readFileSync(requests, 'utf8')).toBe(false);
+    expect([status, stderr]).toEqual([1, expect.stringContaining('allowRemoteModels=false')]);
+    expect(existsSync(join(home, 'index/models'))).toBe(false);
+  });
+
   it('writes a synthetic vector cache the real store reads', async () => {
     const home = tempHome();
     vi.stubEnv('LOADOUT_HOME', home);

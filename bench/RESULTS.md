@@ -21,7 +21,7 @@ How long a session's first prompt waits, ms, median (range), 10 runs each, befor
 | Server and command, prompt sent 2.5 s later | 8,849 (8,311 to 9,871) | 5,159 (5,061 to 5,265) |
 
 - **How it was measured.** A stand-in for Jev on the same machine that answers at once, a made-up key and 300 made-up skills, arms
-  interleaved, no other tests running. Jev's own two requests come on top. The two-handler rows call a real server and a real
+  interleaved, no other tests running. "After" is this change on top of that day's other changes, none of which touches how the model is loaded. Jev's own two requests come on top. The two-handler rows call a real server and a real
   command as the plugin does, and end when both have answered, because Claude Code waits for both.
 - **The third row is what is left.** The command has the skills after a median 245 ms, but the server cannot say that it has nothing to
   add until it has loaded the model, about 7.7 s after its start. So a prompt sent later waits less, and one sent just after loading
@@ -30,7 +30,9 @@ How long a session's first prompt waits, ms, median (range), 10 runs each, befor
   did not, and the hook added nothing ([C24](#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown)).
 - **What it costs.** Keywords alone miss some skills that the two together find. Of the stored prompts that showed a skill the blind
   judge named, keywords still put one among the 200 candidates for 37 of 40 (C23, short requests; Wilson 80 to 97%) and 23 of 25 (C24; 75 to 98%).
-  With both it is all 65, so 5 of 65 are lost (3 to 17%). These counts leave out the repository's name, files, dependencies and languages, which the hook also searches with, and what Jev would pick was not asked.
+  With both it is all 65. So 5 of 65 prompts lose every such skill they had shown (3 to 17%). Whether another skill the judge named is still a candidate for those five was not
+  recorded; over all prompts that need one, keywords alone reach one for 50 of 63 (C23) and 32 of 36 (C24), both together for 50 and 33.
+  These counts use an empty repository named "project", while the hook also searches with the real one's name, files, dependencies and languages. What Jev would pick was not asked.
   They concern every prompt that the command answers on Windows: usually the first one or none while the plugin's server answers,
   otherwise all of them ([when](../docs/hook.md#two-handlers-per-prompt)).
 

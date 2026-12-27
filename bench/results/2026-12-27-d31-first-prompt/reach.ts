@@ -1,6 +1,6 @@
 /**
  * D31: which useful skills Jev can no longer be asked about when a prompt's 200 candidates come from keywords alone.
- * Stored requests, blind judgements and answers; no Jev call and no repository signals.
+ * Stored requests, blind judgements and answers; no Jev call, and an empty repository named "project".
  *
  *   LOADOUT_HOME=<home with the study's library and its index> npx tsx reach.ts <judge-blind.jsonl> <decisions.jsonl>
  *
@@ -12,6 +12,7 @@ import { capabilityKey, scanLibrary } from '../../../src/library.js';
 import { hybridRank } from '../../../src/retrieve.js';
 import { retrievalQuery } from '../../../src/route.js';
 import { readJsonl } from '../../lib.js';
+import './offline.js';
 
 const CANDIDATES = 200;
 const [blindFile, decisionsFile] = process.argv.slice(2);

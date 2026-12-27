@@ -18,6 +18,7 @@ import { parseArgs } from 'node:util';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { percentile } from '../../hook-latency.js';
+import './offline.js';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { runs: { type: 'string', default: '10' } } });
 const arms = positionals.map((p) => p.split('=') as [string, string]);
@@ -36,6 +37,7 @@ for (let i = 0; i < SKILLS; i++) {
 }
 cpSync(usersModels, join(home, 'index/models'), { recursive: true });
 const store = new EmbeddingStore(paths.embeddings());
+// Also shows that the copied model is complete, so the processes timed below have nothing to download.
 await store.ensure(scanLibrary(paths.library()));
 store.save();
 
@@ -56,7 +58,8 @@ const jev = createServer((req, res) => {
   });
 });
 await new Promise<void>((done) => { jev.listen(0, '127.0.0.1', done); });
-const env = { ...(process.env as Record<string, string>), LOADOUT_HOME: home, TYPESAFE_API_KEY: 'made-up', TYPESAFE_BASE_URL: `http://127.0.0.1:${(jev.address() as AddressInfo).port}` };
+const inherited = Object.fromEntries(Object.entries(process.env as Record<string, string>).filter(([name]) => !/_(?:KEY|TOKEN|SECRET)$/i.test(name)));
+const env = { ...inherited, LOADOUT_HOME: home, TYPESAFE_API_KEY: 'made-up', TYPESAFE_BASE_URL: `http://127.0.0.1:${(jev.address() as AddressInfo).port}` };
 
 let prompts = 0;
 const event = () => ({ session_id: `session-${++prompts}`, prompt_id: `prompt-${prompts}`, prompt: `Write a Playwright test for part ${prompts} of the login page`, cwd: home });
