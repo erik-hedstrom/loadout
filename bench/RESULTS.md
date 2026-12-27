@@ -46,9 +46,10 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
 - **`jev-1.16.0`, same rule and need gate:** a smaller effect. C23 short: useful 37 → 39 of 63, needless 67 → 39 of 297.
   Full length: useful 18 → 20 of 30, needless 17 → 15 of 110.
 
-`test/prompt-rule.test.ts` replays the C23 and synthetic rows with the shipped code. The other figures come from a script
-that calls the same code and is not committed; the C1 rows are in `results/2026-10-08T13-13-52-sweep/`, the everyday rows in
-`results/2026-12-24T17-40-24-sweep/`. The number of rules tried is an estimate from working notes.
+`bench/score.ts` gives the C23 and C1 figures from the stored rows (C1: `results/2026-10-08T13-13-52-sweep`, with `--split`), and
+`test/prompt-rule.test.ts` checks the C23 and synthetic ones. The everyday rows, in `results/2026-12-24T17-40-24-sweep/`, have no
+labels and were counted with the same code. The number of rules tried is an estimate from working notes.
+[C27](results/2026-12-27-c27-confirm/METHOD.md) is the method for confirming the rule on new requests. It has not run.
 
 ## D34 (2026-12-27): most prompt events in one user's agent sessions are notices
 

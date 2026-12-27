@@ -274,6 +274,9 @@ npx tsx bench/sweep.ts                                  # route all 315 (~$0.39 
 npx tsx bench/judge.ts bench/results/<sweep>            # Opus: blind pass, then adjudicates disagreements (~$5 first time)
 npx tsx bench/judge.ts bench/results/<sweep2> --blind-from bench/results/<sweep>   # re-run after a change: adjudication only
 npx tsx bench/judge.ts <new-sweep> --offline --blind-from <blind-sweep> --verdicts-from <judged-sweep> # $0 scoring; writes report-offline.md; repeat --verdicts-from to pool ratings; unrated loads bound precision
+npx tsx bench/judge.ts <dir> --pass blind                # labels only, before anything is routed
+npx tsx bench/judge.ts <dir> --blind-from <labels> --pass rate   # rates each skill any system shows, without saying which; no report
+npx tsx bench/score.ts <sweep> --labels <judge dir> --policy '{"promptRule":{"none":0.2,"fit":0.6}}' --against <sweep2>   # $0; any stored sweep under any policy, and what it has to pass to replace another
 npx tsx bench/stability.ts <sweep1> <sweep2> <sweep3>    # $0; same request IDs/texts, dev/test stability, fallbacks, latency and cost to stdout
 npx tsx bench/invoke.ts bench/results/<sweep> --agent claude|codex --mode routed|search --ids a,b,c
 ```
@@ -285,7 +288,9 @@ are then routed and judged as above, with `--requests bench/data/requests-c1.jso
 ([RESULTS](RESULTS.md#c1-2026-10-08-new-held-out-requests)).
 
 - `judge.ts` writes `report.md` next to the decisions, with overall and
-  per-category numbers and every miss.
+  per-category numbers and every miss. Since C27 its catalog leaves out
+  manual-only skills, which the router cannot pick, so labels made before
+  can name some.
 - Run the judge sequentially (`--concurrency 1`), so the catalog prompt stays
   cached: about $0.10 per 20-request batch instead of $0.90.
 - `invoke.ts` runs the real agents headless, which takes minutes per request

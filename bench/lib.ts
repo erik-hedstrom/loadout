@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathTranslator, which } from '../src/launch.js';
-import { capabilityKey } from '../src/library.js';
+import { canAutoInvoke, capabilityKey, skillExcerpt } from '../src/library.js';
 import { z } from 'zod';
 import type { Capability, RawRouting, RepoSignals, RouteDecision, ScoredCapability } from '../src/types.js';
 import type { SweepRow } from './sweep.js';
@@ -56,6 +56,10 @@ export function readJsonl<T>(file: string): T[] {
     .filter(Boolean)
     .map((line) => JSON.parse(line) as T);
 }
+
+/** What the router and the judge read of the skills they may pick. Steps of one study that saw another library get another value. */
+export const catalogHash = (library: Capability[]): string =>
+  createHash('sha256').update(JSON.stringify(library.filter(canAutoInvoke).map((c) => [capabilityKey(c), c.name, c.origin, c.description, skillExcerpt(c)]).sort())).digest('hex').slice(0, 16);
 
 /** Rebuild a stored decision without routing again. Empty arms keep the row's tier so both arms of a pair run the same model: the comparison is about skills, not tier. */
 export function decisionFor(row: SweepRow, library: Capability[], empty: boolean): RouteDecision {
@@ -203,11 +207,15 @@ export function backendOf(backend: string, effort?: string): string {
 export const costLabel = (backend: string, cost: number): string => backend === 'claude' ? `$${cost.toFixed(2)}` : 'cost not reported (quota/cloud usage)';
 
 /** 95% Wilson score interval for k successes out of n. */
-export const wilson = (k: number, n: number): string => {
-  if (!n) return '—';
+const wilsonBounds = (k: number, n: number): [number, number] => {
   const z = 1.96, p = k / n, d = 1 + (z * z) / n;
   const c = (p + (z * z) / (2 * n)) / d, h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
-  return `${(100 * Math.max(0, c - h)).toFixed(0)}–${(100 * Math.min(1, c + h)).toFixed(0)}%`;
+  return [c - h, c + h];
+};
+export const wilson = (k: number, n: number): string => {
+  if (!n) return '—';
+  const [low, high] = wilsonBounds(k, n);
+  return `${(100 * Math.max(0, low)).toFixed(0)}–${(100 * Math.min(1, high)).toFixed(0)}%`;
 };
 
 const codexJudgeConfig = (effort?: string) => [
@@ -244,6 +252,17 @@ export function exactSignTest(b: number, c: number): number {
   return Math.min(1, (2 * tail) / 2 ** n);
 }
 
+/** 95% interval for candidate minus control in paired proportions: Newcombe (1998), method 10, without continuity correction. */
+export function pairedInterval(both: number, gained: number, lost: number, neither: number): { diff: number; low: number; high: number } {
+  const n = both + gained + lost + neither, a = both + gained, b = both + lost;
+  const p1 = a / n, p2 = b / n, diff = p1 - p2;
+  const [l1, u1] = wilsonBounds(a, n), [l2, u2] = wilsonBounds(b, n);
+  const margins = a * (n - a) * b * (n - b);
+  const phi = margins ? (both * neither - gained * lost) / Math.sqrt(margins) : 0;
+  const side = (x: number, y: number) => Math.sqrt(Math.max(0, x * x - 2 * phi * x * y + y * y));
+  return { diff, low: diff - side(p1 - l1, u2 - p2), high: diff + side(p2 - l2, u1 - p1) };
+}
+
 /** P(a random positive scores above a random negative), ties counting half; NaN when either side is empty. */
 export function auc(pos: number[], neg: number[]): number {
   let s = 0;
@@ -255,6 +274,7 @@ let codexToolsChecked = false;
 
 export async function modelJson<T>(prompt: string, schema: z.ZodType<T>, opts: {
   backend: string; model: string; system: string; out: string; effort?: string; secrets?: string[];
+  onCost?: (usd: number) => void;
 }): Promise<{ output: T; costUsd: number | null } | null> {
   backendOf(opts.backend, opts.effort);
   const secrets = opts.secrets ?? heldSecrets(resolveApiKey(loadConfig()));
@@ -332,7 +352,11 @@ export async function modelJson<T>(prompt: string, schema: z.ZodType<T>, opts: {
  * stdin (the Windows claude.exe has a 32K command-line limit), and MCP servers,
  * tools and settings are stripped so they do not pollute cost measurements.
  */
-export function claudeJson<T>(prompt: string, schema: object, opts: { model: string; system: string; timeoutMs?: number; secrets?: string[] }): Promise<ClaudeResult<T>> {
+export function claudeJson<T>(prompt: string, schema: object, opts: {
+  model: string; system: string; timeoutMs?: number; secrets?: string[];
+  /** What the call cost, before its answer is checked. Not called when Claude Code gives no price. */
+  onCost?: (usd: number) => void;
+}): Promise<ClaudeResult<T>> {
   assertJudgePayload(prompt, opts.system, opts.secrets ?? heldSecrets(resolveApiKey(loadConfig())));
   const args = [
     '-p',
@@ -366,6 +390,7 @@ export function claudeJson<T>(prompt: string, schema: object, opts: { model: str
           duration_ms: number;
         } | undefined;
         if (!res) throw new Error('no Claude result');
+        if (Number.isFinite(res.total_cost_usd) && res.total_cost_usd >= 0) opts.onCost?.(res.total_cost_usd);
         if (res.is_error || res.structured_output === undefined) throw new Error(res.result ?? 'no structured output');
         let usage: TokenUsage | null = null;
         let usageError: string | undefined;

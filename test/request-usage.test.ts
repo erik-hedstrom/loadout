@@ -54,6 +54,21 @@ describe('outcome host usage', () => {
     expect(answer.usageError).not.toContain('private-invalid');
   });
 
+  it.each([
+    { reply: {}, told: [3] },
+    { reply: { is_error: true }, told: [3] },
+    { reply: { structured_output: undefined }, told: [3] },
+    { reply: { total_cost_usd: 0 }, told: [0] },
+    { reply: { total_cost_usd: undefined }, told: [] },
+    { reply: { total_cost_usd: null }, told: [] },
+    { reply: { total_cost_usd: -1 }, told: [] },
+  ])('tells what a Claude call cost whatever it answered, and nothing without a price: $reply', async ({ reply, told }) => {
+    const costs: number[] = [];
+    respond(JSON.stringify({ ...claudeResult(), total_cost_usd: 3, ...reply }));
+    await claudeJson('r', {}, { model: 'fixture', system: 'rules', onCost: (usd) => costs.push(usd) }).catch(() => {});
+    expect(costs).toEqual(told);
+  });
+
   it.each([undefined, -1, 1.5, 'private-invalid', Infinity])('rejects invalid Codex counters: %s', (value) => {
     const records = fixture('codex');
     (records[0]!.usage as Record<string, unknown>).output_tokens = value;
