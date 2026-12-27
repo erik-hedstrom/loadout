@@ -16,8 +16,8 @@ hosts, and the plugin's effect on Claude Code session start, are not measured
 The hook cannot see which MCP servers its host has, so it always assumes
 loadout's server: `loadout setup` prints both the hook and the server, and the
 plugins carry both. Its context still names `load_skill` when the server
-failed to start (the agent then has only the skill's folder, where the host
-lets it read). A hook set up by hand without the server names a tool that is
+failed to start. On Codex the agent then has only the skill's folder, where the
+host lets it read; in Claude Code it has no way to open a listed skill. A hook set up by hand without the server names a tool that is
 not there.
 
 ## Claude Code
@@ -124,12 +124,36 @@ The hook keeps each prompt's context within 10,000 bytes, which covers both. A n
 injected. The context tells the agent to load it with `load_skill`, once per
 session, or on every prompt that names it with `/`, `@` or `$`. If it was only
 crowded out by another skill, a later prompt can still inject it. A list that is
-too long by itself loses its folders first, then its least relevant skills. The
-folders also go when a skill fits only without them.
+too long by itself loses its folders first (Codex; in Claude Code it names none),
+then its least relevant skills. The folders also go when a skill fits only without them.
 
 [Checked live in Claude Code](../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-the-hosts-hook-cap):
 a context of exactly 10,000 characters arrived whole, and both models tested
 loaded the skill they were pointed to. Not run live in Codex.
+
+## Notices are not routed
+
+A prompt event need not come from a person. A finished background agent or
+command and a message from a subagent arrive the same way, and so do T3 Code's
+reports, whose form is taken from transcripts and T3 Code's source, not from a hook
+([forms and counts](../bench/RESULTS.md#d34-2026-12-27-most-prompt-events-in-one-users-agent-sessions-are-notices)).
+Before it routes, the hook:
+
+- removes closed `<system-reminder>`, `<task-notification>` and
+  `<agent-message>` blocks in front, which Claude Code writes, and T3 Code's
+  line saying that another agent sent the message. What remains is routed;
+- adds nothing when nothing remains, or when it is one of T3 Code's reports: a
+  delegated task's result, a watched pull request, a restart. "Continue where
+  you left off." alone, which T3 Code sends to resume a session, adds nothing
+  either, whoever wrote it.
+
+A skill named only inside such a block is not added. After one, a
+[manual-only skill](library.md#manual-only-skills) stays closed: its command must
+lead the prompt as it was sent.
+
+These wordings belong to other programs. One that changes, or a block without its
+end, is routed like any prompt. T3 Code's reports have no end mark, so a message
+of your own that starts with a pasted one gets no skills.
 
 ## Two handlers per prompt
 
@@ -217,11 +241,11 @@ Other machines and the Codex hook: not measured.
 These commands send text to TypeSafe's Jev API through loadout's router:
 - the hook: the text of each prompt event, in every project, since the
   plugin is user-scoped. In Claude Code these events include scheduled tasks
-  and `/loop` iterations, background subagents reporting back and messages
-  from other sessions, and pasted text arrives expanded
+  and `/loop` iterations and messages from other sessions and agents that are not
+  [notices](#notices-are-not-routed), and pasted text arrives expanded
   ([UserPromptSubmit](https://code.claude.com/docs/en/hooks#userpromptsubmit)).
-  Events under three words with no word starting with `/`, `@` or `$`
-  ("yes", "go on") are skipped;
+  Notices stay on the machine, and so do events under
+  three words with no word starting with `/`, `@` or `$` ("yes", "go on");
 - the [launcher](launcher.md) and `loadout route`: the task, once per
   command, `--dry-run` included;
 - [`find_tools`](mcp.md): the agent's goal plus any keywords it passes.
@@ -283,7 +307,7 @@ macOS (each write restores that), and never uploaded. A record holds:
 
 - **a decision:** time, mode, host, the host's session and prompt ids (Codex: the turn's), the
   outcome, whether the running server answered, the time (that server's own, or the age of the process),
-  the need score, the three best skill keys with their fit, the keys it offered, injected and pointed to, whether you named a skill, Jev's model and
+  the need score, the three best skill keys with their fit (when [`promptRule`](library.md#configuration) skipped Jev's second request, only what Jev gave "no skill needed"), the keys it offered, injected and pointed to, whether you named a skill, Jev's model and
   cost;
 - **an opened skill** (Claude Code, with the hook that `loadout trial hook` prints):
   time, mode, host, ids, the skill's name, whether it came from the library or the

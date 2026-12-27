@@ -201,7 +201,7 @@ describe('Jev key redaction', () => {
     } else if (entry === 'find_tools') {
       logs += await findTools({ library, config, client, repo }, 'Debug the failing tests', [`before ${secret} after`]);
     } else {
-      logs += await promptContext({ prompt: task, session_id: 'redaction-test' }, { library, config, client, repo, stateDir: dir });
+      logs += await promptContext({ prompt: task, session_id: 'redaction-test' }, { host: 'claude', library, config, client, repo, stateDir: dir });
       for (const file of readdirSync(dir)) logs += readFileSync(join(dir, file), 'utf8');
     }
     expect(bodies).toHaveLength(2);

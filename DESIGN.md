@@ -227,6 +227,10 @@ literal, atomic questions; every decision rule is code (`decide()` in
      one). These rows reuse tasks at multiple library sizes.
      On [v4 realistic requests](bench/RESULTS.md#v4-2026-10-06-realistic-requests-on-the-real-library-judged),
      84% (67–93, 95% Wilson interval) of injected skills are useful on test.
+   - The prompt hook has a stricter rule for *load* and *offer*, off by default
+     ([`promptRule`](docs/library.md#configuration)). It also ends the routing
+     after the wide request when that gives "no skill needed" more than a set limit
+     ([C26](bench/RESULTS.md#c26-2026-12-27-a-stricter-rule-for-prompts-shows-fewer-needless-skills-on-old-requests-not-confirmed-off-by-default)).
 5. **Mentions override.** [Manual-only skills](docs/library.md#manual-only-skills)
    bypass ranking and require a unique leading command in a hook or launcher
    task. For ordinary skills, a skill in the whole library, not only the
@@ -430,11 +434,12 @@ Both plugins now carry `loadout mcp`, because the hook's context points to its
 `load_skill`. The hook's context varies with the prompt; the server's tool
 definitions are in every request ([cost](docs/mcp.md#cost-and-privacy)).
 
-- each substantive prompt (not "yes" or "go on") is routed with the same two
+- each substantive prompt (not "yes" or "go on", nor a
+  [notice](docs/hook.md#notices-are-not-routed)) is routed with the same two
   Jev requests;
 - the skills that fit are listed once per session, as third-party metadata,
-  with how to load them: `load_skill`, and the skill's folder unless
-  `skillFolders` is off. The hook cannot see the host's servers, so it assumes
+  with how to load them: in Claude Code the exact `load_skill` call, on Codex
+  `load_skill` and the skill's folder unless `skillFolders` is off. The hook cannot see the host's servers, so it assumes
   loadout's: every printed setup attaches it. If the server failed to start,
   the context still names `load_skill`;
 - a clear winner or a named skill is injected once per session, except that

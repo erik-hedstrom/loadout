@@ -18,7 +18,7 @@ import { libraryEmbeddings } from '../src/embed.js';
 import { jevClient } from '../src/jev.js';
 import { capabilityKey, scanLibrary, skillExcerpt } from '../src/library.js';
 import { NONE, route } from '../src/route.js';
-import type { RawRouting, ScoredCapability } from '../src/types.js';
+import type { RawRouting, RouteDecision, ScoredCapability } from '../src/types.js';
 import { DATA, isEntry, pool, readJsonl, RESULTS } from './lib.js';
 
 export interface SweepRequest { id: string; category: string; request: string; seed?: string }
@@ -53,6 +53,21 @@ const pick = (s: ScoredCapability): Pick_ => ({
 function trimRaw({ candidates: _, ...raw }: RawRouting): Omit<RawRouting, 'candidates'> {
   return { ...raw, wide: { ...raw.wide, pick: Object.fromEntries([...raw.shortlist, NONE].map((k) => [k, raw.wide.pick[k] ?? 0])) } };
 }
+
+export const sweepRow = (r: SweepRequest, d: RouteDecision): SweepRow => ({
+  id: r.id,
+  category: r.category,
+  request: r.request,
+  ...(d.need !== undefined ? { need: +d.need.toFixed(3) } : {}),
+  tier: d.tier,
+  loaded: d.selected.map(pick),
+  offered: d.suggested.map(pick),
+  shortlist: d.scored.slice(0, 8).map(pick),
+  ...(d.warning ? { warning: d.warning } : {}),
+  costUsd: d.stats.costUsd ?? 0,
+  ms: d.stats.ms,
+  ...(d.raw ? { raw: trimRaw(d.raw) } : {}),
+});
 
 if (isEntry(import.meta.url)) {
   try {
@@ -92,20 +107,7 @@ if (isEntry(import.meta.url)) {
   let done = 0;
   await pool(requests, Number(values.concurrency), async (r) => {
     const d = await route({ task: r.request, repo, library, config, client, excerpt: skillExcerpt, embeddings });
-    const row: SweepRow = {
-      id: r.id,
-      category: r.category,
-      request: r.request,
-      ...(d.need !== undefined ? { need: +d.need.toFixed(3) } : {}),
-      tier: d.tier,
-      loaded: d.selected.map(pick),
-      offered: d.suggested.map(pick),
-      shortlist: d.scored.slice(0, 8).map(pick),
-      ...(d.warning ? { warning: d.warning } : {}),
-      costUsd: d.stats.costUsd ?? 0,
-      ms: d.stats.ms,
-      ...(d.raw ? { raw: trimRaw(d.raw) } : {}),
-    };
+    const row = sweepRow(r, d);
     cost += row.costUsd;
     appendFileSync(out, persistJson(row, secrets) + '\n');
     if (++done % 25 === 0) console.log(`  ${done}/${requests.length}  $${cost.toFixed(4)}`);

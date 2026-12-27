@@ -226,8 +226,20 @@ When TypeSafe rejects the version, the hook says so once per session and
 host sends no session id, or when the file that marks the session as told
 cannot be written under `~/.loadout/sessions/hook/`.
 
-`skillFolders` defaults to `true`: the hook and `load_skill` show skill
-folders for direct access, including binary assets. For a host whose file
+`promptRule` is off unless you set it, and changes the prompt hook alone: fewer skills that do not help, in one
+short list. The value measured is `"promptRule": { "none": 0.2, "fit": 0.6 }`. A prompt then gets nothing when Jev's
+first answer gives "no skill needed" more than `none`, and loadout skips the second request, unless the prompt names a
+skill. Otherwise it gets at most `maxSkills` skills, each with a fit of at least `fit` and a larger share than "no
+skill needed", and no "also relevant" list. `needThreshold` and `minShare` still apply. The rule was chosen on
+requests used before and is not confirmed on new ones ([C26](../bench/RESULTS.md#c26-2026-12-27-a-stricter-rule-for-prompts-shows-fewer-needless-skills-on-old-requests-not-confirmed-off-by-default)).
+`loadout route`, the launcher and `find_tools` ignore it, so `loadout route` does not show what the hook would add.
+
+`skillFolders` defaults to `true`: `load_skill`, a skill the hook injects and, on
+Codex, the hook's list show skill folders for direct access, including binary
+assets. In Claude Code the list gives the `load_skill` call instead: Claude Code
+guards reads outside the project, and in trials, where nobody could approve
+them, [every such read was refused](../bench/RESULTS.md#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown).
+For a host whose file
 fence denies the library, set `"skillFolders": false`. These outputs then
 offer only `load_skill` for instructions and referenced text files. Binary
 files remain unavailable through `load_skill`; this setting changes guidance,

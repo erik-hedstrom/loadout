@@ -3,7 +3,8 @@
 #   bash route.sh <run name> <Jev version> <requests file> <$ per million tokens> <most it may cost> [more sweep.ts options]
 # pipefail: a failed sweep must stop here, or the newest folder would be an older sweep's.
 set -euo pipefail
-D=bench/results/2026-12-26-c23-confirm
+# STUDY is another study's folder; its METHOD.md states its cap.
+D=${STUDY:-bench/results/2026-12-26-c23-confirm}
 LOG=$D/sweeps.txt
 touch "$LOG"
 if [ -e "$D/$1" ]; then echo "$1 exists"; exit 1; fi

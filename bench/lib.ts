@@ -203,11 +203,15 @@ export function backendOf(backend: string, effort?: string): string {
 export const costLabel = (backend: string, cost: number): string => backend === 'claude' ? `$${cost.toFixed(2)}` : 'cost not reported (quota/cloud usage)';
 
 /** 95% Wilson score interval for k successes out of n. */
-export const wilson = (k: number, n: number): string => {
-  if (!n) return '—';
+const wilsonBounds = (k: number, n: number): [number, number] => {
   const z = 1.96, p = k / n, d = 1 + (z * z) / n;
   const c = (p + (z * z) / (2 * n)) / d, h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
-  return `${(100 * Math.max(0, c - h)).toFixed(0)}–${(100 * Math.min(1, c + h)).toFixed(0)}%`;
+  return [c - h, c + h];
+};
+export const wilson = (k: number, n: number): string => {
+  if (!n) return '—';
+  const [low, high] = wilsonBounds(k, n);
+  return `${(100 * Math.max(0, low)).toFixed(0)}–${(100 * Math.min(1, high)).toFixed(0)}%`;
 };
 
 const codexJudgeConfig = (effort?: string) => [
@@ -242,6 +246,17 @@ export function exactSignTest(b: number, c: number): number {
   let tail = 0;
   for (let i = 0, coef = 1; i <= Math.min(b, c); coef = (coef * (n - i)) / (i + 1), i++) tail += coef;
   return Math.min(1, (2 * tail) / 2 ** n);
+}
+
+/** 95% interval for candidate minus control in paired proportions: Newcombe (1998), method 10, without continuity correction. */
+export function pairedInterval(both: number, gained: number, lost: number, neither: number): { diff: number; low: number; high: number } {
+  const n = both + gained + lost + neither, a = both + gained, b = both + lost;
+  const p1 = a / n, p2 = b / n, diff = p1 - p2;
+  const [l1, u1] = wilsonBounds(a, n), [l2, u2] = wilsonBounds(b, n);
+  const margins = a * (n - a) * b * (n - b);
+  const phi = margins ? (both * neither - gained * lost) / Math.sqrt(margins) : 0;
+  const side = (x: number, y: number) => Math.sqrt(Math.max(0, x * x - 2 * phi * x * y + y * y));
+  return { diff, low: diff - side(p1 - l1, u2 - p2), high: diff + side(p2 - l2, u1 - p1) };
 }
 
 /** P(a random positive scores above a random negative), ties counting half; NaN when either side is empty. */

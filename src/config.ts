@@ -40,6 +40,13 @@ export interface Config {
   /** Also offer (not load) capabilities whose expected fit is at least this. */
   showThreshold: number;
   maxShown: number;
+  /**
+   * Prompt hook only, and off unless set: one short list instead of the fit rules above. Nothing is shown when the wide
+   * answer puts "no skill needed" above `none`. Otherwise up to maxSkills skills in close order, each with an expected fit
+   * of at least `fit`, a share of at least minShare, and a larger share than "no skill needed". needThreshold still applies.
+   * Measured with { none: 0.2, fit: 0.6 }, on requests used before (bench/RESULTS.md, C26).
+   */
+  promptRule?: { none: number; fit: number };
   /** Tier used when the router cannot decide (lexical backend). */
   defaultTier: Tier;
   /** Fuse embedding similarity into retrieval when @huggingface/transformers is installed. */
@@ -133,6 +140,7 @@ export function validateConfig(c: Config): Config {
   unit('showThreshold', c.showThreshold);
   for (const k of ['wide', 'share', 'exact'] as const) unit(`inject.${k}`, c.inject?.[k]);
   for (const k of ['share', 'fit'] as const) unit(`winner.${k}`, c.winner?.[k]);
+  if (c.promptRule !== undefined) for (const k of ['none', 'fit'] as const) unit(`promptRule.${k}`, c.promptRule?.[k]);
   if (typeof c.inject?.enabled !== 'boolean') problems.push('inject.enabled must be true or false');
   if (typeof c.search !== 'boolean') problems.push('search must be true or false');
   if (typeof c.skillFolders !== 'boolean') problems.push('skillFolders must be true or false');

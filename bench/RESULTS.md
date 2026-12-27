@@ -38,6 +38,69 @@ How long a session's first prompt waits, ms, median (range), 10 runs each, befor
 
 Raw rows and scripts: [results/2026-12-27-d31-first-prompt/](results/2026-12-27-d31-first-prompt/) (C24's prompts are private; counts only). Cost: $0.
 
+## C26 (2026-12-27): a stricter rule for prompts shows fewer needless skills on old requests, not confirmed, off by default
+
+The prompt hook shows skills on many prompts that need none. This is a stricter rule for prompts, replayed at no cost
+on stored `jev-1.13.0` answers. It ships as [`promptRule`](../docs/library.md#configuration), off by default.
+
+**The rule** (`{ "none": 0.2, "fit": 0.6 }`): show nothing unless the need score is at least 0.5, as today, and Jev's
+first answer gives "no skill needed" at most 0.2. Then one list of at most 3 skills in the order of the second answer,
+each with a share of at least 0.1, a larger share than "no skill needed", and an expected fit of at least 0.60. A
+skill Jev is certain "helps with part of what this request asks" has a fit of 0.67.
+
+| Requests | Useful skill shown when one is needed: today → rule | Something shown when none is needed | Skills shown | Of them misleading |
+|---|---|---|---|---|
+| C23 short | 41 → 42 of 63 | 105 → 52 of 297 | 315 → 162 | 76 → 18 |
+| C23 full length | 22 → 22 of 30 | 38 → 17 of 110 | 131 → 70 | 25 → 8 |
+| C1 test | 67 → 66 of 83 | 50 → 30 of 116 | 344 → 180 | 3 → 1 |
+| C1 dev | 33 → 32 of 44 | 25 → 18 of 55 | 188 → 102 | 1 → 1 |
+| E25's everyday requests | none needed | 32 → 17 of 90 | – | – |
+
+- **Not confirmed.** All these requests had been used before, and about 110 rules were tried on them. New requests
+  decide whether the rule becomes the default.
+- **Not shown: better work.** The rule removes skills that agents may ignore anyway. It also finds no more of the
+  needed skills: on C1 it shows a useful one on 1 request fewer in each split.
+- **Counting.** "Needed" is the blind judge's label on all requests; C23's own tables count its everyday requests as
+  needing none. "Shown" is the list in the hook's text. A skill has the judge's rating, or counts as useful when
+  the judge named it before seeing any list. Some have neither, so the misleading counts are lower bounds: under the
+  rule 15 of the 162 skills on C23 short and 9 of 70 on full length, and none in today's lists there. On C1 many lack a
+  rating (test: 185 of 344 today, 50 of 180 under the rule; dev: 97 of 188 and 28 of 102), so its misleading counts say little.
+- **Injected skills:** on C23 as many as today, equally often helpful (12 of 18 short, 7 of 7 full length).
+- **Large libraries:** on the synthetic test split (two runs, 1,000 to 20,000 skills) the rule shows something on 1 of
+  20 tasks that need nothing, and the right skill on 99 to 104 of about 110.
+- **Tokens:** when the first answer ends it, the hook skips the second request. That would have saved 22.0% of the Jev
+  tokens on C23 short, 21.0% on full length, 14.2% on C1 test and 13.1% on C1 dev. A prompt that names a skill
+  still gets both requests, because the second picks among copies of a skill.
+- **`jev-1.16.0`, same rule and need gate:** a smaller effect. C23 short: useful 37 → 39 of 63, needless 67 → 39 of 297.
+  Full length: useful 18 → 20 of 30, needless 17 → 15 of 110.
+
+`bench/score.ts` gives the C23 and C1 figures from the stored rows (C1: `results/2026-10-08T13-13-52-sweep`, with `--split`), and
+`test/prompt-rule.test.ts` checks the C23 and synthetic ones. The everyday rows, in `results/2026-12-24T17-40-24-sweep/`, have no
+labels and were counted with the same code. The number of rules tried is an estimate from working notes.
+[C27](results/2026-12-27-c27-confirm/METHOD.md) is the method for confirming the rule on new requests. It has not run.
+
+## D34 (2026-12-27): most prompt events in one user's agent sessions are notices
+
+**What the hook receives.** Three short sessions on Claude Code 2.1.358 (`claude -p` with streamed input, Haiku, about $0.02 at list price, no TypeSafe key), with a
+throwaway hook that wrote down its input. The command's stdin and the plugin's `mcp_tool` arguments held the same text in all 13 events.
+
+| Event | Reaches the prompt hook as |
+|---|---|
+| A finished background agent or command | `<task-notification>…</task-notification>`, nothing after it |
+| A message from a subagent to the main conversation | `<agent-message from="…">…</agent-message>`. The transcript adds a sentence before and after, which the hook does not get |
+| A reminder and the user's words as two blocks | both, joined by a line break, the reminder first |
+| A subagent's first prompt, or a message to a subagent | no event, so no `agent_id` either |
+
+**How many.** Counted in one user's kept Claude Code transcripts for two repositories, October to December: 595 prompt events. The hook would have routed 590 before and
+routes 168 now. The 427 others are 205 notifications, 67 messages from subagents, 88 delegated-task results, 55 pull-request updates, 6 restarts and resumes, and 6 short
+follow-ups, five of which were skipped before too. No rule matched any of the 59 prompts that user typed in C24's manifest (0%, Wilson 0 to 6%), but the rules were written after seeing these sources.
+
+- **This user runs many agents.** Someone who types into one session has few notices and saves little.
+- **At C23's 28,600 Jev tokens per decision** the 422 events are about 12 million tokens, $0.51 at $0.042 per million, if a notice costs as much as an average prompt.
+- **Not shown:** that a skill never helps on a notice, T3 Code's texts as a hook receives them, the interactive terminal, Codex. A text that does not match is routed as before.
+
+The transcripts and the capture are private, so these counts cannot be recomputed from the repository. The forms are in `test/host-notices.test.ts`.
+
 ## C24 (2026-12-26): on one user's real prompts, half got a helpful skill, and better finished work is not shown
 
 Erik asked for trials with his own prompts and real Claude models in stock Claude Code. [Method and rule](results/2026-12-26-c24-real-prompts/METHOD.md) were
@@ -91,6 +154,9 @@ The judge favoured what it read second: 57 of the 89 verdicts that were not ties
   wait. It was added because in the first check the hook reached its deadline and added nothing, while the embedding model was still loading on this laptop ([D31](../docs/loop/BACKLOG.md)). A user who
   sends a prompt at once on such a machine can get no skills for it.
 - **Agents open skills with loadout and hardly without it:** in 6 of 9 Sonnet and 5 of 9 Opus sessions, against 1 and 0 of 9 with native skills. That is use, not benefit.
+- **Reading a listed skill from its folder never worked** (counted 2026-12-27): 9 tries in 8 turns, all refused, because the library is outside the project and nobody
+  could answer the permission question. In 5 of the turns the agent went on to `load_skill`, which the harness had approved; in 3 it did not, each time after
+  trying `writing-for-agents`, which was rated helpful there (the read targets are in the private streams). The text the hook gave named both ways. In Claude Code it now names only `load_skill` ([D33](../docs/loop/BACKLOG.md)); whether agents open more skills with it is not measured.
 - **A slow machine loses the skills.** In one Opus run loadout's test suite took the processor, the hook hit its 20-second deadline and added nothing. The run was
   discarded and repeated; a user in that state gets no skills for that prompt.
 

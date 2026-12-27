@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { jevBaseUrl, loadConfig, paths, resolveApiKey, type Config } from './config.js';
 import { cachedEmbeddings, warmEmbeddings, type EmbeddingStore } from './embed.js';
-import { claimPrompt, HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, unknownModelWarning, type HookInput, type Routed } from './hook.js';
+import { claimPrompt, HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, routableText, unknownModelWarning, type HookInput, type Routed } from './hook.js';
 import { jevClient, UnknownModelError, type SystemOneClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
 import type { Agent } from './launch.js';
@@ -78,7 +78,7 @@ export const promptEmbeddings = async (by: PromptOptions['by']): Promise<Embeddi
 export async function answerPrompt(input: HookInput, run: HookRun, { host, by, lexical, toPath }: PromptOptions): Promise<string | undefined> {
   // A process's clock starts with it, so its start-up counts as time the prompt waited.
   const started = by === 'process' ? 0 : performance.now();
-  const prompt = input.prompt?.trim();
+  const prompt = routableText(input.prompt ?? '');
   if (!prompt) return undefined;
   const claimed = claimPrompt(input, join(paths.sessions(), 'claims'));
   if (by === 'process' ? claimed === false : !claimed) return undefined;
@@ -119,6 +119,7 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, l
     const reachable = by === 'process' || (input.cwd && !leadsToNetwork(input.cwd, process.cwd()));
     const cwd = input.cwd && reachable && existsSync(input.cwd) ? input.cwd : process.cwd();
     context = await promptContext(input, {
+      host,
       library,
       config,
       client,
