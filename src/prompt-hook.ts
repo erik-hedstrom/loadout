@@ -111,6 +111,7 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, l
     const reachable = by === 'process' || (input.cwd && !leadsToNetwork(input.cwd, process.cwd()));
     const cwd = input.cwd && reachable && existsSync(input.cwd) ? input.cwd : process.cwd();
     context = await promptContext(input, {
+      host,
       library,
       config,
       client,

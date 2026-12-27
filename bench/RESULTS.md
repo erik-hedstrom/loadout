@@ -58,6 +58,9 @@ The judge favoured what it read second: 57 of the 89 verdicts that were not ties
   wait. It was added because in the first check the hook reached its deadline and added nothing, while the embedding model was still loading on this laptop ([D31](../docs/loop/BACKLOG.md)). A user who
   sends a prompt at once on such a machine can get no skills for it.
 - **Agents open skills with loadout and hardly without it:** in 6 of 9 Sonnet and 5 of 9 Opus sessions, against 1 and 0 of 9 with native skills. That is use, not benefit.
+- **Reading a listed skill from its folder never worked** (counted 2026-12-27): 9 tries in 8 turns, all refused, because the library is outside the project and nobody
+  could answer the permission question. In 5 of the turns the agent went on to `load_skill`, which the harness had approved; in 3 it did not, each time after
+  trying `writing-for-agents`, which was rated helpful there (the read targets are in the private streams). The text the hook gave named both ways. In Claude Code it now names only `load_skill` ([D33](../docs/loop/BACKLOG.md)); whether agents open more skills with it is not measured.
 - **A slow machine loses the skills.** In one Opus run loadout's test suite took the processor, the hook hit its 20-second deadline and added nothing. The run was
   discarded and repeated; a user in that state gets no skills for that prompt.
 

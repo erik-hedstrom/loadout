@@ -257,7 +257,7 @@ async function offline(args: string[]): Promise<void> {
       const replies: SystemOneResponse[] = [];
       const fake = fakeClient();
       const context = await promptContext({ prompt: s.prompt, cwd: root, session_id: session }, {
-        config: loadConfig(), library: scanLibrary(paths.library(), { cache: true }), repo: repoSignals(root), stateDir: join(paths.sessions(), 'hook'),
+        host: 'claude', config: loadConfig(), library: scanLibrary(paths.library(), { cache: true }), repo: repoSignals(root), stateDir: join(paths.sessions(), 'hook'),
         embeddings: s.embeddings ? await cachedEmbeddings(paths.embeddings()) : undefined,
         client: { ask: async (state, questions) => { const reply = await fake.ask(state, questions); replies.push(reply); return reply; } },
       });
@@ -368,7 +368,7 @@ if (isEntry(import.meta.url)) {
     };
     const input = { prompt: request.request, cwd: root };
     const context = await time('promptContext total', () => promptContext(input, {
-      config: current, library, embeddings, client: timed,
+      host: 'claude', config: current, library, embeddings, client: timed,
       repo: repoSignals(root), stateDir: join(paths.sessions(), 'hook'),
     }));
     if (replies.length !== 2) throw new Error('hook did not complete both Jev requests; no latency summary written');
