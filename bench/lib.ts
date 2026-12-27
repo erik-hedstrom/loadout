@@ -274,7 +274,6 @@ let codexToolsChecked = false;
 
 export async function modelJson<T>(prompt: string, schema: z.ZodType<T>, opts: {
   backend: string; model: string; system: string; out: string; effort?: string; secrets?: string[];
-  /** Claude only: what the call cost, before its answer is checked. */
   onCost?: (usd: number) => void;
 }): Promise<{ output: T; costUsd: number | null } | null> {
   backendOf(opts.backend, opts.effort);
@@ -282,7 +281,6 @@ export async function modelJson<T>(prompt: string, schema: z.ZodType<T>, opts: {
   const jsonSchema = z.toJSONSchema(schema, { target: 'draft-07' });
   if (opts.backend === 'claude') {
     const res = await claudeJson<unknown>(prompt, jsonSchema, { ...opts, secrets });
-    opts.onCost?.(res.costUsd);
     return { output: schema.parse(res.output), costUsd: res.costUsd };
   }
   if (opts.backend === 'files') {
@@ -354,7 +352,11 @@ export async function modelJson<T>(prompt: string, schema: z.ZodType<T>, opts: {
  * stdin (the Windows claude.exe has a 32K command-line limit), and MCP servers,
  * tools and settings are stripped so they do not pollute cost measurements.
  */
-export function claudeJson<T>(prompt: string, schema: object, opts: { model: string; system: string; timeoutMs?: number; secrets?: string[] }): Promise<ClaudeResult<T>> {
+export function claudeJson<T>(prompt: string, schema: object, opts: {
+  model: string; system: string; timeoutMs?: number; secrets?: string[];
+  /** What the call cost, before its answer is checked. Not called when Claude Code gives no price. */
+  onCost?: (usd: number) => void;
+}): Promise<ClaudeResult<T>> {
   assertJudgePayload(prompt, opts.system, opts.secrets ?? heldSecrets(resolveApiKey(loadConfig())));
   const args = [
     '-p',
@@ -388,6 +390,7 @@ export function claudeJson<T>(prompt: string, schema: object, opts: { model: str
           duration_ms: number;
         } | undefined;
         if (!res) throw new Error('no Claude result');
+        if (Number.isFinite(res.total_cost_usd) && res.total_cost_usd >= 0) opts.onCost?.(res.total_cost_usd);
         if (res.is_error || res.structured_output === undefined) throw new Error(res.result ?? 'no structured output');
         let usage: TokenUsage | null = null;
         let usageError: string | undefined;

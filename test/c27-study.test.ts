@@ -170,14 +170,14 @@ describe('a paid run', () => {
     jev(undefined, 'jev-1.16.0');
     await go(['a'], { model: 'jev-1.16.0' });
     const calls = jev();
-    expect(await go(['a', 'b'], { capUsd: usd(80_000) })).toMatchObject({ stored: 1, left: 1 });
-    expect(await go(['a', 'b'], { capUsd: usd(80_000) })).toMatchObject({ stored: 0, left: 1 });
+    await expect(go(['a', 'b'], { capUsd: usd(80_000) })).rejects.toThrow(/stopped at the cap, not finished: 1 requests stored now, 1 left/);
+    await expect(go(['a', 'b'], { capUsd: usd(80_000) })).rejects.toThrow(/stopped at the cap, not finished: 0 requests stored now, 1 left/);
     expect(calls).toEqual(['Request a 1', 'Request a 2']);
   });
 
   it('stops when Jev is down, before the rest lose their first chance', async () => {
     jev(() => true);
-    expect(await go(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).toMatchObject({ stored: 0, left: 7 });
+    await expect(go(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).rejects.toThrow(/stopped after 5 requests in a row without an answer, not finished: 0 requests stored now, 7 left/);
     expect(rows('unanswered.jsonl')).toHaveLength(5);
   });
 
@@ -189,10 +189,12 @@ describe('a paid run', () => {
     expect(existsSync(join(dir, 'jev-1.13.0/decisions.jsonl'))).toBe(false);
   });
 
-  it('pays for nothing when a request cannot be embedded, or when the config does not route with Jev', async () => {
+  it('pays for nothing when a request cannot be embedded, with other settings than the defaults, or without a skill to route to', async () => {
     const calls = jev(), embeddings = { size: 2, query: async () => { throw new Error('no model'); } } as unknown as EmbeddingStore;
     await expect(go(['a'], { embeddings })).rejects.toThrow(/no model/);
-    await expect(go(['a'], { config: { ...DEFAULT_CONFIG, router: 'lexical' } })).rejects.toThrow(/does not route with Jev/);
+    for (const other of [{ router: 'lexical' }, { shortlist: 0 }, { maxCandidates: 0 }, { embeddings: false }] as const)
+      await expect(go(['a'], { config: { ...DEFAULT_CONFIG, ...other } })).rejects.toThrow(`config.json changes ${Object.keys(other)[0]}`);
+    for (const none of [[], library.map((c) => ({ ...c, disableModelInvocation: true }))]) await expect(go(['a'], { library: none })).rejects.toThrow(/no skill to route to/);
     expect(calls).toEqual([]);
   });
 
@@ -202,7 +204,6 @@ describe('a paid run', () => {
     await expect(go(['a', 'b'], { code: 'tree-2' })).rejects.toThrow(/changed since the first start/);
     const changed = [{ ...library[0]!, description: 'About something else' }, library[1]!];
     await expect(go(['a', 'b'], { library: changed })).rejects.toThrow(/changed since the first start/);
-    await expect(go(['a', 'b'], { config: { ...DEFAULT_CONFIG, shortlist: 4 } })).rejects.toThrow(/changed since the first start/);
     mkdirSync(join(dir, 'labels'));
     const label = (catalog: string) => writeFileSync(join(dir, 'labels/judge-blind.jsonl'), JSON.stringify({ id: 'a', judge: { catalog } }) + '\n');
     label(catalogHash(changed));
