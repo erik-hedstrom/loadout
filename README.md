@@ -103,7 +103,10 @@ All numbers, caveats and negative results: [bench/RESULTS.md](bench/RESULTS.md).
 - **Better work: not shown.** In an 8-request, nominally blind pilot with
   Codex (gpt-6.1-sol, 6-minute cap), where the loadout arm got the judge's
   top skill, it won 4, lost 3 and split 1 (Wilson 95%: 22–78%, 14–69%, 2–47%)
-  ([pilot](bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)).
+  ([pilot](bench/RESULTS.md#is-the-work-better-outcome-pilot-2026-10-07)). On nine sessions
+  of one user's real prompts in Claude Code, a blind judge preferred its work to
+  work without skills in 4 of 7 decided comparisons on Sonnet 5.6 and 4 of 8 on
+  Opus 5.6, counting those where it had shown skills ([C24](bench/RESULTS.md#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown)).
 - **Choices, on new held-out requests** (201 in the test split, written by
   gpt-6.1-sol; provenance unverified) against a 1,262-skill library, judged
   by Claude Opus: a useful skill was loaded for 73% (62–81) of the requests
