@@ -22,6 +22,7 @@ import { capabilityKey } from '../src/library.js';
 import { decide, noneShare, type Policy } from '../src/route.js';
 import { isEntry, pairedInterval, readJsonl, splitOf, wilson } from './lib.js';
 import { candidate, storedPolicy } from './need-audit.js';
+import { benchmarkFailure } from './redact.js';
 import type { SweepRow } from './sweep.js';
 
 type Raw = NonNullable<SweepRow['raw']>;
@@ -124,6 +125,7 @@ const share = (k: number, n: number) => (n ? `${k} of ${n} (${((100 * k) / n).to
 const points = (x: number) => (100 * x).toFixed(1);
 
 if (isEntry(import.meta.url)) {
+  try {
   const { values: v, positionals: [dir] } = parseArgs({
     allowPositionals: true,
     options: { labels: { type: 'string', multiple: true }, policy: { type: 'string' }, against: { type: 'string' }, 'against-policy': { type: 'string' }, split: { type: 'string' }, 'rated-only': { type: 'boolean' } },
@@ -149,4 +151,5 @@ if (isEntry(import.meta.url)) {
       console.log(`| ${missing} | ${cell(m.useful, m.verdict.useful)}${m.shownLoss ? ', a loss is shown' : ''} | ${cell(m.needless, m.verdict.needless)} | ${m.essential.gained} / ${m.essential.lost} ${m.verdict.noEssentialLoss ? 'pass' : 'FAIL'} | ${cell(m.misled, m.verdict.noMoreMisled)} | ${m.passes ? 'yes' : 'no'} |`);
     }
   }
+  } catch (error) { benchmarkFailure(error); }
 }
