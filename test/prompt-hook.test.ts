@@ -109,8 +109,11 @@ const REJECTED = 'globalThis.fetch = async () => Response.json({ detail: { messa
 const DOWN = 'globalThis.fetch = async () => { throw new Error("down"); };';
 
 describe('the running server answers as the command does', () => {
-  it.each<{ name: string; config?: object; asked: Partial<Prompt>[]; opts?: Opts; expected: (string | RegExp)[]; note?: string }>([
-    { name: 'a match, which is not repeated, and a follow-up', asked: [{}, {}, { prompt: 'go on' }], expected: [/skill_relevance.*Body of webapp/s, '', ''] },
+  it.each<{ name: string; config?: object; asked: Partial<Prompt>[]; opts?: Opts; expected: (string | RegExp)[]; note?: string; journalled?: number }>([
+    { name: 'a match, which is not repeated, and a follow-up', asked: [{}, {}, { prompt: 'go on' }], expected: [/skill key, for example \{\\"skill\\": \\"webapp\\"\} (?!.*Folders:).*Body of webapp/s, '', ''] },
+    { name: 'a match on Codex, with folders', asked: [{}], opts: { host: 'codex' }, expected: [/skill key, or read SKILL\.md in the folder given.*Folders: .*Body of webapp/s] },
+    { name: 'a notice, which is not journalled, and words after a host block', config: { trial: 'live' }, asked: [{ prompt: `<task-notification>\n${PROMPT}\n</task-notification>` }, { prompt: `<system-reminder>\nx\n</system-reminder>\n${PROMPT}` }], expected: ['', /Body of webapp/], journalled: 1 },
+    { name: 'a notice, before the library is read', config: { trial: 'live' }, asked: [{ prompt: `<task-notification>\n${PROMPT}\n</task-notification>` }], opts: { env: { BREAK: '1' } }, expected: [''], journalled: 0 },
     { name: 'a skill the user names, every time', asked: [{ prompt: '/zeta the login page' }, { prompt: '/zeta the login page' }], expected: [/Body of zeta/, /Body of zeta/] },
     { name: 'shadow', config: { trial: 'shadow' }, asked: [{}, {}], expected: ['', ''] },
     { name: 'live', config: { trial: 'live' }, asked: [{}, {}], expected: [/Body of webapp/, ''] },
@@ -118,7 +121,7 @@ describe('the running server answers as the command does', () => {
     { name: 'a rejected model', config: { trial: 'shadow' }, asked: [{}, {}], opts: { preload: REJECTED }, expected: [JSON.stringify({ systemMessage: UNKNOWN_MODEL_WARNING }), ''], note: JEV_FALLBACK_NOTE },
     { name: 'a Jev failure', config: { trial: 'live' }, asked: [{}], opts: { preload: DOWN }, expected: [''], note: JEV_FALLBACK_NOTE },
     { name: 'a broken library file', config: { trial: 'live' }, asked: [{}], opts: { env: { BREAK: '1' } }, expected: [''], note: HOOK_FAILURE_NOTE },
-  ])('$name', async ({ config, asked, opts, expected, note }) => {
+  ])('$name', async ({ config, asked, opts, expected, note, journalled }) => {
     // Separate homes, so neither sees the other's state. Library paths differ by home, so they are normalised.
     const [byServer, byCommand] = [home(config), home(config)];
     const cwd = temp();
@@ -140,7 +143,9 @@ describe('the running server answers as the command does', () => {
     expect(state(byServer)).toEqual(state(byCommand));
     const entries = (dir: string) => journal(dir).map(({ server: _, ...r }) => ({ ...r, id: '', at: '', ms: typeof r.ms }));
     expect(entries(byServer)).toEqual(entries(byCommand));
-    expect(entries(byServer)).toHaveLength((config as { trial?: string })?.trial ? asked.length : 0);
+    expect(entries(byServer)).toHaveLength((config as { trial?: string })?.trial ? journalled ?? asked.length : 0);
+    // Two requests for each routed prompt, and none for the others.
+    if (journalled !== undefined) expect([jevCalls(byServer), jevCalls(byCommand)].map((c) => c.length)).toEqual([2 * journalled, 2 * journalled]);
     expect(running.said.stderr).not.toContain('CANARY');
   });
 
