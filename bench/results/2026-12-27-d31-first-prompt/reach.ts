@@ -3,6 +3,8 @@
  * Stored requests, blind judgements and answers; no Jev call and no repository signals.
  *
  *   LOADOUT_HOME=<home with the study's library and its index> npx tsx reach.ts <judge-blind.jsonl> <decisions.jsonl>
+ *
+ * reach.txt holds what it printed for C23's short requests and for C24's, which are private.
  */
 import { paths } from '../../../src/config.js';
 import { EmbeddingStore } from '../../../src/embed.js';

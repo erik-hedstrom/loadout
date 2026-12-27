@@ -218,8 +218,8 @@ describe('hook process start-up', async () => {
     expect(log.filter((line) => line === 'jev')).toHaveLength(requests);
   });
 
-  // The words match no skill, so Jev is asked only when the vectors are used.
-  it.runIf(installed).each([{ by: 'process', asks: embeds }, { by: 'server', asks: true }] as const)('ranks by embeddings, except in a process on Windows: $by', async ({ by, asks }) => {
+  // The same prompt as above, on the running server.
+  it.runIf(installed)('ranks by embeddings on the server, on Windows too', async () => {
     const home = tempHome(), prompt = 'zyzzyva quokka xylem';
     for (const name of ['tests', 'more-tests']) {
       mkdirSync(join(home, 'library/skills', name), { recursive: true });
@@ -232,8 +232,8 @@ describe('hook process start-up', async () => {
     await syntheticEmbeddings(join(home, 'index', 'embeddings'), scanLibrary(join(home, 'library')), [prompt]);
     const jev = vi.fn(async () => { throw new Error('offline'); });
     vi.stubGlobal('fetch', jev);
-    await answerPrompt({ session_id: 's', prompt_id: 'p', prompt, cwd: home }, { signal: new AbortController().signal }, { host: 'claude', by });
-    expect(jev.mock.calls.length > 0).toBe(asks);
+    await answerPrompt({ session_id: 's', prompt_id: 'p', prompt, cwd: home }, { signal: new AbortController().signal }, { host: 'claude', by: 'server' });
+    expect(jev).toHaveBeenCalled();
   });
 
   it('still adds nothing when the working folder is gone, whatever the library holds', async () => {

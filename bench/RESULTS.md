@@ -24,19 +24,20 @@ How long a session's first prompt waits, ms, median (range), 10 runs each, befor
   interleaved, no other tests running. Jev's own two requests come on top. The two-handler rows call a real server and a real
   command as the plugin does, and end when both have answered, because Claude Code waits for both.
 - **The third row is what is left.** The command has the skills after a median 245 ms, but the server cannot say that it has nothing to
-  add until it has loaded the model. A prompt sent later waits less. Loading the model outside the server's main thread should remove
-  this; it is not built.
+  add until it has loaded the model, about 7.7 s after its start. So a prompt sent later waits less, and one sent just after loading
+  begins waits longer, up to about 7 s. Loading the model outside the server's main thread should remove this; it is not built.
 - **Every prompt got its skills here, before and after,** because the load stayed under 20 seconds. In C24's first check it
   did not, and the hook added nothing ([C24](#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown)).
-- **What it costs.** Keywords alone miss some skills that the two together find. On stored requests with a blind judge's
-  useful skills, where the prompt showed one of them, it is still among the 200 candidates in 37 of 40 (C23, short requests) and 23 of 25 (C24). So about 1 in 13 of
-  those prompts loses it. This counts candidates; what Jev would pick from them was not asked. It applies to every prompt the
-  command answers on Windows: the first one or none with the plugin, all of them without it.
+- **What it costs.** Keywords alone miss some skills that the two together find. Of the stored prompts that showed a skill the blind
+  judge named, keywords still put one among the 200 candidates for 37 of 40 (C23, short requests; Wilson 80 to 97%) and 23 of 25 (C24; 75 to 98%).
+  With both it is all 65, so 5 of 65 are lost (3 to 17%). These counts leave out the repository's name, files and dependencies, which the hook also searches with, and what Jev would pick was not asked.
+  They concern every prompt that the command answers on Windows: usually the first one or none while the plugin's server answers,
+  otherwise all of them ([when](../docs/hook.md#two-handlers-per-prompt)).
 
 **Not shown:** another Windows machine, a live session, and how often the load is this slow. In
 [D27](#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook) the same laptop answered six immediate first prompts within 2.1 s.
 
-Raw rows and scripts: [results/2026-12-27-d31-first-prompt/](results/2026-12-27-d31-first-prompt/) (C24's prompts are private; counts only). Cost: $0.
+Raw timings (`rows.json`), candidate counts (`reach.txt`) and scripts: [results/2026-12-27-d31-first-prompt/](results/2026-12-27-d31-first-prompt/). C24's prompts are private, so only its counts are there. Cost: $0.
 
 ## C26 (2026-12-27): a stricter rule for prompts shows fewer needless skills on old requests, not confirmed, off by default
 

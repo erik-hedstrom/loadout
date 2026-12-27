@@ -7,7 +7,8 @@
  * npx tsx bench/hook-latency.ts --offline [--baseline <dist folder>] [--trials 20]  (Node 22.15+)
  * Times the compiled hook's own steps in the child, on synthetic libraries in a temporary
  * home: no key, network, real prompt or model download. With --baseline, trials of that
- * build and dist/ alternate, and both must print the same bytes.
+ * build and dist/ alternate, and both must print the same bytes. On Windows a build from
+ * before D31 does not: it also ranks by embeddings.
  */
 import { assertNoSecrets, persistJson, heldSecrets, benchmarkFailure } from './redact.js';
 import { spawnSync } from 'node:child_process';

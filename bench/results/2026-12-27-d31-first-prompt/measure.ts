@@ -26,6 +26,7 @@ const SKILLS = 300;
 const home = mkdtempSync(join(tmpdir(), 'loadout-d31-'));
 const usersModels = join(homedir(), '.loadout/index/models');
 process.env.LOADOUT_HOME = home;
+delete process.env.LOADOUT_BENCH_JEV_USAGE; // The stand-in's calls belong in no cost journal.
 const { EmbeddingStore } = await import('../../../src/embed.js');
 const { scanLibrary } = await import('../../../src/library.js');
 const { paths } = await import('../../../src/config.js');

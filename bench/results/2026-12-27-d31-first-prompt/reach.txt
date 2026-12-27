@@ -1,0 +1,7 @@
+C23 short, jev-1.13.0
+keywords: a useful skill among the candidates in 50 of 63; of the 40 prompts that showed one, 37 still can
+both: a useful skill among the candidates in 50 of 63; of the 40 prompts that showed one, 40 still can
+
+C24, all prompts
+keywords: a useful skill among the candidates in 32 of 36; of the 25 prompts that showed one, 23 still can
+both: a useful skill among the candidates in 33 of 36; of the 25 prompts that showed one, 25 still can
