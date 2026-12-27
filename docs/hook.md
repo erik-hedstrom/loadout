@@ -134,7 +134,8 @@ loaded the skill they were pointed to. Not run live in Codex.
 ## Notices are not routed
 
 A prompt event need not come from a person. A finished background agent or
-command, a message from a subagent and T3 Code's reports arrive the same way
+command and a message from a subagent arrive the same way, and so do T3 Code's
+reports, whose form is taken from transcripts and T3 Code's source, not from a hook
 ([forms and counts](../bench/RESULTS.md#d34-2026-12-27-most-prompt-events-in-one-users-agent-sessions-are-notices)).
 Before it routes, the hook:
 
@@ -142,7 +143,9 @@ Before it routes, the hook:
   `<agent-message>` blocks in front, which Claude Code writes, and T3 Code's
   line saying that another agent sent the message. What remains is routed;
 - adds nothing when nothing remains, or when it is one of T3 Code's reports: a
-  delegated task's result, a watched pull request, a restart.
+  delegated task's result, a watched pull request, a restart. "Continue where
+  you left off." alone, which T3 Code sends to resume a session, adds nothing
+  either, whoever wrote it.
 
 A skill named only inside such a block is not added. After one, a
 [manual-only skill](library.md#manual-only-skills) stays closed: its command must
@@ -234,9 +237,10 @@ Other machines and the Codex hook: not measured.
 These commands send text to TypeSafe's Jev API through loadout's router:
 - the hook: the text of each prompt event, in every project, since the
   plugin is user-scoped. In Claude Code these events include scheduled tasks
-  and `/loop` iterations, and pasted text arrives expanded
+  and `/loop` iterations and messages from other sessions and agents that are not
+  [notices](#notices-are-not-routed), and pasted text arrives expanded
   ([UserPromptSubmit](https://code.claude.com/docs/en/hooks#userpromptsubmit)).
-  [Notices](#notices-are-not-routed) stay on the machine, and so do events under
+  Notices stay on the machine, and so do events under
   three words with no word starting with `/`, `@` or `$` ("yes", "go on");
 - the [launcher](launcher.md) and `loadout route`: the task, once per
   command, `--dry-run` included;

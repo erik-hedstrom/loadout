@@ -76,12 +76,15 @@ export const isFollowUp = (prompt: string) => prompt.trim().split(/\s+/).length 
 
 /** What Claude Code puts around text of its own, in front of the user's words or as a prompt event by itself. */
 const HOST_BLOCK = /^<(system-reminder|task-notification|agent-message)(?: [^<>\n]*)?>/;
-/** T3 Code's events that report something and ask for no new kind of work. Each names enough of T3's wording that a person does not type it. */
+/**
+ * T3 Code's events that report something, matched on enough of T3's wording that a person's own sentence passes. The last
+ * one, which T3 sends to resume a session, is also what a person types, and names no work either way.
+ */
 const NOTICES = [
-  /^Delegated task (?:node:|"[^"\n]*" \[(?:completed|failed|cancelled)\] in child thread)/,
+  /^Delegated task (?:node:\S+ \(|"[^\n]*" \[(?:completed|failed|cancelled|interrupted)\] in child thread)/,
   /^Update on pull request #\d+ \(https:\/\/\S+\), which T3 Code is watching/,
   /^Pull request #\d+ \(https:\/\/\S+\) was [^\n]*T3 Code stopped watching it/,
-  /^Note: the T3 server restarted/,
+  /^Note: the T3 server restarted, and this background work was cancelled before it finished\./,
   /^Continue where you left off\.$/,
 ];
 /** T3 Code's line above a message that another agent sent. */
@@ -246,7 +249,7 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
     surface: 'hook',
     task: prompt,
     repo: deps.repo ?? { name: 'project', files: [], dependencies: [], languages: {} },
-    // Only a person opens a manual-only skill, with a command that leads the prompt. What follows a wrapper can be an agent's.
+    // A manual-only skill takes a command that leads the prompt as it was sent. What follows a wrapper can be an agent's.
     library: deps.library.filter((c) => c.kind === 'skill' && (prompt === submitted || !c.disableModelInvocation)),
     config: deps.config,
     client: deps.client,

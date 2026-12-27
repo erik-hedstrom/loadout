@@ -18,6 +18,7 @@ describe('the words of a prompt event that are routed', () => {
     ['a message from a subagent', '<agent-message from="a1296">\nHalf way there.\n</agent-message>'],
     ['several blocks', `${REMINDER}\n\n${REPORT}\n`],
     ['a T3 result by title', 'Delegated task "Review #12" [failed] in child thread thread:x (…1):\nFindings'],
+    ['a T3 result whose title has quotes', 'Delegated task "Fix the "x" flag" [interrupted] in child thread thread:x (…1):\nFindings'],
     ['a T3 result by node', 'Delegated task node:x (Review) in child thread thread:x [completed]:\nFindings'],
     ['a watched pull request', `Update on pull request #12 (${PR}), which T3 Code is watching for you:\nChecks failed`],
     ['a merged pull request', `Pull request #12 (${PR}) was merged into main by x as abc, so T3 Code stopped watching it.`],
@@ -44,6 +45,9 @@ describe('the words of a prompt event that are routed', () => {
     ['words about a pull request', `Pull request #12 (${PR}) was reverted, so apply it again`],
     ['an update that a person writes', `Update on pull request #12 (${PR}): please fix the tests`],
     ['words about delegated tasks', 'Delegated task "x" never finished, find out why'],
+    ['a T3 question to answer', 'Delegated task node:x is blocked on a question. Use t3_pending_request with {} for both actions.'],
+    ['words about a restart', 'Note: the T3 server restarted, so run the database migration again and write the release notes'],
+    ['a message from another session, a form not captured', '<cross-session-message from="x">\nReview the login page\n</cross-session-message>'],
     ['a sender line with other wording', '[T3 Code: scheduled task "x" sent this prompt, not the user typing in this chat.]\nCheck CI'],
   ])('all of %s', (_form, prompt) => {
     expect(routableText(prompt)).toBe(prompt);
@@ -51,7 +55,7 @@ describe('the words of a prompt event that are routed', () => {
 
   it('takes linear time on repeated openings', () => {
     // Under 60 ms each here; a quadratic scan of any of them takes minutes.
-    for (const prompt of ['<system-reminder>'.repeat(1e5), `${REMINDER}\n`.repeat(2e4), `Pull request #1 (https://${') was '.repeat(3e5)}`, `[T3 Code: ${', not the user.'.repeat(1e5)}`]) {
+    for (const prompt of ['<system-reminder>'.repeat(1e5), `${REMINDER}\n`.repeat(2e4), `Pull request #1 (https://${') was '.repeat(3e5)}`, `Delegated task "${'" ['.repeat(5e5)}`, `[T3 Code: ${', not the user.'.repeat(1e5)}`]) {
       const started = performance.now();
       routableText(prompt);
       expect(performance.now() - started, prompt.slice(0, 40)).toBeLessThan(1000);
