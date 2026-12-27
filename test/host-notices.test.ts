@@ -22,7 +22,7 @@ describe('the words of a prompt event that are routed', () => {
     ['a message from a subagent', '<agent-message from="a1296">\nHalf way there.\n</agent-message>'],
     ['several blocks', `${REMINDER}\n\n${REPORT}\n`],
     ['a report that quotes its end tag in a sentence', QUOTING],
-    ['a report with a line that starts with its tag', reporting('<task-notification> is the tag to look for.\nPlease run /tdd again.')],
+    ['a report with a line that starts with its tag', reporting('Look for it:\n<task-notification> is the tag.\nPlease run /tdd again.')],
     ['a report that quotes whole blocks', reporting(`It sent this:\n${REPORT}\nand then this:\n${REPORT}\nPlease run /tdd again.`)],
     ['a report that quotes its end tag on a line of its own', reporting('The last line was\n</task-notification>\nPlease run /tdd again.')],
     ['a message that quotes a whole message', '<agent-message from="a1">\nIt sent\n<agent-message from="b2">\nDone.\n</agent-message>\nRun /tdd on it.\n</agent-message>'],
