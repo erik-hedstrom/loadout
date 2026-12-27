@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathTranslator, which } from '../src/launch.js';
-import { capabilityKey } from '../src/library.js';
+import { canAutoInvoke, capabilityKey, skillExcerpt } from '../src/library.js';
 import { z } from 'zod';
 import type { Capability, RawRouting, RepoSignals, RouteDecision, ScoredCapability } from '../src/types.js';
 import type { SweepRow } from './sweep.js';
@@ -56,6 +56,10 @@ export function readJsonl<T>(file: string): T[] {
     .filter(Boolean)
     .map((line) => JSON.parse(line) as T);
 }
+
+/** What the router and the judge read of the skills they may pick. Steps of one study that saw another library get another value. */
+export const catalogHash = (library: Capability[]): string =>
+  createHash('sha256').update(JSON.stringify(library.filter(canAutoInvoke).map((c) => [capabilityKey(c), c.description, skillExcerpt(c)]).sort())).digest('hex').slice(0, 16);
 
 /** Rebuild a stored decision without routing again. Empty arms keep the row's tier so both arms of a pair run the same model: the comparison is about skills, not tier. */
 export function decisionFor(row: SweepRow, library: Capability[], empty: boolean): RouteDecision {

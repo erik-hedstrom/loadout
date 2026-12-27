@@ -1,10 +1,11 @@
-/** bench/judge.ts with a manual-only skill in the library, and its two separate passes. Answers come from files, so no model runs. */
+/** bench/judge.ts with a manual-only skill and an MCP server in the library, and its two separate passes. Answers come from files, so no model runs. */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { judgeSweep } from '../bench/judge.js';
-import { readJsonl } from '../bench/lib.js';
+import { catalogHash, readJsonl } from '../bench/lib.js';
+import { scanLibrary } from '../src/library.js';
 
 let home: string, labels: string, union: string;
 const jsonl = (dir: string, name: string, rows: object[]) => writeFileSync(join(dir, name), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
@@ -15,6 +16,7 @@ beforeEach(() => {
     mkdirSync(join(home, 'library/skills', name!), { recursive: true });
     writeFileSync(join(home, 'library/skills', name!, 'SKILL.md'), `---\nname: ${name}\ndescription: About ${name}\n${extra}---\n`);
   }
+  writeFileSync(join(home, 'library/mcp.json'), JSON.stringify({ mcpServers: { server: { command: 'none', description: 'About server' } } }));
   for (const name of ['labels', 'union']) mkdirSync(join(home, name));
   [labels, union] = [join(home, 'labels'), join(home, 'union')];
   vi.stubEnv('LOADOUT_HOME', home);
@@ -28,12 +30,12 @@ const prompts = (dir: string) => readdirSync(join(dir, 'batches')).filter((f) =>
 const answer = (dir: string, results: object[], batch = '001') => writeFileSync(join(dir, 'batches', `${batch}.answer.json`), JSON.stringify({ results }));
 
 describe('the blind pass', () => {
-  it('leaves manual-only skills out of the catalog and refuses a label that rests on one', async () => {
+  it('leaves manual-only skills and MCP servers out of the catalog and refuses a label that rests on one', async () => {
     jsonl(labels, 'decisions.jsonl', [row('a'), row('b')]);
     await judge(labels, '--pass', 'blind');
     expect(prompts(labels)[0]).toContain('alpha: About alpha');
-    expect(prompts(labels)[0]).not.toContain('by-hand');
-    answer(labels, [{ id: 'a', need: 'helpful', useful: ['by-hand'], note: '' }, { id: 'b', need: 'helpful', useful: ['alpha', 'by-hand'], note: '' }]);
+    expect(prompts(labels)[0]).not.toMatch(/by-hand|mcp:server/);
+    answer(labels, [{ id: 'a', need: 'helpful', useful: ['by-hand', 'mcp:server'], note: '' }, { id: 'b', need: 'helpful', useful: ['alpha', 'by-hand'], note: '' }]);
     await judge(labels, '--pass', 'blind');
     // Kept without the manual-only skill, or asked again when that was all it had.
     expect(readJsonl(join(labels, 'judge-blind.jsonl'))).toMatchObject([{ id: 'b', useful: ['alpha'] }]);
@@ -43,13 +45,24 @@ describe('the blind pass', () => {
     expect(prompts(labels)).toHaveLength(2);
     expect(existsSync(join(labels, 'report.md'))).toBe(false);
   });
+
+  it('starts no call at its cap, with earlier starts counted', async () => {
+    jsonl(labels, 'decisions.jsonl', [row('a')]);
+    jsonl(labels, 'judge-cost.jsonl', [{ usd: 20 }, { usd: 10 }]);
+    await judge(labels, '--pass', 'blind', '--max-usd', '30');
+    expect(existsSync(join(labels, 'batches'))).toBe(false);
+    await judge(labels, '--pass', 'blind', '--max-usd', '30.01');
+    expect(prompts(labels)).toHaveLength(1);
+    await expect(judge(labels, '--pass', 'blind', '--max-usd', 'ten')).rejects.toThrow(/above 0/);
+  });
 });
 
 describe('the rating pass', () => {
   const rate = () => judge(union, '--blind-from', labels, '--pass', 'rate');
   beforeEach(() => {
+    const judge = { catalog: catalogHash(scanLibrary(join(home, 'library')).filter((c) => c.kind === 'skill')) };
     jsonl(labels, 'decisions.jsonl', [row('a'), row('b'), row('c')]);
-    jsonl(labels, 'judge-blind.jsonl', [{ id: 'a', need: 'essential', useful: ['gamma', 'alpha'], note: 'NOTE-CANARY' }, { id: 'b', need: 'none', useful: [], note: '' }, { id: 'c', need: 'none', useful: [], note: '' }]);
+    jsonl(labels, 'judge-blind.jsonl', [{ id: 'a', need: 'essential', useful: ['gamma', 'alpha'], note: 'NOTE-CANARY', judge }, { id: 'b', need: 'none', useful: [], note: '', judge }, { id: 'c', need: 'none', useful: [], note: '', judge }]);
     jsonl(union, 'decisions.jsonl', [{ ...row('a', ['alpha']), offered: [{ key: 'beta', fit: 0.8 }] }, row('b', ['beta']), row('c')]);
   });
 
@@ -60,18 +73,35 @@ describe('the rating pass', () => {
     expect(asked).not.toMatch(/essential|blind|router|loaded by|offered|CANARY|\[c\]/i);
     answer(union, [{ id: 'a', loaded: ['alpha', 'beta', 'gamma'].map((key) => ({ key, rating: 'helpful' })), note: '' }, { id: 'b', loaded: [{ key: 'beta', rating: 'misleading' }], note: '' }]);
     await rate();
-    expect(readJsonl(join(union, 'judge-verdicts.jsonl'))).toMatchObject([{ id: 'a', loaded: [{ key: 'alpha' }, { key: 'beta' }, { key: 'gamma' }] }, { id: 'b' }]);
+    expect(readJsonl(join(union, 'judge-verdicts.jsonl'))).toMatchObject([{ id: 'a', loaded: [{ key: 'beta' }, { key: 'alpha' }, { key: 'gamma' }] }, { id: 'b' }]);
     expect(existsSync(join(union, 'report.md'))).toBe(false);
     await rate();
     expect(prompts(union)).toHaveLength(1);
   });
 
-  it('asks again once when a skill is left out', async () => {
+  it('keeps the first rating and asks once more, only for what was left out or rated twice', async () => {
+    const rating = (key: string, rating: string) => ({ key, rating });
+    const stored = () => readJsonl<{ id: string; loaded: object[] }>(join(union, 'judge-verdicts.jsonl')).map((v) => [v.id, v.loaded]);
     await rate();
-    answer(union, [{ id: 'a', loaded: [{ key: 'alpha', rating: 'helpful' }], note: '' }, { id: 'b', loaded: [{ key: 'beta', rating: 'neutral' }], note: '' }]);
+    answer(union, [{ id: 'a', loaded: [rating('alpha', 'helpful'), rating('gamma', 'helpful'), rating('gamma', 'misleading')], note: '' }, { id: 'b', loaded: [rating('beta', 'neutral')], note: '' }]);
     await rate();
-    expect(prompts(union)[1]).toMatch(/Retry: .*Rate each listed key exactly once/);
-    expect(prompts(union)[1]).not.toContain('[b]');
+    // Stored before the second answer is there.
+    expect(stored()).toEqual([['a', [rating('alpha', 'helpful')]], ['b', [rating('beta', 'neutral')]]]);
+    const again = prompts(union)[1]!.slice(prompts(union)[1]!.indexOf('Rate every skill'));
+    expect(again).toMatch(/Retry: .*Rate each listed key exactly once/);
+    expect([...again.matchAll(/^ {2}- (\S+): About/gm)].map((m) => m[1]).sort()).toEqual(['beta', 'gamma']);
+    expect(again).not.toContain('[b]');
+    // The second answer turns the first one round and leaves gamma out again.
+    answer(union, [{ id: 'a', loaded: [rating('alpha', 'misleading'), rating('beta', 'neutral')], note: '' }], '002');
+    await rate();
+    await rate();
+    expect(stored().slice(2)).toEqual([['a', [rating('beta', 'neutral')]]]);
+    expect(prompts(union)).toHaveLength(2);
+  });
+
+  it('refuses labels made with another library', async () => {
+    writeFileSync(join(home, 'library/skills/alpha/SKILL.md'), '---\nname: alpha\ndescription: About alpha\n---\nNew instructions\n');
+    await expect(rate()).rejects.toThrow(/labels were made with another library/);
   });
 
   it('refuses a skill without a description, a request without a label, and other uses', async () => {

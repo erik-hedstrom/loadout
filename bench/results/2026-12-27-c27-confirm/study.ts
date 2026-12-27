@@ -2,22 +2,21 @@
  * C27: the free steps between the paid ones, in METHOD.md's order. Run from the repository root.
  *   select          raw/*.json -> labels/decisions.jsonl, near-duplicates to removed.jsonl. Needs the local embedding model.
  *   sample          the labels -> routed.jsonl, or says that another round is needed, or that the study stops
- *   retry <run>     the run's keyword fallbacks -> retry.jsonl;  merge <run> <sweep dir>  puts the answered retries in
  *   union           what any arm shows, one list per request -> ratings/decisions.jsonl
  *   aside [run]     the rows METHOD.md calls "for information", for the arms on 1.13.0, or on 1.16.0 when that may be read
  *   synthetic <dir> P60 with need 0.4 on a route-bench.ts run: what it shows on tasks that need nothing
  * STUDY_DATA=<folder> runs union and aside on C24's prompts, which prompts.ts keeps outside the repository.
  */
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DATA, readJsonl, RESULTS } from '../../lib.js';
 import type { RawRouting } from '../../../src/types.js';
 import { policyOf, readLabels, score, shown, totals } from '../../score.js';
 import type { SweepRow } from '../../sweep.js';
-import { ARMS, jobs, ROUNDS, TARGET } from './plan.js';
+import { ARMS, jobs, outsideGit, ROUNDS, sample, TARGET } from './plan.js';
 
-const HERE = process.env.STUDY_DATA ?? import.meta.dirname;
+const HERE = process.env.STUDY_DATA ? outsideGit(process.env.STUDY_DATA) : import.meta.dirname;
 const sha = (s: string) => createHash('sha256').update(`c27:${s}`).digest('hex');
 const byHash = <T extends { id: string }>(rows: T[]) => [...rows].sort((a, b) => sha(a.id).localeCompare(sha(b.id)));
 const read = <T>(...path: string[]) => readJsonl<T>(join(HERE, ...path));
@@ -25,7 +24,7 @@ const write = (file: string, rows: object[]) => { mkdirSync(join(HERE, file, '..
 /** A row the judge can read: nothing in it says where a skill came from. */
 const plain = (r: { id: string; category: string; request: string }, keys: string[] = []) => ({ id: r.id, category: r.category, request: r.request, tier: 'medium', loaded: keys.sort().map((key) => ({ key, fit: 0 })), offered: [], shortlist: [], costUsd: 0, ms: 0 });
 const isEveryday = (id: string) => id.startsWith('c27-e-');
-const [command, a, b] = process.argv.slice(2);
+const [command, a] = process.argv.slice(2);
 
 if (command === 'select') {
   const { embedder, nearest } = await import('../2026-12-26-c23-confirm/similar.js');
@@ -59,24 +58,15 @@ if (command === 'select') {
   const needed = byHash(rows.filter((r) => need.get(r.id) !== 'none')), none = byHash(rows.filter((r) => need.get(r.id) === 'none'));
   const rounds = new Set(readdirSync(join(HERE, 'raw')).map((f) => f.split('-')[0])).size;
   console.log(`${rows.length} labelled after ${rounds} rounds: ${needed.length} need a skill, ${none.length} do not`);
-  if ((needed.length < TARGET.needed || none.length < TARGET.none) && rounds < ROUNDS.length) console.log(`fewer than ${TARGET.needed} and ${TARGET.none}: write round ${rounds + 1}`);
-  else if (needed.length < TARGET.least) console.log(`fewer than ${TARGET.least} after the last round: STOP and tell Erik`);
-  else {
-    const everyday = none.filter((r) => isEveryday(r.id)).slice(0, TARGET.noneEveryday), other = none.filter((r) => !isEveryday(r.id)).slice(0, TARGET.none - everyday.length);
-    write('routed.jsonl', byHash([...needed.slice(0, TARGET.needed), ...everyday, ...other]).map(({ id, category, request }) => ({ id, category, request })));
-  }
-} else if (command === 'retry') write('retry.jsonl', read<SweepRow>(a!, 'decisions.jsonl').filter((r) => !r.raw).map(({ id, category, request }) => ({ id, category, request })));
-else if (command === 'merge') {
-  const file = join(HERE, a!, 'decisions.jsonl'), first = join(HERE, a!, 'decisions-first.jsonl');
-  if (existsSync(first)) throw new Error('already merged once: a fallback is rerun once');
-  copyFileSync(file, first);
-  const again = new Map(readJsonl<SweepRow>(join(b!, 'decisions.jsonl')).filter((r) => r.raw).map((r) => [r.id, r]));
-  write(join(a!, 'decisions.jsonl'), readJsonl<SweepRow>(file).map((r) => (r.raw ? r : again.get(r.id) ?? r)));
-  console.log(`${again.size} retries answered`);
+  const chosen = sample(needed, none, rounds === ROUNDS.length);
+  if (chosen === 'another round') console.log(`not enough yet: write round ${rounds + 1}`);
+  else if (chosen === 'stop') console.log(`fewer than ${TARGET.least} need a skill after the last round: STOP and tell Erik`);
+  else write('routed.jsonl', byHash(chosen).map(({ id, category, request }) => ({ id, category, request })));
 } else if (command === 'union') {
-  const runs = new Map([...new Set(ARMS.map((arm) => arm.run))].map((run) => [run, new Map(read<SweepRow>(run, 'decisions.jsonl').map((r) => [r.id, r]))]));
-  write('ratings/decisions.jsonl', read<SweepRow>('routed.jsonl').map((r) => plain(r, [...new Set(ARMS.flatMap((arm) => {
-    const raw = runs.get(arm.run)!.get(r.id)?.raw;
+  const routed = read<SweepRow>('routed.jsonl'), runs = new Map([...new Set(ARMS.map((arm) => arm.run))].map((run) => [run, new Map(read<SweepRow>(run, 'decisions.jsonl').map((r) => [r.id, r]))]));
+  for (const [run, rows] of runs) if (!routed.every((r) => rows.has(r.id))) throw new Error(`${run} is not finished: start prompts.ts again`);
+  write('ratings/decisions.jsonl', routed.map((r) => plain(r, [...new Set(ARMS.flatMap((arm) => {
+    const raw = runs.get(arm.run)!.get(r.id)!.raw;
     return raw ? shown(raw, policyOf(JSON.stringify(arm.policy))).keys : [];
   }))])));
 } else if (command === 'aside') {
@@ -90,11 +80,11 @@ else if (command === 'merge') {
   }
 } else if (command === 'synthetic') {
   const policy = policyOf(JSON.stringify(ARMS[3]!.policy)), sizes = new Map<number, { needless: number; none: number; found: number; gold: number }>();
-  for (const { size, gold, raw } of readJsonl<{ size: number; gold: string[]; raw?: RawRouting }>(join(a!, 'rows.jsonl'))) {
-    if (!raw) continue;
-    const { keys } = shown(raw, policy), n = sizes.get(size) ?? { needless: 0, none: 0, found: 0, gold: 0 };
-    if (gold.length) (n.gold++, (n.found += Number(gold.every((g) => keys.includes(g)))));
-    else (n.none++, (n.needless += Number(keys.length > 0)));
+  for (const { size, gold, raw } of readJsonl<{ arm: string; size: number; gold: string[]; raw?: RawRouting }>(join(a!, 'rows.jsonl')).filter((r) => r.arm === 'loadout')) {
+    // A task without an answer counts against the rule.
+    const keys = raw && shown(raw, policy).keys, n = sizes.get(size) ?? { needless: 0, none: 0, found: 0, gold: 0 };
+    if (gold.length) (n.gold++, (n.found += Number(keys !== undefined && gold.every((g) => keys.includes(g)))));
+    else (n.none++, (n.needless += Number(keys === undefined || keys.length > 0)));
     sizes.set(size, n);
   }
   for (const [size, n] of sizes) console.log(`${size} skills: something shown on ${n.needless} of ${n.none} tasks that need nothing; the right skill on ${n.found} of ${n.gold}`);
