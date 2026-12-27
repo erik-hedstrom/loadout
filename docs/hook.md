@@ -16,8 +16,8 @@ hosts, and the plugin's effect on Claude Code session start, are not measured
 The hook cannot see which MCP servers its host has, so it always assumes
 loadout's server: `loadout setup` prints both the hook and the server, and the
 plugins carry both. Its context still names `load_skill` when the server
-failed to start (the agent then has only the skill's folder, where the host
-lets it read). A hook set up by hand without the server names a tool that is
+failed to start. On Codex the agent then has only the skill's folder, where the
+host lets it read; in Claude Code it has no way to open a listed skill. A hook set up by hand without the server names a tool that is
 not there.
 
 ## Claude Code
@@ -124,8 +124,8 @@ The hook keeps each prompt's context within 10,000 bytes, which covers both. A n
 injected. The context tells the agent to load it with `load_skill`, once per
 session, or on every prompt that names it with `/`, `@` or `$`. If it was only
 crowded out by another skill, a later prompt can still inject it. A list that is
-too long by itself loses its folders first, then its least relevant skills. The
-folders also go when a skill fits only without them.
+too long by itself loses its folders first (Codex; in Claude Code it names none),
+then its least relevant skills. The folders also go when a skill fits only without them.
 
 [Checked live in Claude Code](../bench/RESULTS.md#d29-2026-12-24-injected-skills-stay-within-the-hosts-hook-cap):
 a context of exactly 10,000 characters arrived whole, and both models tested

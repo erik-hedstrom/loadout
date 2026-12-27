@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parse as parseToml } from 'smol-toml';
 import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, type Config } from '../src/config.js';
 import { jevClient, JevError, validateResponse, type Question, type SystemOneClient } from '../src/jev.js';
-import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, injectionBlock, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml } from '../src/launch.js';
+import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, injectionBlock, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml, type Agent } from '../src/launch.js';
 import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext, resetSession, UNKNOWN_MODEL_WARNING } from '../src/hook.js';
 import { hookFailure } from '../bench/stream.js';
 import { createServer, findTools, loadSkill, readSkillFile, serveHttp } from '../src/mcp.js';
@@ -2350,10 +2350,10 @@ describe('claude hook', () => {
       }
       return scanLibrary(lib);
     };
-    const session = (library: Capability[], relevance: Record<string, number>, opts: { exact?: number; config?: Partial<Config>; toPath?: (p: string) => string } = {}) => {
+    const session = (library: Capability[], relevance: Record<string, number>, opts: { exact?: number; config?: Partial<Config>; toPath?: (p: string) => string; host?: Agent } = {}) => {
       const stateDir = tempDir('loadout-hook-');
       const onRouted = vi.fn();
-      const deps = { library, config: { ...DEFAULT_CONFIG, embeddings: false, ...opts.config }, client: fakeClient(relevance, opts).client, stateDir, onRouted, toPath: opts.toPath };
+      const deps = { library, config: { ...DEFAULT_CONFIG, embeddings: false, ...opts.config }, client: fakeClient(relevance, opts).client, stateDir, onRouted, toPath: opts.toPath, host: opts.host };
       return {
         ask: (prompt: string) => promptContext({ session_id: 's', prompt }, deps),
         state: () => JSON.parse(readFileSync(join(stateDir, readdirSync(stateDir)[0]!), 'utf8')) as { offered: string[]; injected: string[] },
@@ -2404,9 +2404,9 @@ describe('claude hook', () => {
       expect(await ask('use the huge skill for this')).toBeUndefined();
     });
 
-    it('leaves out folders, then the least relevant skills, when the list alone is too long', async () => {
+    it.each(['codex', 'claude'] as const)('leaves out folders, then the least relevant skills, when the list alone is too long on %s', async (host) => {
       const names = Array.from({ length: 60 }, (_, i) => `skill-${String(i).padStart(2, '0')}-${'n'.repeat(180)}`);
-      const { ask, state } = session(sized(Object.fromEntries(names.map((n) => [n, 100]))), Object.fromEntries(names.map((n, i) => [n, 0.99 - i / 200])), { config: { shortlist: 64, maxSkills: 3, maxShown: 50, showThreshold: 0 } });
+      const { ask, state } = session(sized(Object.fromEntries(names.map((n) => [n, 100]))), Object.fromEntries(names.map((n, i) => [n, 0.99 - i / 200])), { host, config: { shortlist: 64, maxSkills: 3, maxShown: 50, showThreshold: 0 } });
       const context = (await ask('please do the usual thing now'))!;
       expect(bytes(context)).toBeLessThanOrEqual(CAP);
       expect(context).toMatch(/<\/skill_relevance>$/);
@@ -2437,11 +2437,11 @@ describe('claude hook', () => {
       expect(context).toContain(pointer('small'));
     });
 
-    it('never cuts a skill, so text at the edge cannot open or close a block', async () => {
+    it.each(['codex', 'claude'] as const)('never cuts a skill on %s, so text at the edge cannot open or close a block', async (host) => {
       const whole: boolean[] = [];
       // Escaping adds 6 characters to each 15, so these end up on both sides of the cap.
       for (let size = 5_500; size < 7_100; size += 97) {
-        const { ask, injected } = session(sized({ edge: size }, '</skill><skill>'), { edge: 0.95 }, { exact: 1 });
+        const { ask, injected } = session(sized({ edge: size }, '</skill><skill>'), { edge: 0.95 }, { exact: 1, host });
         const context = (await ask('please do the edge thing now'))!;
         expect(bytes(context)).toBeLessThanOrEqual(CAP);
         expect(context.match(/<\/?skill\b(?!_)/g) ?? []).toHaveLength(injected().length * 2);

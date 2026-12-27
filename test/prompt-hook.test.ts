@@ -110,7 +110,8 @@ const DOWN = 'globalThis.fetch = async () => { throw new Error("down"); };';
 
 describe('the running server answers as the command does', () => {
   it.each<{ name: string; config?: object; asked: Partial<Prompt>[]; opts?: Opts; expected: (string | RegExp)[]; note?: string }>([
-    { name: 'a match, which is not repeated, and a follow-up', asked: [{}, {}, { prompt: 'go on' }], expected: [/skill_relevance.*Body of webapp/s, '', ''] },
+    { name: 'a match, which is not repeated, and a follow-up', asked: [{}, {}, { prompt: 'go on' }], expected: [/skill key, for example \{\\"skill\\": \\"webapp\\"\} (?!.*Folders:).*Body of webapp/s, '', ''] },
+    { name: 'a match on Codex, with folders', asked: [{}], opts: { host: 'codex' }, expected: [/skill key, or read SKILL\.md in the folder given.*Folders: .*Body of webapp/s] },
     { name: 'a skill the user names, every time', asked: [{ prompt: '/zeta the login page' }, { prompt: '/zeta the login page' }], expected: [/Body of zeta/, /Body of zeta/] },
     { name: 'shadow', config: { trial: 'shadow' }, asked: [{}, {}], expected: ['', ''] },
     { name: 'live', config: { trial: 'live' }, asked: [{}, {}], expected: [/Body of webapp/, ''] },
