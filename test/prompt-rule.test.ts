@@ -207,7 +207,9 @@ describe('the trial journal', () => {
   });
 });
 
-it('refuses a rule without two numbers from 0 to 1', () => {
+it('refuses a rule that is not exactly two numbers from 0 to 1', () => {
   expect(validateConfig(config).promptRule).toEqual(promptRule);
   for (const bad of [null, true, 0.2, {}, { none: 0.2 }, { none: 0.2, fit: 2 }, { none: '0.2', fit: 0.6 }]) expect(() => validateConfig({ ...config, promptRule: bad } as never)).toThrow(/promptRule\.(none|fit)/);
+  // `inject` has an `enabled`, so someone may try to turn the rule off that way.
+  expect(() => validateConfig({ ...config, promptRule: { ...promptRule, enabled: false } } as never)).toThrow(/promptRule takes only/);
 });
