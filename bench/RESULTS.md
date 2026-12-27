@@ -25,13 +25,15 @@ written before any paid call. The prompts and outputs are private; ids, counts, 
 | Judge: needs a skill | 64% (49–76) | 23% (12–38) |
 | Of those, no helpful skill shown | 8 of 28 | 1 of 9 |
 | Skills shown that help | 37 of 120 (31%) | 14 of 114 (12%) |
+| Skills shown that would mislead | 19 of 120 (16%), on 14 prompts | 9 of 114 (8%), on 8 prompts |
 
-`jev-1.16.0` with gate 0.3 shows fewer skills on Erik's prompts: helpful on 36% (24–51), missed on 13 of 28, 27 of 66 shown help. That agrees with
-[C23](#c23-2026-12-26-new-requests-do-not-support-moving-to-jev-1160-in-a-study-weaker-than-planned): no reason to switch.
+`jev-1.16.0` with gate 0.3 shows fewer skills on Erik's prompts, fewer that mislead and fewer that help: of 66 shown, 27 help and 6 mislead (9%). It shows a
+helpful one on 36% of the prompts (24–51) and misses 13 of 28. [C23](#c23-2026-12-26-new-requests-do-not-support-moving-to-jev-1160-in-a-study-weaker-than-planned)'s decision not to switch stands.
 
 **Finished work.** 9 sessions (6 single prompts, 3 sequences of 2 or 3), each run without skills, with the same 1,204 skills installed natively (Claude Code left one out,
 `claude-api`), and with the loadout plugin. Codex (`gpt-6.3-astra`) compared the outputs blind, in both orders; only a preference that holds in both counts.
-A sequence is judged after its first prompt and again whole, so 12 comparisons come from 9 sessions:
+A sequence is judged after its first prompt and again whole, so 12 comparisons come from 9 sessions. Two of the single prompts are also the last prompt of a
+sequence, so there are 12 different prompts:
 
 | loadout against | Model | loadout better | Other better | Split verdicts | Tie |
 |---|---|---:|---:|---:|---:|
@@ -40,6 +42,7 @@ A sequence is judged after its first prompt and again whole, so 12 comparisons c
 | Native skills | Sonnet 5.6 | 1 | 4 | 6 | 1 |
 | Native skills | Opus 5.6 | 3 | 4 | 4 | 1 |
 
+**Against native skills loadout did worse on both models, 1 to 4 and 3 to 4.** Those counts are too small to show a difference either way.
 One of Opus's five wins is on the prompt where loadout showed nothing, so it says nothing about skills and is left out of the rule.
 The judge favoured what it read second: 57 of the 89 verdicts that were not ties.
 
@@ -51,6 +54,9 @@ The judge favoured what it read second: 57 of the 89 verdicts that were not ties
 | Native skills | −$0.038 (−0.068 to +0.058) | 0 s (−5 to +14) | −$0.101 (−0.322 to +0.265) | +2 s (−19 to +16) |
 
 - **Jev** adds $0.0012 to $0.007 to a session, less than 1% of Claude's list price except on the shortest one.
+- **These are the times of a warmed-up plugin.** Every run, in all arms, waited 30 seconds between starting Claude Code and its first prompt, and no time includes that
+  wait. It was added because in the first check the hook reached its deadline and added nothing, while the embedding model was still loading on this laptop ([D31](../docs/loop/BACKLOG.md)). A user who
+  sends a prompt at once on such a machine can get no skills for it.
 - **Agents open skills with loadout and hardly without it:** in 6 of 9 Sonnet and 5 of 9 Opus sessions, against 1 and 0 of 9 with native skills. That is use, not benefit.
 - **A slow machine loses the skills.** In one Opus run loadout's test suite took the processor, the hook hit its 20-second deadline and added nothing. The run was
   discarded and repeated; a user in that state gets no skills for that prompt.

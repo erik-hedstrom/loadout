@@ -105,7 +105,7 @@ stops and reports what it has. Nothing is tuned here and no default changes.
 
 ## Status and corrections (2026-12-26, 11:30)
 
-- **Which code.** The routing replay (both policies) and the Sonnet round ran on 4c506bb between 01:41 and 02:17, before the instruction
+- **Which code.** The routing replay (both policies) and the Sonnet round ran on 4c506bb between 01:45 and 02:17, before the instruction
   arrived to wait for Codex's reviews of the merged pull requests and the fixes they bring. Those rows stay as made on 4c506bb. The Opus round and the labels
   wait for the new main. So the two models do not run the same loadout, and are not pooled.
 - The first three Opus sessions were stopped before their prompt was sent. They have no rows, answers or Jev calls.
@@ -132,15 +132,16 @@ LOADOUT_HOME=<full home> npx tsx bench/judge.ts <private>/route-today           
 LOADOUT_HOME=<full home> npx tsx bench/judge.ts <private>/route-gate-0.3 --blind-from <private>/route-today        # from the repository root
 npx tsx analyse.ts --import <private>
 npx tsx packets.ts --private <private> --model opus --flags      # read, add to redactions.json, then without --flags
-npx tsx judge-packets.ts --private <private> --model opus --backend files --judge gpt-6.3-astra --effort high     # again once the answers are in
+npx tsx judge-packets.ts --private <private> --model opus --judge gpt-6.3-astra --effort high     # again once the answers are in
 npx tsx judge-packets.ts --private <private> --model opus --score
 ```
 
 ## Second part (2026-12-26, from 14:00)
 
 - **Judge**, chosen before any packet was judged: Codex `gpt-6.3-astra` at high effort, for both models' packets. codex-cli 0.180.0 cannot run
-  without its shell (E12), so `bench/lib.ts` refuses it as a direct judge. The comparisons go to files (`--backend files`) and Codex sessions in T3 answer them:
-  four per model, one for each comparison (`none`, `native`) and order, 12 packets each. No session sees the same work in both orders, or in both comparisons.
+  without its shell (E12), so `bench/lib.ts` refuses it as a direct judge. The comparisons go to files and Codex sessions in T3 answer them:
+  four per model, one for each comparison (`none`, `native`) and order, 12 packets each. No session sees the same comparison in both orders, or both comparisons.
+  The exception is a sequence, whose first turn is judged on its own and again inside the whole, with sides drawn separately.
   They are told to read nothing but their own folder; that is an instruction, not a fence.
 - **Opus runs on `main` at 9da50a0**, with every fix from the Codex reviews; the checks passed again on it first.
 - **The laptop was not idle during the Opus round.** Loadout's test suite ran for 90 seconds at the start, and two code reviews and the
@@ -154,7 +155,7 @@ npx tsx judge-packets.ts --private <private> --model opus --score
 - **Arrival times.** The three arms run in one process that saves each arm's files after a turn, and reads the other arms' messages only when that is done. So a
   message can be stamped up to about two seconds late (one hook reads as 0 ms). Times to first token and wall times carry that error.
 - **Repeats and power.** A run that ends on the usage limit (HTTP 429) does not use up the one repeat, because the limit says nothing about the arm. No cell
-  needed more than one. For the train ride of 2026-12-26, Erik allowed runs on battery above 60% (`--min-battery`).
+  needed more than one. Some runs were allowed on battery above 60% (`--min-battery`).
 - **What the arms could reach.** The tools were limited to files, skills and, in `loadout`, its two own. Those two do leave the folder: `find_tools` sends the agent's
   search to Jev, and `load_skill` reads the library. `native` reads the library's added folder. Claude Code reports 2 skills in `none` and `loadout` (its own `doctor` and
   `plugin-authoring`) and 1,205 in `native`: those 2 and 1,203 of the 1,204, without `claude-api`. The script checks the lists after a run, and only roughly (at most 40, at least 1,000).
