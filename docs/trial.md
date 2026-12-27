@@ -6,8 +6,8 @@ it finds skills the agent would have missed. What the journal stores:
 
 **What leaves the machine, in shadow mode too:** in the repositories you pick, the
 text of every prompt event goes to TypeSafe, with the folder, dependency and skill
-data listed under [Privacy](hook.md#privacy). That includes messages from other sessions
-and subagents' reports. Only short follow-ups such as "go on" stay. Key-shaped strings are
+data listed under [Privacy](hook.md#privacy). That includes tasks
+that other agents write. Short follow-ups such as "go on" and [notices](hook.md#notices-are-not-routed) stay. Key-shaped strings are
 replaced first; any other secret goes as typed. The journal itself stays local.
 
 ## Start in shadow mode (Claude Code on Windows)

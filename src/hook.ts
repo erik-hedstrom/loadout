@@ -74,6 +74,33 @@ const CONTEXT_MAX_BYTES = 10_000;
 /** Too short to say what the work is ("yes", "go on"), unless it names a skill with a sigil. */
 export const isFollowUp = (prompt: string) => prompt.trim().split(/\s+/).length < 3 && !/(^|\s)[/@$][\w-]/.test(prompt);
 
+/** What Claude Code puts around text of its own, in front of the user's words or as a prompt event by itself. */
+const HOST_BLOCK = /^<(system-reminder|task-notification|agent-message)(?: [^<>\n]*)?>/;
+/** T3 Code's events that report something and ask for no new kind of work. Each names enough of T3's wording that a person does not type it. */
+const NOTICES = [
+  /^Delegated task (?:node:|"[^"\n]*" \[(?:completed|failed|cancelled)\] in child thread)/,
+  /^Update on pull request #\d+ \(https:\/\/\S+\), which T3 Code is watching/,
+  /^Pull request #\d+ \(https:\/\/\S+\) was [^\n]*T3 Code stopped watching it/,
+  /^Note: the T3 server restarted/,
+  /^Continue where you left off\.$/,
+];
+/** T3 Code's line above a message that another agent sent. */
+const T3_SENDER = /^\[T3 Code: [^\n]*, not the user\.\]/;
+
+/**
+ * The words of a prompt event to route: without the host's closed blocks in front and T3's sender line, and nothing for a notice.
+ * The wrappers belong to other programs, so one that has changed, or a block that is not closed, is routed as it came.
+ */
+export function routableText(prompt: string): string {
+  let text = prompt.trim();
+  for (let open; (open = HOST_BLOCK.exec(text)); ) {
+    const close = `</${open[1]}>`, end = text.indexOf(close);
+    if (end < 0) break;
+    text = text.slice(end + close.length).trimStart();
+  }
+  return NOTICES.some((notice) => notice.test(text)) ? '' : text.replace(T3_SENDER, '').trimStart();
+}
+
 interface SessionState {
   /** Skills already listed in this session. */
   offered: Set<string>;
@@ -204,8 +231,8 @@ export function resetSession(input: HookInput, stateDir: string): void {
 
 /** The context to add to this prompt, or undefined to add nothing. */
 export async function promptContext(input: HookInput, deps: HookDeps): Promise<string | undefined> {
-  const prompt = input.prompt?.trim();
-  if (!prompt || isFollowUp(prompt)) return undefined;
+  const submitted = input.prompt?.trim() ?? '', prompt = routableText(submitted);
+  if (isFollowUp(prompt)) return undefined;
   const stateFile = sessionFile(deps.stateDir, input.session_id, 'json');
   const state = readState(stateFile);
   // Under WSL each translation starts a process, and the context below is composed more than once.
@@ -219,7 +246,8 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
     surface: 'hook',
     task: prompt,
     repo: deps.repo ?? { name: 'project', files: [], dependencies: [], languages: {} },
-    library: deps.library.filter((c) => c.kind === 'skill'),
+    // Only a person opens a manual-only skill, with a command that leads the prompt. What follows a wrapper can be an agent's.
+    library: deps.library.filter((c) => c.kind === 'skill' && (prompt === submitted || !c.disableModelInvocation)),
     config: deps.config,
     client: deps.client,
     excerpt: skillExcerpt,

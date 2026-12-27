@@ -5,6 +5,28 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## D34 (2026-12-27): most prompt events in one user's agent sessions are notices
+
+**What the hook receives.** Three short sessions on Claude Code 2.1.358 (`claude -p` with streamed input, Haiku, about $0.02 at list price, no TypeSafe key), with a
+throwaway hook that wrote down its input. The command's stdin and the plugin's `mcp_tool` arguments held the same text in all 13 events.
+
+| Event | Reaches the prompt hook as |
+|---|---|
+| A finished background agent or command | `<task-notification>…</task-notification>`, nothing after it |
+| A message from a subagent to the main conversation | `<agent-message from="…">…</agent-message>`. The transcript adds a sentence before and after, which the hook does not get |
+| A reminder and the user's words as two blocks | both, joined by a line break, the reminder first |
+| A subagent's first prompt, or a message to a subagent | no event, so no `agent_id` either |
+
+**How many.** Counted in one user's kept Claude Code transcripts for two repositories, October to December: 595 prompt events. The hook would have routed 590 before and
+routes 168 now. The 427 others are 205 notifications, 67 messages from subagents, 88 delegated-task results, 55 pull-request updates, 6 restarts and resumes, and 6 short
+follow-ups. No rule matched any of the 59 prompts that user typed in C24's manifest (0%, Wilson 0 to 6%), but the rules were written after seeing these sources.
+
+- **This user runs many agents.** Someone who types into one session has few notices and saves little.
+- **At C23's 28,600 Jev tokens per decision** the 422 events are about 12 million tokens, $0.51 at $0.042 per million, if a notice costs as much as an average prompt.
+- **Not shown:** that a skill never helps on a notice, T3 Code's texts as a hook receives them, the interactive terminal, Codex. A text that does not match is routed as before.
+
+The transcripts and the capture are private, so these counts cannot be recomputed from the repository. The forms are in `test/host-notices.test.ts`.
+
 ## C24 (2026-12-26): on one user's real prompts, half got a helpful skill, and better finished work is not shown
 
 Erik asked for trials with his own prompts and real Claude models in stock Claude Code. [Method and rule](results/2026-12-26-c24-real-prompts/METHOD.md) were

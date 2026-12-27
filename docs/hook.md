@@ -131,6 +131,27 @@ then its least relevant skills. The folders also go when a skill fits only witho
 a context of exactly 10,000 characters arrived whole, and both models tested
 loaded the skill they were pointed to. Not run live in Codex.
 
+## Notices are not routed
+
+A prompt event need not come from a person. A finished background agent or
+command, a message from a subagent and T3 Code's reports arrive the same way
+([forms and counts](../bench/RESULTS.md#d34-2026-12-27-most-prompt-events-in-one-users-agent-sessions-are-notices)).
+Before it routes, the hook:
+
+- removes closed `<system-reminder>`, `<task-notification>` and
+  `<agent-message>` blocks in front, which Claude Code writes, and T3 Code's
+  line saying that another agent sent the message. What remains is routed;
+- adds nothing when nothing remains, or when it is one of T3 Code's reports: a
+  delegated task's result, a watched pull request, a restart.
+
+A skill named only inside such a block is not added. After one, a
+[manual-only skill](library.md#manual-only-skills) stays closed: its command must
+lead the prompt as it was sent.
+
+These wordings belong to other programs. One that changes, or a block without its
+end, is routed like any prompt. T3 Code's reports have no end mark, so a message
+of your own that starts with a pasted one gets no skills.
+
 ## Two handlers per prompt
 
 Each plugin's `loadout mcp` server is already running, so the host asks it to route each
@@ -213,11 +234,10 @@ Other machines and the Codex hook: not measured.
 These commands send text to TypeSafe's Jev API through loadout's router:
 - the hook: the text of each prompt event, in every project, since the
   plugin is user-scoped. In Claude Code these events include scheduled tasks
-  and `/loop` iterations, background subagents reporting back and messages
-  from other sessions, and pasted text arrives expanded
+  and `/loop` iterations, and pasted text arrives expanded
   ([UserPromptSubmit](https://code.claude.com/docs/en/hooks#userpromptsubmit)).
-  Events under three words with no word starting with `/`, `@` or `$`
-  ("yes", "go on") are skipped;
+  [Notices](#notices-are-not-routed) stay on the machine, and so do events under
+  three words with no word starting with `/`, `@` or `$` ("yes", "go on");
 - the [launcher](launcher.md) and `loadout route`: the task, once per
   command, `--dry-run` included;
 - [`find_tools`](mcp.md): the agent's goal plus any keywords it passes.
