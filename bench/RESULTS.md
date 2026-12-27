@@ -5,6 +5,43 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## C26 (2026-12-27): a stricter rule for prompts shows fewer needless skills on old requests, not confirmed, off by default
+
+The prompt hook shows skills on many prompts that need none. This is a stricter rule for prompts, replayed at no cost
+on stored `jev-1.13.0` answers. It ships as [`promptRule`](../docs/library.md#configuration), off by default.
+
+**The rule** (`{ "none": 0.2, "fit": 0.6 }`): show nothing unless the need score is at least 0.5, as today, and Jev's
+first answer gives "no skill needed" at most 0.2. Then one list of at most 3 skills in the order of the second answer,
+each with a share of at least 0.1, a larger share than "no skill needed", and an expected fit of at least 0.60. A
+skill Jev is certain "helps with part of what this request asks" has a fit of 0.67.
+
+| Requests | Useful skill shown when one is needed: today → rule | Something shown when none is needed | Skills shown | Of them misleading |
+|---|---|---|---|---|
+| C23 short | 41 → 42 of 63 | 105 → 52 of 297 | 315 → 162 | 76 → 18 |
+| C23 full length | 22 → 22 of 30 | 38 → 17 of 110 | 131 → 70 | 25 → 8 |
+| C1 test | 67 → 66 of 83 | 50 → 30 of 116 | 344 → 180 | 3 → 1 |
+| C1 dev | 33 → 32 of 44 | 25 → 18 of 55 | 188 → 102 | 1 → 1 |
+| E25's everyday requests | none needed | 32 → 17 of 90 | – | – |
+
+- **Not confirmed.** All these requests had been used before, and about 110 rules were tried on them. New requests
+  decide whether the rule becomes the default.
+- **Not shown: better work.** The rule removes skills that agents may ignore anyway. It also finds no more of the
+  needed skills: on C1 it shows a useful one on 1 request fewer in each split.
+- **Counting.** "Needed" is the blind judge's label on all requests; C23's own tables count its everyday requests as
+  needing none. "Shown" is the list in the hook's text. A skill has the judge's rating, or counts as useful when
+  the judge named it before seeing any list. Under the rule 15 of the 162 skills on C23 short, 9 of 70 on full length and
+  50 of 180 on C1 test have neither, so the misleading counts are lower bounds.
+- **Injected skills:** on C23 as many as today, equally often helpful (12 of 18 short, 7 of 7 full length).
+- **Large libraries:** on the synthetic test split (two runs, 1,000 to 20,000 skills) the rule shows something on 1 of
+  20 tasks that need nothing, and the right skill on 99 to 104 of about 110.
+- **Tokens:** when the first answer ends it, the hook skips the second request. That would have saved 22.0% of the Jev
+  tokens on C23 short, 21.0% on full length, 14.2% on C1 test and 13.1% on C1 dev. A prompt that names a skill
+  still gets both requests, because the second picks among copies of a skill.
+- **`jev-1.16.0`, same rule:** 39 of 63 and 39 of 297 on C23 short, 20 of 30 and 15 of 110 on full length.
+
+`test/prompt-rule.test.ts` replays the C23 and synthetic rows with the shipped code. The C1 rows are in
+`results/2026-10-08T13-13-52-sweep/`, the everyday rows in `results/2026-12-24T17-40-24-sweep/`.
+
 ## C24 (2026-12-26): on one user's real prompts, half got a helpful skill, and better finished work is not shown
 
 Erik asked for trials with his own prompts and real Claude models in stock Claude Code. [Method and rule](results/2026-12-26-c24-real-prompts/METHOD.md) were

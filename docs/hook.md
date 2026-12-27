@@ -279,7 +279,7 @@ macOS (each write restores that), and never uploaded. A record holds:
 
 - **a decision:** time, mode, host, the host's session and prompt ids (Codex: the turn's), the
   outcome, whether the running server answered, the time (that server's own, or the age of the process),
-  the need score, the three best skill keys with their fit, the keys it offered, injected and pointed to, whether you named a skill, Jev's model and
+  the need score, the three best skill keys with their fit (when [`promptRule`](library.md#configuration) skipped Jev's second request, only what Jev gave "no skill needed"), the keys it offered, injected and pointed to, whether you named a skill, Jev's model and
   cost;
 - **an opened skill** (Claude Code, with the hook that `loadout trial hook` prints):
   time, mode, host, ids, the skill's name, whether it came from the library or the

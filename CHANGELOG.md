@@ -5,6 +5,7 @@
 ### Added
 
 - An opt-in [trial journal](docs/hook.md#trial-journal), off by default. `"trial": "shadow"` records what the hook would add and adds nothing; `"live"` records what it adds. `loadout trial` summarises it, and `loadout trial label` asks you to judge decisions drawn at random.
+- An opt-in [`promptRule`](docs/library.md#configuration) for the prompt hook, off by default: one short list, nothing when Jev's first answer says no skill is needed, and no second Jev request then. On stored answers it shows something on 28 to 55% fewer of the requests that need no skill, and saves 13 to 22% of the Jev tokens. That is not confirmed on new requests ([C26](bench/RESULTS.md#c26-2026-12-27-a-stricter-rule-for-prompts-shows-fewer-needless-skills-on-old-requests-not-confirmed-off-by-default)).
 
 ### Changed
 

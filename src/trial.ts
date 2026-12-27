@@ -12,6 +12,7 @@ import type { HookInput, Routed } from './hook.js';
 import { LOAD_TOOLS, printable, SKILL_TOOL, type Agent } from './launch.js';
 import { capabilityKey, readConfined, resolveSkill } from './library.js';
 import { redactText } from './redact.js';
+import { noneShare } from './route.js';
 import { appendLine, isPlainFolder, writeCacheFile } from './safefs.js';
 import type { Capability } from './types.js';
 
@@ -36,6 +37,8 @@ export interface Decision extends HostIds {
   /** The plugin's running server answered, not a hook process. */
   server?: true;
   need?: number;
+  /** Instead of `need` and `top` when Jev's first answer ended the routing: what it gave "no skill needed". */
+  none?: number;
   /** Jev's best candidates, surfaced or not. */
   top?: { skill: string; fit: number }[];
   offered?: string[];
@@ -120,9 +123,12 @@ export function recordDecision(input: HookInput, host: Agent, trial: Mode, resul
     if (d.router === 'lexical') record.outcome = 'keyword';
     else if (offered.length || injected.length) record.outcome = 'surfaced';
     if (d.router === 'jev') {
-      record.need = d.need;
-      // A keyword score is relative to the best match, so it is no fit.
-      record.top = d.scored.slice(0, TOP).map((s) => ({ skill: capabilityKey(s.capability), fit: Number(s.p.toFixed(3)) }));
+      if (d.need === undefined) record.none = noneShare(d.raw!.wide.pick);
+      else {
+        record.need = d.need;
+        // A keyword score is relative to the best match, so it is no fit.
+        record.top = d.scored.slice(0, TOP).map((s) => ({ skill: capabilityKey(s.capability), fit: Number(s.p.toFixed(3)) }));
+      }
       record.model = shaped(d.raw?.model, NAME);
       record.costUsd = d.stats.costUsd;
     }
@@ -211,7 +217,7 @@ function ofMode({ decisions, uses, labels }: Journal, mode: Mode) {
     unnamed: seen.filter(isUnnamed).length,
     // Only Claude Code reports opened skills. What the user named is not the agent's pick, and without Jev there is nothing
     // to judge.
-    judged: kept.filter((d) => d.host === 'claude' && d.session && !d.named && d.need !== undefined),
+    judged: kept.filter((d) => d.host === 'claude' && d.session && !d.named && (d.need ?? d.none) !== undefined),
     // labelDecisions() refuses these labels now; it did not before D30.
     labels: new Map(labels.filter((l) => !(empty.has(l.decision) && ABOUT_SURFACED.includes(l.label))).map((l) => [l.decision, l.label])),
   };
@@ -311,7 +317,7 @@ export async function labelDecisions(input: NodeJS.ReadableStream, output: NodeJ
     const choices = Object.keys(LABELS).filter((k) => keys.length || !ABOUT_SURFACED.includes(LABELS[k as keyof typeof LABELS]));
     say(`  surfaced: ${names(keys)}`);
     if (earlier.length) say(`  surfaced earlier in the session: ${names(earlier)}`);
-    say(`  closest:  ${names([...fits.keys()])}; need ${d.need!.toFixed(2)}`);
+    say(`  closest:  ${d.need === undefined ? `not compared, because Jev gave "no skill needed" ${d.none!.toFixed(2)}` : `${names([...fits.keys()])}; need ${d.need.toFixed(2)}`}`);
     say(`  opened in the session: ${opened.join(', ') || 'nothing recorded'}`);
     for (;;) {
       output.write(`${choices.join('/')}/q: `);
