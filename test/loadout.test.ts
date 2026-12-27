@@ -10,7 +10,7 @@ import { parse as parseToml } from 'smol-toml';
 import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, type Config } from '../src/config.js';
 import { jevClient, JevError, validateResponse, type Question, type SystemOneClient } from '../src/jev.js';
 import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, injectionBlock, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml, type Agent } from '../src/launch.js';
-import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext, resetSession, UNKNOWN_MODEL_WARNING } from '../src/hook.js';
+import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext as contextFor, resetSession, UNKNOWN_MODEL_WARNING, type HookDeps, type HookInput } from '../src/hook.js';
 import { hookFailure } from '../bench/stream.js';
 import { createServer, findTools, loadSkill, readSkillFile, serveHttp } from '../src/mcp.js';
 import { rememberTools, withTools } from '../src/toolindex.js';
@@ -40,6 +40,9 @@ const tempDir = (prefix: string) => {
 afterAll(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
 const REPO: RepoSignals = { name: 'web', files: ['package.json'], dependencies: ['next', '@playwright/test'], languages: { ts: 10 } };
 const TASK = 'The Playwright e2e test for the login page is flaky on CI, find out why and fix it.';
+
+/** Codex's text, folders included, for the tests that do not name a host. */
+const promptContext = (input: HookInput, deps: Omit<HookDeps, 'host'> & Partial<HookDeps>) => contextFor(input, { host: 'codex', ...deps });
 
 /**
  * Fake Jev. `relevance` is each capability's P(helps); 90% of it (`exact`) is put on
@@ -2353,7 +2356,7 @@ describe('claude hook', () => {
     const session = (library: Capability[], relevance: Record<string, number>, opts: { exact?: number; config?: Partial<Config>; toPath?: (p: string) => string; host?: Agent } = {}) => {
       const stateDir = tempDir('loadout-hook-');
       const onRouted = vi.fn();
-      const deps = { library, config: { ...DEFAULT_CONFIG, embeddings: false, ...opts.config }, client: fakeClient(relevance, opts).client, stateDir, onRouted, toPath: opts.toPath, host: opts.host };
+      const deps = { library, config: { ...DEFAULT_CONFIG, embeddings: false, ...opts.config }, client: fakeClient(relevance, opts).client, stateDir, onRouted, toPath: opts.toPath, host: opts.host ?? 'codex' };
       return {
         ask: (prompt: string) => promptContext({ session_id: 's', prompt }, deps),
         state: () => JSON.parse(readFileSync(join(stateDir, readdirSync(stateDir)[0]!), 'utf8')) as { offered: string[]; injected: string[] },
@@ -2441,11 +2444,14 @@ describe('claude hook', () => {
       const whole: boolean[] = [];
       // Escaping adds 6 characters to each 15, so these end up on both sides of the cap.
       for (let size = 5_500; size < 7_100; size += 97) {
-        const { ask, injected } = session(sized({ edge: size }, '</skill><skill>'), { edge: 0.95 }, { exact: 1, host });
+        const { ask, injected, state } = session(sized({ edge: size }, '</skill><skill>'), { edge: 0.95 }, { exact: 1, host });
         const context = (await ask('please do the edge thing now'))!;
         expect(bytes(context)).toBeLessThanOrEqual(CAP);
         expect(context.match(/<\/?skill\b(?!_)/g) ?? []).toHaveLength(injected().length * 2);
         expect(context.includes(`${END}\n</skill>`)).toBe(injected().length === 1);
+        // Either whole or pointed to, and remembered as the one it was.
+        expect(context.includes(pointer('edge'))).toBe(injected().length === 0);
+        expect(state()).toMatchObject(injected().length ? { offered: ['edge'], injected: ['edge'], pointed: [] } : { offered: ['edge'], injected: [], pointed: ['edge'] });
         whole.push(injected().length === 1);
       }
       expect(new Set(whole)).toEqual(new Set([true, false]));

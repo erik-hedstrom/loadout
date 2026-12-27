@@ -47,7 +47,7 @@ export interface Routed {
 
 export interface HookDeps {
   /** Claude Code's list names no folders: it guards reads outside the project, and the library is outside it. */
-  host?: Agent;
+  host: Agent;
   library: Capability[];
   config: Config;
   client?: SystemOneClient;

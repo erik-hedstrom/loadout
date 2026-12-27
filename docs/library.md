@@ -229,8 +229,8 @@ cannot be written under `~/.loadout/sessions/hook/`.
 `skillFolders` defaults to `true`: `load_skill`, a skill the hook injects and, on
 Codex, the hook's list show skill folders for direct access, including binary
 assets. In Claude Code the list gives the `load_skill` call instead: Claude Code
-guards reads outside the project, and in trials
-[every such read was refused](../bench/RESULTS.md#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown).
+guards reads outside the project, and in trials, where nobody could approve
+them, [every such read was refused](../bench/RESULTS.md#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown).
 For a host whose file
 fence denies the library, set `"skillFolders": false`. These outputs then
 offer only `load_skill` for instructions and referenced text files. Binary
