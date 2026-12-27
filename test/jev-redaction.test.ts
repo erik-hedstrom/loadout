@@ -12,13 +12,16 @@ import { KEY_PATTERNS, redactJson } from '../src/redact.js';
 import { reportJson, type Capability } from '../src/types.js';
 
 // Synthetic strings, assembled so repository scans do not mistake them for credentials.
+const BEGIN = '-----BEGIN ' + 'RSA PRIVATE KEY-----';
+const END = '-----END ' + 'RSA PRIVATE KEY-----';
+const BODY = ['MADEUPBODY0000+/', 'MADEUPBODY1111+/', 'Zz='];
 const samples = [
   ['sk- key', 'sk-' + 'a'.repeat(24)],
   ['AWS access key id', 'AKIA' + 'A'.repeat(16)],
   ['GitHub token', 'ghp_' + 'a'.repeat(24)],
   ['Slack token', 'xoxb-' + 'a'.repeat(16)],
   ['Google API key', 'AIza' + 'a'.repeat(32)],
-  ['private key block', '-----BEGIN ' + 'RSA PRIVATE KEY-----'],
+  ['private key block', [BEGIN, ...BODY, END].join('\n')],
   ['JWT', 'eyJ' + 'a'.repeat(12) + '.eyJ' + 'b'.repeat(12) + '.' + 'c'.repeat(12)],
   ['bearer token', 'bEaReR ' + 'a'.repeat(24)],
 ];
@@ -91,10 +94,12 @@ describe('Jev key redaction', () => {
   });
 
   it('matches the frozen regexes on normal and adversarial strings', () => {
-    const corpus = ['ordinary prose', 'quoted " text\\path\n', ...samples.map(([, text]) => text!), ...samples.map(([, text]) => `before ${text} after ${text}`)];
+    // A private key is the one shape redacted beyond its pattern, which names the BEGIN line only.
+    const shapes = samples.map(([shape, text]) => (shape === 'private key block' ? BEGIN : text!));
+    const corpus = ['ordinary prose', 'quoted " text\\path\n', ...shapes, ...shapes.filter((text) => text !== BEGIN).map((text) => `before ${text} after ${text}`)];
     const jwt = samples[6]![1]!;
     corpus.push(`x${jwt}`, `-${jwt}`, `_${jwt}`, `${jwt}.${jwt}.${jwt}`, 'eyJ-'.repeat(100), `${'eyJ-'.repeat(100)}.${jwt}`, `${jwt}..${jwt}`);
-    for (const [, sample] of samples) for (const prefix of ['', 'x', '_', '-', '.', 'é', '\\', '"\n']) corpus.push(prefix + sample);
+    for (const sample of shapes) for (const prefix of ['', 'x', '_', '-', '.', 'é', '\\', '"\n']) corpus.push(prefix + sample);
     for (let n = 0; n < 16; n++) corpus.push(`eyJ${'a'.repeat(n)}.eyJ${'b'.repeat(n)}.${'c'.repeat(n)}`);
     const segment = 'eyJ' + 'a'.repeat(12);
     corpus.push(Array.from({ length: 9 }, () => segment).join('.'));
@@ -136,10 +141,33 @@ describe('Jev key redaction', () => {
       redactJson(input);
       expect(performance.now() - started, unit).toBeLessThan(BOUND_MS);
     }
-    const privateHeader = JSON.stringify({ value: '-----BEGIN ' + 'PRIVATE KEY '.repeat(24 * 1024) });
-    const started = performance.now();
-    redactJson(privateHeader);
-    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+    const privateKeys = {
+      'unfinished BEGIN line': '-----BEGIN ' + 'PRIVATE KEY '.repeat(24 * 1024),
+      'many BEGIN lines, no END': `${BEGIN}\n`.repeat(8 * 1024),
+      'unfinished END lines': BEGIN + '-----END '.repeat(24 * 1024) + 'PRIVATE KEY '.repeat(24 * 1024),
+    };
+    for (const [shape, value] of Object.entries(privateKeys)) {
+      const input = JSON.stringify({ value });
+      const started = performance.now();
+      redactJson(input);
+      expect(performance.now() - started, shape).toBeLessThan(BOUND_MS);
+    }
+  });
+
+  const key = (newline: string, name = 'RSA PRIVATE KEY') => [`-----BEGIN ${name}-----`, ...BODY, `-----END ${name}-----`].join(newline);
+  it.each([
+    ['LF lines', `Fix this:\n${key('\n')}\nThanks`, 'Fix this:\n[REDACTED]\nThanks', 1],
+    ['CRLF lines', `Fix this:\r\n${key('\r\n')}\r\nThanks`, 'Fix this:\r\n[REDACTED]\r\nThanks', 1],
+    ['a JSON file, newlines written as \\n', `{"key": "${key('\\n')}\\n", "id": 7}`, '{"key": "[REDACTED]\\n", "id": 7}', 1],
+    ['one line', `KEY="${key(' ')}" npm test`, 'KEY="[REDACTED]" npm test', 1],
+    ['PGP armor', `Import ${key('\n', 'PGP PRIVATE KEY BLOCK')} please`, 'Import [REDACTED] please', 1],
+    ['a label with digits', `Use ${key('\n', 'ED25519 PRIVATE KEY')} here`, 'Use [REDACTED] here', 1],
+    ['several keys', `a ${key('\n')} b ${key('\n', 'PRIVATE KEY')} c`, 'a [REDACTED] b [REDACTED] c', 2],
+    ['right after another key', `sk-${'a'.repeat(24)}${key('\n')} c`, '[REDACTED][REDACTED] c', 2],
+    ['no END: everything after BEGIN', ['a', BEGIN, ...BODY, 'Why is this refused?'].join('\n'), 'a\n[REDACTED]', 1],
+    ['no END before a whole key', ['a', BEGIN, ...BODY, `${key('\n')} c`].join('\n'), 'a\n[REDACTED] c', 1],
+  ])('redacts a private key whole: %s', (_case, value, expected, count) => {
+    expect(redactJson(JSON.stringify({ value }))).toEqual({ json: JSON.stringify({ value: expected }), count });
   });
 
   it.each(samples)('redacts every %s occurrence in goals, keywords, prompts and questions', async (_shape, secret) => {

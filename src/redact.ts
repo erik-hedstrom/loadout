@@ -12,6 +12,13 @@ export const KEY_PATTERNS = [
 
 const patterns = KEY_PATTERNS.map(({ pattern, flags }) => new RegExp(pattern, `${flags ?? ''}g`));
 
+/**
+ * A private key goes whole: from its BEGIN line through the next END line, or through the end of the text when no END
+ * follows. That can also drop words typed after a cut-off key, on purpose: nothing marks where such a key stops, and a
+ * wrong guess would send part of it. PGP calls its armor "PRIVATE KEY BLOCK".
+ */
+const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
+
 /** A JWT can start repeatedly inside one base64url run; retrying its full regex there is quadratic. */
 function replaceJwt(text: string, replacement: () => string): string {
   const parts = [...text.matchAll(/[A-Za-z0-9_-]+/g)];
@@ -36,6 +43,8 @@ function replaceJwt(text: string, replacement: () => string): string {
 export function redactText(text: string): { text: string; count: number } {
   let count = 0;
   const replacement = () => { count++; return '[REDACTED]'; };
+  // First: an sk- or Slack key right before it would take the BEGIN line's dashes with it and hide the block.
+  text = text.replace(PRIVATE_KEY, replacement);
   for (const [i, re] of patterns.entries()) {
     // Other shapes end with their variable run, have fixed width, or cannot
     // restart inside that run (the private-key header). JWT can restart there.
