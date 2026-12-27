@@ -42,8 +42,9 @@ If fewer than 340 need none after round 3, all of them are routed and the number
 - **One setup.** Labels, both versions and ratings must see the same library: each step stores a hash of the skills' names, origins, descriptions and openings, and the next one refuses
   another. `prompts.ts` also stops on an empty library, on other retrieval settings than the defaults, on changed or uncommitted code in `src/`, on a request that cannot be
   embedded, and when either of Jev's two answers comes from another version than it asked for.
-- **Failures.** A second start asks once more for each request without a Jev answer. What is still missing is left out and counted. On 1.13.0 that is a request whose 1.13.0
-  answer is missing; in the comparison with 1.16.0, one that lacks either. The union for the ratings is only made when both versions are finished.
+- **Failures.** A start that leaves requests without a Jev answer ends with an error, and a second one asks once more for each of them. What is still
+  missing is left out and counted. On 1.13.0 that is a request whose 1.13.0 answer is missing; in the comparison with 1.16.0, one that lacks either. The union for the ratings is only
+  made when both versions are finished.
 - **Ratings**, after routing: one list per request with everything any arm shows and everything the blind pass named, in an order from a hash. The judge rates each skill once: helpful,
   neutral or misleading (`judge.ts --pass rate`). It is not told the label, the blind list, or which arm or version showed what. Only these ratings count; being on the blind list does not.
 - A skill keeps its first valid rating. One that an answer left out, or rated twice, is asked for once more, alone. What is still missing is scored twice, as misleading and as helpful, for both rules alike. Marks and vetoes must pass both times.
@@ -130,7 +131,8 @@ not simulated: P60 showed them on far fewer requests in every stored set.
 
 ## Commands
 
-All in one clone of `main` made inside WSL, where the library is. Git there sees a checkout made by Windows as changed, which `prompts.ts` refuses. Free unless marked.
+All in one clone of `main` made inside WSL, where the library is. Git there sees a checkout made by Windows as changed, which `prompts.ts` refuses. The exception is `generate.ts`: it needs a
+signed-in Codex, which on 2026-12-27 only Windows had. It then runs in a Windows checkout of the same commit, and its `raw/` is copied into the clone. Free unless marked.
 
 ```bash
 D=bench/results/2026-12-27-c27-confirm
@@ -138,8 +140,8 @@ npx tsx $D/generate.ts 1                                                        
 npx tsx $D/study.ts select
 npx tsx bench/judge.ts $D/labels --pass blind --model claude-opus-5-6 --max-usd 28      # Claude quota
 npx tsx $D/study.ts sample                                                              # or: generate.ts 2, select, judge, sample
-npx tsx $D/prompts.ts --model jev-1.13.0                                                # paid; again if requests are left
-npx tsx $D/prompts.ts --model jev-1.16.0                                                # paid; again if requests are left
+npx tsx $D/prompts.ts --model jev-1.13.0                                                # paid; again if it says requests are left
+npx tsx $D/prompts.ts --model jev-1.16.0                                                # paid; again if it says requests are left
 npx tsx $D/study.ts union
 npx tsx bench/judge.ts $D/ratings --blind-from $D/labels --pass rate --model claude-opus-5-6 --max-usd 14   # Claude quota
 
@@ -148,7 +150,7 @@ npx tsx bench/score.ts $D/jev-1.13.0 --policy "$P60" --against $D/jev-1.13.0 --l
 npx tsx $D/study.ts aside
 
 # C24's prompts, beside the study. PRIVATE is C24's folder, outside the repository.
-npx tsx $D/prompts.ts --private $PRIVATE --model jev-1.13.0                             # paid; the same for jev-1.16.0; again if prompts are left
+npx tsx $D/prompts.ts --private $PRIVATE --model jev-1.13.0                             # paid; the same for jev-1.16.0; again if it says requests are left
 npx tsx bench/judge.ts $PRIVATE/c27/labels --pass blind --model claude-opus-5-6 --max-usd 1.5   # Claude quota
 STUDY_DATA=$PRIVATE/c27 npx tsx $D/study.ts union
 npx tsx bench/judge.ts $PRIVATE/c27/ratings --blind-from $PRIVATE/c27/labels --pass rate --model claude-opus-5-6 --max-usd 1.5
