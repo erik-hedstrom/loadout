@@ -10,6 +10,7 @@ import { percentile, replayPreload, syntheticEmbeddings, syntheticLibrary } from
 import { hasTransformers } from '../src/embed.js';
 import { HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
 import { scanLibrary } from '../src/library.js';
+import { answerPrompt } from '../src/prompt-hook.js';
 
 // module.registerHooks came in Node 22.15; before it these tests cannot see the import, only its effects.
 const seesImports = 'registerHooks' in module;
@@ -22,6 +23,7 @@ const tempHome = () => {
 };
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   for (const home of homes.splice(0)) rmSync(home, { recursive: true, force: true });
 });
 
@@ -44,6 +46,21 @@ describe('hook latency benchmark', () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+
+  it('D31: its scripts fail on a missing model file instead of downloading it', async (test) => {
+    if (!(await hasTransformers())) test.skip();
+    const home = tempHome(), requests = join(home, 'requests.txt');
+    syntheticLibrary(home, 1, false);
+    const [skill] = scanLibrary(join(home, 'library'));
+    writeFileSync(join(home, 'blind.jsonl'), JSON.stringify({ id: 'a', need: 'helpful', useful: [skill!.name] }));
+    writeFileSync(join(home, 'decisions.jsonl'), JSON.stringify({ id: 'a', request: 'A request', loaded: [], offered: [] }));
+    const log = `data:text/javascript,${encodeURIComponent(`import { writeFileSync } from 'node:fs'; globalThis.fetch = async (url) => { writeFileSync(${JSON.stringify(requests)}, String(url)); throw new Error('offline'); };`)}`;
+    const { status, stderr } = spawnSync(process.execPath, ['--import', 'tsx', '--import', log, 'bench/results/2026-12-27-d31-first-prompt/reach.ts', join(home, 'blind.jsonl'), join(home, 'decisions.jsonl')],
+      { encoding: 'utf8', timeout: 25_000, env: { ...process.env, LOADOUT_HOME: home, HF_TOKEN: 'FAKE-hugging-face-token' } });
+    expect(existsSync(requests) && readFileSync(requests, 'utf8')).toBe(false);
+    expect([status, stderr]).toEqual([1, expect.stringContaining('allowRemoteModels=false')]);
+    expect(existsSync(join(home, 'index/models'))).toBe(false);
   });
 
   it('writes a synthetic vector cache the real store reads', async () => {
@@ -98,6 +115,8 @@ describe('hook latency benchmark', () => {
 
 describe('hook process start-up', async () => {
   const installed = await hasTransformers();
+  // A process on Windows leaves the embedding package alone (D31).
+  const embeds = process.platform !== 'win32';
   const PROMPT = 'Write a Playwright test for the login page';
 
   /** Runs the real CLI with the network replaced, logging the costly start-up work and each Jev request to a file. */
@@ -182,11 +201,11 @@ describe('hook process start-up', async () => {
 
   it('sends repository signals to Jev when one skill is automatic', async () => {
     const run = await hook({ skills: { deploy: MANUAL, tests: '' } });
-    expect(run).toMatchObject({ status: 0, stderr: '', log: [...(seesImports ? ['transformers'] : []), 'git', 'jev', 'repo sent', 'jev', 'repo sent'], state: [{ offered: ['tests'], injected: ['tests'] }] });
+    expect(run).toMatchObject({ status: 0, stderr: '', log: [...(seesImports && embeds ? ['transformers'] : []), 'git', 'jev', 'repo sent', 'jev', 'repo sent'], state: [{ offered: ['tests'], injected: ['tests'] }] });
     expect(run.stdout).not.toContain('deploy');
   });
 
-  it.runIf(seesImports)('reads the working folder after loading the embedding package', async () => {
+  it.runIf(seesImports && embeds)('reads the working folder after loading the embedding package', async () => {
     const cwd = join(tempHome(), 'late');
     const { log } = await hook({ skills: { tests: '' }, cwd, preload: `
       const { mkdirSync, writeFileSync } = await import('node:fs');
@@ -202,7 +221,7 @@ describe('hook process start-up', async () => {
   });
 
   // Without the optional package the hook ranks by keywords, by design.
-  it.each([{ cached: true, requests: installed ? 2 : 0 }, { cached: false, requests: 0 }])('ranks by embeddings alone when no word matches (vectors cached: $cached)', async ({ cached, requests }) => {
+  it.each([{ cached: true, requests: installed && embeds ? 2 : 0 }, { cached: false, requests: 0 }])('ranks by embeddings alone when no word matches (vectors cached: $cached)', async ({ cached, requests }) => {
     const prompt = 'zyzzyva quokka xylem';
     const { log } = await hook({ skills: { deploy: MANUAL, tests: '', 'more-tests': '' }, prompt, prepare: async (home) => {
       // Over maxCandidates, so skills that neither ranking finds are not filled in.
@@ -212,6 +231,24 @@ describe('hook process start-up', async () => {
       await syntheticEmbeddings(join(home, 'index', 'embeddings'), scanLibrary(join(home, 'library')), [prompt]);
     } });
     expect(log.filter((line) => line === 'jev')).toHaveLength(requests);
+  });
+
+  // The same prompt as above, on the running server.
+  it.runIf(installed)('ranks by embeddings on the server, on Windows too', async () => {
+    const home = tempHome(), prompt = 'zyzzyva quokka xylem';
+    for (const name of ['tests', 'more-tests']) {
+      mkdirSync(join(home, 'library/skills', name), { recursive: true });
+      writeFileSync(join(home, 'library/skills', name, 'SKILL.md'), `---\nname: ${name}\ndescription: Playwright login tests\n---\nBody.`);
+    }
+    writeFileSync(join(home, 'config.json'), JSON.stringify({ maxCandidates: 1 }));
+    vi.stubEnv('LOADOUT_HOME', home);
+    vi.stubEnv('TYPESAFE_API_KEY', 'hook-test-fake');
+    vi.stubEnv('TYPESAFE_BASE_URL', '');
+    await syntheticEmbeddings(join(home, 'index', 'embeddings'), scanLibrary(join(home, 'library')), [prompt]);
+    const jev = vi.fn(async () => { throw new Error('offline'); });
+    vi.stubGlobal('fetch', jev);
+    await answerPrompt({ session_id: 's', prompt_id: 'p', prompt, cwd: home }, { signal: new AbortController().signal }, { host: 'claude', by: 'server' });
+    expect(jev).toHaveBeenCalled();
   });
 
   it('still adds nothing when the working folder is gone, whatever the library holds', async () => {

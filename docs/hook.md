@@ -231,6 +231,10 @@ seconds after the start, against 1.52 s
 ([RESULTS](../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)).
 One Windows laptop, 1,204 skills, real Jev, whose two requests are most of what is left.
 
+On Windows a new process can need many seconds to load the embedding model, so there the command picks the skills to ask
+Jev about by keywords alone, which misses a few ([D31](../bench/RESULTS.md#d31-2026-12-27-on-windows-a-new-hook-process-no-longer-loads-the-embedding-model)). The server
+uses both, and loads the model when the session starts: on a machine where that is slow, a prompt sent meanwhile waits for it.
+
 The command on its own, as WSL setups run it: on 2026-10-12,
 `loadout hook claude` as a new process took a median 1.5 s with the library
 scan cache and 1.8 s without it; how much of that gap is the scan: not shown

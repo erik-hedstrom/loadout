@@ -5,6 +5,42 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## D31 (2026-12-27): on Windows a new hook process no longer loads the embedding model
+
+On one Windows laptop, loading the embedding model held up every new process that used it, for 7 to 12 seconds in this
+measurement and up to 30 the day before. Nothing else in the process runs meanwhile, the hook's own 20-second deadline
+included. So `loadout hook` on Windows now lets keywords alone pick the 200 skills Jev is asked about. The plugins' running server still uses
+both, and Linux, macOS and WSL are unchanged.
+
+How long a session's first prompt waits, ms, median (range), 10 runs each, before (`main` at `44d6e7b`) and after:
+
+| First prompt | Before | After |
+|---|---:|---:|
+| `loadout hook claude` alone | 7,528 (7,463 to 7,991) | 220 (214 to 230) |
+| Server and command, prompt sent when the server starts | 9,431 (8,771 to 11,639) | 431 (425 to 445) |
+| Server and command, prompt sent 2.5 s later | 8,849 (8,311 to 9,871) | 5,159 (5,061 to 5,265) |
+
+- **How it was measured.** A stand-in for Jev on the same machine that answers at once, a made-up key and 300 made-up skills, arms
+  interleaved, no other tests running. "Before" is `44d6e7b` and "after" is the same with only this change. Jev's own two requests come on top. The two-handler rows call a real server and a real
+  command as the plugin does, and end when both have answered, because Claude Code waits for both.
+- **The third row is what is left.** The command has the skills after a median 245 ms, but the server cannot say that it has nothing to
+  add until it has loaded the model, about 7.7 s after its start. So a prompt sent later waits less, and one sent just after loading
+  begins waits longer, up to about 7 s. Loading the model outside the server's main thread should remove this; it is not built.
+- **Every prompt got its skills here, before and after,** because the load stayed under 20 seconds. In C24's first check it
+  did not, and the hook added nothing ([C24](#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown)).
+- **What it costs.** Keywords alone miss some skills that the two together find. Of the stored prompts that showed a skill the blind
+  judge named, keywords still put one among the 200 candidates for 37 of 40 (C23, short requests; Wilson 80 to 97%) and 23 of 25 (C24; 75 to 98%).
+  With both it is all 65. So 5 of 65 prompts lose every such skill they had shown (3 to 17%). Whether another skill the judge named is still a candidate for those five was not
+  recorded; over all prompts that need one, keywords alone reach one for 50 of 63 (C23) and 32 of 36 (C24), both together for 50 and 33.
+  These counts use an empty repository named "project", while the hook also searches with the real one's name, files, dependencies and languages. What Jev would pick was not asked.
+  They concern every prompt that the command answers on Windows: usually the first one or none while the plugin's server answers,
+  otherwise all of them ([when](../docs/hook.md#two-handlers-per-prompt)).
+
+**Not shown:** another Windows machine, a live session, and how often the load is this slow. In
+[D27](#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook) the same laptop answered six immediate first prompts within 2.1 s.
+
+Raw timings (`rows.json`), candidate counts (`reach.txt`) and scripts: [results/2026-12-27-d31-first-prompt/](results/2026-12-27-d31-first-prompt/). C24's prompts are private, so only its counts are there. Cost: $0.
+
 ## C26 (2026-12-27): a stricter rule for prompts shows fewer needless skills on old requests, not confirmed, off by default
 
 The prompt hook shows skills on many prompts that need none. This is a stricter rule for prompts, replayed at no cost
