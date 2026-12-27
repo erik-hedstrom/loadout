@@ -21,7 +21,7 @@ How long a session's first prompt waits, ms, median (range), 10 runs each, befor
 | Server and command, prompt sent 2.5 s later | 8,849 (8,311 to 9,871) | 5,159 (5,061 to 5,265) |
 
 - **How it was measured.** A stand-in for Jev on the same machine that answers at once, a made-up key and 300 made-up skills, arms
-  interleaved, no other tests running. "After" is this change on top of that day's other changes, none of which touches how the model is loaded. Jev's own two requests come on top. The two-handler rows call a real server and a real
+  interleaved, no other tests running. "Before" is `44d6e7b` and "after" is the same with only this change. Jev's own two requests come on top. The two-handler rows call a real server and a real
   command as the plugin does, and end when both have answered, because Claude Code waits for both.
 - **The third row is what is left.** The command has the skills after a median 245 ms, but the server cannot say that it has nothing to
   add until it has loaded the model, about 7.7 s after its start. So a prompt sent later waits less, and one sent just after loading
