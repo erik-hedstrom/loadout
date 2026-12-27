@@ -31,9 +31,10 @@ const prompts = manifest(v.private).prompts.filter((p) => p.use && p.stratum ===
 // What study.ts union and judge.ts read.
 const plain = prompts.map((p) => ({ id: p.id, category: p.stratum, request: p.text, tier: 'medium', loaded: [], offered: [], shortlist: [], costUsd: 0, ms: 0 }));
 for (const target of ['routed.jsonl', 'labels/decisions.jsonl']) writeFileSync(join(out, target), plain.map((r) => persistJson(r, secrets)).join('\n') + '\n');
-const done = new Set(existsSync(file) ? readJsonl<SweepRow>(file).map((r) => r.id) : []);
+const stored = existsSync(file) ? readJsonl<SweepRow>(file) : [], done = new Set(stored.map((r) => r.id));
 const todo = prompts.filter((p) => !done.has(p.id));
-let cost = 0, answered = 0;
+// The cap is for the version, so an earlier start counts.
+let cost = stored.reduce((sum, r) => sum + r.costUsd, 0), answered = 0;
 for (const p of todo) {
   if (cost > Number(v['max-usd'])) { console.log('stopped at the cap'); break; }
   // No surface: the hook's own rule and its early stop stay out, so both answers are stored for every rule.
@@ -43,4 +44,4 @@ for (const p of todo) {
   answered++;
   appendFileSync(file, persistJson(sweepRow({ id: p.id, category: p.stratum, request: p.text }, d), secrets) + '\n');
 }
-console.log(`${v.model}, ${library.length} skills: ${answered} of ${todo.length} prompts answered, $${cost.toFixed(4)}`);
+console.log(`${v.model}, ${library.length} skills: ${answered} of ${todo.length} prompts answered, $${cost.toFixed(4)} with earlier starts`);
