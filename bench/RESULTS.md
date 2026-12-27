@@ -62,7 +62,7 @@ The judge favoured what it read second: 57 of the 89 verdicts that were not ties
 - One run per cell. Claude rated the skills, and Claude wrote most agent briefs. Erik has not judged the packets.
 - A packet can still show its arm by its style, or by the skill it followed.
 
-**Cost:** Claude $67.49 at list price on the subscription (Sonnet $13.90, Opus $50.42 of which $5.64 discarded, ratings $3.15, checks $0.02), Jev $0.20, Codex
+**Cost:** Claude $67.50 at list price on the subscription (Sonnet $13.90, Opus $50.42 of which $5.64 discarded, ratings $3.15, checks $0.03), Jev $0.20, Codex
 quota not priced.
 
 ## C23 (2026-12-26): new requests do not support moving to `jev-1.16.0`, in a study weaker than planned

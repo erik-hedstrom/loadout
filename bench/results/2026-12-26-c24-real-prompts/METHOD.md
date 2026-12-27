@@ -163,5 +163,6 @@ npx tsx judge-packets.ts --private <private> --model opus --score
 - **Private copies outside the private folder.** The runs' folders and the script's snapshots lay in the system's temporary folder on the same laptop. The snapshots' new git objects went into the
   base repository of their commit, which later runs at that commit copied. So a later agent had an earlier run's files in its `.git`, compressed. In the 58 saved streams of
   measured runs no tool call names that folder, and none of its paths appears. The script now keeps these objects apart, and the temporary folders are deleted when the pull request is merged.
+- **Costs that are not in the rows**, as the tools reported them: ratings $2.41 (today) and $0.74 (gate 0.3), and $0.03 of Haiku for three rounds of checks.
 - **Results** are in [RESULTS](../../RESULTS.md#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown),
   [analyse.md](analyse.md) and [judged.md](judged.md). The rule asks for two thirds of the decided pairs where something was shown: 4 of 7 (Sonnet) and 4 of 8 (Opus).
