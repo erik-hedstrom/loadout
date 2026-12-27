@@ -161,6 +161,7 @@ describe('Jev key redaction', () => {
     ['a JSON file, newlines written as \\n', `{"key": "${key('\\n')}\\n", "id": 7}`, '{"key": "[REDACTED]\\n", "id": 7}', 1],
     ['one line', `KEY="${key(' ')}" npm test`, 'KEY="[REDACTED]" npm test', 1],
     ['PGP armor', `Import ${key('\n', 'PGP PRIVATE KEY BLOCK')} please`, 'Import [REDACTED] please', 1],
+    ['a label with digits', `Use ${key('\n', 'ED25519 PRIVATE KEY')} here`, 'Use [REDACTED] here', 1],
     ['several keys', `a ${key('\n')} b ${key('\n', 'PRIVATE KEY')} c`, 'a [REDACTED] b [REDACTED] c', 2],
     ['right after another key', `sk-${'a'.repeat(24)}${key('\n')} c`, '[REDACTED][REDACTED] c', 2],
     ['no END: everything after BEGIN', ['a', BEGIN, ...BODY, 'Why is this refused?'].join('\n'), 'a\n[REDACTED]', 1],

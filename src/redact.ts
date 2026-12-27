@@ -17,7 +17,7 @@ const patterns = KEY_PATTERNS.map(({ pattern, flags }) => new RegExp(pattern, `$
  * follows. That can also drop words typed after a cut-off key, on purpose: nothing marks where such a key stops, and a
  * wrong guess would send part of it. PGP calls its armor "PRIVATE KEY BLOCK".
  */
-const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
+const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 
 /** A JWT can start repeatedly inside one base64url run; retrying its full regex there is quadratic. */
 function replaceJwt(text: string, replacement: () => string): string {
