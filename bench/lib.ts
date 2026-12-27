@@ -244,6 +244,21 @@ export function exactSignTest(b: number, c: number): number {
   return Math.min(1, (2 * tail) / 2 ** n);
 }
 
+const wilsonBounds = (k: number, n: number): [number, number] => {
+  const Z = 1.96, p = k / n, d = 1 + (Z * Z) / n, c = (p + (Z * Z) / (2 * n)) / d, h = (Z * Math.sqrt((p * (1 - p)) / n + (Z * Z) / (4 * n * n))) / d;
+  return [c - h, c + h];
+};
+/** 95% interval for candidate minus control in paired proportions: Newcombe (1998), method 10, without continuity correction. */
+export function pairedInterval(both: number, gained: number, lost: number, neither: number): { diff: number; low: number; high: number } {
+  const n = both + gained + lost + neither, a = both + gained, b = both + lost;
+  const p1 = a / n, p2 = b / n, diff = p1 - p2;
+  const [l1, u1] = wilsonBounds(a, n), [l2, u2] = wilsonBounds(b, n);
+  const margins = a * (n - a) * b * (n - b);
+  const phi = margins ? (both * neither - gained * lost) / Math.sqrt(margins) : 0;
+  const side = (x: number, y: number) => Math.sqrt(Math.max(0, x * x - 2 * phi * x * y + y * y));
+  return { diff, low: diff - side(p1 - l1, u2 - p2), high: diff + side(p2 - l2, u1 - p1) };
+}
+
 /** P(a random positive scores above a random negative), ties counting half; NaN when either side is empty. */
 export function auc(pos: number[], neg: number[]): number {
   let s = 0;

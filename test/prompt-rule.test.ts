@@ -4,14 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ratings, type Form } from '../bench/results/2026-12-26-c23-confirm/replay.js';
 import { readJsonl } from '../bench/lib.js';
 import { candidate, storedPolicy } from '../bench/need-audit.js';
-import type { SweepRow } from '../bench/sweep.js';
+import { readLabels, score, shown as show, totals } from '../bench/score.js';
 import { DEFAULT_CONFIG, validateConfig, type Config } from '../src/config.js';
 import { capabilityKey } from '../src/library.js';
 import type { Question, SystemOneClient } from '../src/jev.js';
-import { decide, NONE, noneShare, policyFrom, route, type Policy, type RouteInput } from '../src/route.js';
+import { decide, NONE, policyFrom, route, type Policy, type RouteInput } from '../src/route.js';
 import { labelDecisions, readJournal, recordDecision, summary } from '../src/trial.js';
 import type { Capability, RawRouting } from '../src/types.js';
 
@@ -19,36 +18,19 @@ const RESULTS = join(import.meta.dirname, '../bench/results');
 const C23 = join(RESULTS, '2026-12-26-c23-confirm');
 const promptRule = { none: 0.2, fit: 0.6 };
 const P60: Policy = { ...storedPolicy, promptRule };
-const replay = (raw: Omit<RawRouting, 'candidates'>, policy: Policy) => {
-  const d = decide(raw, new Map(raw.shortlist.map((k) => [k, candidate(raw.sources?.[k])])), policy);
-  return [...d.selected, ...d.suggested].map((s) => ({ key: capabilityKey(s.capability), inject: s.inject }));
-};
 
 describe('on stored Jev answers', () => {
-  // Rule, prompts that need a skill and are shown a useful one, prompts that need none and are shown one, skills shown, injected (helpful), wide answers that end it.
-  it.each<[Form, string, string, Policy, number, number, number, number, number, number]>([
-    ['short', '1.13.0', 'today', storedPolicy, 41, 105, 315, 18, 12, 247],
-    ['short', '1.13.0', 'promptRule', P60, 42, 52, 162, 18, 12, 247],
-    ['full', '1.13.0', 'today', storedPolicy, 22, 38, 131, 7, 7, 91],
-    ['full', '1.13.0', 'promptRule', P60, 22, 17, 70, 7, 7, 91],
-    ['short', '1.16.0', 'promptRule', P60, 39, 39, 135, 11, 10, 238],
-    ['full', '1.16.0', 'promptRule', P60, 20, 15, 59, 4, 4, 83],
-  ])('C23 %s %s, %s', (form, model, _name, policy, useful, needless, shown, injected, injectedHelpful, stops) => {
-    const blind = new Map(readJsonl<{ id: string; need: string; useful: string[] }>(join(C23, `judge-${form}/judge-blind.jsonl`)).map((b) => [b.id, b]));
-    const rated = ratings(C23, form);
-    const got = { needed: 0, none: 0, useful: 0, needless: 0, shown: 0, injected: 0, injectedHelpful: 0, stops: 0 };
-    for (const { id, raw } of readJsonl<SweepRow>(join(C23, `${form}-${model}/decisions.jsonl`))) {
-      const { need, useful: listed } = blind.get(id)!;
-      const helpful = (key: string) => (rated.get(`${id} ${key}`) ?? (listed.includes(key) ? 'helpful' : '')) === 'helpful';
-      const list = replay(raw!, policy);
-      if (need === 'none') (got.none++, (got.needless += Number(list.length > 0)));
-      else (got.needed++, (got.useful += Number(list.some((s) => helpful(s.key)))));
-      got.shown += list.length;
-      for (const s of list.filter((s) => s.inject)) (got.injected++, (got.injectedHelpful += Number(helpful(s.key))));
-      got.stops += Number(noneShare(raw!.wide.pick) > promptRule.none);
-    }
+  it.each<['short' | 'full', string, string, Policy, object]>([
+    ['short', '1.13.0', 'today', storedPolicy, { useful: 41, needless: 105, shown: 315, injected: 18, injectedHelpful: 12, stops: 0 }],
+    ['short', '1.13.0', 'promptRule', P60, { useful: 42, needless: 52, shown: 162, injected: 18, injectedHelpful: 12, stops: 247 }],
+    ['full', '1.13.0', 'today', storedPolicy, { useful: 22, needless: 38, shown: 131, injected: 7, injectedHelpful: 7, stops: 0 }],
+    ['full', '1.13.0', 'promptRule', P60, { useful: 22, needless: 17, shown: 70, injected: 7, injectedHelpful: 7, stops: 91 }],
+    ['short', '1.16.0', 'promptRule', P60, { useful: 39, needless: 39, shown: 135, injected: 11, injectedHelpful: 10, stops: 238 }],
+    ['full', '1.16.0', 'promptRule', P60, { useful: 20, needless: 15, shown: 59, injected: 4, injectedHelpful: 4, stops: 83 }],
+  ])('C23 %s %s, %s', (form, model, _name, policy, expected) => {
+    const labels = readLabels(['', '-offers', '-f7'].map((pass) => join(C23, `judge-${form}${pass}`)));
     const [needed, none] = form === 'short' ? [63, 297] : [30, 110];
-    expect(got).toEqual({ needed, none, useful, needless, shown, injected, injectedHelpful, stops });
+    expect(totals(score(readJsonl(join(C23, `${form}-${model}/decisions.jsonl`)), labels, policy))).toMatchObject({ needed, none, ...expected });
   });
 
   it.each([
@@ -58,7 +40,7 @@ describe('on stored Jev answers', () => {
     const got: Record<number, [number, number]> = {};
     for (const r of readJsonl<{ split: string; size: number; gold: string[]; raw?: RawRouting }>(join(RESULTS, dir, 'rows.jsonl'))) {
       if (r.split !== 'test' || !r.raw) continue;
-      const shown = replay(r.raw, P60).map((s) => s.key), at = (got[r.size] ??= [0, 0]);
+      const shown = show(r.raw, P60).keys, at = (got[r.size] ??= [0, 0]);
       if (r.gold.length) at[0] += Number(r.gold.every((g) => shown.includes(g)));
       else at[1] += Number(shown.length > 0);
     }

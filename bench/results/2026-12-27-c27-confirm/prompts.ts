@@ -1,0 +1,41 @@
+/**
+ * C27, beside the study: C24's prompts that Erik typed, on one Jev version, with the wide answer stored. Paid (Jev); resumes.
+ *   LOADOUT_HOME=<home with the real library> npx tsx prompts.ts --private <C24's folder> --model jev-1.13.0
+ * Prompts and answers go to <folder>/c27-<model>/decisions.jsonl and nowhere else. Prints counts only.
+ */
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
+import { parseArgs } from 'node:util';
+import { jevBaseUrl, loadConfig, paths, resolveApiKey } from '../../../src/config.js';
+import { libraryEmbeddings } from '../../../src/embed.js';
+import { isFollowUp } from '../../../src/hook.js';
+import { jevClient } from '../../../src/jev.js';
+import { scanLibrary, skillExcerpt } from '../../../src/library.js';
+import { repoSignals } from '../../../src/repo.js';
+import { route } from '../../../src/route.js';
+import { readJsonl } from '../../lib.js';
+import { heldSecrets, persistJson } from '../../redact.js';
+import { sweepRow, type SweepRow } from '../../sweep.js';
+import { checkout, commitBefore, manifest, REPO } from '../2026-12-26-c24-real-prompts/common.js';
+
+const { values: v } = parseArgs({ options: { private: { type: 'string' }, model: { type: 'string' } } });
+if (!v.private || !v.model || !['jev-1.13.0', 'jev-1.16.0'].includes(v.model)) throw new Error('needs --private and --model jev-1.13.0|jev-1.16.0');
+if (`${resolve(v.private)}${sep}`.startsWith(`${REPO}${sep}`)) throw new Error('the private folder must be outside the repository');
+const config = loadConfig(), apiKey = resolveApiKey(config);
+if (!apiKey) throw new Error('needs a TypeSafe key');
+const secrets = heldSecrets(apiKey), client = jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: v.model });
+const library = scanLibrary(paths.library()).filter((c) => c.kind === 'skill'), embeddings = await libraryEmbeddings(library, paths.embeddings());
+const out = join(v.private, `c27-${v.model}`), file = join(out, 'decisions.jsonl');
+mkdirSync(out, { recursive: true });
+const done = new Set(existsSync(file) ? readJsonl<SweepRow>(file).map((r) => r.id) : []);
+const todo = manifest(v.private).prompts.filter((p) => p.use && p.stratum === 'erik' && !isFollowUp(p.text) && !done.has(p.id));
+let cost = 0, answered = 0;
+for (const p of todo) {
+  // No surface: the hook's own rule and its early stop stay out, so both answers are stored for every rule.
+  const d = await route({ task: p.text.trim(), repo: repoSignals(checkout(commitBefore(p.ts))), library, config, client, excerpt: skillExcerpt, embeddings });
+  cost += d.stats.costUsd ?? 0;
+  if (!d.raw) continue;
+  answered++;
+  appendFileSync(file, persistJson(sweepRow({ id: p.id, category: p.stratum, request: p.text }, d), secrets) + '\n');
+}
+console.log(`${v.model}, ${library.length} skills: ${answered} of ${todo.length} prompts answered, $${cost.toFixed(4)}`);

@@ -1,0 +1,134 @@
+# C27 method (written 2026-12-27, before any request is written, labelled or routed)
+
+**Question.** On requests nobody has tuned on, does the prompt rule of C26 (`promptRule` with `none` 0.2 and `fit` 0.6, "P60" below) show as many
+useful skills as today's rule and fewer needless ones? If it passes, P60 becomes the default for prompts. It was chosen after about 110 tried
+rules, on requests used before, so those cannot confirm it.
+
+**Status:** not run. It needs a budget from Erik. Nothing is chosen or tuned on these requests, whatever the outcome.
+
+## Requests
+
+- **Writer.** Codex (`gpt-6.2-sol`, medium effort), with C23's prompts, caller and isolation ([generate.ts](generate.ts),
+  [limits](../2026-12-26-c23-confirm/METHOD.md#requests)). It sees nothing of the library and none of the earlier sets. For a category's second and later calls
+  it is shown the requests it wrote for that category.
+- **Ids first.** [plan.ts](plan.ts) gives every request an id before it is written, and uses only ids that `splitOf` puts in the test split.
+- **Rounds.** At most 1,200 are written, in three rounds of 600, 300 and 300. Round 1 has 120 everyday requests (E25's six themes) and 480 in C1's 17 categories. It
+  leans towards the categories that needed a skill most often in C23 and C1, and rounds 2 and 3 use only those. A round is written only if the labels so far give fewer than
+  260 requests that need a skill. Categories are never changed after routing has begun.
+- **One form.** The short form with C23's mix of lengths: a quarter under 15 words, half 20 to 45, the rest 45 to 80.
+- **Near-duplicates** of anything routed earlier (v4, C1, the synthetic tasks, E25, C23) or already kept are removed by C23's
+  [similar.ts](../2026-12-26-c23-confirm/similar.ts) and its thresholds.
+- **Labels before routing.** `judge.ts --pass blind` with `claude-opus-5-6` says for each request whether it needs a skill, and which ones help. Claude wrote none of
+  the requests. Manual-only skills are not in its catalog, because the router cannot pick them.
+- **Sample** ([study.ts](study.ts) `sample`), by a hash of the id: 260 that need a skill; 340 that need none, of them 100 from the everyday themes. The mix is chosen, so the
+  results are rates among requests that need a skill and among requests that do not. They say nothing about how common either is.
+
+| Requests that need a skill | What happens |
+|---|---|
+| 260 or more | 260 are routed |
+| 200 to 259 after round 3 | all are routed, and the lower chance of passing is stated |
+| fewer than 200 after round 3 | stop and tell Erik. No mark is loosened |
+
+## Routing and ratings
+
+- Each of the 600 is routed once on `jev-1.13.0` and once on `jev-1.16.0` with `bench/sweep.ts` on the real library, in WSL, from the `main` of that day. A sweep always asks both
+  Jev requests and stores the wide answer. The rules are then replayed on the stored answers.
+- **Failures.** A request without a Jev answer (keyword fallback) is rerun once, then left out and counted. On 1.13.0 that is a request whose 1.13.0 answer is
+  missing; in the comparison with 1.16.0, one that lacks either.
+- **Ratings**, after routing: one list per request with everything any arm shows and everything the blind pass named, in an order from a hash. The judge rates each skill once: helpful,
+  neutral or misleading (`judge.ts --pass rate`). It is not told the label, the blind list, or which arm or version showed what. Only these ratings count; being on the blind list does not.
+- A rating that is missing is asked for once more. What is still missing is scored twice, as misleading and as helpful, for both rules alike. Marks and vetoes must pass both times.
+
+## Arms
+
+| Arm | Jev | Rule | Role |
+|---|---|---|---|
+| today | 1.13.0 | what loadout ships | control |
+| P60 | 1.13.0 | need at least 0.5, "no skill needed" at most 0.2, at most 3 skills with a fit of at least 0.60 ([in full](../../RESULTS.md#c26-2026-12-27-a-stricter-rule-for-prompts-shows-fewer-needless-skills-on-old-requests-not-confirmed-off-by-default)) | **primary comparison**, on the same Jev answers as the control |
+| B50 | 1.13.0 | P60 with a fit of at least 0.70 | information |
+| P60, need 0.4 | 1.16.0 | P60 with a need score of at least 0.4 | read only if the primary comparison passes |
+
+## Marks
+
+Paired per request, 95% intervals (Newcombe's method 10, `pairedInterval` in `bench/lib.ts`). [bench/score.ts](../../score.ts) computes them.
+
+| | Measure | Passes when |
+|---|---|---|
+| 1 | A helpful skill is shown when one is needed | the interval excludes a loss of 5 points |
+| 2 | Something is shown when none is needed | on at least a third fewer requests, and the interval is below zero |
+| Veto | "Essential" requests with a helpful skill shown | P60 serves fewer of them than today. A net count on purpose: one lost and one gained cancel out, and the result names both |
+| Veto | Requests with a misleading skill shown | they rise and the interval lies above zero |
+
+- **Pass:** both marks, no veto, under both ways of scoring missing ratings.
+- **A pass that is still a loss.** Mark 1 tolerates a small one: with 180 served by both, 0 only by P60, 7 only by today's rule and 73 by neither, the interval is -4.8 to -0.7 points and passes. If the
+  whole interval is below zero, the result is published as a loss, and Erik decides before the default changes.
+- **Fail:** today's rule stays, the result goes into RESULTS, and nothing is retuned on these requests.
+- **Claims.** A pass supports "fewer needless skills, fewer Jev tokens, and no more than 5 points fewer useful skills". It says nothing about the finished work.
+
+**Chance of passing** ([power.ts](power.ts), [output](power.txt); 20,000 simulated studies, at P60's rates on C23's short requests and C1's test split). Those requests helped to choose the rule, so the first
+column is optimistic. Mark 2 passes in practically every run.
+
+| Requests that need a skill | Mark 1 passes at those rates | if P60 loses none | twice as many | three times as many |
+|---:|---:|---:|---:|---:|
+| 260 | 91% | 100% | 26% | 2% |
+| 230 | 88% | 100% | 23% | 2% |
+| 200 | 84% | 100% | 22% | 2% |
+
+So a failure of mark 1 is not proof that P60 is worse. The interval says whether a loss is shown.
+
+## Beside the marks
+
+- **For information:** B50, and every arm by need group, for the everyday themes and by length (`study.ts aside`).
+- **1.16.0**, only if the primary comparison passes: P60 with need 0.4 on 1.16.0 against today's rule on 1.13.0, with the same marks. A pass is not enough to move the default. C13's synthetic libraries of
+  5,000 and 20,000 skills must also show something on at most 3 of the 20 test tasks that need nothing, on 1.16.0. That run is a separate part of the budget. The version is Erik's decision.
+  - The libraries can be rebuilt: a copy of their source files is kept on Erik's laptop, not in git. The keyword arm, which needs no Jev, gives the stored top ten on 180 of 180 test rows checked
+    (130 at 1,000 skills, 25 each at 5,000 and 20,000; 2026-12-27).
+- **Erik's own prompts from C24** (44), on both versions with the wide answer stored ([prompts.ts](prompts.ts)), then labelled and rated by the same two passes. Descriptive: these prompts helped to
+  choose P60. The text, the answers and the judge's notes stay in a private folder. Only ids, counts and skill names are published.
+
+## Caps and stopping
+
+| Part | Expected | Cap |
+|---|---|---|
+| 600 requests on both versions, about 34 million tokens | $1.44 at $0.042 per million; $1.08 until 2026-12-31, while 1.16.0 costs half | $2.00 for this and the next row |
+| C24's 44 prompts on both versions | $0.11 | |
+| Optional: the synthetic check, 260 tasks on 1.16.0 | $0.25 to $0.31 | $0.35 |
+| Claude, up to 1,200 labels and 600 ratings, one call at a time | $9 to $45 at list price, on the subscription | $45 |
+| Codex, up to 53 calls | quota, not priced | 1,200 requests |
+
+- No sweep starts that could pass its cap with what the finished ones cost (`route.sh`). On a usage limit the work stops and resumes from the stored rows.
+- Mains power is checked before each sweep. Nothing heavy runs from 23:00 to 08:00.
+- The judge prints how many skills are in its catalog. It must be the real library without its manual-only skills. In F7 one pass ran on an empty library.
+
+## Limits known in advance
+
+- Requests written by a model are not real prompts. The library is one user's.
+- One judge, a Claude model, gives both the need label and the ratings.
+- Each request is the first of a session. In a real session a skill is listed once.
+- Skills that a prompt names itself are added by the hook whatever the rule says, and are not in these counts.
+
+## Commands
+
+In a checkout of `main` with the library. Free unless marked.
+
+```bash
+D=bench/results/2026-12-27-c27-confirm
+npx tsx $D/generate.ts 1                                                                # Codex quota
+npx tsx $D/study.ts select
+npx tsx bench/judge.ts $D/labels --pass blind --model claude-opus-5-6                   # Claude quota
+npx tsx $D/study.ts sample                                                              # or: generate.ts 2, select, judge, sample
+STUDY=$D CAP=1.88 bash $D/../2026-12-26-c23-confirm/route.sh jev-1.13.0 jev-1.13.0 routed.jsonl 0.042 0.80      # paid
+STUDY=$D CAP=1.88 bash $D/../2026-12-26-c23-confirm/route.sh jev-1.16.0 jev-1.16.0 routed.jsonl 0.042 0.80      # paid
+npx tsx $D/study.ts retry jev-1.13.0                                                    # per run, only if it had fallbacks; then sweep retry.jsonl and merge
+npx tsx $D/study.ts union
+npx tsx bench/judge.ts $D/ratings --blind-from $D/labels --pass rate --model claude-opus-5-6   # Claude quota
+
+P60='{"promptRule":{"none":0.2,"fit":0.6}}'
+npx tsx bench/score.ts $D/jev-1.13.0 --policy "$P60" --against $D/jev-1.13.0 --labels $D/labels --labels $D/ratings --rated-only
+npx tsx $D/study.ts aside
+# Only if that passes:
+npx tsx bench/score.ts $D/jev-1.16.0 --policy '{"promptRule":{"none":0.2,"fit":0.6},"need":0.4}' --against $D/jev-1.13.0 --labels $D/labels --labels $D/ratings --rated-only
+npx tsx bench/route-bench.ts --arms loadout --sizes 5000,20000 --split test --model jev-1.16.0                  # paid, optional, needs data/corpus.jsonl
+```
+
+The free steps were run once on a copy of C23's rows before this was committed. `aside` and `score.ts` gave C26's counts for them, and `select` removed a planted near-duplicate.

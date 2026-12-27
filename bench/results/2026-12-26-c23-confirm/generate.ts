@@ -10,12 +10,12 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { which } from '../../../src/launch.js';
-import { codexCli, pool } from '../../lib.js';
+import { codexCli, isEntry, pool } from '../../lib.js';
 import { CATEGORIES, EFFORT, MODEL, spares, THEMES } from './plan.js';
 
 const HERE = import.meta.dirname;
 /** seeds.ts's prompt with one line changed: the length, because real prompts are longer than C1's seeds (METHOD.md). */
-const SEEDS = `Write distinct requests that people type to an AI assistant or coding agent.
+export const SEEDS = `Write distinct requests that people type to an AI assistant or coding agent.
 - Write in the first person.
 - Vary the length: about a quarter under 15 words, half between 20 and 45 words, the rest 45 to 80 words.
 - Vary the register, from casual shorthand to more formal language.
@@ -25,7 +25,7 @@ const SEEDS = `Write distinct requests that people type to an AI assistant or co
 - Make each request self-contained.
 Return only the requested JSON object.`;
 /** E25's everyday prompt, unchanged. */
-const EVERYDAY = `Write distinct messages that a developer types to a coding agent during ordinary work.
+export const EVERYDAY = `Write distinct messages that a developer types to a coding agent during ordinary work.
 - 4 to 25 words each, the way people really type: often lower case, sometimes with a file or function name.
 - Every message must be ordinary work a strong general programmer does with an editor and a shell. None may need a documented procedure, a special file format, a named third-party product or service, or a specialist domain.
 - Never mention skills, plugins or the assistant's own capabilities.
@@ -35,7 +35,7 @@ Return only the requested JSON object.`;
 const OFF = ['shell_tool', 'unified_exec', 'view_image', 'apps', 'plugins', 'remote_plugin', 'multi_agent', 'browser_use', 'browser_use_external', 'computer_use', 'image_generation',
   'in_app_browser', 'hooks', 'goals', 'tool_suggest', 'code_mode_host', 'skill_mcp_dependency_install', 'sleep_tool'].flatMap((f) => ['--disable', f]);
 /** One call in an empty folder, without user config, rules, plugins or the list of installed skills. */
-async function codex(prompt: string, schema: unknown): Promise<unknown> {
+export async function codex(prompt: string, schema: unknown): Promise<unknown> {
   const dir = mkdtempSync(join(tmpdir(), 'c23-'));
   try {
     writeFileSync(join(dir, 'schema.json'), JSON.stringify(schema));
@@ -60,6 +60,7 @@ async function codex(prompt: string, schema: unknown): Promise<unknown> {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+if (isEntry(import.meta.url)) {
 const [command] = process.argv.slice(2), lanes = Number(process.argv[process.argv.indexOf('--lanes') + 1]) || 2;
 if (command === 'seeds') {
   mkdirSync(join(HERE, 'raw'), { recursive: true });
@@ -85,3 +86,4 @@ if (command === 'seeds') {
     console.log(`answered ${file}`);
   });
 } else throw new Error('usage: generate.ts seeds|expand');
+}
