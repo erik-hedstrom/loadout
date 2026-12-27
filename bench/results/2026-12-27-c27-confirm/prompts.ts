@@ -42,7 +42,8 @@ function checkSetup({ dir, library, config, code }: Routing): void {
   writeFileSync(file, setup + '\n');
 }
 
-export async function routeAll(r: Routing): Promise<{ stored: number; left: number; usd: number }> {
+/** Fails while a request is left, so that no later step starts on an unfinished run. */
+export async function routeAll(r: Routing): Promise<{ stored: number; usd: number }> {
   const out = join(r.dir, r.model), decisions = join(out, 'decisions.jsonl'), unanswered = join(out, 'unanswered.jsonl');
   mkdirSync(out, { recursive: true });
   checkSetup(r);
@@ -53,10 +54,10 @@ export async function routeAll(r: Routing): Promise<{ stored: number; left: numb
   // Seen here, because a decision keeps only the version that gave the first of the two answers.
   const client: SystemOneClient = { ask: async (...args) => { const answer = await jev.ask(...args); if (answer.model !== r.model) other = answer.model; return answer; } };
   const todo = r.items.filter(({ id }) => !done.has(id));
-  let stored = 0, failures = 0, stopped: string | undefined;
+  let stored = 0, failures = 0, why = 'some got no answer';
   for (const { repo, ...item } of todo) {
-    if (spent.usd() >= r.capUsd) { stopped = 'at the cap'; break; }
-    if (failures === FAILURES_IN_A_ROW) { stopped = `after ${failures} requests in a row without an answer`; break; }
+    if (spent.usd() >= r.capUsd) { why = 'stopped at the cap'; break; }
+    if (failures === FAILURES_IN_A_ROW) { why = `stopped after ${failures} requests in a row without an answer`; break; }
     const task = item.request.trim();
     // route() would go on with keywords alone when this fails. The store keeps the vector, so it is not computed twice.
     await r.embeddings?.query(task);
@@ -70,8 +71,8 @@ export async function routeAll(r: Routing): Promise<{ stored: number; left: numb
   }
   assertNoSecrets(r.dir, secrets);
   const left = todo.length - stored, usd = spent.usd();
-  if (stopped) throw new Error(`stopped ${stopped}, not finished: ${stored} requests stored now, ${left} left, about $${usd.toFixed(4)} spent on both versions so far`);
-  return { stored, left, usd };
+  if (left) throw new Error(`not finished, ${why}: ${stored} requests stored now, ${left} left, about $${usd.toFixed(4)} spent on both versions so far`);
+  return { stored, usd };
 }
 
 if (isEntry(import.meta.url)) {
@@ -96,7 +97,7 @@ if (isEntry(import.meta.url)) {
     } else items = readJsonl<SweepRequest>(join(dir, 'routed.jsonl')).map((i) => ({ ...i, repo: { name: 'project', files: [], dependencies: [], languages: {} } }));
     const git = (...args: string[]) => execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8' }).trim();
     if (git('status', '--porcelain', '--', 'src')) throw new Error('src/ has changes that are not committed');
-    const { stored, left, usd } = await routeAll({ dir, model: v.model, capUsd: CAP_USD[v.private ? 'private' : 'study'], items, library, config, apiKey, embeddings, code: git('rev-parse', 'HEAD:src') });
-    console.log(`${v.model}, ${library.length} skills: ${stored} of ${items.length} requests stored now, ${left} left, about $${usd.toFixed(4)} spent on both versions so far`);
+    const { stored, usd } = await routeAll({ dir, model: v.model, capUsd: CAP_USD[v.private ? 'private' : 'study'], items, library, config, apiKey, embeddings, code: git('rev-parse', 'HEAD:src') });
+    console.log(`${v.model}, ${library.length} skills: all ${items.length} requests stored, ${stored} of them now, about $${usd.toFixed(4)} spent on both versions so far`);
   } catch (error) { benchmarkFailure(error); }
 }

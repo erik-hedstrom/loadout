@@ -140,16 +140,17 @@ describe('a paid run', () => {
 
   it('stores both answers, and goes on where it stopped', async () => {
     const calls = jev();
-    expect(await go(['a', 'b'])).toMatchObject({ stored: 2, left: 0 });
+    expect((await go(['a', 'b'])).stored).toBe(2);
     expect(calls).toEqual(['Request a 1', 'Request a 2', 'Request b 1', 'Request b 2']);
-    expect(await go(['a', 'b', 'c'])).toMatchObject({ stored: 1, left: 0 });
+    expect((await go(['a', 'b', 'c'])).stored).toBe(1);
     expect(calls).toHaveLength(6);
     expect(rows().map((r) => [r.id, r.raw?.wide.inputTokens, r.raw?.close.inputTokens])).toEqual([['a', 20_000, 20_000], ['b', 20_000, 20_000], ['c', 20_000, 20_000]]);
   });
 
   it('counts the call that was paid for a request without an answer, and one that says nothing about its cost', async () => {
     jev((_request, second) => second);
-    expect((await go(['a'])).usd).toBeCloseTo(usd(20_000 + 25_000), 8);
+    await expect(go(['a'])).rejects.toThrow('about $0.0019 spent');
+    expect(spending(join(dir, 'jev-calls.jsonl'), 'jev').usd()).toBeCloseTo(usd(20_000 + 25_000), 8);
     // A process that was stopped leaves a start without an end.
     writeFileSync(join(dir, 'jev-calls.jsonl'), readFileSync(join(dir, 'jev-calls.jsonl'), 'utf8') + '{"start":true}\n');
     expect(spending(join(dir, 'jev-calls.jsonl'), 'jev').usd()).toBeCloseTo(usd(20_000 + 2 * 25_000), 8);
@@ -157,9 +158,9 @@ describe('a paid run', () => {
 
   it('asks once more for what was left unanswered, then stores it without an answer', async () => {
     jev((request) => request === 'Request a');
-    expect(await go(['a', 'b'])).toMatchObject({ stored: 1, left: 1 });
+    await expect(go(['a', 'b'])).rejects.toThrow(/not finished, some got no answer: 1 requests stored now, 1 left/);
     expect(rows('unanswered.jsonl')).toEqual([{ id: 'a' }]);
-    expect(await go(['a', 'b'])).toMatchObject({ stored: 1, left: 0 });
+    expect((await go(['a', 'b'])).stored).toBe(1);
     expect(rows().map((r) => [r.id, r.raw !== undefined])).toEqual([['b', true], ['a', false]]);
     const calls = jev();
     await go(['a', 'b']);
@@ -170,14 +171,14 @@ describe('a paid run', () => {
     jev(undefined, 'jev-1.16.0');
     await go(['a'], { model: 'jev-1.16.0' });
     const calls = jev();
-    await expect(go(['a', 'b'], { capUsd: usd(80_000) })).rejects.toThrow(/stopped at the cap, not finished: 1 requests stored now, 1 left/);
-    await expect(go(['a', 'b'], { capUsd: usd(80_000) })).rejects.toThrow(/stopped at the cap, not finished: 0 requests stored now, 1 left/);
+    await expect(go(['a', 'b'], { capUsd: usd(80_000) })).rejects.toThrow(/not finished, stopped at the cap: 1 requests stored now, 1 left/);
+    await expect(go(['a', 'b'], { capUsd: usd(80_000) })).rejects.toThrow(/not finished, stopped at the cap: 0 requests stored now, 1 left/);
     expect(calls).toEqual(['Request a 1', 'Request a 2']);
   });
 
   it('stops when Jev is down, before the rest lose their first chance', async () => {
     jev(() => true);
-    await expect(go(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).rejects.toThrow(/stopped after 5 requests in a row without an answer, not finished: 0 requests stored now, 7 left/);
+    await expect(go(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).rejects.toThrow(/not finished, stopped after 5 requests in a row without an answer: 0 requests stored now, 7 left/);
     expect(rows('unanswered.jsonl')).toHaveLength(5);
   });
 
@@ -209,6 +210,6 @@ describe('a paid run', () => {
     label(catalogHash(changed));
     await expect(go(['a', 'b'])).rejects.toThrow(/labels were made with another library/);
     label(catalogHash(library));
-    expect(await go(['a', 'b'])).toMatchObject({ stored: 1 });
+    expect((await go(['a', 'b'])).stored).toBe(1);
   });
 });
