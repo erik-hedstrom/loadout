@@ -37,11 +37,11 @@ If fewer than 340 need none after round 3, all of them are routed and the number
 
 ## Routing and ratings
 
-- Each of the 600 is routed once on `jev-1.13.0` and once on `jev-1.16.0` with [prompts.ts](prompts.ts) on the real library's skills, in WSL, from the `main` of that day. It always
+- Each of the 600 is routed once on `jev-1.13.0` and once on `jev-1.16.0` with [prompts.ts](prompts.ts) on the real library's skills, from the `main` of that day. It always
   asks both Jev requests and stores both answers. The rules are then replayed on them.
 - **One setup.** Labels, both versions and ratings must see the same library: each step stores a hash of the skills' names, origins, descriptions and openings, and the next one refuses
-  another. `prompts.ts` also stops on changed retrieval settings, on changed or uncommitted code in `src/`, on a request that cannot be embedded, and when either of Jev's two answers
-  comes from another version than it asked for.
+  another. `prompts.ts` also stops on an empty library, on other retrieval settings than the defaults, on changed or uncommitted code in `src/`, on a request that cannot be
+  embedded, and when either of Jev's two answers comes from another version than it asked for.
 - **Failures.** A second start asks once more for each request without a Jev answer. What is still missing is left out and counted. On 1.13.0 that is a request whose 1.13.0
   answer is missing; in the comparison with 1.16.0, one that lacks either. The union for the ratings is only made when both versions are finished.
 - **Ratings**, after routing: one list per request with everything any arm shows and everything the blind pass named, in an order from a hash. The judge rates each skill once: helpful,
@@ -115,7 +115,7 @@ not simulated: P60 showed them on far fewer requests in every stored set.
   gave no token count is estimated at 25,000 tokens, more than any stored so far, and 1.16.0 is counted at the full price. No request starts once the cap is reached, so it is passed by
   one request at most, and in the synthetic run by the three in progress.
 - **Claude.** `judge.ts --max-usd` does the same with the list price that Claude Code reports per call (`judge-cost.jsonl`), written down before the answer is checked. A call that gave no
-  price is estimated at $1.
+  price, also one with a usable answer, is estimated at $1.
 - **At a cap** the work stops with an error and Erik is told. The scripts refuse to sample with a label missing, to rate with a route missing, and to score with a rating missing that has not
   been asked for twice. On a usage limit the work also stops, and goes on later from the stored rows. The synthetic run cannot go on: it has one start, and another needs Erik.
 - Mains power and the clock are checked before each run. Nothing heavy runs from 23:00 to 08:00.
@@ -130,7 +130,7 @@ not simulated: P60 showed them on far fewer requests in every stored set.
 
 ## Commands
 
-In a checkout of `main` with the library. Free unless marked.
+All in one clone of `main` made inside WSL, where the library is. Git there sees a checkout made by Windows as changed, which `prompts.ts` refuses. Free unless marked.
 
 ```bash
 D=bench/results/2026-12-27-c27-confirm

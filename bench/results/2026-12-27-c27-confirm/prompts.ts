@@ -9,11 +9,11 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { jevBaseUrl, loadConfig, paths, resolveApiKey, type Config } from '../../../src/config.js';
+import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey, type Config } from '../../../src/config.js';
 import { libraryEmbeddings, type EmbeddingStore } from '../../../src/embed.js';
 import { isFollowUp } from '../../../src/hook.js';
 import { jevClient, type SystemOneClient } from '../../../src/jev.js';
-import { scanLibrary, skillExcerpt } from '../../../src/library.js';
+import { canAutoInvoke, scanLibrary, skillExcerpt } from '../../../src/library.js';
 import { repoSignals } from '../../../src/repo.js';
 import { route } from '../../../src/route.js';
 import type { Capability, RepoSignals } from '../../../src/types.js';
@@ -32,11 +32,12 @@ const FAILURES_IN_A_ROW = 5;
 export interface Routing { dir: string; model: string; capUsd: number; items: (SweepRequest & { repo: RepoSignals })[]; library: Capability[]; config: Config; apiKey: string; embeddings?: EmbeddingStore; /** The version of loadout's own code. */ code: string }
 
 /** Everything but the Jev version must be the same for both versions, and the library the one the labels were made with. */
-function checkSetup({ dir, library, config, embeddings, code }: Routing): void {
-  if (config.router !== 'jev') throw new Error('config.json does not route with Jev');
+function checkSetup({ dir, library, config, code }: Routing): void {
+  for (const key of ['router', 'maxCandidates', 'shortlist', 'embeddings'] as const) if (config[key] !== DEFAULT_CONFIG[key]) throw new Error(`config.json changes ${key}; the study is about the default`);
+  if (!library.some(canAutoInvoke)) throw new Error('the library has no skill to route to');
   const catalog = catalogHash(library), file = join(dir, 'setup.json');
-  const setup = JSON.stringify({ catalog, skills: library.length, maxCandidates: config.maxCandidates, shortlist: config.shortlist, embeddings: embeddings !== undefined, code });
-  if (existsSync(file) && readFileSync(file, 'utf8').trim() !== setup) throw new Error('the library, the settings or the code of loadout changed since the first start (setup.json)');
+  const setup = JSON.stringify({ catalog, skills: library.length, code });
+  if (existsSync(file) && readFileSync(file, 'utf8').trim() !== setup) throw new Error('the library or the code of loadout changed since the first start (setup.json)');
   checkLabels(dir, catalog);
   writeFileSync(file, setup + '\n');
 }
@@ -52,10 +53,10 @@ export async function routeAll(r: Routing): Promise<{ stored: number; left: numb
   // Seen here, because a decision keeps only the version that gave the first of the two answers.
   const client: SystemOneClient = { ask: async (...args) => { const answer = await jev.ask(...args); if (answer.model !== r.model) other = answer.model; return answer; } };
   const todo = r.items.filter(({ id }) => !done.has(id));
-  let stored = 0, failures = 0;
+  let stored = 0, failures = 0, stopped: string | undefined;
   for (const { repo, ...item } of todo) {
-    if (spent.usd() >= r.capUsd) { console.log('stopped at the cap'); break; }
-    if (failures === FAILURES_IN_A_ROW) { console.log(`stopped: Jev left ${failures} requests in a row unanswered`); break; }
+    if (spent.usd() >= r.capUsd) { stopped = 'at the cap'; break; }
+    if (failures === FAILURES_IN_A_ROW) { stopped = `after ${failures} requests in a row without an answer`; break; }
     const task = item.request.trim();
     // route() would go on with keywords alone when this fails. The store keeps the vector, so it is not computed twice.
     await r.embeddings?.query(task);
@@ -68,7 +69,9 @@ export async function routeAll(r: Routing): Promise<{ stored: number; left: numb
     else appendFileSync(unanswered, JSON.stringify({ id: item.id }) + '\n');
   }
   assertNoSecrets(r.dir, secrets);
-  return { stored, left: todo.length - stored, usd: spent.usd() };
+  const left = todo.length - stored, usd = spent.usd();
+  if (stopped) throw new Error(`stopped ${stopped}, not finished: ${stored} requests stored now, ${left} left, about $${usd.toFixed(4)} spent on both versions so far`);
+  return { stored, left, usd };
 }
 
 if (isEntry(import.meta.url)) {
