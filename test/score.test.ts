@@ -9,10 +9,11 @@ import type { SweepRow } from '../bench/sweep.js';
 
 const temps: string[] = [];
 afterAll(() => temps.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
-const labels = (blind: unknown[], verdicts?: unknown[]) => {
+const labels = (blind: unknown[], verdicts?: unknown[], request = 'Request r') => {
   const dir = mkdtempSync(join(tmpdir(), 'loadout-score-'));
   temps.push(dir);
   const write = (name: string, rows: unknown[]) => writeFileSync(join(dir, name), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  write('decisions.jsonl', [{ id: 'r', request }, { id: 'no-answer', request: 'No answer' }]);
   if (blind.length) write('judge-blind.jsonl', blind);
   if (verdicts) write('judge-verdicts.jsonl', verdicts);
   return dir;
@@ -61,12 +62,12 @@ describe('the marks', () => {
 describe('labels', () => {
   /** One request on which Jev finds `a` and `b` an exact fit. */
   const rows = [{
-    id: 'r', raw: {
+    id: 'r', request: 'Request r', raw: {
       model: 'fake', shortlist: ['a', 'b'], sources: { a: 'skill:a', b: 'skill:b' },
       wide: { pick: { a: 0.5, b: 0.4 }, need: { need_procedure: 1, general_enough: 0 }, tier: {}, inputTokens: 10, ms: 1 },
       close: { pick: { a: 0.5, b: 0.4 }, fit: { a: { 3: 1 }, b: { 3: 1 } }, specific: { a: 1, b: 1 }, inputTokens: 5, ms: 1 },
     },
-  }, { id: 'no-answer' }, { id: 'no-label', raw: {} }] as unknown as SweepRow[];
+  }, { id: 'no-answer', request: 'No answer' }, { id: 'no-label', raw: {} }] as unknown as SweepRow[];
   const blind = [{ id: 'r', need: 'helpful', useful: ['a'], note: '' }, { id: 'no-answer', need: 'none', useful: [], note: '' }];
   const rated = (loaded: object[]) => [{ id: 'r', loaded, note: '' }];
   const ratings = (dirs: string[], ratedOnly?: boolean, missing?: Rating) => [...score(rows, readLabels(dirs, ratedOnly), policyOf(), missing)].map(([id, o]) => [id, o.ratings]);
@@ -84,6 +85,11 @@ describe('labels', () => {
     expect(ratings([dir], false, 'misleading')).toEqual([['r', ['helpful', 'misleading']]]);
     expect(ratings([dir], true, 'misleading')).toEqual([['r', ['misleading', 'misleading']]]);
     expect(ratings([dir], true, 'helpful')).toEqual([['r', ['helpful', 'helpful']]]);
+  });
+
+  it('hold only for the text that was labelled, not for another form with the same id', () => {
+    expect(() => ratings([labels(blind, undefined, 'The long form of request r')])).toThrow(/r is not the request that was labelled/);
+    expect(() => ratings([labels(blind), labels([], [], 'The long form of request r')])).toThrow(/two texts for r/);
   });
 
   it('refuse a folder without blind labels, a repeated request and a misspelled policy value', () => {

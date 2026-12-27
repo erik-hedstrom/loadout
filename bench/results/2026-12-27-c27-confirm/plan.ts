@@ -1,4 +1,6 @@
 /** C27: which requests are written, in rounds, and the rules that are replayed on them. METHOD.md explains both. */
+import { existsSync, realpathSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { splitOf } from '../../lib.js';
 import { CATEGORIES, THEMES } from '../2026-12-26-c23-confirm/plan.js';
 
@@ -14,7 +16,7 @@ export const ROUNDS: Record<string, number>[] = [
 const BATCH = 30;
 export const TARGET = { needed: 260, none: 340, noneEveryday: 100, least: 200 };
 
-export interface Job { file: string; kind: 'everyday' | 'seeded'; name: string; about: string; ids: string[] }
+interface Job { file: string; kind: 'everyday' | 'seeded'; name: string; about: string; ids: string[] }
 /** Every request has its id before it is written, and only ids of the test split are used (AGENTS.md, evaluation discipline). */
 export function jobs(round: number): Job[] {
   const taken = new Map<string, number>(), out: Job[] = [];
@@ -30,6 +32,29 @@ export function jobs(round: number): Job[] {
     for (const [name, , gloss] of CATEGORIES) if (ROUNDS[r - 1]![name]) add(r, 'seeded', name, gloss, ROUNDS[r - 1]![name]!);
   }
   return out;
+}
+
+/**
+ * The requests to route, from the labelled ones in the order they are taken in. `none` leans on requests outside the everyday themes, and
+ * those themes are only written in round 1, so another round is asked for when the others cannot fill it. After the last round a gap in
+ * one kind is filled with the other.
+ */
+export function sample<T extends { id: string }>(needed: T[], none: T[], lastRound: boolean): T[] | 'another round' | 'stop' {
+  const everyday = none.filter((r) => r.id.startsWith('c27-e-')), other = none.filter((r) => !r.id.startsWith('c27-e-'));
+  const others = TARGET.none - Math.min(TARGET.noneEveryday, everyday.length);
+  if (!lastRound && (needed.length < TARGET.needed || other.length < others)) return 'another round';
+  if (needed.length < TARGET.least) return 'stop';
+  const filled = other.slice(0, others);
+  return [...needed.slice(0, TARGET.needed), ...filled, ...everyday.slice(0, TARGET.none - filled.length)];
+}
+
+/** The folder's real path, or an error when it lies in a git checkout: links and other spellings of a path are followed first. */
+export function outsideGit(folder: string): string {
+  const real = realpathSync.native(folder);
+  for (let dir = real; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, '.git'))) throw new Error('a folder for private prompts must be outside every git checkout');
+    if (dir === dirname(dir)) return real;
+  }
 }
 
 /** Whatever one of these shows is rated. The first two decide, the third is for information, the last is read only if the first passes. */

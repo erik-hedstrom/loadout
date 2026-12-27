@@ -15,7 +15,7 @@
  * split by hash: tune policies on dev with bench/tune.ts, report on test.
  * loadout rows store the raw Jev answers so policies replay without API calls.
  *
- *   npx tsx bench/route-bench.ts [--sizes 1000,5000,20000] [--arms popular,bm25,hybrid,loadout] [--frontier 20] [--split test] [--model jev-1.16.0]
+ *   npx tsx bench/route-bench.ts [--sizes 1000,5000,20000] [--arms popular,bm25,hybrid,loadout] [--frontier 20] [--split test] [--model jev-1.16.0] [--max-usd 0.35]
  */
 import { assertNoSecrets, persistJson, heldSecrets, benchmarkFailure } from './redact.js';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -44,6 +44,7 @@ import {
   type CorpusSkill,
   type Row,
 } from './lib.js';
+import { jevSpending } from './spend.js';
 
 try {
 const { values } = parseArgs({
@@ -60,6 +61,8 @@ const { values } = parseArgs({
     split: { type: 'string' },
     /** The Jev version to route with, instead of the configured one. */
     model: { type: 'string' },
+    /** Fail once Jev's calls have cost this much, failed and repeated ones included. */
+    'max-usd': { type: 'string' },
   },
 });
 
@@ -108,7 +111,6 @@ const config: Config = { ...DEFAULT_CONFIG, jev: { ...base.jev, model: values.mo
 const apiKey = resolveApiKey(base);
 const secrets = heldSecrets(apiKey);
 if (ARMS.has('loadout') && !apiKey) throw new Error('loadout arm needs TYPESAFE_API_KEY or jev.apiKeyFile in ~/.loadout/config.json');
-const client = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 30_000, retries: 5 }) : undefined;
 
 const store = new EmbeddingStore(join(DATA, 'embeddings'));
 if (ARMS.has('hybrid') || ARMS.has('loadout')) {
@@ -123,6 +125,9 @@ const outDir = join(RESULTS, `${stamp}-${label}`);
 mkdirSync(outDir, { recursive: true });
 const rowsFile = join(outDir, 'rows.jsonl');
 writeFileSync(join(outDir, 'config.json'), persistJson({ sizes: SIZES, arms: [...ARMS], config: { ...config, jev: { ...config.jev, apiKeyFile: undefined } } }, secrets));
+const spent = jevSpending(join(outDir, 'jev-calls.jsonl')), cap = Number(values['max-usd'] ?? Infinity);
+if (!(cap > 0)) throw new Error('--max-usd must be a number above 0');
+const client = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 30_000, retries: 5, onUsage: spent.onUsage }) : undefined;
 const emit = (row: Row) => appendFileSync(rowsFile, persistJson(row, secrets) + '\n');
 
 const goldTasks = tasks.filter((t) => t.gold.length);
@@ -171,6 +176,7 @@ await pool(jobs, Number(values.concurrency), async ({ task, size }) => {
   }
 
   if (ARMS.has('loadout') && client) {
+    if (spent.usd() >= cap) throw new Error('stopped at the cap: the rows are incomplete');
     const decision = await route({ task: task.task, repo: task.repo, library, config, client, embeddings: values.embed ? store : undefined });
     jevCost += decision.stats.costUsd ?? 0;
     const names = decision.selected.map((s) => s.capability.name);

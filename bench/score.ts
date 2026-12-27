@@ -12,8 +12,9 @@
  * only the values it names; the rest is what loadout ships. --against makes the
  * first sweep the candidate and prints the marks (see `marks`).
  *
- * Not covered: skills that a request names itself, which the hook adds
- * whatever the router says, and for which it never stops early.
+ * Sweeps of skills only: a row with an MCP server is refused. Not covered:
+ * skills that a request names itself, which the hook adds whatever the router
+ * says. It never stops early for them, so the saved tokens are an upper bound.
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,7 +29,7 @@ import type { SweepRow } from './sweep.js';
 type Raw = NonNullable<SweepRow['raw']>;
 export type Rating = 'helpful' | 'neutral' | 'misleading';
 interface Blind { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
-export interface Labels { blind: Map<string, Blind>; ratings: Map<string, Rating> }
+interface Labels { blind: Map<string, Blind>; ratings: Map<string, Rating>; requests: Map<string, string> }
 
 export function readLabels(dirs: string[], ratedOnly = false): Labels {
   const files = (name: string) => dirs.map((d) => join(d, name)).filter((f) => existsSync(f));
@@ -38,7 +39,13 @@ export function readLabels(dirs: string[], ratedOnly = false): Labels {
   for (const v of files('judge-verdicts.jsonl').flatMap((f) => readJsonl<{ id: string; loaded: { key: string; rating: Rating }[] }>(f))) {
     for (const l of v.loaded) if (!ratings.has(`${v.id} ${l.key}`)) ratings.set(`${v.id} ${l.key}`, l.rating);
   }
-  return { blind: new Map(readJsonl<Blind>(blindFile).map((b) => [b.id, ratedOnly ? { ...b, useful: [] } : b])), ratings };
+  // Two forms of one request share an id, and a label holds only for the text the judge read.
+  const requests = new Map<string, string>();
+  for (const { id, request } of files('decisions.jsonl').flatMap((f) => readJsonl<SweepRow>(f))) {
+    if (requests.has(id) && requests.get(id) !== request) throw new Error(`the label folders have two texts for ${id}`);
+    requests.set(id, request);
+  }
+  return { requests, blind: new Map(readJsonl<Blind>(blindFile).map((b) => [b.id, ratedOnly ? { ...b, useful: [] } : b])), ratings };
 }
 
 /** What loadout ships, with the named values changed, inside `inject` and `winner` too. A misspelled one would silently score another policy. */
@@ -68,10 +75,11 @@ export function shown(raw: Raw, policy: Policy): { keys: string[]; injected?: st
 
 export interface Outcome { need: Blind['need']; ratings: (Rating | undefined)[]; injected?: Rating | 'unrated'; tokens: number; stopped: number }
 /** By request id. A request that Jev did not answer, or that has no label, is left out. `missing` stands in for a rating nobody gave. */
-export function score(rows: SweepRow[], { blind, ratings }: Labels, policy: Policy, missing?: Rating): Map<string, Outcome> {
+export function score(rows: SweepRow[], { blind, ratings, requests }: Labels, policy: Policy, missing?: Rating): Map<string, Outcome> {
   const out = new Map<string, Outcome>();
-  for (const { id, raw } of rows) {
+  for (const { id, request, raw } of rows) {
     const label = blind.get(id);
+    if (label && requests.get(id) !== request) throw new Error(`${id} is not the request that was labelled`);
     if (!raw || !label) continue;
     if (out.has(id)) throw new Error(`duplicate request ID: ${id}`);
     const rate = (key: string) => ratings.get(`${id} ${key}`) ?? (label.useful.includes(key) ? 'helpful' : missing);
@@ -102,7 +110,7 @@ export function totals(outcomes: Map<string, Outcome>) {
   };
 }
 
-export interface Pair { both: number; gained: number; lost: number; neither: number; diff: number; low: number; high: number }
+interface Pair { both: number; gained: number; lost: number; neither: number; diff: number; low: number; high: number }
 /** Paired over the requests both sides have: `gained` holds only for the candidate, `lost` only for the control. */
 export function pair(control: Map<string, Outcome>, now: Map<string, Outcome>, among: (o: Outcome) => boolean, test: (o: Outcome) => boolean): Pair {
   const n = { both: 0, gained: 0, lost: 0, neither: 0 };
@@ -148,7 +156,7 @@ if (isEntry(import.meta.url)) {
   const labels = readLabels(v.labels, v['rated-only']);
   const read = (from: string) => readJsonl<SweepRow>(join(from, 'decisions.jsonl')).filter((r) => !v.split || splitOf(r.id) === v.split);
   const sides = [{ name: 'sweep', rows: read(dir), policy: policyOf(v.policy) }, ...(v.against ? [{ name: 'against', rows: read(v.against), policy: policyOf(v['against-policy']) }] : [])];
-  console.log('| | Useful skill shown, needed | Essential | Something shown, none needed | Skills shown | Helpful / misleading / unrated | Prompts with a misleading skill | Injected (helpful) | Stopped early | Jev tokens saved |\n|---|---|---|---|---:|---|---:|---|---|---|');
+  console.log('| | Useful skill shown, needed | Essential | Something shown, none needed | Skills shown | Helpful / misleading / unrated | Prompts with a misleading skill | Injected (helpful) | Stopped early | Jev tokens saved, at most |\n|---|---|---|---|---:|---|---:|---|---|---|');
   const notes: string[] = [];
   for (const { name, rows, policy } of sides) {
     const t = totals(score(rows, labels, policy));
