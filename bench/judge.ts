@@ -12,7 +12,7 @@
  *
  * To compare several rules or Jev versions, run the two steps apart instead.
  * --pass blind labels the requests before anything is routed. --pass rate
- * rates everything in `loaded` (the union of what the systems show) and
+ * rates everything the rows show (for several systems, their union) and
  * everything on the blind list, in an order from a hash. It does not tell the
  * judge the label, the blind list or which system showed what, writes
  * judge-verdicts.jsonl and no report: bench/score.ts scores.
@@ -46,7 +46,7 @@ function toRate(sweep: SweepRow[], blind: Blind[]): SweepRow[] {
   const order = (id: string, key: string) => createHash('sha256').update(`${id} ${key}`).digest('hex');
   return sweep.map((r) => {
     if (!named.has(r.id)) throw new Error(`--pass rate: no blind answer for ${r.id}`);
-    const keys = [...new Set([...r.loaded.map((p) => p.key), ...named.get(r.id)!])];
+    const keys = [...new Set([...[...r.loaded, ...r.offered].map((p) => p.key), ...named.get(r.id)!])];
     return { ...r, loaded: keys.sort((a, b) => order(r.id, a).localeCompare(order(r.id, b))).map((key) => ({ key, fit: 0 })), offered: [] };
   });
 }
@@ -78,7 +78,7 @@ export async function judgeSweep(args: string[]): Promise<void> {
   if (!offline && values['verdicts-from']) throw new Error('--verdicts-from requires --offline');
   const { pass } = values;
   if (pass !== undefined && (offline || !['blind', 'rate'].includes(pass))) throw new Error('--pass is blind or rate, without --offline');
-  if (pass === 'rate' && !values['blind-from']) throw new Error('--pass rate requires --blind-from');
+  if (pass && (pass === 'rate') !== (values['blind-from'] !== undefined)) throw new Error('--pass rate requires --blind-from, and --pass blind makes the labels itself');
   const backend = offline ? 'offline' : backendOf(values.backend!, values.effort);
   const model = values.model ?? (values.backend === 'codex' ? 'gpt-6.1-sol' : 'opus');
   const judge = { backend, model, effort: values.effort ?? null, ...(backend === 'files' ? { producer: 'unverified' } : {}) };

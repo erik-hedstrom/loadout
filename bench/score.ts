@@ -41,12 +41,22 @@ export function readLabels(dirs: string[], ratedOnly = false): Labels {
   return { blind: new Map(readJsonl<Blind>(blindFile).map((b) => [b.id, ratedOnly ? { ...b, useful: [] } : b])), ratings };
 }
 
-/** What loadout ships, with the named values changed. */
+/** What loadout ships, with the named values changed, inside `inject` and `winner` too. A misspelled one would silently score another policy. */
 export function policyOf(json = '{}'): Policy {
-  const changes = JSON.parse(json) as Partial<Policy>;
-  const unknown = Object.keys(changes).filter((k) => !(k in storedPolicy) && k !== 'promptRule');
+  const policy: Record<string, unknown> = { ...storedPolicy }, unknown: string[] = [];
+  for (const [name, value] of Object.entries<object>(JSON.parse(json))) {
+    const now = name === 'promptRule' ? { none: undefined, fit: undefined } : policy[name];
+    if (now === undefined) unknown.push(name);
+    else if (typeof now !== 'object') policy[name] = value;
+    else {
+      unknown.push(...Object.keys(value).filter((k) => !(k in now!)).map((k) => `${name}.${k}`));
+      policy[name] = { ...now, ...value };
+    }
+  }
+  const { promptRule: rule } = policy as { promptRule?: { none?: number; fit?: number } };
+  if (rule && (rule.none === undefined || rule.fit === undefined)) unknown.push('promptRule without both none and fit');
   if (unknown.length) throw new Error(`no such policy value: ${unknown.join(', ')}`);
-  return { ...storedPolicy, ...changes };
+  return policy as unknown as Policy;
 }
 
 /** The skills a policy puts in front of the agent, loaded or offered, and the one it injects. */
@@ -103,6 +113,10 @@ export function pair(control: Map<string, Outcome>, now: Map<string, Outcome>, a
   return { ...n, ...pairedInterval(n.both, n.gained, n.lost, n.neither) };
 }
 
+/** The two marks, on pairs of "a helpful skill is shown" and of "something is shown". */
+export const keepsUseful = (p: Pick<Pair, 'low'>) => p.low > -0.05;
+export const cutsNeedless = (p: Omit<Pair, 'neither' | 'diff' | 'low'>) => 3 * (p.both + p.gained) <= 2 * (p.both + p.lost) && p.high < 0;
+
 /**
  * What a rule or a Jev version has to pass to replace the control, on requests nobody tuned on:
  * 1. useful: "a helpful skill is shown when one is needed" excludes a loss of 5 points;
@@ -113,8 +127,8 @@ export function marks(control: Map<string, Outcome>, now: Map<string, Outcome>) 
   const useful = pair(control, now, (o) => o.need !== 'none', helps), needless = pair(control, now, (o) => o.need === 'none', shows);
   const essential = pair(control, now, (o) => o.need === 'essential', helps), misled = pair(control, now, () => true, misleads);
   const verdict = {
-    useful: useful.low > -0.05,
-    needless: 3 * (needless.both + needless.gained) <= 2 * (needless.both + needless.lost) && needless.high < 0,
+    useful: keepsUseful(useful),
+    needless: cutsNeedless(needless),
     noEssentialLoss: essential.gained >= essential.lost,
     noMoreMisled: misled.low <= 0,
   };

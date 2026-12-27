@@ -13,8 +13,8 @@ rules, on requests used before, so those cannot confirm it.
   it is shown the requests it wrote for that category.
 - **Ids first.** [plan.ts](plan.ts) gives every request an id before it is written, and uses only ids that `splitOf` puts in the test split.
 - **Rounds.** At most 1,200 are written, in three rounds of 600, 300 and 300. Round 1 has 120 everyday requests (E25's six themes) and 480 in C1's 17 categories. It
-  leans towards the categories that needed a skill most often in C23 and C1, and rounds 2 and 3 use only those. A round is written only if the labels so far give fewer than
-  260 requests that need a skill. Categories are never changed after routing has begun.
+  leans towards the categories that needed a skill most often in C23 and C1, and rounds 2 and 3 use only those. The next round is written only if the labels so far give fewer than
+  260 requests that need a skill, or fewer than 340 that need none. Categories are never changed after routing has begun.
 - **One form.** The short form with C23's mix of lengths: a quarter under 15 words, half 20 to 45, the rest 45 to 80.
 - **Near-duplicates** of anything routed earlier (v4, C1, the synthetic tasks, E25, C23) or already kept are removed by C23's
   [similar.ts](../2026-12-26-c23-confirm/similar.ts) and its thresholds.
@@ -28,6 +28,8 @@ rules, on requests used before, so those cannot confirm it.
 | 260 or more | 260 are routed |
 | 200 to 259 after round 3 | all are routed, and the lower chance of passing is stated |
 | fewer than 200 after round 3 | stop and tell Erik. No mark is loosened |
+
+If fewer than 340 need none after round 3, all of them are routed and the number is stated.
 
 ## Routing and ratings
 
@@ -65,26 +67,32 @@ Paired per request, 95% intervals (Newcombe's method 10, `pairedInterval` in `be
 - **Fail:** today's rule stays, the result goes into RESULTS, and nothing is retuned on these requests.
 - **Claims.** A pass supports "fewer needless skills, fewer Jev tokens, and no more than 5 points fewer useful skills". It says nothing about the finished work.
 
-**Chance of passing** ([power.ts](power.ts), [output](power.txt); 20,000 simulated studies, at P60's rates on C23's short requests and C1's test split). Those requests helped to choose the rule, so the first
-column is optimistic. Mark 2 passes in practically every run.
+**Chance of passing** ([power.ts](power.ts), [output](power.txt); 20,000 simulated studies, at P60's rates on C23's short requests and C1's test split: 4 useful ones gained and 4 lost of 146). Those requests
+helped to choose the rule, so the first column is optimistic. Mark 2 passes in practically every run. On the stored requests P60 loses none of the 16 essential ones, but that veto allows no net loss at
+all. The second row of each pair shows what happens if essential requests are lost as often as the others.
 
-| Requests that need a skill | Mark 1 passes at those rates | if P60 loses none | twice as many | three times as many |
-|---:|---:|---:|---:|---:|
-| 260 | 91% | 100% | 26% | 2% |
-| 230 | 88% | 100% | 23% | 2% |
-| 200 | 84% | 100% | 22% | 2% |
+| Requests that need a skill | | At those rates | if P60 loses none | twice as many | three times as many |
+|---:|---|---:|---:|---:|---:|
+| 260 | mark 1 | 91% | 100% | 26% | 2% |
+| | with the essential veto | 64% | 100% | 16% | 1% |
+| 230 | mark 1 | 88% | 100% | 24% | 2% |
+| | with the essential veto | 64% | 100% | 15% | 1% |
+| 200 | mark 1 | 84% | 100% | 22% | 2% |
+| | with the essential veto | 62% | 100% | 15% | 1% |
 
-So a failure of mark 1 is not proof that P60 is worse. The interval says whether a loss is shown.
+So the chance is about 64% to 91% if the rule is as good as it looked, and a failure is not proof that P60 is worse. The interval says whether a loss is shown. The veto on misleading skills is
+not simulated: P60 showed them on far fewer requests in every stored set.
 
 ## Beside the marks
 
-- **For information:** B50, and every arm by need group, for the everyday themes and by length (`study.ts aside`).
+- **For information:** B50, and the arms on 1.13.0 by need group, for the everyday themes and by length (`study.ts aside`). It prints nothing about 1.16.0 unless asked.
 - **1.16.0**, only if the primary comparison passes: P60 with need 0.4 on 1.16.0 against today's rule on 1.13.0, with the same marks. A pass is not enough to move the default. C13's synthetic libraries of
-  5,000 and 20,000 skills must also show something on at most 3 of the 20 test tasks that need nothing, on 1.16.0. That run is a separate part of the budget. The version is Erik's decision.
+  5,000 and 20,000 skills must also show something on at most 3 of the 20 test tasks that need nothing, at each of the two sizes, with P60 and need 0.4 on 1.16.0 (`study.ts synthetic`). That run is
+  a separate part of the budget. The version is Erik's decision.
   - The libraries can be rebuilt: a copy of their source files is kept on Erik's laptop, not in git. The keyword arm, which needs no Jev, gives the stored top ten on 180 of 180 test rows checked
     (130 at 1,000 skills, 25 each at 5,000 and 20,000; 2026-12-27).
-- **Erik's own prompts from C24** (44), on both versions with the wide answer stored ([prompts.ts](prompts.ts)), then labelled and rated by the same two passes. Descriptive: these prompts helped to
-  choose P60. The text, the answers and the judge's notes stay in a private folder. Only ids, counts and skill names are published.
+- **Erik's own prompts from C24** (44), on both versions with the wide answer stored ([prompts.ts](prompts.ts)), then labelled and rated by the same two passes, in a private folder laid out like this one. Descriptive: these prompts helped to
+  choose P60. The text, the answers and the judge's notes stay in that folder. Only ids, counts and skill names are published.
 
 ## Caps and stopping
 
@@ -96,7 +104,8 @@ So a failure of mark 1 is not proof that P60 is worse. The interval says whether
 | Claude, up to 1,200 labels and 600 ratings, one call at a time | $9 to $45 at list price, on the subscription | $45 |
 | Codex, up to 53 calls | quota, not priced | 1,200 requests |
 
-- No sweep starts that could pass its cap with what the finished ones cost (`route.sh`). On a usage limit the work stops and resumes from the stored rows.
+- No sweep starts that could pass its cap with what the finished ones cost (`route.sh`). `prompts.ts` stops at $0.06 per version. The synthetic run has a fixed size.
+  On a usage limit the work stops and resumes from the stored rows.
 - Mains power is checked before each sweep. Nothing heavy runs from 23:00 to 08:00.
 - The judge prints how many skills are in its catalog. It must be the real library without its manual-only skills. In F7 one pass ran on an empty library.
 
@@ -126,9 +135,19 @@ npx tsx bench/judge.ts $D/ratings --blind-from $D/labels --pass rate --model cla
 P60='{"promptRule":{"none":0.2,"fit":0.6}}'
 npx tsx bench/score.ts $D/jev-1.13.0 --policy "$P60" --against $D/jev-1.13.0 --labels $D/labels --labels $D/ratings --rated-only
 npx tsx $D/study.ts aside
-# Only if that passes:
+
+# C24's prompts, beside the study. PRIVATE is C24's folder, outside the repository.
+npx tsx $D/prompts.ts --private $PRIVATE --model jev-1.13.0                             # paid; the same for jev-1.16.0; again if prompts are missing
+npx tsx bench/judge.ts $PRIVATE/c27/labels --pass blind --model claude-opus-5-6         # Claude quota
+STUDY_DATA=$PRIVATE/c27 npx tsx $D/study.ts union
+npx tsx bench/judge.ts $PRIVATE/c27/ratings --blind-from $PRIVATE/c27/labels --pass rate --model claude-opus-5-6
+STUDY_DATA=$PRIVATE/c27 npx tsx $D/study.ts aside
+
+# Only if the primary comparison passes:
 npx tsx bench/score.ts $D/jev-1.16.0 --policy '{"promptRule":{"none":0.2,"fit":0.6},"need":0.4}' --against $D/jev-1.13.0 --labels $D/labels --labels $D/ratings --rated-only
-npx tsx bench/route-bench.ts --arms loadout --sizes 5000,20000 --split test --model jev-1.16.0                  # paid, optional, needs data/corpus.jsonl
+npx tsx $D/study.ts aside jev-1.16.0
+npx tsx bench/route-bench.ts --arms loadout --sizes 5000,20000 --split test --model jev-1.16.0                  # paid, optional, needs data/corpus.jsonl and popular.jsonl
+npx tsx $D/study.ts synthetic bench/results/<that run>
 ```
 
-The free steps were run once on a copy of C23's rows before this was committed. `aside` and `score.ts` gave C26's counts for them, and `select` removed a planted near-duplicate.
+The free steps were run once on a copy of C23's rows before this was committed. `aside` and `score.ts` gave C26's counts for them, and `select` removed a planted near-duplicate. The generator, the judge's two passes on real models and `prompts.ts` have not run.

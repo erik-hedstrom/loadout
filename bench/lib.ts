@@ -203,11 +203,15 @@ export function backendOf(backend: string, effort?: string): string {
 export const costLabel = (backend: string, cost: number): string => backend === 'claude' ? `$${cost.toFixed(2)}` : 'cost not reported (quota/cloud usage)';
 
 /** 95% Wilson score interval for k successes out of n. */
-export const wilson = (k: number, n: number): string => {
-  if (!n) return '—';
+const wilsonBounds = (k: number, n: number): [number, number] => {
   const z = 1.96, p = k / n, d = 1 + (z * z) / n;
   const c = (p + (z * z) / (2 * n)) / d, h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
-  return `${(100 * Math.max(0, c - h)).toFixed(0)}–${(100 * Math.min(1, c + h)).toFixed(0)}%`;
+  return [c - h, c + h];
+};
+export const wilson = (k: number, n: number): string => {
+  if (!n) return '—';
+  const [low, high] = wilsonBounds(k, n);
+  return `${(100 * Math.max(0, low)).toFixed(0)}–${(100 * Math.min(1, high)).toFixed(0)}%`;
 };
 
 const codexJudgeConfig = (effort?: string) => [
@@ -244,10 +248,6 @@ export function exactSignTest(b: number, c: number): number {
   return Math.min(1, (2 * tail) / 2 ** n);
 }
 
-const wilsonBounds = (k: number, n: number): [number, number] => {
-  const Z = 1.96, p = k / n, d = 1 + (Z * Z) / n, c = (p + (Z * Z) / (2 * n)) / d, h = (Z * Math.sqrt((p * (1 - p)) / n + (Z * Z) / (4 * n * n))) / d;
-  return [c - h, c + h];
-};
 /** 95% interval for candidate minus control in paired proportions: Newcombe (1998), method 10, without continuity correction. */
 export function pairedInterval(both: number, gained: number, lost: number, neither: number): { diff: number; low: number; high: number } {
   const n = both + gained + lost + neither, a = both + gained, b = both + lost;

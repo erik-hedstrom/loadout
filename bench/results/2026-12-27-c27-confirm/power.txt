@@ -1,9 +1,12 @@
-Useful skill shown when needed, by both / only the new rule / only today's / neither: 104 / 4 / 4 / 34. Something shown when none is needed: 77 / 5 / 78 / 253.
+By both rules / only the new one / only today's / neither. Useful skill shown when needed: 104 / 4 / 4 / 34; of these, essential: 16 / 0 / 0 / 0. Something shown when none is needed: 77 / 5 / 78 / 253.
 
-| Requests that need a skill | Mark 1 passes at these rates | if it loses none | twice as many | three times as many |
-|---:|---|---|---|---|
-| 260 | 91% | 100% | 26% | 2% |
-| 230 | 88% | 100% | 23% | 2% |
-| 200 | 84% | 100% | 22% | 2% |
+| Requests that need a skill | Rule | At these rates | if it loses none | twice as many | three times as many |
+|---:|---|---|---|---|---|
+| 260 | mark 1 | 91% | 100% | 26% | 2% |
+| 260 | mark 1 and the veto on 28 essential requests, lost as often as the others | 64% | 100% | 16% | 1% |
+| 230 | mark 1 | 88% | 100% | 24% | 2% |
+| 230 | mark 1 and the veto on 25 essential requests, lost as often as the others | 64% | 100% | 15% | 1% |
+| 200 | mark 1 | 84% | 100% | 22% | 2% |
+| 200 | mark 1 and the veto on 22 essential requests, lost as often as the others | 62% | 100% | 15% | 1% |
 
 Mark 2 passes at these rates with 340 requests that need none: 100%.

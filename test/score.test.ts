@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { storedPolicy } from '../bench/need-audit.js';
 import { marks, policyOf, readLabels, score, type Outcome, type Rating } from '../bench/score.js';
 import type { SweepRow } from '../bench/sweep.js';
 
@@ -88,6 +89,7 @@ describe('labels', () => {
   it('refuse a folder without blind labels, a repeated request and a misspelled policy value', () => {
     expect(() => readLabels([labels([], [])])).toThrow(/judge-blind/);
     expect(() => score([rows[0]!, rows[0]!], readLabels([labels(blind)]), policyOf())).toThrow(/duplicate/);
-    expect(() => policyOf('{"promptrule":{}}')).toThrow(/promptrule/);
+    for (const [bad, named] of [['{"promptrule":{}}', /promptrule/], ['{"promptRule":{"none":0.2,"Fit":0.6}}', /promptRule\.Fit/], ['{"promptRule":{"fit":0.6}}', /without both/], ['{"inject":{"shares":1}}', /inject\.shares/]] as const) expect(() => policyOf(bad)).toThrow(named);
+    expect(policyOf('{"need":0.4,"inject":{"share":0.9}}')).toEqual({ ...storedPolicy, need: 0.4, inject: { ...storedPolicy.inject, share: 0.9 } });
   });
 });

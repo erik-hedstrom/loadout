@@ -50,7 +50,7 @@ describe('the rating pass', () => {
   beforeEach(() => {
     jsonl(labels, 'decisions.jsonl', [row('a'), row('b'), row('c')]);
     jsonl(labels, 'judge-blind.jsonl', [{ id: 'a', need: 'essential', useful: ['gamma', 'alpha'], note: 'NOTE-CANARY' }, { id: 'b', need: 'none', useful: [], note: '' }, { id: 'c', need: 'none', useful: [], note: '' }]);
-    jsonl(union, 'decisions.jsonl', [row('a', ['alpha', 'beta']), row('b', ['beta']), row('c')]);
+    jsonl(union, 'decisions.jsonl', [{ ...row('a', ['alpha']), offered: [{ key: 'beta', fit: 0.8 }] }, row('b', ['beta']), row('c')]);
   });
 
   it('asks once for every skill shown or named, and does not say what the label was or where a skill came from', async () => {
@@ -80,6 +80,7 @@ describe('the rating pass', () => {
     jsonl(union, 'decisions.jsonl', [row('d')]);
     await expect(rate()).rejects.toThrow(/no blind answer for d/);
     await expect(judge(union, '--pass', 'rate')).rejects.toThrow(/--blind-from/);
+    await expect(judge(union, '--pass', 'blind', '--blind-from', labels)).rejects.toThrow(/makes the labels itself/);
     await expect(judge(union, '--pass', 'rated')).rejects.toThrow(/--pass is/);
   });
 });

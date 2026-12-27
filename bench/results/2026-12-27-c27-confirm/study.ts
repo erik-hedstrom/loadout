@@ -4,17 +4,20 @@
  *   sample          the labels -> routed.jsonl, or says that another round is needed, or that the study stops
  *   retry <run>     the run's keyword fallbacks -> retry.jsonl;  merge <run> <sweep dir>  puts the answered retries in
  *   union           what any arm shows, one list per request -> ratings/decisions.jsonl
- *   aside           the rows METHOD.md calls "for information"
+ *   aside [run]     the rows METHOD.md calls "for information", for the arms on 1.13.0, or on 1.16.0 when that may be read
+ *   synthetic <dir> P60 with need 0.4 on a route-bench.ts run: what it shows on tasks that need nothing
+ * STUDY_DATA=<folder> runs union and aside on C24's prompts, which prompts.ts keeps outside the repository.
  */
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DATA, readJsonl, RESULTS } from '../../lib.js';
+import type { RawRouting } from '../../../src/types.js';
 import { policyOf, readLabels, score, shown, totals } from '../../score.js';
 import type { SweepRow } from '../../sweep.js';
 import { ARMS, jobs, ROUNDS, TARGET } from './plan.js';
 
-const HERE = import.meta.dirname;
+const HERE = process.env.STUDY_DATA ?? import.meta.dirname;
 const sha = (s: string) => createHash('sha256').update(`c27:${s}`).digest('hex');
 const byHash = <T extends { id: string }>(rows: T[]) => [...rows].sort((a, b) => sha(a.id).localeCompare(sha(b.id)));
 const read = <T>(...path: string[]) => readJsonl<T>(join(HERE, ...path));
@@ -56,7 +59,7 @@ if (command === 'select') {
   const needed = byHash(rows.filter((r) => need.get(r.id) !== 'none')), none = byHash(rows.filter((r) => need.get(r.id) === 'none'));
   const rounds = new Set(readdirSync(join(HERE, 'raw')).map((f) => f.split('-')[0])).size;
   console.log(`${rows.length} labelled after ${rounds} rounds: ${needed.length} need a skill, ${none.length} do not`);
-  if (needed.length < TARGET.needed && rounds < ROUNDS.length) console.log(`fewer than ${TARGET.needed}: write round ${rounds + 1}`);
+  if ((needed.length < TARGET.needed || none.length < TARGET.none) && rounds < ROUNDS.length) console.log(`fewer than ${TARGET.needed} and ${TARGET.none}: write round ${rounds + 1}`);
   else if (needed.length < TARGET.least) console.log(`fewer than ${TARGET.least} after the last round: STOP and tell Erik`);
   else {
     const everyday = none.filter((r) => isEveryday(r.id)).slice(0, TARGET.noneEveryday), other = none.filter((r) => !isEveryday(r.id)).slice(0, TARGET.none - everyday.length);
@@ -81,8 +84,18 @@ else if (command === 'merge') {
   const groups: [string, (r: SweepRow) => boolean][] = [['all', () => true], ['helpful', (r) => labels.blind.get(r.id)?.need === 'helpful'], ['essential', (r) => labels.blind.get(r.id)?.need === 'essential'],
     ['everyday themes', (r) => isEveryday(r.id)], ['under 15 words', (r) => length(r) < 15], ['15 to 44 words', (r) => length(r) >= 15 && length(r) < 45], ['45 words or more', (r) => length(r) >= 45]];
   console.log('| Requests | Rule | Useful skill shown, needed | Something shown, none needed | Skills shown | Misleading |\n|---|---|---|---|---:|---:|');
-  for (const [group, among] of groups) for (const arm of ARMS) {
+  for (const [group, among] of groups) for (const arm of ARMS.filter((arm) => arm.run === (a ?? 'jev-1.13.0'))) {
     const t = totals(score(read<SweepRow>(arm.run, 'decisions.jsonl').filter(among), labels, policyOf(JSON.stringify(arm.policy))));
     console.log(`| ${group} | ${arm.name} | ${t.useful} of ${t.needed} | ${t.needless} of ${t.none} | ${t.shown} | ${t.misleading} |`);
   }
-} else throw new Error('usage: study.ts select|sample|retry|merge|union|aside');
+} else if (command === 'synthetic') {
+  const policy = policyOf(JSON.stringify(ARMS[3]!.policy)), sizes = new Map<number, { needless: number; none: number; found: number; gold: number }>();
+  for (const { size, gold, raw } of readJsonl<{ size: number; gold: string[]; raw?: RawRouting }>(join(a!, 'rows.jsonl'))) {
+    if (!raw) continue;
+    const { keys } = shown(raw, policy), n = sizes.get(size) ?? { needless: 0, none: 0, found: 0, gold: 0 };
+    if (gold.length) (n.gold++, (n.found += Number(gold.every((g) => keys.includes(g)))));
+    else (n.none++, (n.needless += Number(keys.length > 0)));
+    sizes.set(size, n);
+  }
+  for (const [size, n] of sizes) console.log(`${size} skills: something shown on ${n.needless} of ${n.none} tasks that need nothing; the right skill on ${n.found} of ${n.gold}`);
+} else throw new Error('usage: study.ts select|sample|retry|merge|union|aside|synthetic');
