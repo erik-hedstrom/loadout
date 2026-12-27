@@ -140,7 +140,11 @@ export function validateConfig(c: Config): Config {
   unit('showThreshold', c.showThreshold);
   for (const k of ['wide', 'share', 'exact'] as const) unit(`inject.${k}`, c.inject?.[k]);
   for (const k of ['share', 'fit'] as const) unit(`winner.${k}`, c.winner?.[k]);
-  if (c.promptRule !== undefined) for (const k of ['none', 'fit'] as const) unit(`promptRule.${k}`, c.promptRule?.[k]);
+  if (c.promptRule !== undefined) {
+    for (const k of ['none', 'fit'] as const) unit(`promptRule.${k}`, c.promptRule?.[k]);
+    // `inject` has an `enabled`; here `enabled: false` would be ignored and leave the rule on.
+    if (Object.keys(c.promptRule ?? {}).some((k) => k !== 'none' && k !== 'fit')) problems.push('promptRule takes only none and fit; leave it out to turn the rule off');
+  }
   if (typeof c.inject?.enabled !== 'boolean') problems.push('inject.enabled must be true or false');
   if (typeof c.search !== 'boolean') problems.push('search must be true or false');
   if (typeof c.skillFolders !== 'boolean') problems.push('skillFolders must be true or false');
