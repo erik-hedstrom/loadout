@@ -9,7 +9,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { JEV_FALLBACK_NOTE } from '../../../src/hook.js';
 import { JEV_USAGE_MARKER, JEV_USAGE_MARKER_TEXT } from '../../../src/jev-usage.js';
@@ -39,8 +39,9 @@ const DENIED = ['Bash', 'PowerShell', 'Monitor', 'Task', 'Agent', 'WebSearch', '
 /** Any other tool in the list stops the run: it was not looked at. */
 const KNOWN = new Set(['Edit', 'Glob', 'Grep', 'NotebookEdit', 'Read', 'ReportFindings', 'Skill', 'ToolSearch', 'Write', 'mcp__plugin_loadout_loadout__find_tools', 'mcp__plugin_loadout_loadout__load_skill']);
 
+/** New objects go beside the index: written into the base, they would be copied into every later run at that commit. */
 const git = (gitDir: string, tree: string, index: string, ...args: string[]) =>
-  execFileSync('git', [`--git-dir=${gitDir}`, `--work-tree=${tree}`, '-c', 'core.fsmonitor=false', '-c', 'core.autocrlf=false', ...args], { cwd: tree, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GIT_INDEX_FILE: index } });
+  execFileSync('git', [`--git-dir=${gitDir}`, `--work-tree=${tree}`, '-c', 'core.fsmonitor=false', '-c', 'core.autocrlf=false', ...args], { cwd: tree, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GIT_INDEX_FILE: index, GIT_OBJECT_DIRECTORY: join(dirname(index), 'objects'), GIT_ALTERNATE_OBJECT_DIRECTORIES: join(gitDir, 'objects') } });
 
 interface Req { turn: number; uncached: number; write5m: number; write1h: number; read: number }
 interface Turn { prompt: string; listed: string[]; injected: string[]; pointed: string[]; contextBytes: number; answeredBy: string | null; hookMs: number | null; firstTokenMs: number | null; wallMs: number; stop: string; agentTurns: number; usd: number; tokens: Tokens }
@@ -126,7 +127,7 @@ async function one(arm: Arm, s: Session, repeat: number, model: string, delayMs 
   // The folder name says nothing about the arm: the agent can see it.
   const run = randomBytes(6).toString('hex'), root = join(ROOT, 'runs', run), dir = join(root, 'loadout'), side = join(ROOT, 'side', run), base = checkout(s.commit);
   mkdirSync(root, { recursive: true });
-  mkdirSync(side, { recursive: true });
+  mkdirSync(join(side, 'objects'), { recursive: true });
   cpSync(base, dir, { recursive: true });
   const on = arm === 'loadout', name = `${s.id}-${model}-${arm}-${repeat}-${run}`;
   const journal = realpathSync.native(mkdtempSync(join(side, 'jev-')));

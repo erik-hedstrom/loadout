@@ -29,11 +29,11 @@ written before any paid call. The prompts and outputs are private; ids, counts, 
 `jev-1.16.0` with gate 0.3 shows fewer skills on Erik's prompts: helpful on 36% (24–51), missed on 13 of 28, 27 of 66 shown help. That agrees with
 [C23](#c23-2026-12-26-new-requests-do-not-support-moving-to-jev-1160-in-a-study-weaker-than-planned): no reason to switch.
 
-**Finished work.** 9 sessions (6 single prompts, 3 sequences of 2 or 3), each run without skills, with the same 1,204 skills installed natively, and with the
-loadout plugin. Codex (`gpt-6.3-astra`) compared the outputs blind, in both orders; only a preference that holds in both counts.
+**Finished work.** 9 sessions (6 single prompts, 3 sequences of 2 or 3), each run without skills, with the same 1,204 skills installed natively (Claude Code left one out,
+`claude-api`), and with the loadout plugin. Codex (`gpt-6.3-astra`) compared the outputs blind, in both orders; only a preference that holds in both counts.
 A sequence is judged after its first prompt and again whole, so 12 comparisons come from 9 sessions:
 
-| loadout against | Model | loadout better | Other better | Order decided | Tie |
+| loadout against | Model | loadout better | Other better | Split verdicts | Tie |
 |---|---|---:|---:|---:|---:|
 | No skills | Sonnet 5.6 | 4 | 3 | 4 | 1 |
 | No skills | Opus 5.6 | 5 | 4 | 3 | 0 |
@@ -57,7 +57,7 @@ The judge favoured what it read second: 57 of the 89 verdicts that were not ties
 
 **Limits.**
 - One user, one repository, and that repository is loadout. The sessions are mostly planning, review and handoff work, where a skill for a document or a
-  tool has little to do. Agents had no shell, network or subagents.
+  tool has little to do. Agents had no shell, web access or subagents; loadout's own search still asks Jev.
 - Sonnet ran on 4c506bb and Opus on 9da50a0, so the models are not pooled. Opus's times were disturbed ([method](results/2026-12-26-c24-real-prompts/METHOD.md#second-part-2026-12-26-from-1400)).
 - One run per cell. Claude rated the skills, and Claude wrote most agent briefs. Erik has not judged the packets.
 - A packet can still show its arm by its style, or by the skill it followed.

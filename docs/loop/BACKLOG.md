@@ -1392,9 +1392,9 @@ when he agrees, before any data exists:
   round is needed: inconclusive, and Erik decides.
 - If prompts were independent, this goes live 6% of the time at a true rate of 5%, 56%
   at 8% and 86% at 10%. Prompts in one session are related, so it is less certain.
-- To settle before the start: since D30 shadow counts a skill once per session, as live does. A
-  later prompt it would also fit is recorded as quiet, so long sessions lower the share, and
-  4 and 10 of 100 are stricter than when they were proposed.
+- To settle before the start: since D30 shadow leaves out what live would leave out, so a skill that is
+  only listed is not listed again in the same session. A later prompt it also fits can then be recorded as
+  quiet, so 4 and 10 of 100 may be harder to reach than when they were proposed.
 
 **D27. Route through the running server.** Learned: an app-only tool stays out of
 the model's request in current hosts; one unknown hook type can drop a whole hooks

@@ -1,6 +1,6 @@
 /**
  * C24 part 3: blind packets for a judge of another family and for Erik. Everything goes to the private folder; no model calls.
- *   npx tsx packets.ts --private <folder> --model sonnet --flags     # lists lines that may tell the arm, for a person to read
+ *   npx tsx packets.ts --private <folder> --model sonnet --flags     # lists lines that may tell the arm, in <folder>/flags-<model>.txt, for a person to read
  *   npx tsx packets.ts --private <folder> --model sonnet             # writes packets/<model>/<set>/<id>.md and keys/<model>.json, once
  * <folder>/redactions.json holds what was decided after reading the flags: { "<run>": ["exact text to remove", ...] }.
  */
@@ -22,7 +22,7 @@ const secrets = heldSecrets(undefined), MAX_DIFF = 120_000;
 
 /** The change up to a turn, from the index the harness saved then. The checkout has CRLF files, so line ends are ignored. */
 function diff(r: any, turn: number): string {
-  const git = (...args: string[]) => execFileSync('git', [`--git-dir=${join(checkout(commitBefore(text.get(r.session)!.ts)), '.git')}`, '-c', 'core.fsmonitor=false', ...args], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GIT_INDEX_FILE: join(ROOT, 'side', r.run, `index-${turn}`) } });
+  const git = (...args: string[]) => execFileSync('git', [`--git-dir=${join(checkout(commitBefore(text.get(r.session)!.ts)), '.git')}`, '-c', 'core.fsmonitor=false', ...args], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GIT_INDEX_FILE: join(ROOT, 'side', r.run, `index-${turn}`), GIT_ALTERNATE_OBJECT_DIRECTORIES: join(ROOT, 'side', r.run, 'objects') } });
   const whole = git('diff', '--cached', '--no-ext-diff', '--no-textconv', '--ignore-cr-at-eol', 'HEAD').replace(/\r/g, '');
   return whole.split(/(?=^diff --git )/m).filter((part) => /^@@|^(new|deleted) file/m.test(part)).join('');
 }
@@ -34,14 +34,18 @@ const clean = (r: any, s: string) => {
 const answer = (r: any, turn: number) => readFileSync(join(PRIVATE, 'outputs', `${r.session}-${r.model}-${r.arm}-${r.repeat}-${r.run}`, `turn-${turn}.answer.md`), 'utf8');
 
 if (v.flags) {
+  const found: string[] = [];
   for (const r of rows) {
     const names = [...new Set([...r.opened, ...r.turns.flatMap((t: any) => [...t.listed, ...t.injected])])].map((n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     // The repository is about skills, so only what an agent says about its own means counts, or a skill it was shown by name.
     const tell = new RegExp(`skill_relevance|\\b(I|I've|I'll|my|me|this session)\\b[^.\\n]{0,80}\\b(skills?|load_skill|find_tools)\\b|\\b(per|via|following|using|from) the [\\w\`"-]+ skill\\b${names.length ? `|(?<![\\w-])(${names.join('|')})(?![\\w-])` : ''}`, 'i');
     const last = r.turns.length;
     const lines = [...Array.from({ length: last }, (_, i) => answer(r, i + 1).split('\n').map((l) => [`answer ${i + 1}`, l])).flat(), ...diff(r, last).split('\n').filter((l) => l.startsWith('+')).map((l) => ['diff', l])];
-    for (const [where, line] of lines) if (tell.test(line!)) console.log(`${r.run} ${r.session} ${r.model} ${r.arm} ${where}: ${line!.slice(0, 260)}`);
+    for (const [where, line] of lines) if (tell.test(line!)) found.push(`${r.run} ${r.session} ${r.model} ${r.arm} ${where}: ${line}`);
   }
+  // Private text: to a file, not to a terminal that something may record.
+  writeFileSync(join(PRIVATE, `flags-${v.model}.txt`), found.map((l) => l + '\n').join(''));
+  console.log(`${found.length} lines in flags-${v.model}.txt`);
 } else {
   // The keys sit in another folder, so a judge can be given the packets' folder whole.
   const dir = join(PRIVATE, 'packets', v.model), keys = join(PRIVATE, 'keys'), keyFile = join(keys, `${v.model}.json`);

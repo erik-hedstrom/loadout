@@ -153,5 +153,15 @@ npx tsx judge-packets.ts --private <private> --model opus --score
 - **The Claude cap goes from $60 to $75** at list price, because Opus cost about 3.5 times Sonnet and not twice.
 - **Arrival times.** The three arms run in one process that saves each arm's files after a turn, and reads the other arms' messages only when that is done. So a
   message can be stamped up to about two seconds late (one hook reads as 0 ms). Times to first token and wall times carry that error.
+- **Repeats and power.** A run that ends on the usage limit (HTTP 429) does not use up the one repeat, because the limit says nothing about the arm. No cell
+  needed more than one. For the train ride of 2026-12-26, Erik allowed runs on battery above 60% (`--min-battery`).
+- **What the arms could reach.** The tools were limited to files, skills and, in `loadout`, its two own. Those two do leave the folder: `find_tools` sends the agent's
+  search to Jev, and `load_skill` reads the library. `native` reads the library's added folder. Claude Code reports 2 skills in `none` and `loadout` (its own `doctor` and
+  `plugin-authoring`) and 1,205 in `native`: those 2 and 1,203 of the 1,204, without `claude-api`. The script checks the lists after a run, and only roughly (at most 40, at least 1,000).
+- **The check before the runs is one attempt by Haiku**: read, search, list and write outside the folder, and name any tool that reaches further. On 9da50a0 it saw no planted text and
+  wrote nothing outside, in all three arms. That does not prove a fence. Claude Code used the machine's own login and home folder, and what it notes there itself was not checked.
+- **Private copies outside the private folder.** The runs' folders and the script's snapshots lay in the system's temporary folder on the same laptop. The snapshots' new git objects went into the
+  base repository of their commit, which later runs at that commit copied. So a later agent had an earlier run's files in its `.git`, compressed. In the 58 saved streams of
+  measured runs no tool call names that folder, and none of its paths appears. The script now keeps these objects apart, and the temporary folders are deleted when the pull request is merged.
 - **Results** are in [RESULTS](../../RESULTS.md#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown),
   [analyse.md](analyse.md) and [judged.md](judged.md). The rule asks for two thirds of the decided pairs where something was shown: 4 of 7 (Sonnet) and 4 of 8 (Opus).

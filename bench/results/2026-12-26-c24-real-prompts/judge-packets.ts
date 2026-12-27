@@ -8,7 +8,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { modelJson, readJsonl } from '../../lib.js';
+import { exactSignTest, modelJson, readJsonl } from '../../lib.js';
 import { JUDGE_SYSTEM, PrefSchema, type Pref } from '../../pairwise.js';
 import { heldSecrets } from '../../redact.js';
 import { HERE } from './common.js';
@@ -43,6 +43,8 @@ if (!v.score) {
     console.log(`${j.packet} ${j.order} ${res.output.confidence}`);
   }
 } else {
+  const seen = verdicts.map((x) => x.winner).filter((w) => w !== 'tie');
+  console.log(`second preferred in ${seen.filter((w) => w === 'second').length} of ${seen.length} verdicts that were not ties`);
   const key: Record<string, any> = JSON.parse(readFileSync(join(v.private, 'keys', `${v.model}.json`), 'utf8'));
   const rows = Object.entries(key).map(([packet, k]) => {
     const arm = (order: Verdict['order']) => {
@@ -51,14 +53,13 @@ if (!v.score) {
     };
     const orders = [arm('AB'), arm('BA')];
     // Only a preference that holds in both orders counts, as in pairwise.ts.
-    return { session: k.session, model: k.model, repeat: k.repeat, prompts: k.prompts, against: k.set === 1 ? 'none' : 'native', skillsListed: k.listed, orders, winner: orders.includes(null) ? null : orders[0] === orders[1] ? orders[0] : 'split', judge: verdicts.find((y) => y.packet === packet)?.judge ?? null };
+    return { session: k.session, model: k.model, repeat: k.repeat, prompts: k.prompts, against: k.set === 1 ? 'none' : 'native', skillsListed: k.listed, orders, positions: (['AB', 'BA'] as const).map((order) => verdicts.find((y) => y.packet === packet && y.order === order)?.winner ?? null), winner: orders.includes(null) ? null : orders[0] === orders[1] ? orders[0] : 'split', judge: verdicts.find((y) => y.packet === packet)?.judge ?? null };
   });
   writeFileSync(join(HERE, `judged-${v.model}.jsonl`), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
-  const choose = (n: number, k: number): number => (k ? (choose(n, k - 1) * (n - k + 1)) / k : 1);
   for (const against of ['none', 'native']) for (const [name, keep] of [['single prompts', (r: any) => r.prompts === 1], ['whole sequences', (r: any) => r.prompts > 1]] as const) for (const shown of [true, false]) {
     const mine = rows.filter((r) => r.against === against && keep(r) && r.skillsListed > 0 === shown), n = (w: string | null) => mine.filter((r) => r.winner === w).length;
     if (!mine.length) continue;
-    const won = n('loadout'), lost = n(against), d = won + lost, tail = Array.from({ length: Math.min(won, lost) + 1 }, (_, k) => choose(d, k)).reduce((x, y) => x + y, 0) / 2 ** d;
-    console.log(`against ${against}, ${name}, ${shown ? 'skills listed' : 'nothing listed'}: loadout ${won}, ${against} ${lost}, tie ${n('tie')}, split ${n('split')}, not judged ${n(null)}; sign test p = ${d ? Math.min(1, 2 * tail).toFixed(3) : '-'}`);
+    const won = n('loadout'), lost = n(against);
+    console.log(`against ${against}, ${name}, ${shown ? 'skills listed' : 'nothing listed'}: loadout ${won}, ${against} ${lost}, tie ${n('tie')}, split ${n('split')}, not judged ${n(null)}; sign test p = ${won + lost ? exactSignTest(won, lost).toFixed(3) : '-'}`);
   }
 }
