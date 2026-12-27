@@ -45,6 +45,28 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
 that calls the same code and is not committed; the C1 rows are in `results/2026-10-08T13-13-52-sweep/`, the everyday rows in
 `results/2026-12-24T17-40-24-sweep/`. The number of rules tried is an estimate from working notes.
 
+## D34 (2026-12-27): most prompt events in one user's agent sessions are notices
+
+**What the hook receives.** Three short sessions on Claude Code 2.1.358 (`claude -p` with streamed input, Haiku, about $0.02 at list price, no TypeSafe key), with a
+throwaway hook that wrote down its input. The command's stdin and the plugin's `mcp_tool` arguments held the same text in all 13 events.
+
+| Event | Reaches the prompt hook as |
+|---|---|
+| A finished background agent or command | `<task-notification>…</task-notification>`, nothing after it |
+| A message from a subagent to the main conversation | `<agent-message from="…">…</agent-message>`. The transcript adds a sentence before and after, which the hook does not get |
+| A reminder and the user's words as two blocks | both, joined by a line break, the reminder first |
+| A subagent's first prompt, or a message to a subagent | no event, so no `agent_id` either |
+
+**How many.** Counted in one user's kept Claude Code transcripts for two repositories, October to December: 595 prompt events. The hook would have routed 590 before and
+routes 168 now. The 427 others are 205 notifications, 67 messages from subagents, 88 delegated-task results, 55 pull-request updates, 6 restarts and resumes, and 6 short
+follow-ups, five of which were skipped before too. No rule matched any of the 59 prompts that user typed in C24's manifest (0%, Wilson 0 to 6%), but the rules were written after seeing these sources.
+
+- **This user runs many agents.** Someone who types into one session has few notices and saves little.
+- **At C23's 28,600 Jev tokens per decision** the 422 events are about 12 million tokens, $0.51 at $0.042 per million, if a notice costs as much as an average prompt.
+- **Not shown:** that a skill never helps on a notice, T3 Code's texts as a hook receives them, the interactive terminal, Codex. A text that does not match is routed as before.
+
+The transcripts and the capture are private, so these counts cannot be recomputed from the repository. The forms are in `test/host-notices.test.ts`.
+
 ## C24 (2026-12-26): on one user's real prompts, half got a helpful skill, and better finished work is not shown
 
 Erik asked for trials with his own prompts and real Claude models in stock Claude Code. [Method and rule](results/2026-12-26-c24-real-prompts/METHOD.md) were
@@ -98,6 +120,9 @@ The judge favoured what it read second: 57 of the 89 verdicts that were not ties
   wait. It was added because in the first check the hook reached its deadline and added nothing, while the embedding model was still loading on this laptop ([D31](../docs/loop/BACKLOG.md)). A user who
   sends a prompt at once on such a machine can get no skills for it.
 - **Agents open skills with loadout and hardly without it:** in 6 of 9 Sonnet and 5 of 9 Opus sessions, against 1 and 0 of 9 with native skills. That is use, not benefit.
+- **Reading a listed skill from its folder never worked** (counted 2026-12-27): 9 tries in 8 turns, all refused, because the library is outside the project and nobody
+  could answer the permission question. In 5 of the turns the agent went on to `load_skill`, which the harness had approved; in 3 it did not, each time after
+  trying `writing-for-agents`, which was rated helpful there (the read targets are in the private streams). The text the hook gave named both ways. In Claude Code it now names only `load_skill` ([D33](../docs/loop/BACKLOG.md)); whether agents open more skills with it is not measured.
 - **A slow machine loses the skills.** In one Opus run loadout's test suite took the processor, the hook hit its 20-second deadline and added nothing. The run was
   discarded and repeated; a user in that state gets no skills for that prompt.
 

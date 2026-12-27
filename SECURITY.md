@@ -27,8 +27,8 @@ or decline to execute a command suggested by a skill.
 `runHook` reads the host's JSON from stdin. The plugins' running server
 gets the same fields as arguments of its `route_prompt` tool, and both use `answerPrompt`
 ([prompt-hook.ts](src/prompt-hook.ts)). With Jev enabled and a key present,
-`promptContext` routes nonempty prompts except short follow-ups identified by
-`isFollowUp`. `route` sends the trimmed prompt, repository directory name,
+`promptContext` routes what `routableText` leaves of a prompt, except short
+follow-ups identified by `isFollowUp`. `route` sends that text, repository directory name,
 top-level file names, dependency names and language extensions to TypeSafe,
 alongside candidate skill names/descriptions and shortlisted instruction
 excerpts. `askJev` makes two requests through `jevClient` to
