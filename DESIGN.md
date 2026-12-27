@@ -430,7 +430,8 @@ Both plugins now carry `loadout mcp`, because the hook's context points to its
 `load_skill`. The hook's context varies with the prompt; the server's tool
 definitions are in every request ([cost](docs/mcp.md#cost-and-privacy)).
 
-- each substantive prompt (not "yes" or "go on") is routed with the same two
+- each substantive prompt (not "yes" or "go on", nor a
+  [notice](docs/hook.md#notices-are-not-routed)) is routed with the same two
   Jev requests;
 - the skills that fit are listed once per session, as third-party metadata,
   with how to load them: in Claude Code the exact `load_skill` call, on Codex

@@ -74,6 +74,56 @@ const CONTEXT_MAX_BYTES = 10_000;
 /** Too short to say what the work is ("yes", "go on"), unless it names a skill with a sigil. */
 export const isFollowUp = (prompt: string) => prompt.trim().split(/\s+/).length < 3 && !/(^|\s)[/@$][\w-]/.test(prompt);
 
+/** What Claude Code puts around text of its own, in front of the user's words or as a prompt event by itself. */
+const HOST_BLOCK = /^<(system-reminder|task-notification|agent-message)(?: [^<>\n]*)?>[^\S\n]*(?:\n|$)/;
+/**
+ * T3 Code's events that report something, matched on the whole first line that T3 writes (0.1.18; the first form is an
+ * earlier version's), so that a person's own sentence passes. Its note about a restart is not here: the user's next
+ * message can follow it. The last one, which T3 sends to resume a session, is also what a person types, and names no
+ * work either way.
+ */
+const NOTICES = [
+  /^Delegated task node:\S+ \([^\n]*\) in child thread thread:\S+ \[(?:completed|failed|cancelled|interrupted)\]:[^\S\n]*(?:\n|$)/,
+  /^Delegated task (?:"[^\n]*" )?\[(?:completed|failed|cancelled|interrupted)\](?: in child thread \S+)? \(\S{1,80}\)(?:\. Use task_status with taskId \S+ to read the result\.|:)[^\S\n]*(?:\n|$)/,
+  /^Update on pull request #\d+ \(https:\/\/\S+\), which T3 Code is watching for you:[^\S\n]*(?:\n|$)/,
+  /^Pull request #\d+ \(https:\/\/\S+\) was merged into \S+(?: by \S+)?(?: as [0-9a-f]{7,40})?, so T3 Code stopped watching it\.[^\S\n]*(?:\n|$)/,
+  /^Pull request #\d+ \(https:\/\/\S+\) was closed without merging, so T3 Code stopped watching it\. If it is reopened, call watch_pull_request to watch it again\.[^\S\n]*(?:\n|$)/,
+  /^Continue where you left off\.$/,
+];
+/** T3 Code's line above a message that another agent sent. */
+const T3_SENDER = /^\[T3 Code: [^\n]*, not the user\.\]/;
+
+/**
+ * Where the host's block that opens `text` ends, or -1. The host's tags stand alone on a line, so one in a sentence is a
+ * quotation. A report can also quote whole blocks, or a single tag on a line of its own: the block ends at the last end
+ * tag before the next block, or at the last of all when a quoted start tag has no end.
+ */
+function blockEnd(text: string, name: string): number {
+  let depth = 0, last = -1, closed = false;
+  for (const tag of text.matchAll(new RegExp(`^<(?:(/)${name}|${name}(?: [^<>\\n]*)?)>[^\\S\\n]*$`, 'gm'))) {
+    if (tag[1]) {
+      closed = --depth <= 0;
+      last = tag.index + tag[0].length;
+    } else if (closed) break;
+    else depth++;
+  }
+  return last;
+}
+
+/**
+ * The words of a prompt event to route: without the host's closed blocks in front and T3's sender line, and nothing for a notice.
+ * The wrappers belong to other programs, so one that has changed, or a block that is not closed, is routed as it came.
+ */
+export function routableText(prompt: string): string {
+  let text = prompt.trim();
+  for (let open; (open = HOST_BLOCK.exec(text)); ) {
+    const end = blockEnd(text, open[1]!);
+    if (end < 0) break;
+    text = text.slice(end).trimStart();
+  }
+  return NOTICES.some((notice) => notice.test(text)) ? '' : text.replace(T3_SENDER, '').trimStart();
+}
+
 interface SessionState {
   /** Skills already listed in this session. */
   offered: Set<string>;
@@ -204,8 +254,8 @@ export function resetSession(input: HookInput, stateDir: string): void {
 
 /** The context to add to this prompt, or undefined to add nothing. */
 export async function promptContext(input: HookInput, deps: HookDeps): Promise<string | undefined> {
-  const prompt = input.prompt?.trim();
-  if (!prompt || isFollowUp(prompt)) return undefined;
+  const submitted = input.prompt?.trim() ?? '', prompt = routableText(submitted);
+  if (isFollowUp(prompt)) return undefined;
   const stateFile = sessionFile(deps.stateDir, input.session_id, 'json');
   const state = readState(stateFile);
   // Under WSL each translation starts a process, and the context below is composed more than once.
@@ -219,7 +269,8 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
     surface: 'hook',
     task: prompt,
     repo: deps.repo ?? { name: 'project', files: [], dependencies: [], languages: {} },
-    library: deps.library.filter((c) => c.kind === 'skill'),
+    // A manual-only skill takes a command that leads the prompt as it was sent. What follows a wrapper can be an agent's.
+    library: deps.library.filter((c) => c.kind === 'skill' && (prompt === submitted || !c.disableModelInvocation)),
     config: deps.config,
     client: deps.client,
     excerpt: skillExcerpt,
