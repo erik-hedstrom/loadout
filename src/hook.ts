@@ -81,7 +81,7 @@ const HOST_BLOCK = /^<(system-reminder|task-notification|agent-message)(?: [^<>\
  * one, which T3 sends to resume a session, is also what a person types, and names no work either way.
  */
 const NOTICES = [
-  /^Delegated task (?:node:\S+ \(|"[^\n]*" \[(?:completed|failed|cancelled|interrupted)\] in child thread)/,
+  /^Delegated task (?:node:[^\n]*|"[^\n]*" \[(?:completed|failed|cancelled|interrupted)\]) in child thread/,
   /^Update on pull request #\d+ \(https:\/\/\S+\), which T3 Code is watching/,
   /^Pull request #\d+ \(https:\/\/\S+\) was [^\n]*T3 Code stopped watching it/,
   /^Note: the T3 server restarted, and this background work was cancelled before it finished\./,

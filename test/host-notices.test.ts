@@ -45,6 +45,7 @@ describe('the words of a prompt event that are routed', () => {
     ['words about a pull request', `Pull request #12 (${PR}) was reverted, so apply it again`],
     ['an update that a person writes', `Update on pull request #12 (${PR}): please fix the tests`],
     ['words about delegated tasks', 'Delegated task "x" never finished, find out why'],
+    ['words about a task by its id', 'Delegated task node:x (Review) never finished, find out why'],
     ['a T3 question to answer', 'Delegated task node:x is blocked on a question. Use t3_pending_request with {} for both actions.'],
     ['words about a restart', 'Note: the T3 server restarted, so run the database migration again and write the release notes'],
     ['a message from another session, a form not captured', '<cross-session-message from="x">\nReview the login page\n</cross-session-message>'],
@@ -55,7 +56,7 @@ describe('the words of a prompt event that are routed', () => {
 
   it('takes linear time on repeated openings', () => {
     // Under 60 ms each here; a quadratic scan of any of them takes minutes.
-    for (const prompt of ['<system-reminder>'.repeat(1e5), `${REMINDER}\n`.repeat(2e4), `Pull request #1 (https://${') was '.repeat(3e5)}`, `Delegated task "${'" ['.repeat(5e5)}`, `[T3 Code: ${', not the user.'.repeat(1e5)}`]) {
+    for (const prompt of ['<system-reminder>'.repeat(1e5), `${REMINDER}\n`.repeat(2e4), `Pull request #1 (https://${') was '.repeat(3e5)}`, `Delegated task "${'" ['.repeat(5e5)}`, `Delegated task node:x (${') in child '.repeat(3e5)}`, `[T3 Code: ${', not the user.'.repeat(1e5)}`]) {
       const started = performance.now();
       routableText(prompt);
       expect(performance.now() - started, prompt.slice(0, 40)).toBeLessThan(1000);
