@@ -147,6 +147,10 @@ Before it routes, the hook:
   you left off." alone, which T3 Code sends to resume a session, adds nothing
   either, whoever wrote it.
 
+A block ends at its last end tag that stands alone on a line, as Claude Code writes it, so a report that quotes these
+tags is still removed whole. T3 Code's reports are recognised by their whole first line. A sentence of yours that only
+begins like one is routed.
+
 A skill named only inside such a block is not added. After one, a
 [manual-only skill](library.md#manual-only-skills) stays closed: its command must
 lead the prompt as it was sent.
