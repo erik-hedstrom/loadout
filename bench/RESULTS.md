@@ -30,7 +30,7 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
 - **Counting.** "Needed" is the blind judge's label on all requests; C23's own tables count its everyday requests as
   needing none. "Shown" is the list in the hook's text. A skill has the judge's rating, or counts as useful when
   the judge named it before seeing any list. Some have neither, so the misleading counts are lower bounds: under the
-  rule 15 of the 162 skills on C23 short and 9 of 70 on full length, and none in today's lists there. On C1 most lack a
+  rule 15 of the 162 skills on C23 short and 9 of 70 on full length, and none in today's lists there. On C1 many lack a
   rating (test: 185 of 344 today, 50 of 180 under the rule; dev: 97 of 188 and 28 of 102), so its misleading counts say little.
 - **Injected skills:** on C23 as many as today, equally often helpful (12 of 18 short, 7 of 7 full length).
 - **Large libraries:** on the synthetic test split (two runs, 1,000 to 20,000 skills) the rule shows something on 1 of
