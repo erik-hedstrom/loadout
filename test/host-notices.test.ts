@@ -11,10 +11,10 @@ const REPORT = '<task-notification>\n<task-id>a1</task-id>\n<status>completed</s
 const REMINDER = '<system-reminder>\nThe session "x" you started has finished.\n</system-reminder>';
 const T3 = '[T3 Code: the agent in T3 thread "Fix [a]" sent this message, not the user.]';
 const PR = 'https://github.com/owner/repo/pull/12';
-const RESTART = 'Note: the T3 server restarted, and this background work was cancelled before it finished.';
 /** A subagent's report about these very tags. */
 const reporting = (result: string) => REPORT.replace('Run /tdd on it', result);
 const QUOTING = reporting('The end tag `</task-notification>` was not escaped.\nPlease run /tdd again.');
+const QUOTING_START = reporting('The first line is:\n```xml\n<task-notification>\n```\nPlease run /tdd again.');
 
 describe('the words of a prompt event that are routed', () => {
   it.each([
@@ -22,16 +22,19 @@ describe('the words of a prompt event that are routed', () => {
     ['a message from a subagent', '<agent-message from="a1296">\nHalf way there.\n</agent-message>'],
     ['several blocks', `${REMINDER}\n\n${REPORT}\n`],
     ['a report that quotes its end tag in a sentence', QUOTING],
+    ['a report that quotes its start tag on a line of its own', QUOTING_START],
     ['a report with a line that starts with its tag', reporting('Look for it:\n<task-notification> is the tag.\nPlease run /tdd again.')],
     ['a report that quotes whole blocks', reporting(`It sent this:\n${REPORT}\nand then this:\n${REPORT}\nPlease run /tdd again.`)],
     ['a report that quotes its end tag on a line of its own', reporting('The last line was\n</task-notification>\nPlease run /tdd again.')],
     ['a message that quotes a whole message', '<agent-message from="a1">\nIt sent\n<agent-message from="b2">\nDone.\n</agent-message>\nRun /tdd on it.\n</agent-message>'],
     ['a T3 result by title', 'Delegated task "Review #12" [failed] in child thread thread:x (…1):\nFindings'],
+    ['a T3 result to be read elsewhere', 'Delegated task "Review #12" [completed] in child thread thread:x (…1). Use task_status with taskId node:x to read the result.'],
     ['a T3 result whose title has quotes', 'Delegated task "Fix the "x" flag" [interrupted] in child thread thread:x (…1):\nFindings'],
     ['a T3 result by node', 'Delegated task node:x (Review) in child thread thread:x [completed]:\nFindings'],
     ['a watched pull request', `Update on pull request #12 (${PR}), which T3 Code is watching for you:\nChecks failed`],
-    ['a merged pull request', `Pull request #12 (${PR}) was merged into main by x-y as 0a1b2c3, so T3 Code stopped watching it.`],
-    ['a T3 restart', `${RESTART} It will not report back on its own, so resume or restart what you still need and wait for its result:\n- subagent: x`],
+    ['a merged pull request', `Pull request #12 (${PR}) was merged into main by x-y as 0a1b2c3, so T3 Code stopped watching it.\n\nA merged or closed PR`],
+    ['a merged pull request without its author and commit', `Pull request #12 (${PR}) was merged into main, so T3 Code stopped watching it.`],
+    ['a closed pull request', `Pull request #12 (${PR}) was closed without merging, so T3 Code stopped watching it. If it is reopened, call watch_pull_request to watch it again.`],
     ['a T3 resume', 'Continue where you left off.\n'],
   ])('none of %s', (_form, prompt) => {
     expect(routableText(prompt)).toBe('');
@@ -40,6 +43,8 @@ describe('the words of a prompt event that are routed', () => {
   it.each([
     ['after closed blocks', `${REMINDER}\n${REPORT}\nWhy did this fail?`, 'Why did this fail?'],
     ['after a report that quotes its end tag', `${QUOTING}\nWhy did this fail?`, 'Why did this fail?'],
+    ['after a report that quotes its start tag', `${QUOTING_START}\nWhy did this fail?`, 'Why did this fail?'],
+    ['when it starts with an end tag', `${REPORT}\n</task-notification> is an end tag, right?`, '</task-notification> is an end tag, right?'],
     ['up to a block that the words quote', `${REPORT}\nWhy did this one fail?\n${REPORT}`, `Why did this one fail?\n${REPORT}`],
     ['after a T3 sender line', `${T3}\nReview the login page`, 'Review the login page'],
     ['after both', `${REMINDER}\n${T3}\n\nReview the login page`, 'Review the login page'],
@@ -51,6 +56,8 @@ describe('the words of a prompt event that are routed', () => {
     ['a block that is not closed', '<system-reminder>\nNo end. Write the release notes'],
     ['a block closed by another name', '<task-notification>\nWrite the notes</system-reminder>'],
     ['tags that share a line with other words', '<system-reminder>x</system-reminder> Write the notes'],
+    ['words about a start tag', '<system-reminder> is the tag that breaks the parser. Fix this case:\n</system-reminder>'],
+    ['a block whose end tag is malformed', '<agent-message from="a">\nWhy does this break the parser?\n</agent-message broken>'],
     ['a tag that is not the host\'s', '<system-reminders>x</system-reminders> Write the notes'],
     ['a notice quoted after a question', `What does this mean?\n${REPORT}`],
     ['words close to a notice', 'Continue where you left off. Then write the release notes'],
@@ -58,6 +65,7 @@ describe('the words of a prompt event that are routed', () => {
     ['words about a merged pull request', `Pull request #12 (${PR}) was merged into main by x as 0a1b2c3, so T3 Code stopped watching it. Watch #13 instead`],
     ['words about a lost watch', `Pull request #12 (${PR}) was reopened but T3 Code stopped watching it. Can you restore the watch?`],
     ['the same without the question', `Pull request #12 (${PR}) was reopened but T3 Code stopped watching it.`],
+    ['words about a closed pull request', `Pull request #12 (${PR}) was closed without merging, so T3 Code stopped watching it. Reopen it`],
     ['an update that a person writes', `Update on pull request #12 (${PR}): please fix the tests`],
     ['an update that a person writes about the watch', `Update on pull request #12 (${PR}), which T3 Code is watching for you: please fix the tests`],
     ['words about delegated tasks', 'Delegated task "x" never finished, find out why'],
@@ -67,8 +75,7 @@ describe('the words of a prompt event that are routed', () => {
     ['words about a failed start', 'Delegated task node:x failed in child thread creation. Please fix the scheduler.'],
     ['words about a finished task', 'Delegated task "x" [completed] in child thread thread:y (…1): check its findings'],
     ['a T3 question to answer', 'Delegated task node:x is blocked on a question. Use t3_pending_request with {} for both actions.'],
-    ['words about a restart', 'Note: the T3 server restarted, so run the database migration again and write the release notes'],
-    ['words after a restart', `${RESTART} Start the release build again`],
+    ['a message behind T3\'s note about a restart', 'Note: the T3 server restarted, and this background work was cancelled before it finished. It will not report back on its own, so resume or restart what you still need and wait for its result:\n- shell: x\n\nUser message:\nReview the login page'],
     ['a report quoted after a question', `What does this mean?\nUpdate on pull request #12 (${PR}), which T3 Code is watching for you:\nChecks failed`],
     ['a message from another session, a form not captured', '<cross-session-message from="x">\nReview the login page\n</cross-session-message>'],
     ['a sender line with other wording', '[T3 Code: scheduled task "x" sent this prompt, not the user typing in this chat.]\nCheck CI'],

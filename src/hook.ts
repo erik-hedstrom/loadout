@@ -75,17 +75,19 @@ const CONTEXT_MAX_BYTES = 10_000;
 export const isFollowUp = (prompt: string) => prompt.trim().split(/\s+/).length < 3 && !/(^|\s)[/@$][\w-]/.test(prompt);
 
 /** What Claude Code puts around text of its own, in front of the user's words or as a prompt event by itself. */
-const HOST_BLOCK = /^<(system-reminder|task-notification|agent-message)(?: [^<>\n]*)?>/;
+const HOST_BLOCK = /^<(system-reminder|task-notification|agent-message)(?: [^<>\n]*)?>[^\S\n]*(?:\n|$)/;
 /**
- * T3 Code's events that report something, matched on the whole first line T3 writes, so that a person's own sentence passes.
- * The last one, which T3 sends to resume a session, is also what a person types, and names no work either way.
+ * T3 Code's events that report something, matched on the whole first line that T3 writes (0.1.18; the first form is an
+ * earlier version's), so that a person's own sentence passes. Its note about a restart is not here: the user's next
+ * message can follow it. The last one, which T3 sends to resume a session, is also what a person types, and names no
+ * work either way.
  */
 const NOTICES = [
   /^Delegated task node:\S+ \([^\n]*\) in child thread thread:\S+ \[(?:completed|failed|cancelled|interrupted)\]:[^\S\n]*(?:\n|$)/,
-  /^Delegated task "[^\n]*" \[(?:completed|failed|cancelled|interrupted)\] in child thread thread:\S+ \(\S{1,80}\):[^\S\n]*(?:\n|$)/,
+  /^Delegated task "[^\n]*" \[(?:completed|failed|cancelled|interrupted)\] in child thread \S+ \(\S{1,80}\)(?:\. Use task_status with taskId \S+ to read the result\.|:)[^\S\n]*(?:\n|$)/,
   /^Update on pull request #\d+ \(https:\/\/\S+\), which T3 Code is watching for you:[^\S\n]*(?:\n|$)/,
-  /^Pull request #\d+ \(https:\/\/\S+\) was merged into \S+ by \S+ as [0-9a-f]{7,40}, so T3 Code stopped watching it\.[^\S\n]*(?:\n|$)/,
-  /^Note: the T3 server restarted, and this background work was cancelled before it finished\. It will not report back on its own, so /,
+  /^Pull request #\d+ \(https:\/\/\S+\) was merged into \S+(?: by \S+)?(?: as [0-9a-f]{7,40})?, so T3 Code stopped watching it\.[^\S\n]*(?:\n|$)/,
+  /^Pull request #\d+ \(https:\/\/\S+\) was closed without merging, so T3 Code stopped watching it\. If it is reopened, call watch_pull_request to watch it again\.[^\S\n]*(?:\n|$)/,
   /^Continue where you left off\.$/,
 ];
 /** T3 Code's line above a message that another agent sent. */
@@ -93,17 +95,19 @@ const T3_SENDER = /^\[T3 Code: [^\n]*, not the user\.\]/;
 
 /**
  * Where the host's block that opens `text` ends, or -1. The host's tags stand alone on a line, so one in a sentence is a
- * quotation. A report can also quote a whole block, or an end tag on a line of its own: neither ends it.
+ * quotation. A report can also quote whole blocks, or a single tag on a line of its own: the block ends at the last end
+ * tag before the next block, or at the last of all when a quoted start tag has no end.
  */
 function blockEnd(text: string, name: string): number {
-  let depth = 0, end = -1;
-  for (const tag of text.matchAll(new RegExp(`^<(/?)${name}(?: [^<>\\n]*)?>[^\\S\\n]*$`, 'gm'))) {
+  let depth = 0, last = -1, closed = false;
+  for (const tag of text.matchAll(new RegExp(`^<(?:(/)${name}|${name}(?: [^<>\\n]*)?)>[^\\S\\n]*$`, 'gm'))) {
     if (tag[1]) {
-      if (--depth <= 0) end = tag.index + tag[0].length;
-    } else if (end < 0) depth++;
-    else break;
+      closed = --depth <= 0;
+      last = tag.index + tag[0].length;
+    } else if (closed) break;
+    else depth++;
   }
-  return end;
+  return last;
 }
 
 /**
