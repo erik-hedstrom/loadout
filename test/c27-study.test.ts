@@ -1,14 +1,16 @@
 /** C27's study: which requests are routed, what a paid run writes down, and where private prompts may go. Jev is a stand-in, so nothing is sent. */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { catalogHash, readJsonl } from '../bench/lib.js';
-import { outsideGit, sample } from '../bench/results/2026-12-27-c27-confirm/plan.js';
+import { privateFolder, sample } from '../bench/results/2026-12-27-c27-confirm/plan.js';
 import { routeAll } from '../bench/results/2026-12-27-c27-confirm/prompts.js';
-import { jevSpending } from '../bench/spend.js';
+import { spending } from '../bench/spend.js';
 import type { SweepRow } from '../bench/sweep.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
+import type { EmbeddingStore } from '../src/embed.js';
 import type { Question } from '../src/jev.js';
 import type { Capability } from '../src/types.js';
 
@@ -49,22 +51,68 @@ describe('the sample', () => {
 });
 
 describe('a folder for private prompts', () => {
+  const link = (target: string, path: string) => symlinkSync(join(dir, target), join(dir, path), process.platform === 'win32' ? 'junction' : 'dir');
   beforeEach(() => { for (const p of ['Checkout/.git', 'Checkout/sub', 'outside']) mkdirSync(join(dir, p), { recursive: true }); });
 
   it('is refused in a checkout, also through a link', () => {
-    expect(outsideGit(join(dir, 'outside'))).toMatch(/outside$/);
-    expect(() => outsideGit(join(dir, 'Checkout/sub'))).toThrow(/outside every git checkout/);
-    symlinkSync(join(dir, 'Checkout/sub'), join(dir, 'outside/c27'), process.platform === 'win32' ? 'junction' : 'dir');
-    expect(() => outsideGit(join(dir, 'outside/c27'))).toThrow(/outside every git checkout/);
+    expect(privateFolder(join(dir, 'outside'))).toMatch(/outside$/);
+    expect(() => privateFolder(join(dir, 'Checkout/sub'))).toThrow(/outside every git checkout/);
+    link('Checkout/sub', 'outside/c27');
+    expect(() => privateFolder(join(dir, 'outside/c27'))).toThrow(/outside every git checkout/);
   });
 
   it('is refused in a worktree, whose .git is a file', () => {
     writeFileSync(join(dir, 'outside/.git'), 'gitdir: elsewhere\n');
-    expect(() => outsideGit(join(dir, 'outside'))).toThrow(/outside every git checkout/);
+    expect(() => privateFolder(join(dir, 'outside'))).toThrow(/outside every git checkout/);
   });
 
   it.runIf(process.platform === 'win32')('is refused in another spelling of the path', () => {
-    expect(() => outsideGit(join(dir, 'CHECKOUT/SUB').toLowerCase())).toThrow(/outside every git checkout/);
+    expect(() => privateFolder(join(dir, 'CHECKOUT/SUB').toLowerCase())).toThrow(/outside every git checkout/);
+  });
+
+  it('is refused with a link in it, a folder or a file', () => {
+    link('Checkout/sub', 'outside/ratings');
+    expect(() => privateFolder(join(dir, 'outside'))).toThrow(/plain files only/);
+  });
+
+  // Windows lets only an administrator or a developer machine link a file.
+  it.skipIf(process.platform === 'win32')('is refused with a file that is a link, also one that points at nothing', () => {
+    symlinkSync(join(dir, 'Checkout/routed.jsonl'), join(dir, 'outside/routed.jsonl'));
+    expect(() => privateFolder(join(dir, 'outside'))).toThrow(/plain files only/);
+  });
+
+  it('is checked by both scripts before they write a prompt', () => {
+    const home = join(dir, 'home'), study = 'bench/results/2026-12-27-c27-confirm';
+    mkdirSync(join(home, 'library/skills'), { recursive: true });
+    writeFileSync(join(home, 'config.json'), JSON.stringify({ embeddings: false }));
+    writeFileSync(join(dir, 'outside/manifest.json'), JSON.stringify({ prompts: [{ id: 'p', ts: '2026-12-01', stratum: 'erik', drop: null, use: true, text: 'A private prompt to route' }] }));
+    link('Checkout/sub', 'outside/c27');
+    const start = (args: string[], env = {}) => spawnSync(process.execPath, ['--import', 'tsx', ...args], { encoding: 'utf8', timeout: 25_000, env: { ...process.env, LOADOUT_HOME: home, TYPESAFE_API_KEY: 'FAKE-c27-key', ...env } }).stderr;
+    expect(start([`${study}/prompts.ts`, '--model', 'jev-1.13.0', '--private', join(dir, 'outside')])).toMatch(/outside every git checkout/);
+    expect(start([`${study}/study.ts`, 'union'], { STUDY_DATA: join(dir, 'outside/c27') })).toMatch(/outside every git checkout/);
+    expect(readdirSync(join(dir, 'Checkout/sub'))).toEqual([]);
+  });
+});
+
+describe('the library', () => {
+  it('is another one when anything the router or the judge reads of a skill differs', () => {
+    const skill = { id: 'skill:pdf', kind: 'skill', name: 'pdf', description: 'About pdf', source: 'none', origin: 'github.com/a/b' } as const;
+    const hashes = [skill, { ...skill, name: 'PDF tools' }, { ...skill, origin: 'github.com/c/d' }, { ...skill, description: 'Other' }, { ...skill, id: 'skill:other', source: 'other' }].map((c) => catalogHash([c]));
+    expect(new Set(hashes).size).toBe(hashes.length);
+    expect(catalogHash([skill, { ...skill, id: 'skill:by-hand', source: 'by-hand', disableModelInvocation: true }])).toBe(hashes[0]);
+  });
+
+  it('must be the one of the labels, also when those were made after the routing', () => {
+    mkdirSync(join(dir, 'labels'));
+    writeFileSync(join(dir, 'setup.json'), JSON.stringify({ catalog: 'routed' }));
+    for (const run of ['jev-1.13.0', 'jev-1.16.0']) { mkdirSync(join(dir, run)); writeFileSync(join(dir, run, 'decisions.jsonl'), '{"id":"a"}\n'); }
+    writeFileSync(join(dir, 'routed.jsonl'), '{"id":"a","category":"erik","request":"Request a"}\n');
+    const union = (catalog: string) => {
+      writeFileSync(join(dir, 'labels/judge-blind.jsonl'), JSON.stringify({ id: 'a', judge: { catalog } }) + '\n');
+      return spawnSync(process.execPath, ['--import', 'tsx', 'bench/results/2026-12-27-c27-confirm/study.ts', 'union'], { encoding: 'utf8', timeout: 25_000, env: { ...process.env, STUDY_DATA: dir } });
+    };
+    expect(union('other').stderr).toMatch(/labels were made with another library/);
+    expect(union('routed').stdout).toMatch(/ratings\/decisions.jsonl: 1/);
   });
 });
 
@@ -72,9 +120,9 @@ describe('a paid run', () => {
   const library: Capability[] = ['alpha', 'beta'].map((name) => ({ id: `skill:${name}`, kind: 'skill', name, description: `About ${name}`, source: name }));
   const items = (...ids: string[]) => ids.map((id) => ({ id, category: 'web', request: `Request ${id}`, repo: { name: 'project', files: [], dependencies: [], languages: {} } }));
   const go = (ids: string[], over: Partial<Parameters<typeof routeAll>[0]> = {}) =>
-    routeAll({ dir, model: 'jev-1.13.0', capUsd: 1, items: items(...ids), library, config: DEFAULT_CONFIG, apiKey: 'FAKE-c27-key', ...over });
+    routeAll({ dir, model: 'jev-1.13.0', capUsd: 1, items: items(...ids), library, config: DEFAULT_CONFIG, apiKey: 'FAKE-c27-key', code: 'tree-1', ...over });
   /** Answers every question. `down(request, second)` says which of a request's two calls fail, with an error that is not tried again. */
-  const jev = (down: (request: string, second: boolean) => boolean = () => false, model = 'jev-1.13.0') => {
+  const jev = (down: (request: string, second: boolean) => boolean = () => false, model = 'jev-1.13.0', secondModel = model) => {
     const calls: string[] = [];
     vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
       const { state, questions } = JSON.parse(init.body) as { state: { request: string }; questions: Record<string, Question> };
@@ -83,7 +131,7 @@ describe('a paid run', () => {
       if (down(state.request, second)) return new Response('{}', { status: 400 });
       const answers = Object.fromEntries(Object.entries(questions).map(([id, q]) => [id, q.type === 'noul' ? { type: 'noul', noul: 0.5 }
         : { type: q.type, probabilities: { [q.type === 'choice' ? Object.keys(q.criteria)[0]! : '0']: 1 } }]));
-      return new Response(JSON.stringify({ model, answers, usage: { input_tokens: 20_000, output_tokens: 0 } }));
+      return new Response(JSON.stringify({ model: second ? secondModel : model, answers, usage: { input_tokens: 20_000, output_tokens: 0 } }));
     });
     return calls;
   };
@@ -104,7 +152,7 @@ describe('a paid run', () => {
     expect((await go(['a'])).usd).toBeCloseTo(usd(20_000 + 25_000), 8);
     // A process that was stopped leaves a start without an end.
     writeFileSync(join(dir, 'jev-calls.jsonl'), readFileSync(join(dir, 'jev-calls.jsonl'), 'utf8') + '{"start":true}\n');
-    expect(jevSpending(join(dir, 'jev-calls.jsonl')).usd()).toBeCloseTo(usd(20_000 + 2 * 25_000), 8);
+    expect(spending(join(dir, 'jev-calls.jsonl'), 'jev').usd()).toBeCloseTo(usd(20_000 + 2 * 25_000), 8);
   });
 
   it('asks once more for what was left unanswered, then stores it without an answer', async () => {
@@ -133,12 +181,25 @@ describe('a paid run', () => {
     expect(rows('unanswered.jsonl')).toHaveLength(5);
   });
 
-  it('refuses another Jev version, and a library that is not the one of the first start or of the labels', async () => {
-    jev(undefined, 'jev-1.16.0');
-    await expect(go(['a'])).rejects.toThrow(/asked for jev-1.13.0, answered by jev-1.16.0/);
+  it('refuses another Jev version, in either answer', async () => {
+    for (const [first, second] of [['jev-1.16.0', 'jev-1.13.0'], ['jev-1.13.0', 'jev-1.16.0']] as const) {
+      jev(undefined, first, second);
+      await expect(go(['a'])).rejects.toThrow(/asked for jev-1.13.0, answered by jev-1.16.0/);
+    }
     expect(existsSync(join(dir, 'jev-1.13.0/decisions.jsonl'))).toBe(false);
+  });
+
+  it('pays for nothing when a request cannot be embedded, or when the config does not route with Jev', async () => {
+    const calls = jev(), embeddings = { size: 2, query: async () => { throw new Error('no model'); } } as unknown as EmbeddingStore;
+    await expect(go(['a'], { embeddings })).rejects.toThrow(/no model/);
+    await expect(go(['a'], { config: { ...DEFAULT_CONFIG, router: 'lexical' } })).rejects.toThrow(/does not route with Jev/);
+    expect(calls).toEqual([]);
+  });
+
+  it('refuses a setup that is not the one of the first start or of the labels', async () => {
     jev();
     await go(['a']);
+    await expect(go(['a', 'b'], { code: 'tree-2' })).rejects.toThrow(/changed since the first start/);
     const changed = [{ ...library[0]!, description: 'About something else' }, library[1]!];
     await expect(go(['a', 'b'], { library: changed })).rejects.toThrow(/changed since the first start/);
     await expect(go(['a', 'b'], { config: { ...DEFAULT_CONFIG, shortlist: 4 } })).rejects.toThrow(/changed since the first start/);

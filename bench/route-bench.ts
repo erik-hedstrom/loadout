@@ -44,7 +44,7 @@ import {
   type CorpusSkill,
   type Row,
 } from './lib.js';
-import { jevSpending } from './spend.js';
+import { jevUsage, spending } from './spend.js';
 
 try {
 const { values } = parseArgs({
@@ -125,9 +125,9 @@ const outDir = join(RESULTS, `${stamp}-${label}`);
 mkdirSync(outDir, { recursive: true });
 const rowsFile = join(outDir, 'rows.jsonl');
 writeFileSync(join(outDir, 'config.json'), persistJson({ sizes: SIZES, arms: [...ARMS], config: { ...config, jev: { ...config.jev, apiKeyFile: undefined } } }, secrets));
-const spent = jevSpending(join(outDir, 'jev-calls.jsonl')), cap = Number(values['max-usd'] ?? Infinity);
+const spent = spending(join(outDir, 'jev-calls.jsonl'), 'jev'), cap = Number(values['max-usd'] ?? Infinity);
 if (!(cap > 0)) throw new Error('--max-usd must be a number above 0');
-const client = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 30_000, retries: 5, onUsage: spent.onUsage }) : undefined;
+const client = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 30_000, retries: 5, onUsage: jevUsage(spent) }) : undefined;
 const emit = (row: Row) => appendFileSync(rowsFile, persistJson(row, secrets) + '\n');
 
 const goldTasks = tasks.filter((t) => t.gold.length);

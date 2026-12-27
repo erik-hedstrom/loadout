@@ -1,7 +1,8 @@
 /** C27: which requests are written, in rounds, and the rules that are replayed on them. METHOD.md explains both. */
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { splitOf } from '../../lib.js';
+import { readJsonl, splitOf } from '../../lib.js';
+import { scanSecrets } from '../../redact.js';
 import { CATEGORIES, THEMES } from '../2026-12-26-c23-confirm/plan.js';
 
 /** Everyday requests (E25's themes) come first, 20 each. Then the categories, weighted towards those that needed a skill in C23 and C1. */
@@ -34,13 +35,14 @@ export function jobs(round: number): Job[] {
   return out;
 }
 
+export const isEveryday = (id: string): boolean => id.startsWith('c27-e-');
 /**
  * The requests to route, from the labelled ones in the order they are taken in. `none` leans on requests outside the everyday themes, and
  * those themes are only written in round 1, so another round is asked for when the others cannot fill it. After the last round a gap in
  * one kind is filled with the other.
  */
 export function sample<T extends { id: string }>(needed: T[], none: T[], lastRound: boolean): T[] | 'another round' | 'stop' {
-  const everyday = none.filter((r) => r.id.startsWith('c27-e-')), other = none.filter((r) => !r.id.startsWith('c27-e-'));
+  const everyday = none.filter((r) => isEveryday(r.id)), other = none.filter((r) => !isEveryday(r.id));
   const others = TARGET.none - Math.min(TARGET.noneEveryday, everyday.length);
   if (!lastRound && (needed.length < TARGET.needed || other.length < others)) return 'another round';
   if (needed.length < TARGET.least) return 'stop';
@@ -48,13 +50,18 @@ export function sample<T extends { id: string }>(needed: T[], none: T[], lastRou
   return [...needed.slice(0, TARGET.needed), ...filled, ...everyday.slice(0, TARGET.none - filled.length)];
 }
 
-/** The folder's real path, or an error when it lies in a git checkout: links and other spellings of a path are followed first. */
-export function outsideGit(folder: string): string {
+/** The real path of a folder that private prompts may be written to: outside every git checkout, whatever link or spelling leads there, and without links that lead out of it. */
+export function privateFolder(folder: string): string {
   const real = realpathSync.native(folder);
-  for (let dir = real; ; dir = dirname(dir)) {
-    if (existsSync(join(dir, '.git'))) throw new Error('a folder for private prompts must be outside every git checkout');
-    if (dir === dirname(dir)) return real;
-  }
+  for (let dir = real; dir !== dirname(dir); dir = dirname(dir)) if (existsSync(join(dir, '.git'))) throw new Error('a folder for private prompts must be outside every git checkout');
+  if (scanSecrets(real, []).length) throw new Error('a folder for private prompts must hold plain files only, no links');
+  return real;
+}
+
+/** The labels in a study's folder must come from the library that is routed. */
+export function checkLabels(folder: string, catalog: string): void {
+  const file = join(folder, 'labels', 'judge-blind.jsonl');
+  if (existsSync(file) && readJsonl<{ judge?: { catalog?: string } }>(file).some((l) => l.judge?.catalog !== catalog)) throw new Error('the labels were made with another library');
 }
 
 /** Whatever one of these shows is rated. The first two decide, the third is for information, the last is read only if the first passes. */

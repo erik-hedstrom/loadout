@@ -19,7 +19,8 @@ rules, on requests used before, test splits included, so those cannot confirm it
   changed after routing has begun.
 - **One form.** The short form with C23's mix of lengths: a quarter under 15 words, half 20 to 45, the rest 45 to 80.
 - **Near-duplicates** of anything routed earlier (v4, C1, the synthetic tasks, E25, C23) or already kept are removed by C23's
-  [similar.ts](../2026-12-26-c23-confirm/similar.ts) and its thresholds.
+  [similar.ts](../2026-12-26-c23-confirm/similar.ts) and its thresholds. So is a request with a key-like string in it, because the routed rows are stored redacted and would
+  no longer match the labelled text.
 - **Labels before routing.** `judge.ts --pass blind` with `claude-opus-5-6` says for each request whether it needs a skill, and which ones help. Claude wrote none of
   the requests. Its catalog holds skills only, as in the prompt hook, and no manual-only ones, because the router cannot pick them.
 - **Sample** ([plan.ts](plan.ts) `sample`), by a hash of the id: 260 that need a skill; 340 that need none, of them 100 from the everyday themes. If the everyday themes have fewer
@@ -38,8 +39,9 @@ If fewer than 340 need none after round 3, all of them are routed and the number
 
 - Each of the 600 is routed once on `jev-1.13.0` and once on `jev-1.16.0` with [prompts.ts](prompts.ts) on the real library's skills, in WSL, from the `main` of that day. It always
   asks both Jev requests and stores both answers. The rules are then replayed on them.
-- **One setup.** Labels, both versions and ratings must see the same library: each step stores a hash of the skills' names, descriptions and openings, and the next one refuses another.
-  `prompts.ts` also refuses changed retrieval settings, changed code in `src/`, a missing embedding model, and an answer from another Jev version than it asked for.
+- **One setup.** Labels, both versions and ratings must see the same library: each step stores a hash of the skills' names, origins, descriptions and openings, and the next one refuses
+  another. `prompts.ts` also stops on changed retrieval settings, on changed or uncommitted code in `src/`, on a request that cannot be embedded, and when either of Jev's two answers
+  comes from another version than it asked for.
 - **Failures.** A second start asks once more for each request without a Jev answer. What is still missing is left out and counted. On 1.13.0 that is a request whose 1.13.0
   answer is missing; in the comparison with 1.16.0, one that lacks either. The union for the ratings is only made when both versions are finished.
 - **Ratings**, after routing: one list per request with everything any arm shows and everything the blind pass named, in an order from a hash. The judge rates each skill once: helpful,
@@ -109,12 +111,13 @@ not simulated: P60 showed them on far fewer requests in every stored set.
 | Claude, up to 1,200 labels and 600 ratings, one call at a time | $9 to $45 at list price, on the subscription | $45: $28 for the labels, $14 for the ratings, $1.50 for each on C24's prompts |
 | Codex, up to 53 calls | quota, not priced | 1,200 requests |
 
-- **Jev.** Every call is written down when it starts and when it ends (`jev-calls.jsonl`, [bench/spend.ts](../../spend.ts)), so failed decisions, retries and stopped runs count. A call without a
-  token count counts as 25,000 tokens, more than any stored so far, and 1.16.0 at the full price. No request starts once the cap is reached, so it is passed by one request at most, and
-  in the synthetic run by the three in progress.
-- **Claude.** `judge.ts --max-usd` does the same with the list price that Claude Code reports per call (`judge-cost.jsonl`).
-- **At a cap** the work stops and Erik is told. A study with missing labels or routes is not scored. On a usage limit the work also stops, and goes on later from the stored rows. The synthetic
-  run cannot go on: it has one start, and another needs Erik.
+- **Jev.** Every call is written down when it starts and when it ends (`jev-calls.jsonl`, [bench/spend.ts](../../spend.ts)), so failed decisions, retries and stopped runs count. A call that
+  gave no token count is estimated at 25,000 tokens, more than any stored so far, and 1.16.0 is counted at the full price. No request starts once the cap is reached, so it is passed by
+  one request at most, and in the synthetic run by the three in progress.
+- **Claude.** `judge.ts --max-usd` does the same with the list price that Claude Code reports per call (`judge-cost.jsonl`), written down before the answer is checked. A call that gave no
+  price is estimated at $1.
+- **At a cap** the work stops with an error and Erik is told. The scripts refuse to sample with a label missing, to rate with a route missing, and to score with a rating missing that has not
+  been asked for twice. On a usage limit the work also stops, and goes on later from the stored rows. The synthetic run cannot go on: it has one start, and another needs Erik.
 - Mains power and the clock are checked before each run. Nothing heavy runs from 23:00 to 08:00.
 - The judge prints how many skills are in its catalog. It must be the real library without its manual-only skills. In F7 one pass ran on an empty library.
 

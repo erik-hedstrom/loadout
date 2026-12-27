@@ -1,6 +1,6 @@
 /**
  * C27: the free steps between the paid ones, in METHOD.md's order. Run from the repository root.
- *   select          raw/*.json -> labels/decisions.jsonl, near-duplicates to removed.jsonl. Needs the local embedding model.
+ *   select          raw/*.json -> labels/decisions.jsonl, near-duplicates and key-like strings to removed.jsonl. Needs the local embedding model.
  *   sample          the labels -> routed.jsonl, or says that another round is needed, or that the study stops
  *   union           what any arm shows, one list per request -> ratings/decisions.jsonl
  *   aside [run]     the rows METHOD.md calls "for information", for the arms on 1.13.0, or on 1.16.0 when that may be read
@@ -10,20 +10,21 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { loadConfig, resolveApiKey } from '../../../src/config.js';
 import { DATA, readJsonl, RESULTS } from '../../lib.js';
+import { heldSecrets, redact } from '../../redact.js';
 import type { RawRouting } from '../../../src/types.js';
 import { policyOf, readLabels, score, shown, totals } from '../../score.js';
 import type { SweepRow } from '../../sweep.js';
-import { ARMS, jobs, outsideGit, ROUNDS, sample, TARGET } from './plan.js';
+import { ARMS, checkLabels, isEveryday, jobs, privateFolder, ROUNDS, sample, TARGET } from './plan.js';
 
-const HERE = process.env.STUDY_DATA ? outsideGit(process.env.STUDY_DATA) : import.meta.dirname;
+const HERE = process.env.STUDY_DATA ? privateFolder(process.env.STUDY_DATA) : import.meta.dirname;
 const sha = (s: string) => createHash('sha256').update(`c27:${s}`).digest('hex');
 const byHash = <T extends { id: string }>(rows: T[]) => [...rows].sort((a, b) => sha(a.id).localeCompare(sha(b.id)));
 const read = <T>(...path: string[]) => readJsonl<T>(join(HERE, ...path));
 const write = (file: string, rows: object[]) => { mkdirSync(join(HERE, file, '..'), { recursive: true }); writeFileSync(join(HERE, file), rows.map((r) => JSON.stringify(r)).join('\n') + '\n'); console.log(`${file}: ${rows.length}`); };
 /** A row the judge can read: nothing in it says where a skill came from. */
 const plain = (r: { id: string; category: string; request: string }, keys: string[] = []) => ({ id: r.id, category: r.category, request: r.request, tier: 'medium', loaded: keys.sort().map((key) => ({ key, fit: 0 })), offered: [], shortlist: [], costUsd: 0, ms: 0 });
-const isEveryday = (id: string) => id.startsWith('c27-e-');
 const [command, a] = process.argv.slice(2);
 
 if (command === 'select') {
@@ -36,19 +37,22 @@ if (command === 'select') {
     ['e25-', join(RESULTS, '2026-12-24-e25-evaluation', 'everyday.jsonl')], ['', join(RESULTS, '2026-12-26-c23-confirm', 'seeds.jsonl')], ['c23x-', join(RESULTS, '2026-12-26-c23-confirm', 'full.jsonl')]];
   for (const [prefix, file] of earlier) for (const r of readJsonl<{ id: string; request?: string; task?: string }>(file)) old.push(await embed(`${prefix}${r.id}`, (r.request ?? r.task)!));
   const kept: typeof old = [], removed: object[] = [], rows: { id: string }[] = [];
+  const secrets = heldSecrets(resolveApiKey(loadConfig()));
   let written = 0;
   for (let round = 1; round <= ROUNDS.length; round++) for (const job of jobs(round)) {
     const file = join(HERE, 'raw', `${job.file}.json`);
     if (!existsSync(file)) continue;
     for (const [i, text] of (JSON.parse(readFileSync(file, 'utf8')) as string[]).entries()) {
       written++;
+      // The routed rows are stored redacted, and scores need the text that was labelled.
+      if (redact(text, secrets) !== text) { removed.push({ id: job.ids[i]!, reason: 'holds a key-like string' }); continue; }
       const item = await embed(job.ids[i]!, text.trim()), near = nearest(item, [...old, ...kept]);
       if (near.duplicate) { removed.push({ id: item.id, request: item.text, near: near.id, jaccard: +near.jaccard.toFixed(2), cosine: +near.cosine.toFixed(3) }); continue; }
       kept.push(item);
       rows.push(plain({ id: item.id, category: job.kind === 'everyday' ? `everyday: ${job.name}` : job.name, request: item.text }));
     }
   }
-  console.log(`${written} written, ${removed.length} near-duplicates removed`);
+  console.log(`${written} written, ${removed.length} removed`);
   write('labels/decisions.jsonl', rows); write('removed.jsonl', removed);
 } else if (command === 'sample') {
   const need = new Map(read<{ id: string; need: string }>('labels', 'judge-blind.jsonl').map((l) => [l.id, l.need])), rows = read<SweepRow>('labels', 'decisions.jsonl');
@@ -64,6 +68,8 @@ if (command === 'select') {
   else write('routed.jsonl', byHash(chosen).map(({ id, category, request }) => ({ id, category, request })));
 } else if (command === 'union') {
   const routed = read<SweepRow>('routed.jsonl'), runs = new Map([...new Set(ARMS.map((arm) => arm.run))].map((run) => [run, new Map(read<SweepRow>(run, 'decisions.jsonl').map((r) => [r.id, r]))]));
+  // C24's prompts are labelled after they were routed.
+  checkLabels(HERE, (JSON.parse(readFileSync(join(HERE, 'setup.json'), 'utf8')) as { catalog: string }).catalog);
   for (const [run, rows] of runs) if (!routed.every((r) => rows.has(r.id))) throw new Error(`${run} is not finished: start prompts.ts again`);
   write('ratings/decisions.jsonl', routed.map((r) => plain(r, [...new Set(ARMS.flatMap((arm) => {
     const raw = runs.get(arm.run)!.get(r.id)!.raw;
@@ -88,4 +94,4 @@ if (command === 'select') {
     sizes.set(size, n);
   }
   for (const [size, n] of sizes) console.log(`${size} skills: something shown on ${n.needless} of ${n.none} tasks that need nothing; the right skill on ${n.found} of ${n.gold}`);
-} else throw new Error('usage: study.ts select|sample|retry|merge|union|aside|synthetic');
+} else throw new Error('usage: study.ts select|sample|union|aside|synthetic');
