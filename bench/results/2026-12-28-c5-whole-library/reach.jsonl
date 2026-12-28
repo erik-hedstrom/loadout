@@ -1,0 +1,1449 @@
+{"set":"C1 dev","id":"c1-web-03","search":"today","place":20}
+{"set":"C1 dev","id":"c1-web-03","search":"keywords","place":13}
+{"set":"C1 dev","id":"c1-web-03","search":"meaning","place":39}
+{"set":"C1 dev","id":"c1-web-03","search":"meaning + opening","place":20}
+{"set":"C1 dev","id":"c1-web-03","search":"keywords, meaning + opening","place":8}
+{"set":"C1 dev","id":"c1-web-03","search":"both + opening","place":3}
+{"set":"C1 dev","id":"c1-web-03","search":"all four","place":6}
+{"set":"C1 dev","id":"c1-web-09","search":"today","place":2}
+{"set":"C1 dev","id":"c1-web-09","search":"keywords","place":4}
+{"set":"C1 dev","id":"c1-web-09","search":"meaning","place":2}
+{"set":"C1 dev","id":"c1-web-09","search":"meaning + opening","place":2}
+{"set":"C1 dev","id":"c1-web-09","search":"keywords, meaning + opening","place":2}
+{"set":"C1 dev","id":"c1-web-09","search":"both + opening","place":3}
+{"set":"C1 dev","id":"c1-web-09","search":"all four","place":2}
+{"set":"C1 dev","id":"c1-web-10","search":"today","place":15}
+{"set":"C1 dev","id":"c1-web-10","search":"keywords","place":177}
+{"set":"C1 dev","id":"c1-web-10","search":"meaning","place":4}
+{"set":"C1 dev","id":"c1-web-10","search":"meaning + opening","place":5}
+{"set":"C1 dev","id":"c1-web-10","search":"keywords, meaning + opening","place":16}
+{"set":"C1 dev","id":"c1-web-10","search":"both + opening","place":7}
+{"set":"C1 dev","id":"c1-web-10","search":"all four","place":6}
+{"set":"C1 dev","id":"c1-web-16","search":"today","place":44}
+{"set":"C1 dev","id":"c1-web-16","search":"keywords","place":17}
+{"set":"C1 dev","id":"c1-web-16","search":"meaning","place":82}
+{"set":"C1 dev","id":"c1-web-16","search":"meaning + opening","place":112}
+{"set":"C1 dev","id":"c1-web-16","search":"keywords, meaning + opening","place":49}
+{"set":"C1 dev","id":"c1-web-16","search":"both + opening","place":27}
+{"set":"C1 dev","id":"c1-web-16","search":"all four","place":31}
+{"set":"C1 dev","id":"c1-web-15","search":"today","place":1}
+{"set":"C1 dev","id":"c1-web-15","search":"keywords","place":1}
+{"set":"C1 dev","id":"c1-web-15","search":"meaning","place":5}
+{"set":"C1 dev","id":"c1-web-15","search":"meaning + opening","place":11}
+{"set":"C1 dev","id":"c1-web-15","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-web-15","search":"both + opening","place":3}
+{"set":"C1 dev","id":"c1-web-15","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-web-22","search":"today","place":52}
+{"set":"C1 dev","id":"c1-web-22","search":"keywords","place":15}
+{"set":"C1 dev","id":"c1-web-22","search":"meaning","place":142}
+{"set":"C1 dev","id":"c1-web-22","search":"meaning + opening","place":86}
+{"set":"C1 dev","id":"c1-web-22","search":"keywords, meaning + opening","place":49}
+{"set":"C1 dev","id":"c1-web-22","search":"both + opening","place":75}
+{"set":"C1 dev","id":"c1-web-22","search":"all four","place":84}
+{"set":"C1 dev","id":"c1-web-24","search":"today","place":1}
+{"set":"C1 dev","id":"c1-web-24","search":"keywords","place":1}
+{"set":"C1 dev","id":"c1-web-24","search":"meaning","place":1}
+{"set":"C1 dev","id":"c1-web-24","search":"meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-web-24","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-web-24","search":"both + opening","place":1}
+{"set":"C1 dev","id":"c1-web-24","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-backend-02","search":"today","place":106}
+{"set":"C1 dev","id":"c1-backend-02","search":"keywords","place":82}
+{"set":"C1 dev","id":"c1-backend-02","search":"meaning","place":173}
+{"set":"C1 dev","id":"c1-backend-02","search":"meaning + opening","place":125}
+{"set":"C1 dev","id":"c1-backend-02","search":"keywords, meaning + opening","place":99}
+{"set":"C1 dev","id":"c1-backend-02","search":"both + opening","place":179}
+{"set":"C1 dev","id":"c1-backend-02","search":"all four","place":142}
+{"set":"C1 dev","id":"c1-backend-04","search":"today","place":14}
+{"set":"C1 dev","id":"c1-backend-04","search":"keywords","place":17}
+{"set":"C1 dev","id":"c1-backend-04","search":"meaning","place":30}
+{"set":"C1 dev","id":"c1-backend-04","search":"meaning + opening","place":8}
+{"set":"C1 dev","id":"c1-backend-04","search":"keywords, meaning + opening","place":7}
+{"set":"C1 dev","id":"c1-backend-04","search":"both + opening","place":6}
+{"set":"C1 dev","id":"c1-backend-04","search":"all four","place":7}
+{"set":"C1 dev","id":"c1-backend-12","search":"today","place":5}
+{"set":"C1 dev","id":"c1-backend-12","search":"keywords","place":17}
+{"set":"C1 dev","id":"c1-backend-12","search":"meaning","place":10}
+{"set":"C1 dev","id":"c1-backend-12","search":"meaning + opening","place":12}
+{"set":"C1 dev","id":"c1-backend-12","search":"keywords, meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-backend-12","search":"both + opening","place":3}
+{"set":"C1 dev","id":"c1-backend-12","search":"all four","place":2}
+{"set":"C1 dev","id":"c1-backend-15","search":"today","place":3}
+{"set":"C1 dev","id":"c1-backend-15","search":"keywords","place":6}
+{"set":"C1 dev","id":"c1-backend-15","search":"meaning","place":6}
+{"set":"C1 dev","id":"c1-backend-15","search":"meaning + opening","place":6}
+{"set":"C1 dev","id":"c1-backend-15","search":"keywords, meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-backend-15","search":"both + opening","place":11}
+{"set":"C1 dev","id":"c1-backend-15","search":"all four","place":4}
+{"set":"C1 dev","id":"c1-backend-18","search":"today","place":28}
+{"set":"C1 dev","id":"c1-backend-18","search":"keywords","place":254}
+{"set":"C1 dev","id":"c1-backend-18","search":"meaning","place":6}
+{"set":"C1 dev","id":"c1-backend-18","search":"meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-backend-18","search":"keywords, meaning + opening","place":26}
+{"set":"C1 dev","id":"c1-backend-18","search":"both + opening","place":21}
+{"set":"C1 dev","id":"c1-backend-18","search":"all four","place":19}
+{"set":"C1 dev","id":"c1-integrations-08","search":"today","place":1}
+{"set":"C1 dev","id":"c1-integrations-08","search":"keywords","place":2}
+{"set":"C1 dev","id":"c1-integrations-08","search":"meaning","place":4}
+{"set":"C1 dev","id":"c1-integrations-08","search":"meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-integrations-08","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-integrations-08","search":"both + opening","place":1}
+{"set":"C1 dev","id":"c1-integrations-08","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-integrations-14","search":"today","place":20}
+{"set":"C1 dev","id":"c1-integrations-14","search":"keywords","place":216}
+{"set":"C1 dev","id":"c1-integrations-14","search":"meaning","place":1}
+{"set":"C1 dev","id":"c1-integrations-14","search":"meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-integrations-14","search":"keywords, meaning + opening","place":20}
+{"set":"C1 dev","id":"c1-integrations-14","search":"both + opening","place":22}
+{"set":"C1 dev","id":"c1-integrations-14","search":"all four","place":18}
+{"set":"C1 dev","id":"c1-documents-02","search":"today","place":10}
+{"set":"C1 dev","id":"c1-documents-02","search":"keywords","place":1}
+{"set":"C1 dev","id":"c1-documents-02","search":"meaning","place":65}
+{"set":"C1 dev","id":"c1-documents-02","search":"meaning + opening","place":10}
+{"set":"C1 dev","id":"c1-documents-02","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-02","search":"both + opening","place":2}
+{"set":"C1 dev","id":"c1-documents-02","search":"all four","place":3}
+{"set":"C1 dev","id":"c1-documents-07","search":"today","place":3}
+{"set":"C1 dev","id":"c1-documents-07","search":"keywords","place":5}
+{"set":"C1 dev","id":"c1-documents-07","search":"meaning","place":6}
+{"set":"C1 dev","id":"c1-documents-07","search":"meaning + opening","place":7}
+{"set":"C1 dev","id":"c1-documents-07","search":"keywords, meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-documents-07","search":"both + opening","place":10}
+{"set":"C1 dev","id":"c1-documents-07","search":"all four","place":8}
+{"set":"C1 dev","id":"c1-documents-08","search":"today","place":1}
+{"set":"C1 dev","id":"c1-documents-08","search":"keywords","place":1}
+{"set":"C1 dev","id":"c1-documents-08","search":"meaning","place":1}
+{"set":"C1 dev","id":"c1-documents-08","search":"meaning + opening","place":2}
+{"set":"C1 dev","id":"c1-documents-08","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-08","search":"both + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-08","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-documents-12","search":"today","place":15}
+{"set":"C1 dev","id":"c1-documents-12","search":"keywords","place":63}
+{"set":"C1 dev","id":"c1-documents-12","search":"meaning","place":14}
+{"set":"C1 dev","id":"c1-documents-12","search":"meaning + opening","place":27}
+{"set":"C1 dev","id":"c1-documents-12","search":"keywords, meaning + opening","place":17}
+{"set":"C1 dev","id":"c1-documents-12","search":"both + opening","place":63}
+{"set":"C1 dev","id":"c1-documents-12","search":"all four","place":25}
+{"set":"C1 dev","id":"c1-documents-11","search":"today","place":1}
+{"set":"C1 dev","id":"c1-documents-11","search":"keywords","place":1}
+{"set":"C1 dev","id":"c1-documents-11","search":"meaning","place":1}
+{"set":"C1 dev","id":"c1-documents-11","search":"meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-11","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-11","search":"both + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-11","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-documents-18","search":"today","place":1}
+{"set":"C1 dev","id":"c1-documents-18","search":"keywords","place":2}
+{"set":"C1 dev","id":"c1-documents-18","search":"meaning","place":7}
+{"set":"C1 dev","id":"c1-documents-18","search":"meaning + opening","place":13}
+{"set":"C1 dev","id":"c1-documents-18","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-18","search":"both + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-18","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-documents-21","search":"today","place":44}
+{"set":"C1 dev","id":"c1-documents-21","search":"keywords","place":25}
+{"set":"C1 dev","id":"c1-documents-21","search":"meaning","place":212}
+{"set":"C1 dev","id":"c1-documents-21","search":"meaning + opening","place":246}
+{"set":"C1 dev","id":"c1-documents-21","search":"keywords, meaning + opening","place":54}
+{"set":"C1 dev","id":"c1-documents-21","search":"both + opening","place":112}
+{"set":"C1 dev","id":"c1-documents-21","search":"all four","place":78}
+{"set":"C1 dev","id":"c1-documents-26","search":"today","place":1}
+{"set":"C1 dev","id":"c1-documents-26","search":"keywords","place":1}
+{"set":"C1 dev","id":"c1-documents-26","search":"meaning","place":1}
+{"set":"C1 dev","id":"c1-documents-26","search":"meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-26","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-26","search":"both + opening","place":1}
+{"set":"C1 dev","id":"c1-documents-26","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-business-09","search":"today","place":39}
+{"set":"C1 dev","id":"c1-business-09","search":"keywords","place":87}
+{"set":"C1 dev","id":"c1-business-09","search":"meaning","place":35}
+{"set":"C1 dev","id":"c1-business-09","search":"meaning + opening","place":10}
+{"set":"C1 dev","id":"c1-business-09","search":"keywords, meaning + opening","place":20}
+{"set":"C1 dev","id":"c1-business-09","search":"both + opening","place":34}
+{"set":"C1 dev","id":"c1-business-09","search":"all four","place":38}
+{"set":"C1 dev","id":"c1-data-06","search":"today","place":3}
+{"set":"C1 dev","id":"c1-data-06","search":"keywords","place":3}
+{"set":"C1 dev","id":"c1-data-06","search":"meaning","place":3}
+{"set":"C1 dev","id":"c1-data-06","search":"meaning + opening","place":5}
+{"set":"C1 dev","id":"c1-data-06","search":"keywords, meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-data-06","search":"both + opening","place":2}
+{"set":"C1 dev","id":"c1-data-06","search":"all four","place":2}
+{"set":"C1 dev","id":"c1-data-03","search":"today","place":4}
+{"set":"C1 dev","id":"c1-data-03","search":"keywords","place":6}
+{"set":"C1 dev","id":"c1-data-03","search":"meaning","place":7}
+{"set":"C1 dev","id":"c1-data-03","search":"meaning + opening","place":6}
+{"set":"C1 dev","id":"c1-data-03","search":"keywords, meaning + opening","place":4}
+{"set":"C1 dev","id":"c1-data-03","search":"both + opening","place":7}
+{"set":"C1 dev","id":"c1-data-03","search":"all four","place":5}
+{"set":"C1 dev","id":"c1-ml-10","search":"today","place":3}
+{"set":"C1 dev","id":"c1-ml-10","search":"keywords","place":21}
+{"set":"C1 dev","id":"c1-ml-10","search":"meaning","place":1}
+{"set":"C1 dev","id":"c1-ml-10","search":"meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-ml-10","search":"keywords, meaning + opening","place":2}
+{"set":"C1 dev","id":"c1-ml-10","search":"both + opening","place":3}
+{"set":"C1 dev","id":"c1-ml-10","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-devops-05","search":"today","place":2}
+{"set":"C1 dev","id":"c1-devops-05","search":"keywords","place":7}
+{"set":"C1 dev","id":"c1-devops-05","search":"meaning","place":6}
+{"set":"C1 dev","id":"c1-devops-05","search":"meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-devops-05","search":"keywords, meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-devops-05","search":"both + opening","place":3}
+{"set":"C1 dev","id":"c1-devops-05","search":"all four","place":2}
+{"set":"C1 dev","id":"c1-devops-06","search":"today","place":19}
+{"set":"C1 dev","id":"c1-devops-06","search":"keywords","place":6}
+{"set":"C1 dev","id":"c1-devops-06","search":"meaning","place":81}
+{"set":"C1 dev","id":"c1-devops-06","search":"meaning + opening","place":78}
+{"set":"C1 dev","id":"c1-devops-06","search":"keywords, meaning + opening","place":18}
+{"set":"C1 dev","id":"c1-devops-06","search":"both + opening","place":66}
+{"set":"C1 dev","id":"c1-devops-06","search":"all four","place":30}
+{"set":"C1 dev","id":"c1-devops-11","search":"today","place":4}
+{"set":"C1 dev","id":"c1-devops-11","search":"keywords","place":17}
+{"set":"C1 dev","id":"c1-devops-11","search":"meaning","place":4}
+{"set":"C1 dev","id":"c1-devops-11","search":"meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-devops-11","search":"keywords, meaning + opening","place":5}
+{"set":"C1 dev","id":"c1-devops-11","search":"both + opening","place":4}
+{"set":"C1 dev","id":"c1-devops-11","search":"all four","place":4}
+{"set":"C1 dev","id":"c1-devops-12","search":"today","place":1}
+{"set":"C1 dev","id":"c1-devops-12","search":"keywords","place":2}
+{"set":"C1 dev","id":"c1-devops-12","search":"meaning","place":1}
+{"set":"C1 dev","id":"c1-devops-12","search":"meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-devops-12","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-devops-12","search":"both + opening","place":1}
+{"set":"C1 dev","id":"c1-devops-12","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-security-10","search":"today","place":1}
+{"set":"C1 dev","id":"c1-security-10","search":"keywords","place":1}
+{"set":"C1 dev","id":"c1-security-10","search":"meaning","place":1}
+{"set":"C1 dev","id":"c1-security-10","search":"meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-security-10","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-security-10","search":"both + opening","place":1}
+{"set":"C1 dev","id":"c1-security-10","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-debug-02","search":"today","place":12}
+{"set":"C1 dev","id":"c1-debug-02","search":"keywords","place":6}
+{"set":"C1 dev","id":"c1-debug-02","search":"meaning","place":41}
+{"set":"C1 dev","id":"c1-debug-02","search":"meaning + opening","place":43}
+{"set":"C1 dev","id":"c1-debug-02","search":"keywords, meaning + opening","place":15}
+{"set":"C1 dev","id":"c1-debug-02","search":"both + opening","place":5}
+{"set":"C1 dev","id":"c1-debug-02","search":"all four","place":8}
+{"set":"C1 dev","id":"c1-debug-05","search":"today","place":2}
+{"set":"C1 dev","id":"c1-debug-05","search":"keywords","place":1}
+{"set":"C1 dev","id":"c1-debug-05","search":"meaning","place":1}
+{"set":"C1 dev","id":"c1-debug-05","search":"meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-debug-05","search":"keywords, meaning + opening","place":2}
+{"set":"C1 dev","id":"c1-debug-05","search":"both + opening","place":4}
+{"set":"C1 dev","id":"c1-debug-05","search":"all four","place":2}
+{"set":"C1 dev","id":"c1-debug-14","search":"today","place":1}
+{"set":"C1 dev","id":"c1-debug-14","search":"keywords","place":1}
+{"set":"C1 dev","id":"c1-debug-14","search":"meaning","place":2}
+{"set":"C1 dev","id":"c1-debug-14","search":"meaning + opening","place":2}
+{"set":"C1 dev","id":"c1-debug-14","search":"keywords, meaning + opening","place":1}
+{"set":"C1 dev","id":"c1-debug-14","search":"both + opening","place":1}
+{"set":"C1 dev","id":"c1-debug-14","search":"all four","place":1}
+{"set":"C1 dev","id":"c1-media-08","search":"today","place":3}
+{"set":"C1 dev","id":"c1-media-08","search":"keywords","place":31}
+{"set":"C1 dev","id":"c1-media-08","search":"meaning","place":3}
+{"set":"C1 dev","id":"c1-media-08","search":"meaning + opening","place":2}
+{"set":"C1 dev","id":"c1-media-08","search":"keywords, meaning + opening","place":4}
+{"set":"C1 dev","id":"c1-media-08","search":"both + opening","place":7}
+{"set":"C1 dev","id":"c1-media-08","search":"all four","place":2}
+{"set":"C1 dev","id":"c1-media-13","search":"today","place":4}
+{"set":"C1 dev","id":"c1-media-13","search":"keywords","place":23}
+{"set":"C1 dev","id":"c1-media-13","search":"meaning","place":3}
+{"set":"C1 dev","id":"c1-media-13","search":"meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-media-13","search":"keywords, meaning + opening","place":3}
+{"set":"C1 dev","id":"c1-media-13","search":"both + opening","place":23}
+{"set":"C1 dev","id":"c1-media-13","search":"all four","place":6}
+{"set":"C1 dev","id":"c1-apps-02","search":"today","place":303}
+{"set":"C1 dev","id":"c1-apps-02","search":"keywords","place":286}
+{"set":"C1 dev","id":"c1-apps-02","search":"meaning","place":183}
+{"set":"C1 dev","id":"c1-apps-02","search":"meaning + opening","place":194}
+{"set":"C1 dev","id":"c1-apps-02","search":"keywords, meaning + opening","place":248}
+{"set":"C1 dev","id":"c1-apps-02","search":"both + opening","place":119}
+{"set":"C1 dev","id":"c1-apps-02","search":"all four","place":179}
+{"set":"C1 dev","id":"c1-apps-04","search":"today","place":70}
+{"set":"C1 dev","id":"c1-apps-04","search":"keywords","place":25}
+{"set":"C1 dev","id":"c1-apps-04","search":"meaning","place":110}
+{"set":"C1 dev","id":"c1-apps-04","search":"meaning + opening","place":234}
+{"set":"C1 dev","id":"c1-apps-04","search":"keywords, meaning + opening","place":75}
+{"set":"C1 dev","id":"c1-apps-04","search":"both + opening","place":141}
+{"set":"C1 dev","id":"c1-apps-04","search":"all four","place":97}
+{"set":"C1 dev","id":"c1-apps-07","search":"today","place":24}
+{"set":"C1 dev","id":"c1-apps-07","search":"keywords","place":95}
+{"set":"C1 dev","id":"c1-apps-07","search":"meaning","place":9}
+{"set":"C1 dev","id":"c1-apps-07","search":"meaning + opening","place":5}
+{"set":"C1 dev","id":"c1-apps-07","search":"keywords, meaning + opening","place":14}
+{"set":"C1 dev","id":"c1-apps-07","search":"both + opening","place":24}
+{"set":"C1 dev","id":"c1-apps-07","search":"all four","place":13}
+{"set":"C1 dev","id":"c1-apps-09","search":"today","place":58}
+{"set":"C1 dev","id":"c1-apps-09","search":"keywords","place":14}
+{"set":"C1 dev","id":"c1-apps-09","search":"meaning","place":314}
+{"set":"C1 dev","id":"c1-apps-09","search":"meaning + opening","place":243}
+{"set":"C1 dev","id":"c1-apps-09","search":"keywords, meaning + opening","place":54}
+{"set":"C1 dev","id":"c1-apps-09","search":"both + opening","place":47}
+{"set":"C1 dev","id":"c1-apps-09","search":"all four","place":45}
+{"set":"C1 test","id":"c1-web-02","search":"today","place":35}
+{"set":"C1 test","id":"c1-web-02","search":"keywords","place":43}
+{"set":"C1 test","id":"c1-web-02","search":"meaning","place":28}
+{"set":"C1 test","id":"c1-web-02","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-web-02","search":"keywords, meaning + opening","place":5}
+{"set":"C1 test","id":"c1-web-02","search":"both + opening","place":5}
+{"set":"C1 test","id":"c1-web-02","search":"all four","place":15}
+{"set":"C1 test","id":"c1-web-01","search":"today","place":1}
+{"set":"C1 test","id":"c1-web-01","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-web-01","search":"meaning","place":7}
+{"set":"C1 test","id":"c1-web-01","search":"meaning + opening","place":4}
+{"set":"C1 test","id":"c1-web-01","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-web-01","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-web-01","search":"all four","place":1}
+{"set":"C1 test","id":"c1-web-05","search":"today","place":1}
+{"set":"C1 test","id":"c1-web-05","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-web-05","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-web-05","search":"meaning + opening","place":4}
+{"set":"C1 test","id":"c1-web-05","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-web-05","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-web-05","search":"all four","place":1}
+{"set":"C1 test","id":"c1-web-06","search":"today","place":1}
+{"set":"C1 test","id":"c1-web-06","search":"keywords","place":2}
+{"set":"C1 test","id":"c1-web-06","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-web-06","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-web-06","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-web-06","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-web-06","search":"all four","place":1}
+{"set":"C1 test","id":"c1-web-07","search":"today","place":20}
+{"set":"C1 test","id":"c1-web-07","search":"keywords","place":30}
+{"set":"C1 test","id":"c1-web-07","search":"meaning","place":35}
+{"set":"C1 test","id":"c1-web-07","search":"meaning + opening","place":40}
+{"set":"C1 test","id":"c1-web-07","search":"keywords, meaning + opening","place":18}
+{"set":"C1 test","id":"c1-web-07","search":"both + opening","place":36}
+{"set":"C1 test","id":"c1-web-07","search":"all four","place":23}
+{"set":"C1 test","id":"c1-web-12","search":"today","place":12}
+{"set":"C1 test","id":"c1-web-12","search":"keywords","place":41}
+{"set":"C1 test","id":"c1-web-12","search":"meaning","place":2}
+{"set":"C1 test","id":"c1-web-12","search":"meaning + opening","place":2}
+{"set":"C1 test","id":"c1-web-12","search":"keywords, meaning + opening","place":10}
+{"set":"C1 test","id":"c1-web-12","search":"both + opening","place":21}
+{"set":"C1 test","id":"c1-web-12","search":"all four","place":15}
+{"set":"C1 test","id":"c1-web-13","search":"today","place":47}
+{"set":"C1 test","id":"c1-web-13","search":"keywords","place":20}
+{"set":"C1 test","id":"c1-web-13","search":"meaning","place":202}
+{"set":"C1 test","id":"c1-web-13","search":"meaning + opening","place":58}
+{"set":"C1 test","id":"c1-web-13","search":"keywords, meaning + opening","place":10}
+{"set":"C1 test","id":"c1-web-13","search":"both + opening","place":10}
+{"set":"C1 test","id":"c1-web-13","search":"all four","place":11}
+{"set":"C1 test","id":"c1-web-11","search":"today","place":27}
+{"set":"C1 test","id":"c1-web-11","search":"keywords","place":29}
+{"set":"C1 test","id":"c1-web-11","search":"meaning","place":3}
+{"set":"C1 test","id":"c1-web-11","search":"meaning + opening","place":2}
+{"set":"C1 test","id":"c1-web-11","search":"keywords, meaning + opening","place":22}
+{"set":"C1 test","id":"c1-web-11","search":"both + opening","place":22}
+{"set":"C1 test","id":"c1-web-11","search":"all four","place":21}
+{"set":"C1 test","id":"c1-web-14","search":"today","place":8}
+{"set":"C1 test","id":"c1-web-14","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-web-14","search":"meaning","place":68}
+{"set":"C1 test","id":"c1-web-14","search":"meaning + opening","place":5}
+{"set":"C1 test","id":"c1-web-14","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-web-14","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-web-14","search":"all four","place":3}
+{"set":"C1 test","id":"c1-web-17","search":"today","place":309}
+{"set":"C1 test","id":"c1-web-17","search":"keywords","place":344}
+{"set":"C1 test","id":"c1-web-17","search":"meaning","place":200}
+{"set":"C1 test","id":"c1-web-17","search":"meaning + opening","place":49}
+{"set":"C1 test","id":"c1-web-17","search":"keywords, meaning + opening","place":155}
+{"set":"C1 test","id":"c1-web-17","search":"both + opening","place":71}
+{"set":"C1 test","id":"c1-web-17","search":"all four","place":160}
+{"set":"C1 test","id":"c1-web-18","search":"today","place":29}
+{"set":"C1 test","id":"c1-web-18","search":"keywords","place":36}
+{"set":"C1 test","id":"c1-web-18","search":"meaning","place":45}
+{"set":"C1 test","id":"c1-web-18","search":"meaning + opening","place":10}
+{"set":"C1 test","id":"c1-web-18","search":"keywords, meaning + opening","place":12}
+{"set":"C1 test","id":"c1-web-18","search":"both + opening","place":9}
+{"set":"C1 test","id":"c1-web-18","search":"all four","place":13}
+{"set":"C1 test","id":"c1-web-19","search":"today","place":6}
+{"set":"C1 test","id":"c1-web-19","search":"keywords","place":32}
+{"set":"C1 test","id":"c1-web-19","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-web-19","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-web-19","search":"keywords, meaning + opening","place":4}
+{"set":"C1 test","id":"c1-web-19","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-web-19","search":"all four","place":1}
+{"set":"C1 test","id":"c1-web-21","search":"today","place":2}
+{"set":"C1 test","id":"c1-web-21","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-web-21","search":"meaning","place":2}
+{"set":"C1 test","id":"c1-web-21","search":"meaning + opening","place":3}
+{"set":"C1 test","id":"c1-web-21","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-web-21","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-web-21","search":"all four","place":2}
+{"set":"C1 test","id":"c1-web-23","search":"today","place":1}
+{"set":"C1 test","id":"c1-web-23","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-web-23","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-web-23","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-web-23","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-web-23","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-web-23","search":"all four","place":1}
+{"set":"C1 test","id":"c1-backend-03","search":"today","place":1}
+{"set":"C1 test","id":"c1-backend-03","search":"keywords","place":2}
+{"set":"C1 test","id":"c1-backend-03","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-backend-03","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-backend-03","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-backend-03","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-backend-03","search":"all four","place":1}
+{"set":"C1 test","id":"c1-backend-05","search":"today","place":70}
+{"set":"C1 test","id":"c1-backend-05","search":"keywords","place":36}
+{"set":"C1 test","id":"c1-backend-05","search":"meaning","place":186}
+{"set":"C1 test","id":"c1-backend-05","search":"meaning + opening","place":286}
+{"set":"C1 test","id":"c1-backend-05","search":"keywords, meaning + opening","place":82}
+{"set":"C1 test","id":"c1-backend-05","search":"both + opening","place":195}
+{"set":"C1 test","id":"c1-backend-05","search":"all four","place":112}
+{"set":"C1 test","id":"c1-backend-10","search":"today","place":190}
+{"set":"C1 test","id":"c1-backend-10","search":"keywords","place":118}
+{"set":"C1 test","id":"c1-backend-10","search":"meaning","place":264}
+{"set":"C1 test","id":"c1-backend-10","search":"meaning + opening","place":216}
+{"set":"C1 test","id":"c1-backend-10","search":"keywords, meaning + opening","place":173}
+{"set":"C1 test","id":"c1-backend-10","search":"both + opening","place":81}
+{"set":"C1 test","id":"c1-backend-10","search":"all four","place":124}
+{"set":"C1 test","id":"c1-backend-11","search":"today","place":35}
+{"set":"C1 test","id":"c1-backend-11","search":"keywords","place":40}
+{"set":"C1 test","id":"c1-backend-11","search":"meaning","place":18}
+{"set":"C1 test","id":"c1-backend-11","search":"meaning + opening","place":34}
+{"set":"C1 test","id":"c1-backend-11","search":"keywords, meaning + opening","place":19}
+{"set":"C1 test","id":"c1-backend-11","search":"both + opening","place":6}
+{"set":"C1 test","id":"c1-backend-11","search":"all four","place":11}
+{"set":"C1 test","id":"c1-backend-16","search":"today","place":2}
+{"set":"C1 test","id":"c1-backend-16","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-backend-16","search":"meaning","place":9}
+{"set":"C1 test","id":"c1-backend-16","search":"meaning + opening","place":10}
+{"set":"C1 test","id":"c1-backend-16","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-backend-16","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-backend-16","search":"all four","place":1}
+{"set":"C1 test","id":"c1-backend-17","search":"today","place":5}
+{"set":"C1 test","id":"c1-backend-17","search":"keywords","place":21}
+{"set":"C1 test","id":"c1-backend-17","search":"meaning","place":4}
+{"set":"C1 test","id":"c1-backend-17","search":"meaning + opening","place":8}
+{"set":"C1 test","id":"c1-backend-17","search":"keywords, meaning + opening","place":4}
+{"set":"C1 test","id":"c1-backend-17","search":"both + opening","place":3}
+{"set":"C1 test","id":"c1-backend-17","search":"all four","place":5}
+{"set":"C1 test","id":"c1-backend-19","search":"today","place":6}
+{"set":"C1 test","id":"c1-backend-19","search":"keywords","place":9}
+{"set":"C1 test","id":"c1-backend-19","search":"meaning","place":30}
+{"set":"C1 test","id":"c1-backend-19","search":"meaning + opening","place":3}
+{"set":"C1 test","id":"c1-backend-19","search":"keywords, meaning + opening","place":3}
+{"set":"C1 test","id":"c1-backend-19","search":"both + opening","place":3}
+{"set":"C1 test","id":"c1-backend-19","search":"all four","place":5}
+{"set":"C1 test","id":"c1-integrations-02","search":"today","place":5}
+{"set":"C1 test","id":"c1-integrations-02","search":"keywords","place":13}
+{"set":"C1 test","id":"c1-integrations-02","search":"meaning","place":19}
+{"set":"C1 test","id":"c1-integrations-02","search":"meaning + opening","place":25}
+{"set":"C1 test","id":"c1-integrations-02","search":"keywords, meaning + opening","place":6}
+{"set":"C1 test","id":"c1-integrations-02","search":"both + opening","place":5}
+{"set":"C1 test","id":"c1-integrations-02","search":"all four","place":3}
+{"set":"C1 test","id":"c1-integrations-16","search":"today","place":54}
+{"set":"C1 test","id":"c1-integrations-16","search":"keywords","place":110}
+{"set":"C1 test","id":"c1-integrations-16","search":"meaning","place":56}
+{"set":"C1 test","id":"c1-integrations-16","search":"meaning + opening","place":16}
+{"set":"C1 test","id":"c1-integrations-16","search":"keywords, meaning + opening","place":22}
+{"set":"C1 test","id":"c1-integrations-16","search":"both + opening","place":3}
+{"set":"C1 test","id":"c1-integrations-16","search":"all four","place":13}
+{"set":"C1 test","id":"c1-integrations-19","search":"today","place":2}
+{"set":"C1 test","id":"c1-integrations-19","search":"keywords","place":8}
+{"set":"C1 test","id":"c1-integrations-19","search":"meaning","place":2}
+{"set":"C1 test","id":"c1-integrations-19","search":"meaning + opening","place":3}
+{"set":"C1 test","id":"c1-integrations-19","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-integrations-19","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-integrations-19","search":"all four","place":2}
+{"set":"C1 test","id":"c1-documents-03","search":"today","place":1}
+{"set":"C1 test","id":"c1-documents-03","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-documents-03","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-documents-03","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-documents-03","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-documents-03","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-documents-03","search":"all four","place":1}
+{"set":"C1 test","id":"c1-documents-04","search":"today","place":100}
+{"set":"C1 test","id":"c1-documents-04","search":"keywords","place":51}
+{"set":"C1 test","id":"c1-documents-04","search":"meaning","place":299}
+{"set":"C1 test","id":"c1-documents-04","search":"meaning + opening","place":226}
+{"set":"C1 test","id":"c1-documents-04","search":"keywords, meaning + opening","place":85}
+{"set":"C1 test","id":"c1-documents-04","search":"both + opening","place":254}
+{"set":"C1 test","id":"c1-documents-04","search":"all four","place":148}
+{"set":"C1 test","id":"c1-documents-06","search":"today","place":4}
+{"set":"C1 test","id":"c1-documents-06","search":"keywords","place":16}
+{"set":"C1 test","id":"c1-documents-06","search":"meaning","place":14}
+{"set":"C1 test","id":"c1-documents-06","search":"meaning + opening","place":37}
+{"set":"C1 test","id":"c1-documents-06","search":"keywords, meaning + opening","place":9}
+{"set":"C1 test","id":"c1-documents-06","search":"both + opening","place":53}
+{"set":"C1 test","id":"c1-documents-06","search":"all four","place":16}
+{"set":"C1 test","id":"c1-documents-09","search":"today","place":13}
+{"set":"C1 test","id":"c1-documents-09","search":"keywords","place":20}
+{"set":"C1 test","id":"c1-documents-09","search":"meaning","place":60}
+{"set":"C1 test","id":"c1-documents-09","search":"meaning + opening","place":46}
+{"set":"C1 test","id":"c1-documents-09","search":"keywords, meaning + opening","place":14}
+{"set":"C1 test","id":"c1-documents-09","search":"both + opening","place":7}
+{"set":"C1 test","id":"c1-documents-09","search":"all four","place":7}
+{"set":"C1 test","id":"c1-documents-13","search":"today","place":2}
+{"set":"C1 test","id":"c1-documents-13","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-documents-13","search":"meaning","place":20}
+{"set":"C1 test","id":"c1-documents-13","search":"meaning + opening","place":3}
+{"set":"C1 test","id":"c1-documents-13","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-documents-13","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-documents-13","search":"all four","place":1}
+{"set":"C1 test","id":"c1-documents-15","search":"today","place":1}
+{"set":"C1 test","id":"c1-documents-15","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-documents-15","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-documents-15","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-documents-15","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-documents-15","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-documents-15","search":"all four","place":1}
+{"set":"C1 test","id":"c1-documents-16","search":"today","place":9}
+{"set":"C1 test","id":"c1-documents-16","search":"keywords","place":9}
+{"set":"C1 test","id":"c1-documents-16","search":"meaning","place":59}
+{"set":"C1 test","id":"c1-documents-16","search":"meaning + opening","place":72}
+{"set":"C1 test","id":"c1-documents-16","search":"keywords, meaning + opening","place":12}
+{"set":"C1 test","id":"c1-documents-16","search":"both + opening","place":52}
+{"set":"C1 test","id":"c1-documents-16","search":"all four","place":17}
+{"set":"C1 test","id":"c1-documents-19","search":"today","place":2}
+{"set":"C1 test","id":"c1-documents-19","search":"keywords","place":3}
+{"set":"C1 test","id":"c1-documents-19","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-documents-19","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-documents-19","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-documents-19","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-documents-19","search":"all four","place":1}
+{"set":"C1 test","id":"c1-documents-23","search":"today","place":1}
+{"set":"C1 test","id":"c1-documents-23","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-documents-23","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-documents-23","search":"meaning + opening","place":4}
+{"set":"C1 test","id":"c1-documents-23","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-documents-23","search":"both + opening","place":2}
+{"set":"C1 test","id":"c1-documents-23","search":"all four","place":1}
+{"set":"C1 test","id":"c1-documents-28","search":"today","place":9}
+{"set":"C1 test","id":"c1-documents-28","search":"keywords","place":5}
+{"set":"C1 test","id":"c1-documents-28","search":"meaning","place":89}
+{"set":"C1 test","id":"c1-documents-28","search":"meaning + opening","place":61}
+{"set":"C1 test","id":"c1-documents-28","search":"keywords, meaning + opening","place":14}
+{"set":"C1 test","id":"c1-documents-28","search":"both + opening","place":19}
+{"set":"C1 test","id":"c1-documents-28","search":"all four","place":10}
+{"set":"C1 test","id":"c1-documents-27","search":"today","place":1}
+{"set":"C1 test","id":"c1-documents-27","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-documents-27","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-documents-27","search":"meaning + opening","place":3}
+{"set":"C1 test","id":"c1-documents-27","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-documents-27","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-documents-27","search":"all four","place":1}
+{"set":"C1 test","id":"c1-documents-29","search":"today","place":28}
+{"set":"C1 test","id":"c1-documents-29","search":"keywords","place":13}
+{"set":"C1 test","id":"c1-documents-29","search":"meaning","place":112}
+{"set":"C1 test","id":"c1-documents-29","search":"meaning + opening","place":40}
+{"set":"C1 test","id":"c1-documents-29","search":"keywords, meaning + opening","place":5}
+{"set":"C1 test","id":"c1-documents-29","search":"both + opening","place":14}
+{"set":"C1 test","id":"c1-documents-29","search":"all four","place":18}
+{"set":"C1 test","id":"c1-business-01","search":"today","place":2}
+{"set":"C1 test","id":"c1-business-01","search":"keywords","place":4}
+{"set":"C1 test","id":"c1-business-01","search":"meaning","place":2}
+{"set":"C1 test","id":"c1-business-01","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-business-01","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-business-01","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-business-01","search":"all four","place":1}
+{"set":"C1 test","id":"c1-business-06","search":"today","place":25}
+{"set":"C1 test","id":"c1-business-06","search":"keywords","place":75}
+{"set":"C1 test","id":"c1-business-06","search":"meaning","place":18}
+{"set":"C1 test","id":"c1-business-06","search":"meaning + opening","place":13}
+{"set":"C1 test","id":"c1-business-06","search":"keywords, meaning + opening","place":15}
+{"set":"C1 test","id":"c1-business-06","search":"both + opening","place":52}
+{"set":"C1 test","id":"c1-business-06","search":"all four","place":28}
+{"set":"C1 test","id":"c1-data-01","search":"today","place":377}
+{"set":"C1 test","id":"c1-data-01","search":"keywords","place":null}
+{"set":"C1 test","id":"c1-data-01","search":"meaning","place":163}
+{"set":"C1 test","id":"c1-data-01","search":"meaning + opening","place":204}
+{"set":"C1 test","id":"c1-data-01","search":"keywords, meaning + opening","place":422}
+{"set":"C1 test","id":"c1-data-01","search":"both + opening","place":251}
+{"set":"C1 test","id":"c1-data-01","search":"all four","place":310}
+{"set":"C1 test","id":"c1-data-04","search":"today","place":2}
+{"set":"C1 test","id":"c1-data-04","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-data-04","search":"meaning","place":4}
+{"set":"C1 test","id":"c1-data-04","search":"meaning + opening","place":6}
+{"set":"C1 test","id":"c1-data-04","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-data-04","search":"both + opening","place":2}
+{"set":"C1 test","id":"c1-data-04","search":"all four","place":1}
+{"set":"C1 test","id":"c1-data-07","search":"today","place":293}
+{"set":"C1 test","id":"c1-data-07","search":"keywords","place":302}
+{"set":"C1 test","id":"c1-data-07","search":"meaning","place":261}
+{"set":"C1 test","id":"c1-data-07","search":"meaning + opening","place":308}
+{"set":"C1 test","id":"c1-data-07","search":"keywords, meaning + opening","place":309}
+{"set":"C1 test","id":"c1-data-07","search":"both + opening","place":397}
+{"set":"C1 test","id":"c1-data-07","search":"all four","place":341}
+{"set":"C1 test","id":"c1-data-09","search":"today","place":43}
+{"set":"C1 test","id":"c1-data-09","search":"keywords","place":24}
+{"set":"C1 test","id":"c1-data-09","search":"meaning","place":122}
+{"set":"C1 test","id":"c1-data-09","search":"meaning + opening","place":161}
+{"set":"C1 test","id":"c1-data-09","search":"keywords, meaning + opening","place":48}
+{"set":"C1 test","id":"c1-data-09","search":"both + opening","place":18}
+{"set":"C1 test","id":"c1-data-09","search":"all four","place":23}
+{"set":"C1 test","id":"c1-data-08","search":"today","place":16}
+{"set":"C1 test","id":"c1-data-08","search":"keywords","place":18}
+{"set":"C1 test","id":"c1-data-08","search":"meaning","place":24}
+{"set":"C1 test","id":"c1-data-08","search":"meaning + opening","place":7}
+{"set":"C1 test","id":"c1-data-08","search":"keywords, meaning + opening","place":13}
+{"set":"C1 test","id":"c1-data-08","search":"both + opening","place":4}
+{"set":"C1 test","id":"c1-data-08","search":"all four","place":18}
+{"set":"C1 test","id":"c1-data-12","search":"today","place":6}
+{"set":"C1 test","id":"c1-data-12","search":"keywords","place":26}
+{"set":"C1 test","id":"c1-data-12","search":"meaning","place":14}
+{"set":"C1 test","id":"c1-data-12","search":"meaning + opening","place":33}
+{"set":"C1 test","id":"c1-data-12","search":"keywords, meaning + opening","place":7}
+{"set":"C1 test","id":"c1-data-12","search":"both + opening","place":34}
+{"set":"C1 test","id":"c1-data-12","search":"all four","place":10}
+{"set":"C1 test","id":"c1-data-15","search":"today","place":4}
+{"set":"C1 test","id":"c1-data-15","search":"keywords","place":3}
+{"set":"C1 test","id":"c1-data-15","search":"meaning","place":12}
+{"set":"C1 test","id":"c1-data-15","search":"meaning + opening","place":13}
+{"set":"C1 test","id":"c1-data-15","search":"keywords, meaning + opening","place":4}
+{"set":"C1 test","id":"c1-data-15","search":"both + opening","place":3}
+{"set":"C1 test","id":"c1-data-15","search":"all four","place":4}
+{"set":"C1 test","id":"c1-data-19","search":"today","place":1}
+{"set":"C1 test","id":"c1-data-19","search":"keywords","place":7}
+{"set":"C1 test","id":"c1-data-19","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-data-19","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-data-19","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-data-19","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-data-19","search":"all four","place":1}
+{"set":"C1 test","id":"c1-ml-08","search":"today","place":163}
+{"set":"C1 test","id":"c1-ml-08","search":"keywords","place":271}
+{"set":"C1 test","id":"c1-ml-08","search":"meaning","place":105}
+{"set":"C1 test","id":"c1-ml-08","search":"meaning + opening","place":131}
+{"set":"C1 test","id":"c1-ml-08","search":"keywords, meaning + opening","place":196}
+{"set":"C1 test","id":"c1-ml-08","search":"both + opening","place":100}
+{"set":"C1 test","id":"c1-ml-08","search":"all four","place":128}
+{"set":"C1 test","id":"c1-ml-12","search":"today","place":3}
+{"set":"C1 test","id":"c1-ml-12","search":"keywords","place":25}
+{"set":"C1 test","id":"c1-ml-12","search":"meaning","place":3}
+{"set":"C1 test","id":"c1-ml-12","search":"meaning + opening","place":10}
+{"set":"C1 test","id":"c1-ml-12","search":"keywords, meaning + opening","place":4}
+{"set":"C1 test","id":"c1-ml-12","search":"both + opening","place":11}
+{"set":"C1 test","id":"c1-ml-12","search":"all four","place":3}
+{"set":"C1 test","id":"c1-science-02","search":"today","place":1}
+{"set":"C1 test","id":"c1-science-02","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-science-02","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-science-02","search":"meaning + opening","place":4}
+{"set":"C1 test","id":"c1-science-02","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-science-02","search":"both + opening","place":2}
+{"set":"C1 test","id":"c1-science-02","search":"all four","place":1}
+{"set":"C1 test","id":"c1-science-06","search":"today","place":1}
+{"set":"C1 test","id":"c1-science-06","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-science-06","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-science-06","search":"meaning + opening","place":3}
+{"set":"C1 test","id":"c1-science-06","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-science-06","search":"both + opening","place":2}
+{"set":"C1 test","id":"c1-science-06","search":"all four","place":1}
+{"set":"C1 test","id":"c1-science-10","search":"today","place":1}
+{"set":"C1 test","id":"c1-science-10","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-science-10","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-science-10","search":"meaning + opening","place":2}
+{"set":"C1 test","id":"c1-science-10","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-science-10","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-science-10","search":"all four","place":1}
+{"set":"C1 test","id":"c1-devops-02","search":"today","place":1}
+{"set":"C1 test","id":"c1-devops-02","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-devops-02","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-devops-02","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-devops-02","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-devops-02","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-devops-02","search":"all four","place":1}
+{"set":"C1 test","id":"c1-devops-04","search":"today","place":3}
+{"set":"C1 test","id":"c1-devops-04","search":"keywords","place":9}
+{"set":"C1 test","id":"c1-devops-04","search":"meaning","place":3}
+{"set":"C1 test","id":"c1-devops-04","search":"meaning + opening","place":5}
+{"set":"C1 test","id":"c1-devops-04","search":"keywords, meaning + opening","place":4}
+{"set":"C1 test","id":"c1-devops-04","search":"both + opening","place":10}
+{"set":"C1 test","id":"c1-devops-04","search":"all four","place":5}
+{"set":"C1 test","id":"c1-devops-10","search":"today","place":1}
+{"set":"C1 test","id":"c1-devops-10","search":"keywords","place":5}
+{"set":"C1 test","id":"c1-devops-10","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-devops-10","search":"meaning + opening","place":2}
+{"set":"C1 test","id":"c1-devops-10","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-devops-10","search":"both + opening","place":2}
+{"set":"C1 test","id":"c1-devops-10","search":"all four","place":1}
+{"set":"C1 test","id":"c1-devops-13","search":"today","place":48}
+{"set":"C1 test","id":"c1-devops-13","search":"keywords","place":53}
+{"set":"C1 test","id":"c1-devops-13","search":"meaning","place":75}
+{"set":"C1 test","id":"c1-devops-13","search":"meaning + opening","place":33}
+{"set":"C1 test","id":"c1-devops-13","search":"keywords, meaning + opening","place":16}
+{"set":"C1 test","id":"c1-devops-13","search":"both + opening","place":54}
+{"set":"C1 test","id":"c1-devops-13","search":"all four","place":62}
+{"set":"C1 test","id":"c1-devops-17","search":"today","place":3}
+{"set":"C1 test","id":"c1-devops-17","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-devops-17","search":"meaning","place":4}
+{"set":"C1 test","id":"c1-devops-17","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-devops-17","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-devops-17","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-devops-17","search":"all four","place":2}
+{"set":"C1 test","id":"c1-devops-16","search":"today","place":58}
+{"set":"C1 test","id":"c1-devops-16","search":"keywords","place":113}
+{"set":"C1 test","id":"c1-devops-16","search":"meaning","place":49}
+{"set":"C1 test","id":"c1-devops-16","search":"meaning + opening","place":16}
+{"set":"C1 test","id":"c1-devops-16","search":"keywords, meaning + opening","place":19}
+{"set":"C1 test","id":"c1-devops-16","search":"both + opening","place":16}
+{"set":"C1 test","id":"c1-devops-16","search":"all four","place":26}
+{"set":"C1 test","id":"c1-devops-19","search":"today","place":1}
+{"set":"C1 test","id":"c1-devops-19","search":"keywords","place":12}
+{"set":"C1 test","id":"c1-devops-19","search":"meaning","place":6}
+{"set":"C1 test","id":"c1-devops-19","search":"meaning + opening","place":3}
+{"set":"C1 test","id":"c1-devops-19","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-devops-19","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-devops-19","search":"all four","place":1}
+{"set":"C1 test","id":"c1-security-04","search":"today","place":2}
+{"set":"C1 test","id":"c1-security-04","search":"keywords","place":10}
+{"set":"C1 test","id":"c1-security-04","search":"meaning","place":2}
+{"set":"C1 test","id":"c1-security-04","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-security-04","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-security-04","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-security-04","search":"all four","place":1}
+{"set":"C1 test","id":"c1-security-08","search":"today","place":2}
+{"set":"C1 test","id":"c1-security-08","search":"keywords","place":3}
+{"set":"C1 test","id":"c1-security-08","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-security-08","search":"meaning + opening","place":2}
+{"set":"C1 test","id":"c1-security-08","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-security-08","search":"both + opening","place":2}
+{"set":"C1 test","id":"c1-security-08","search":"all four","place":2}
+{"set":"C1 test","id":"c1-security-09","search":"today","place":3}
+{"set":"C1 test","id":"c1-security-09","search":"keywords","place":9}
+{"set":"C1 test","id":"c1-security-09","search":"meaning","place":6}
+{"set":"C1 test","id":"c1-security-09","search":"meaning + opening","place":11}
+{"set":"C1 test","id":"c1-security-09","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-security-09","search":"both + opening","place":3}
+{"set":"C1 test","id":"c1-security-09","search":"all four","place":2}
+{"set":"C1 test","id":"c1-security-14","search":"today","place":28}
+{"set":"C1 test","id":"c1-security-14","search":"keywords","place":161}
+{"set":"C1 test","id":"c1-security-14","search":"meaning","place":13}
+{"set":"C1 test","id":"c1-security-14","search":"meaning + opening","place":42}
+{"set":"C1 test","id":"c1-security-14","search":"keywords, meaning + opening","place":71}
+{"set":"C1 test","id":"c1-security-14","search":"both + opening","place":87}
+{"set":"C1 test","id":"c1-security-14","search":"all four","place":54}
+{"set":"C1 test","id":"c1-debug-01","search":"today","place":50}
+{"set":"C1 test","id":"c1-debug-01","search":"keywords","place":172}
+{"set":"C1 test","id":"c1-debug-01","search":"meaning","place":22}
+{"set":"C1 test","id":"c1-debug-01","search":"meaning + opening","place":8}
+{"set":"C1 test","id":"c1-debug-01","search":"keywords, meaning + opening","place":27}
+{"set":"C1 test","id":"c1-debug-01","search":"both + opening","place":8}
+{"set":"C1 test","id":"c1-debug-01","search":"all four","place":21}
+{"set":"C1 test","id":"c1-debug-04","search":"today","place":3}
+{"set":"C1 test","id":"c1-debug-04","search":"keywords","place":5}
+{"set":"C1 test","id":"c1-debug-04","search":"meaning","place":10}
+{"set":"C1 test","id":"c1-debug-04","search":"meaning + opening","place":5}
+{"set":"C1 test","id":"c1-debug-04","search":"keywords, meaning + opening","place":3}
+{"set":"C1 test","id":"c1-debug-04","search":"both + opening","place":5}
+{"set":"C1 test","id":"c1-debug-04","search":"all four","place":1}
+{"set":"C1 test","id":"c1-debug-07","search":"today","place":7}
+{"set":"C1 test","id":"c1-debug-07","search":"keywords","place":3}
+{"set":"C1 test","id":"c1-debug-07","search":"meaning","place":32}
+{"set":"C1 test","id":"c1-debug-07","search":"meaning + opening","place":25}
+{"set":"C1 test","id":"c1-debug-07","search":"keywords, meaning + opening","place":6}
+{"set":"C1 test","id":"c1-debug-07","search":"both + opening","place":6}
+{"set":"C1 test","id":"c1-debug-07","search":"all four","place":6}
+{"set":"C1 test","id":"c1-debug-10","search":"today","place":8}
+{"set":"C1 test","id":"c1-debug-10","search":"keywords","place":2}
+{"set":"C1 test","id":"c1-debug-10","search":"meaning","place":38}
+{"set":"C1 test","id":"c1-debug-10","search":"meaning + opening","place":7}
+{"set":"C1 test","id":"c1-debug-10","search":"keywords, meaning + opening","place":14}
+{"set":"C1 test","id":"c1-debug-10","search":"both + opening","place":4}
+{"set":"C1 test","id":"c1-debug-10","search":"all four","place":7}
+{"set":"C1 test","id":"c1-debug-13","search":"today","place":3}
+{"set":"C1 test","id":"c1-debug-13","search":"keywords","place":15}
+{"set":"C1 test","id":"c1-debug-13","search":"meaning","place":16}
+{"set":"C1 test","id":"c1-debug-13","search":"meaning + opening","place":15}
+{"set":"C1 test","id":"c1-debug-13","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-debug-13","search":"both + opening","place":2}
+{"set":"C1 test","id":"c1-debug-13","search":"all four","place":1}
+{"set":"C1 test","id":"c1-media-02","search":"today","place":1}
+{"set":"C1 test","id":"c1-media-02","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-media-02","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-media-02","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-media-02","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-media-02","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-media-02","search":"all four","place":1}
+{"set":"C1 test","id":"c1-media-03","search":"today","place":1}
+{"set":"C1 test","id":"c1-media-03","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-media-03","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-media-03","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-media-03","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-media-03","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-media-03","search":"all four","place":1}
+{"set":"C1 test","id":"c1-media-05","search":"today","place":1}
+{"set":"C1 test","id":"c1-media-05","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-media-05","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-media-05","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-media-05","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-media-05","search":"both + opening","place":2}
+{"set":"C1 test","id":"c1-media-05","search":"all four","place":1}
+{"set":"C1 test","id":"c1-media-06","search":"today","place":1}
+{"set":"C1 test","id":"c1-media-06","search":"keywords","place":1}
+{"set":"C1 test","id":"c1-media-06","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-media-06","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-media-06","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-media-06","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-media-06","search":"all four","place":1}
+{"set":"C1 test","id":"c1-apps-01","search":"today","place":495}
+{"set":"C1 test","id":"c1-apps-01","search":"keywords","place":null}
+{"set":"C1 test","id":"c1-apps-01","search":"meaning","place":311}
+{"set":"C1 test","id":"c1-apps-01","search":"meaning + opening","place":315}
+{"set":"C1 test","id":"c1-apps-01","search":"keywords, meaning + opening","place":503}
+{"set":"C1 test","id":"c1-apps-01","search":"both + opening","place":186}
+{"set":"C1 test","id":"c1-apps-01","search":"all four","place":329}
+{"set":"C1 test","id":"c1-apps-03","search":"today","place":76}
+{"set":"C1 test","id":"c1-apps-03","search":"keywords","place":66}
+{"set":"C1 test","id":"c1-apps-03","search":"meaning","place":101}
+{"set":"C1 test","id":"c1-apps-03","search":"meaning + opening","place":17}
+{"set":"C1 test","id":"c1-apps-03","search":"keywords, meaning + opening","place":16}
+{"set":"C1 test","id":"c1-apps-03","search":"both + opening","place":8}
+{"set":"C1 test","id":"c1-apps-03","search":"all four","place":18}
+{"set":"C1 test","id":"c1-apps-06","search":"today","place":508}
+{"set":"C1 test","id":"c1-apps-06","search":"keywords","place":null}
+{"set":"C1 test","id":"c1-apps-06","search":"meaning","place":422}
+{"set":"C1 test","id":"c1-apps-06","search":"meaning + opening","place":334}
+{"set":"C1 test","id":"c1-apps-06","search":"keywords, meaning + opening","place":477}
+{"set":"C1 test","id":"c1-apps-06","search":"both + opening","place":154}
+{"set":"C1 test","id":"c1-apps-06","search":"all four","place":307}
+{"set":"C1 test","id":"c1-apps-05","search":"today","place":8}
+{"set":"C1 test","id":"c1-apps-05","search":"keywords","place":49}
+{"set":"C1 test","id":"c1-apps-05","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-apps-05","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-apps-05","search":"keywords, meaning + opening","place":6}
+{"set":"C1 test","id":"c1-apps-05","search":"both + opening","place":2}
+{"set":"C1 test","id":"c1-apps-05","search":"all four","place":3}
+{"set":"C1 test","id":"c1-apps-08","search":"today","place":3}
+{"set":"C1 test","id":"c1-apps-08","search":"keywords","place":19}
+{"set":"C1 test","id":"c1-apps-08","search":"meaning","place":10}
+{"set":"C1 test","id":"c1-apps-08","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-apps-08","search":"keywords, meaning + opening","place":2}
+{"set":"C1 test","id":"c1-apps-08","search":"both + opening","place":14}
+{"set":"C1 test","id":"c1-apps-08","search":"all four","place":7}
+{"set":"C1 test","id":"c1-apps-10","search":"today","place":1}
+{"set":"C1 test","id":"c1-apps-10","search":"keywords","place":2}
+{"set":"C1 test","id":"c1-apps-10","search":"meaning","place":1}
+{"set":"C1 test","id":"c1-apps-10","search":"meaning + opening","place":1}
+{"set":"C1 test","id":"c1-apps-10","search":"keywords, meaning + opening","place":1}
+{"set":"C1 test","id":"c1-apps-10","search":"both + opening","place":1}
+{"set":"C1 test","id":"c1-apps-10","search":"all four","place":1}
+{"set":"C23 short","id":"c23-web-01","search":"today","place":34}
+{"set":"C23 short","id":"c23-web-01","search":"keywords","place":68}
+{"set":"C23 short","id":"c23-web-01","search":"meaning","place":31}
+{"set":"C23 short","id":"c23-web-01","search":"meaning + opening","place":27}
+{"set":"C23 short","id":"c23-web-01","search":"keywords, meaning + opening","place":42}
+{"set":"C23 short","id":"c23-web-01","search":"both + opening","place":19}
+{"set":"C23 short","id":"c23-web-01","search":"all four","place":53}
+{"set":"C23 short","id":"c23-web-04","search":"today","place":399}
+{"set":"C23 short","id":"c23-web-04","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-web-04","search":"meaning","place":313}
+{"set":"C23 short","id":"c23-web-04","search":"meaning + opening","place":292}
+{"set":"C23 short","id":"c23-web-04","search":"keywords, meaning + opening","place":391}
+{"set":"C23 short","id":"c23-web-04","search":"both + opening","place":345}
+{"set":"C23 short","id":"c23-web-04","search":"all four","place":385}
+{"set":"C23 short","id":"c23-web-05","search":"today","place":600}
+{"set":"C23 short","id":"c23-web-05","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-web-05","search":"meaning","place":592}
+{"set":"C23 short","id":"c23-web-05","search":"meaning + opening","place":458}
+{"set":"C23 short","id":"c23-web-05","search":"keywords, meaning + opening","place":500}
+{"set":"C23 short","id":"c23-web-05","search":"both + opening","place":340}
+{"set":"C23 short","id":"c23-web-05","search":"all four","place":434}
+{"set":"C23 short","id":"c23-web-09","search":"today","place":41}
+{"set":"C23 short","id":"c23-web-09","search":"keywords","place":38}
+{"set":"C23 short","id":"c23-web-09","search":"meaning","place":78}
+{"set":"C23 short","id":"c23-web-09","search":"meaning + opening","place":96}
+{"set":"C23 short","id":"c23-web-09","search":"keywords, meaning + opening","place":47}
+{"set":"C23 short","id":"c23-web-09","search":"both + opening","place":64}
+{"set":"C23 short","id":"c23-web-09","search":"all four","place":46}
+{"set":"C23 short","id":"c23-web-13","search":"today","place":39}
+{"set":"C23 short","id":"c23-web-13","search":"keywords","place":43}
+{"set":"C23 short","id":"c23-web-13","search":"meaning","place":58}
+{"set":"C23 short","id":"c23-web-13","search":"meaning + opening","place":23}
+{"set":"C23 short","id":"c23-web-13","search":"keywords, meaning + opening","place":22}
+{"set":"C23 short","id":"c23-web-13","search":"both + opening","place":17}
+{"set":"C23 short","id":"c23-web-13","search":"all four","place":23}
+{"set":"C23 short","id":"c23-web-16","search":"today","place":117}
+{"set":"C23 short","id":"c23-web-16","search":"keywords","place":68}
+{"set":"C23 short","id":"c23-web-16","search":"meaning","place":188}
+{"set":"C23 short","id":"c23-web-16","search":"meaning + opening","place":202}
+{"set":"C23 short","id":"c23-web-16","search":"keywords, meaning + opening","place":105}
+{"set":"C23 short","id":"c23-web-16","search":"both + opening","place":227}
+{"set":"C23 short","id":"c23-web-16","search":"all four","place":171}
+{"set":"C23 short","id":"c23-web-20","search":"today","place":33}
+{"set":"C23 short","id":"c23-web-20","search":"keywords","place":24}
+{"set":"C23 short","id":"c23-web-20","search":"meaning","place":141}
+{"set":"C23 short","id":"c23-web-20","search":"meaning + opening","place":113}
+{"set":"C23 short","id":"c23-web-20","search":"keywords, meaning + opening","place":36}
+{"set":"C23 short","id":"c23-web-20","search":"both + opening","place":60}
+{"set":"C23 short","id":"c23-web-20","search":"all four","place":40}
+{"set":"C23 short","id":"c23-web-21","search":"today","place":4}
+{"set":"C23 short","id":"c23-web-21","search":"keywords","place":16}
+{"set":"C23 short","id":"c23-web-21","search":"meaning","place":8}
+{"set":"C23 short","id":"c23-web-21","search":"meaning + opening","place":5}
+{"set":"C23 short","id":"c23-web-21","search":"keywords, meaning + opening","place":2}
+{"set":"C23 short","id":"c23-web-21","search":"both + opening","place":2}
+{"set":"C23 short","id":"c23-web-21","search":"all four","place":2}
+{"set":"C23 short","id":"c23-web-22","search":"today","place":577}
+{"set":"C23 short","id":"c23-web-22","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-web-22","search":"meaning","place":546}
+{"set":"C23 short","id":"c23-web-22","search":"meaning + opening","place":522}
+{"set":"C23 short","id":"c23-web-22","search":"keywords, meaning + opening","place":566}
+{"set":"C23 short","id":"c23-web-22","search":"both + opening","place":627}
+{"set":"C23 short","id":"c23-web-22","search":"all four","place":637}
+{"set":"C23 short","id":"c23-web-23","search":"today","place":319}
+{"set":"C23 short","id":"c23-web-23","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-web-23","search":"meaning","place":282}
+{"set":"C23 short","id":"c23-web-23","search":"meaning + opening","place":381}
+{"set":"C23 short","id":"c23-web-23","search":"keywords, meaning + opening","place":414}
+{"set":"C23 short","id":"c23-web-23","search":"both + opening","place":446}
+{"set":"C23 short","id":"c23-web-23","search":"all four","place":400}
+{"set":"C23 short","id":"c23-backend-02","search":"today","place":5}
+{"set":"C23 short","id":"c23-backend-02","search":"keywords","place":10}
+{"set":"C23 short","id":"c23-backend-02","search":"meaning","place":3}
+{"set":"C23 short","id":"c23-backend-02","search":"meaning + opening","place":4}
+{"set":"C23 short","id":"c23-backend-02","search":"keywords, meaning + opening","place":5}
+{"set":"C23 short","id":"c23-backend-02","search":"both + opening","place":10}
+{"set":"C23 short","id":"c23-backend-02","search":"all four","place":6}
+{"set":"C23 short","id":"c23-backend-03","search":"today","place":10}
+{"set":"C23 short","id":"c23-backend-03","search":"keywords","place":37}
+{"set":"C23 short","id":"c23-backend-03","search":"meaning","place":13}
+{"set":"C23 short","id":"c23-backend-03","search":"meaning + opening","place":44}
+{"set":"C23 short","id":"c23-backend-03","search":"keywords, meaning + opening","place":21}
+{"set":"C23 short","id":"c23-backend-03","search":"both + opening","place":36}
+{"set":"C23 short","id":"c23-backend-03","search":"all four","place":14}
+{"set":"C23 short","id":"c23-backend-04","search":"today","place":47}
+{"set":"C23 short","id":"c23-backend-04","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-backend-04","search":"meaning","place":3}
+{"set":"C23 short","id":"c23-backend-04","search":"meaning + opening","place":7}
+{"set":"C23 short","id":"c23-backend-04","search":"keywords, meaning + opening","place":55}
+{"set":"C23 short","id":"c23-backend-04","search":"both + opening","place":59}
+{"set":"C23 short","id":"c23-backend-04","search":"all four","place":49}
+{"set":"C23 short","id":"c23-backend-08","search":"today","place":1}
+{"set":"C23 short","id":"c23-backend-08","search":"keywords","place":2}
+{"set":"C23 short","id":"c23-backend-08","search":"meaning","place":3}
+{"set":"C23 short","id":"c23-backend-08","search":"meaning + opening","place":2}
+{"set":"C23 short","id":"c23-backend-08","search":"keywords, meaning + opening","place":1}
+{"set":"C23 short","id":"c23-backend-08","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-backend-08","search":"all four","place":1}
+{"set":"C23 short","id":"c23-backend-10","search":"today","place":69}
+{"set":"C23 short","id":"c23-backend-10","search":"keywords","place":59}
+{"set":"C23 short","id":"c23-backend-10","search":"meaning","place":111}
+{"set":"C23 short","id":"c23-backend-10","search":"meaning + opening","place":219}
+{"set":"C23 short","id":"c23-backend-10","search":"keywords, meaning + opening","place":92}
+{"set":"C23 short","id":"c23-backend-10","search":"both + opening","place":221}
+{"set":"C23 short","id":"c23-backend-10","search":"all four","place":114}
+{"set":"C23 short","id":"c23-backend-18","search":"today","place":29}
+{"set":"C23 short","id":"c23-backend-18","search":"keywords","place":31}
+{"set":"C23 short","id":"c23-backend-18","search":"meaning","place":30}
+{"set":"C23 short","id":"c23-backend-18","search":"meaning + opening","place":11}
+{"set":"C23 short","id":"c23-backend-18","search":"keywords, meaning + opening","place":20}
+{"set":"C23 short","id":"c23-backend-18","search":"both + opening","place":10}
+{"set":"C23 short","id":"c23-backend-18","search":"all four","place":22}
+{"set":"C23 short","id":"c23-integrations-07","search":"today","place":2}
+{"set":"C23 short","id":"c23-integrations-07","search":"keywords","place":1}
+{"set":"C23 short","id":"c23-integrations-07","search":"meaning","place":5}
+{"set":"C23 short","id":"c23-integrations-07","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-integrations-07","search":"keywords, meaning + opening","place":1}
+{"set":"C23 short","id":"c23-integrations-07","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-integrations-07","search":"all four","place":1}
+{"set":"C23 short","id":"c23-documents-03","search":"today","place":2}
+{"set":"C23 short","id":"c23-documents-03","search":"keywords","place":4}
+{"set":"C23 short","id":"c23-documents-03","search":"meaning","place":1}
+{"set":"C23 short","id":"c23-documents-03","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-documents-03","search":"keywords, meaning + opening","place":2}
+{"set":"C23 short","id":"c23-documents-03","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-documents-03","search":"all four","place":1}
+{"set":"C23 short","id":"c23-documents-05","search":"today","place":1}
+{"set":"C23 short","id":"c23-documents-05","search":"keywords","place":1}
+{"set":"C23 short","id":"c23-documents-05","search":"meaning","place":2}
+{"set":"C23 short","id":"c23-documents-05","search":"meaning + opening","place":2}
+{"set":"C23 short","id":"c23-documents-05","search":"keywords, meaning + opening","place":1}
+{"set":"C23 short","id":"c23-documents-05","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-documents-05","search":"all four","place":1}
+{"set":"C23 short","id":"c23-documents-09","search":"today","place":14}
+{"set":"C23 short","id":"c23-documents-09","search":"keywords","place":1}
+{"set":"C23 short","id":"c23-documents-09","search":"meaning","place":71}
+{"set":"C23 short","id":"c23-documents-09","search":"meaning + opening","place":95}
+{"set":"C23 short","id":"c23-documents-09","search":"keywords, meaning + opening","place":15}
+{"set":"C23 short","id":"c23-documents-09","search":"both + opening","place":15}
+{"set":"C23 short","id":"c23-documents-09","search":"all four","place":14}
+{"set":"C23 short","id":"c23-documents-11","search":"today","place":1}
+{"set":"C23 short","id":"c23-documents-11","search":"keywords","place":1}
+{"set":"C23 short","id":"c23-documents-11","search":"meaning","place":1}
+{"set":"C23 short","id":"c23-documents-11","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-documents-11","search":"keywords, meaning + opening","place":1}
+{"set":"C23 short","id":"c23-documents-11","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-documents-11","search":"all four","place":1}
+{"set":"C23 short","id":"c23-documents-15","search":"today","place":294}
+{"set":"C23 short","id":"c23-documents-15","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-documents-15","search":"meaning","place":125}
+{"set":"C23 short","id":"c23-documents-15","search":"meaning + opening","place":90}
+{"set":"C23 short","id":"c23-documents-15","search":"keywords, meaning + opening","place":236}
+{"set":"C23 short","id":"c23-documents-15","search":"both + opening","place":196}
+{"set":"C23 short","id":"c23-documents-15","search":"all four","place":245}
+{"set":"C23 short","id":"c23-documents-16","search":"today","place":14}
+{"set":"C23 short","id":"c23-documents-16","search":"keywords","place":15}
+{"set":"C23 short","id":"c23-documents-16","search":"meaning","place":49}
+{"set":"C23 short","id":"c23-documents-16","search":"meaning + opening","place":32}
+{"set":"C23 short","id":"c23-documents-16","search":"keywords, meaning + opening","place":11}
+{"set":"C23 short","id":"c23-documents-16","search":"both + opening","place":13}
+{"set":"C23 short","id":"c23-documents-16","search":"all four","place":11}
+{"set":"C23 short","id":"c23-documents-24","search":"today","place":1}
+{"set":"C23 short","id":"c23-documents-24","search":"keywords","place":11}
+{"set":"C23 short","id":"c23-documents-24","search":"meaning","place":1}
+{"set":"C23 short","id":"c23-documents-24","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-documents-24","search":"keywords, meaning + opening","place":2}
+{"set":"C23 short","id":"c23-documents-24","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-documents-24","search":"all four","place":1}
+{"set":"C23 short","id":"c23-documents-26","search":"today","place":49}
+{"set":"C23 short","id":"c23-documents-26","search":"keywords","place":31}
+{"set":"C23 short","id":"c23-documents-26","search":"meaning","place":239}
+{"set":"C23 short","id":"c23-documents-26","search":"meaning + opening","place":257}
+{"set":"C23 short","id":"c23-documents-26","search":"keywords, meaning + opening","place":52}
+{"set":"C23 short","id":"c23-documents-26","search":"both + opening","place":106}
+{"set":"C23 short","id":"c23-documents-26","search":"all four","place":73}
+{"set":"C23 short","id":"c23-documents-28","search":"today","place":71}
+{"set":"C23 short","id":"c23-documents-28","search":"keywords","place":29}
+{"set":"C23 short","id":"c23-documents-28","search":"meaning","place":140}
+{"set":"C23 short","id":"c23-documents-28","search":"meaning + opening","place":144}
+{"set":"C23 short","id":"c23-documents-28","search":"keywords, meaning + opening","place":75}
+{"set":"C23 short","id":"c23-documents-28","search":"both + opening","place":72}
+{"set":"C23 short","id":"c23-documents-28","search":"all four","place":62}
+{"set":"C23 short","id":"c23-business-03","search":"today","place":88}
+{"set":"C23 short","id":"c23-business-03","search":"keywords","place":234}
+{"set":"C23 short","id":"c23-business-03","search":"meaning","place":47}
+{"set":"C23 short","id":"c23-business-03","search":"meaning + opening","place":11}
+{"set":"C23 short","id":"c23-business-03","search":"keywords, meaning + opening","place":36}
+{"set":"C23 short","id":"c23-business-03","search":"both + opening","place":32}
+{"set":"C23 short","id":"c23-business-03","search":"all four","place":48}
+{"set":"C23 short","id":"c23-business-06","search":"today","place":109}
+{"set":"C23 short","id":"c23-business-06","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-business-06","search":"meaning","place":34}
+{"set":"C23 short","id":"c23-business-06","search":"meaning + opening","place":33}
+{"set":"C23 short","id":"c23-business-06","search":"keywords, meaning + opening","place":105}
+{"set":"C23 short","id":"c23-business-06","search":"both + opening","place":70}
+{"set":"C23 short","id":"c23-business-06","search":"all four","place":78}
+{"set":"C23 short","id":"c23-business-14","search":"today","place":28}
+{"set":"C23 short","id":"c23-business-14","search":"keywords","place":15}
+{"set":"C23 short","id":"c23-business-14","search":"meaning","place":113}
+{"set":"C23 short","id":"c23-business-14","search":"meaning + opening","place":174}
+{"set":"C23 short","id":"c23-business-14","search":"keywords, meaning + opening","place":34}
+{"set":"C23 short","id":"c23-business-14","search":"both + opening","place":34}
+{"set":"C23 short","id":"c23-business-14","search":"all four","place":30}
+{"set":"C23 short","id":"c23-business-17","search":"today","place":128}
+{"set":"C23 short","id":"c23-business-17","search":"keywords","place":95}
+{"set":"C23 short","id":"c23-business-17","search":"meaning","place":243}
+{"set":"C23 short","id":"c23-business-17","search":"meaning + opening","place":378}
+{"set":"C23 short","id":"c23-business-17","search":"keywords, meaning + opening","place":148}
+{"set":"C23 short","id":"c23-business-17","search":"both + opening","place":78}
+{"set":"C23 short","id":"c23-business-17","search":"all four","place":92}
+{"set":"C23 short","id":"c23-business-18","search":"today","place":8}
+{"set":"C23 short","id":"c23-business-18","search":"keywords","place":11}
+{"set":"C23 short","id":"c23-business-18","search":"meaning","place":24}
+{"set":"C23 short","id":"c23-business-18","search":"meaning + opening","place":22}
+{"set":"C23 short","id":"c23-business-18","search":"keywords, meaning + opening","place":8}
+{"set":"C23 short","id":"c23-business-18","search":"both + opening","place":29}
+{"set":"C23 short","id":"c23-business-18","search":"all four","place":13}
+{"set":"C23 short","id":"c23-business-25","search":"today","place":3}
+{"set":"C23 short","id":"c23-business-25","search":"keywords","place":13}
+{"set":"C23 short","id":"c23-business-25","search":"meaning","place":5}
+{"set":"C23 short","id":"c23-business-25","search":"meaning + opening","place":10}
+{"set":"C23 short","id":"c23-business-25","search":"keywords, meaning + opening","place":4}
+{"set":"C23 short","id":"c23-business-25","search":"both + opening","place":10}
+{"set":"C23 short","id":"c23-business-25","search":"all four","place":5}
+{"set":"C23 short","id":"c23-business-29","search":"today","place":112}
+{"set":"C23 short","id":"c23-business-29","search":"keywords","place":124}
+{"set":"C23 short","id":"c23-business-29","search":"meaning","place":127}
+{"set":"C23 short","id":"c23-business-29","search":"meaning + opening","place":166}
+{"set":"C23 short","id":"c23-business-29","search":"keywords, meaning + opening","place":138}
+{"set":"C23 short","id":"c23-business-29","search":"both + opening","place":58}
+{"set":"C23 short","id":"c23-business-29","search":"all four","place":77}
+{"set":"C23 short","id":"c23-data-09","search":"today","place":405}
+{"set":"C23 short","id":"c23-data-09","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-data-09","search":"meaning","place":358}
+{"set":"C23 short","id":"c23-data-09","search":"meaning + opening","place":316}
+{"set":"C23 short","id":"c23-data-09","search":"keywords, meaning + opening","place":373}
+{"set":"C23 short","id":"c23-data-09","search":"both + opening","place":478}
+{"set":"C23 short","id":"c23-data-09","search":"all four","place":494}
+{"set":"C23 short","id":"c23-data-10","search":"today","place":11}
+{"set":"C23 short","id":"c23-data-10","search":"keywords","place":63}
+{"set":"C23 short","id":"c23-data-10","search":"meaning","place":7}
+{"set":"C23 short","id":"c23-data-10","search":"meaning + opening","place":11}
+{"set":"C23 short","id":"c23-data-10","search":"keywords, meaning + opening","place":15}
+{"set":"C23 short","id":"c23-data-10","search":"both + opening","place":3}
+{"set":"C23 short","id":"c23-data-10","search":"all four","place":6}
+{"set":"C23 short","id":"c23-data-12","search":"today","place":14}
+{"set":"C23 short","id":"c23-data-12","search":"keywords","place":74}
+{"set":"C23 short","id":"c23-data-12","search":"meaning","place":4}
+{"set":"C23 short","id":"c23-data-12","search":"meaning + opening","place":3}
+{"set":"C23 short","id":"c23-data-12","search":"keywords, meaning + opening","place":11}
+{"set":"C23 short","id":"c23-data-12","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-data-12","search":"all four","place":5}
+{"set":"C23 short","id":"c23-data-13","search":"today","place":3}
+{"set":"C23 short","id":"c23-data-13","search":"keywords","place":4}
+{"set":"C23 short","id":"c23-data-13","search":"meaning","place":14}
+{"set":"C23 short","id":"c23-data-13","search":"meaning + opening","place":10}
+{"set":"C23 short","id":"c23-data-13","search":"keywords, meaning + opening","place":3}
+{"set":"C23 short","id":"c23-data-13","search":"both + opening","place":3}
+{"set":"C23 short","id":"c23-data-13","search":"all four","place":3}
+{"set":"C23 short","id":"c23-data-14","search":"today","place":3}
+{"set":"C23 short","id":"c23-data-14","search":"keywords","place":4}
+{"set":"C23 short","id":"c23-data-14","search":"meaning","place":5}
+{"set":"C23 short","id":"c23-data-14","search":"meaning + opening","place":11}
+{"set":"C23 short","id":"c23-data-14","search":"keywords, meaning + opening","place":5}
+{"set":"C23 short","id":"c23-data-14","search":"both + opening","place":4}
+{"set":"C23 short","id":"c23-data-14","search":"all four","place":3}
+{"set":"C23 short","id":"c23-data-15","search":"today","place":126}
+{"set":"C23 short","id":"c23-data-15","search":"keywords","place":117}
+{"set":"C23 short","id":"c23-data-15","search":"meaning","place":73}
+{"set":"C23 short","id":"c23-data-15","search":"meaning + opening","place":31}
+{"set":"C23 short","id":"c23-data-15","search":"keywords, meaning + opening","place":99}
+{"set":"C23 short","id":"c23-data-15","search":"both + opening","place":37}
+{"set":"C23 short","id":"c23-data-15","search":"all four","place":66}
+{"set":"C23 short","id":"c23-data-16","search":"today","place":24}
+{"set":"C23 short","id":"c23-data-16","search":"keywords","place":51}
+{"set":"C23 short","id":"c23-data-16","search":"meaning","place":1}
+{"set":"C23 short","id":"c23-data-16","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-data-16","search":"keywords, meaning + opening","place":14}
+{"set":"C23 short","id":"c23-data-16","search":"both + opening","place":31}
+{"set":"C23 short","id":"c23-data-16","search":"all four","place":22}
+{"set":"C23 short","id":"c23-ml-11","search":"today","place":126}
+{"set":"C23 short","id":"c23-ml-11","search":"keywords","place":87}
+{"set":"C23 short","id":"c23-ml-11","search":"meaning","place":196}
+{"set":"C23 short","id":"c23-ml-11","search":"meaning + opening","place":348}
+{"set":"C23 short","id":"c23-ml-11","search":"keywords, meaning + opening","place":156}
+{"set":"C23 short","id":"c23-ml-11","search":"both + opening","place":153}
+{"set":"C23 short","id":"c23-ml-11","search":"all four","place":137}
+{"set":"C23 short","id":"c23-science-06","search":"today","place":1}
+{"set":"C23 short","id":"c23-science-06","search":"keywords","place":28}
+{"set":"C23 short","id":"c23-science-06","search":"meaning","place":1}
+{"set":"C23 short","id":"c23-science-06","search":"meaning + opening","place":4}
+{"set":"C23 short","id":"c23-science-06","search":"keywords, meaning + opening","place":2}
+{"set":"C23 short","id":"c23-science-06","search":"both + opening","place":4}
+{"set":"C23 short","id":"c23-science-06","search":"all four","place":1}
+{"set":"C23 short","id":"c23-science-07","search":"today","place":64}
+{"set":"C23 short","id":"c23-science-07","search":"keywords","place":123}
+{"set":"C23 short","id":"c23-science-07","search":"meaning","place":60}
+{"set":"C23 short","id":"c23-science-07","search":"meaning + opening","place":70}
+{"set":"C23 short","id":"c23-science-07","search":"keywords, meaning + opening","place":74}
+{"set":"C23 short","id":"c23-science-07","search":"both + opening","place":87}
+{"set":"C23 short","id":"c23-science-07","search":"all four","place":67}
+{"set":"C23 short","id":"c23-devops-17","search":"today","place":2}
+{"set":"C23 short","id":"c23-devops-17","search":"keywords","place":6}
+{"set":"C23 short","id":"c23-devops-17","search":"meaning","place":18}
+{"set":"C23 short","id":"c23-devops-17","search":"meaning + opening","place":26}
+{"set":"C23 short","id":"c23-devops-17","search":"keywords, meaning + opening","place":3}
+{"set":"C23 short","id":"c23-devops-17","search":"both + opening","place":2}
+{"set":"C23 short","id":"c23-devops-17","search":"all four","place":2}
+{"set":"C23 short","id":"c23-security-11","search":"today","place":1}
+{"set":"C23 short","id":"c23-security-11","search":"keywords","place":1}
+{"set":"C23 short","id":"c23-security-11","search":"meaning","place":1}
+{"set":"C23 short","id":"c23-security-11","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-security-11","search":"keywords, meaning + opening","place":1}
+{"set":"C23 short","id":"c23-security-11","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-security-11","search":"all four","place":1}
+{"set":"C23 short","id":"c23-security-12","search":"today","place":14}
+{"set":"C23 short","id":"c23-security-12","search":"keywords","place":12}
+{"set":"C23 short","id":"c23-security-12","search":"meaning","place":76}
+{"set":"C23 short","id":"c23-security-12","search":"meaning + opening","place":139}
+{"set":"C23 short","id":"c23-security-12","search":"keywords, meaning + opening","place":26}
+{"set":"C23 short","id":"c23-security-12","search":"both + opening","place":90}
+{"set":"C23 short","id":"c23-security-12","search":"all four","place":34}
+{"set":"C23 short","id":"c23-media-01","search":"today","place":1}
+{"set":"C23 short","id":"c23-media-01","search":"keywords","place":15}
+{"set":"C23 short","id":"c23-media-01","search":"meaning","place":7}
+{"set":"C23 short","id":"c23-media-01","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-media-01","search":"keywords, meaning + opening","place":1}
+{"set":"C23 short","id":"c23-media-01","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-media-01","search":"all four","place":1}
+{"set":"C23 short","id":"c23-media-07","search":"today","place":11}
+{"set":"C23 short","id":"c23-media-07","search":"keywords","place":53}
+{"set":"C23 short","id":"c23-media-07","search":"meaning","place":6}
+{"set":"C23 short","id":"c23-media-07","search":"meaning + opening","place":8}
+{"set":"C23 short","id":"c23-media-07","search":"keywords, meaning + opening","place":10}
+{"set":"C23 short","id":"c23-media-07","search":"both + opening","place":2}
+{"set":"C23 short","id":"c23-media-07","search":"all four","place":5}
+{"set":"C23 short","id":"c23-media-08","search":"today","place":1}
+{"set":"C23 short","id":"c23-media-08","search":"keywords","place":1}
+{"set":"C23 short","id":"c23-media-08","search":"meaning","place":1}
+{"set":"C23 short","id":"c23-media-08","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-media-08","search":"keywords, meaning + opening","place":1}
+{"set":"C23 short","id":"c23-media-08","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-media-08","search":"all four","place":1}
+{"set":"C23 short","id":"c23-media-09","search":"today","place":6}
+{"set":"C23 short","id":"c23-media-09","search":"keywords","place":49}
+{"set":"C23 short","id":"c23-media-09","search":"meaning","place":11}
+{"set":"C23 short","id":"c23-media-09","search":"meaning + opening","place":24}
+{"set":"C23 short","id":"c23-media-09","search":"keywords, meaning + opening","place":10}
+{"set":"C23 short","id":"c23-media-09","search":"both + opening","place":30}
+{"set":"C23 short","id":"c23-media-09","search":"all four","place":10}
+{"set":"C23 short","id":"c23-media-10","search":"today","place":2}
+{"set":"C23 short","id":"c23-media-10","search":"keywords","place":3}
+{"set":"C23 short","id":"c23-media-10","search":"meaning","place":10}
+{"set":"C23 short","id":"c23-media-10","search":"meaning + opening","place":6}
+{"set":"C23 short","id":"c23-media-10","search":"keywords, meaning + opening","place":2}
+{"set":"C23 short","id":"c23-media-10","search":"both + opening","place":2}
+{"set":"C23 short","id":"c23-media-10","search":"all four","place":2}
+{"set":"C23 short","id":"c23-media-13","search":"today","place":16}
+{"set":"C23 short","id":"c23-media-13","search":"keywords","place":101}
+{"set":"C23 short","id":"c23-media-13","search":"meaning","place":6}
+{"set":"C23 short","id":"c23-media-13","search":"meaning + opening","place":4}
+{"set":"C23 short","id":"c23-media-13","search":"keywords, meaning + opening","place":12}
+{"set":"C23 short","id":"c23-media-13","search":"both + opening","place":25}
+{"set":"C23 short","id":"c23-media-13","search":"all four","place":20}
+{"set":"C23 short","id":"c23-apps-01","search":"today","place":522}
+{"set":"C23 short","id":"c23-apps-01","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-apps-01","search":"meaning","place":496}
+{"set":"C23 short","id":"c23-apps-01","search":"meaning + opening","place":447}
+{"set":"C23 short","id":"c23-apps-01","search":"keywords, meaning + opening","place":476}
+{"set":"C23 short","id":"c23-apps-01","search":"both + opening","place":539}
+{"set":"C23 short","id":"c23-apps-01","search":"all four","place":558}
+{"set":"C23 short","id":"c23-apps-02","search":"today","place":235}
+{"set":"C23 short","id":"c23-apps-02","search":"keywords","place":null}
+{"set":"C23 short","id":"c23-apps-02","search":"meaning","place":138}
+{"set":"C23 short","id":"c23-apps-02","search":"meaning + opening","place":202}
+{"set":"C23 short","id":"c23-apps-02","search":"keywords, meaning + opening","place":287}
+{"set":"C23 short","id":"c23-apps-02","search":"both + opening","place":387}
+{"set":"C23 short","id":"c23-apps-02","search":"all four","place":318}
+{"set":"C23 short","id":"c23-apps-06","search":"today","place":7}
+{"set":"C23 short","id":"c23-apps-06","search":"keywords","place":1}
+{"set":"C23 short","id":"c23-apps-06","search":"meaning","place":108}
+{"set":"C23 short","id":"c23-apps-06","search":"meaning + opening","place":45}
+{"set":"C23 short","id":"c23-apps-06","search":"keywords, meaning + opening","place":2}
+{"set":"C23 short","id":"c23-apps-06","search":"both + opening","place":2}
+{"set":"C23 short","id":"c23-apps-06","search":"all four","place":2}
+{"set":"C23 short","id":"c23-apps-07","search":"today","place":254}
+{"set":"C23 short","id":"c23-apps-07","search":"keywords","place":230}
+{"set":"C23 short","id":"c23-apps-07","search":"meaning","place":268}
+{"set":"C23 short","id":"c23-apps-07","search":"meaning + opening","place":273}
+{"set":"C23 short","id":"c23-apps-07","search":"keywords, meaning + opening","place":256}
+{"set":"C23 short","id":"c23-apps-07","search":"both + opening","place":241}
+{"set":"C23 short","id":"c23-apps-07","search":"all four","place":255}
+{"set":"C23 short","id":"c23-apps-08","search":"today","place":81}
+{"set":"C23 short","id":"c23-apps-08","search":"keywords","place":90}
+{"set":"C23 short","id":"c23-apps-08","search":"meaning","place":26}
+{"set":"C23 short","id":"c23-apps-08","search":"meaning + opening","place":13}
+{"set":"C23 short","id":"c23-apps-08","search":"keywords, meaning + opening","place":63}
+{"set":"C23 short","id":"c23-apps-08","search":"both + opening","place":24}
+{"set":"C23 short","id":"c23-apps-08","search":"all four","place":45}
+{"set":"C23 short","id":"c23-apps-09","search":"today","place":166}
+{"set":"C23 short","id":"c23-apps-09","search":"keywords","place":90}
+{"set":"C23 short","id":"c23-apps-09","search":"meaning","place":626}
+{"set":"C23 short","id":"c23-apps-09","search":"meaning + opening","place":643}
+{"set":"C23 short","id":"c23-apps-09","search":"keywords, meaning + opening","place":166}
+{"set":"C23 short","id":"c23-apps-09","search":"both + opening","place":111}
+{"set":"C23 short","id":"c23-apps-09","search":"all four","place":130}
+{"set":"C23 short","id":"c23-e-git-03","search":"today","place":1}
+{"set":"C23 short","id":"c23-e-git-03","search":"keywords","place":1}
+{"set":"C23 short","id":"c23-e-git-03","search":"meaning","place":1}
+{"set":"C23 short","id":"c23-e-git-03","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-e-git-03","search":"keywords, meaning + opening","place":1}
+{"set":"C23 short","id":"c23-e-git-03","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-e-git-03","search":"all four","place":1}
+{"set":"C23 short","id":"c23-e-git-04","search":"today","place":1}
+{"set":"C23 short","id":"c23-e-git-04","search":"keywords","place":1}
+{"set":"C23 short","id":"c23-e-git-04","search":"meaning","place":1}
+{"set":"C23 short","id":"c23-e-git-04","search":"meaning + opening","place":1}
+{"set":"C23 short","id":"c23-e-git-04","search":"keywords, meaning + opening","place":1}
+{"set":"C23 short","id":"c23-e-git-04","search":"both + opening","place":1}
+{"set":"C23 short","id":"c23-e-git-04","search":"all four","place":1}
+{"set":"C23 full","id":"c23-web-13","search":"today","place":24}
+{"set":"C23 full","id":"c23-web-13","search":"keywords","place":8}
+{"set":"C23 full","id":"c23-web-13","search":"meaning","place":95}
+{"set":"C23 full","id":"c23-web-13","search":"meaning + opening","place":16}
+{"set":"C23 full","id":"c23-web-13","search":"keywords, meaning + opening","place":6}
+{"set":"C23 full","id":"c23-web-13","search":"both + opening","place":5}
+{"set":"C23 full","id":"c23-web-13","search":"all four","place":11}
+{"set":"C23 full","id":"c23-media-09","search":"today","place":1}
+{"set":"C23 full","id":"c23-media-09","search":"keywords","place":4}
+{"set":"C23 full","id":"c23-media-09","search":"meaning","place":2}
+{"set":"C23 full","id":"c23-media-09","search":"meaning + opening","place":2}
+{"set":"C23 full","id":"c23-media-09","search":"keywords, meaning + opening","place":1}
+{"set":"C23 full","id":"c23-media-09","search":"both + opening","place":1}
+{"set":"C23 full","id":"c23-media-09","search":"all four","place":1}
+{"set":"C23 full","id":"c23-data-16","search":"today","place":3}
+{"set":"C23 full","id":"c23-data-16","search":"keywords","place":10}
+{"set":"C23 full","id":"c23-data-16","search":"meaning","place":1}
+{"set":"C23 full","id":"c23-data-16","search":"meaning + opening","place":1}
+{"set":"C23 full","id":"c23-data-16","search":"keywords, meaning + opening","place":2}
+{"set":"C23 full","id":"c23-data-16","search":"both + opening","place":1}
+{"set":"C23 full","id":"c23-data-16","search":"all four","place":1}
+{"set":"C23 full","id":"c23-backend-03","search":"today","place":4}
+{"set":"C23 full","id":"c23-backend-03","search":"keywords","place":18}
+{"set":"C23 full","id":"c23-backend-03","search":"meaning","place":2}
+{"set":"C23 full","id":"c23-backend-03","search":"meaning + opening","place":7}
+{"set":"C23 full","id":"c23-backend-03","search":"keywords, meaning + opening","place":5}
+{"set":"C23 full","id":"c23-backend-03","search":"both + opening","place":1}
+{"set":"C23 full","id":"c23-backend-03","search":"all four","place":6}
+{"set":"C23 full","id":"c23-apps-07","search":"today","place":143}
+{"set":"C23 full","id":"c23-apps-07","search":"keywords","place":226}
+{"set":"C23 full","id":"c23-apps-07","search":"meaning","place":78}
+{"set":"C23 full","id":"c23-apps-07","search":"meaning + opening","place":92}
+{"set":"C23 full","id":"c23-apps-07","search":"keywords, meaning + opening","place":166}
+{"set":"C23 full","id":"c23-apps-07","search":"both + opening","place":160}
+{"set":"C23 full","id":"c23-apps-07","search":"all four","place":151}
+{"set":"C23 full","id":"c23-science-06","search":"today","place":1}
+{"set":"C23 full","id":"c23-science-06","search":"keywords","place":3}
+{"set":"C23 full","id":"c23-science-06","search":"meaning","place":1}
+{"set":"C23 full","id":"c23-science-06","search":"meaning + opening","place":2}
+{"set":"C23 full","id":"c23-science-06","search":"keywords, meaning + opening","place":1}
+{"set":"C23 full","id":"c23-science-06","search":"both + opening","place":1}
+{"set":"C23 full","id":"c23-science-06","search":"all four","place":1}
+{"set":"C23 full","id":"c23-apps-02","search":"today","place":221}
+{"set":"C23 full","id":"c23-apps-02","search":"keywords","place":167}
+{"set":"C23 full","id":"c23-apps-02","search":"meaning","place":187}
+{"set":"C23 full","id":"c23-apps-02","search":"meaning + opening","place":281}
+{"set":"C23 full","id":"c23-apps-02","search":"keywords, meaning + opening","place":232}
+{"set":"C23 full","id":"c23-apps-02","search":"both + opening","place":444}
+{"set":"C23 full","id":"c23-apps-02","search":"all four","place":310}
+{"set":"C23 full","id":"c23-web-22","search":"today","place":252}
+{"set":"C23 full","id":"c23-web-22","search":"keywords","place":null}
+{"set":"C23 full","id":"c23-web-22","search":"meaning","place":81}
+{"set":"C23 full","id":"c23-web-22","search":"meaning + opening","place":285}
+{"set":"C23 full","id":"c23-web-22","search":"keywords, meaning + opening","place":519}
+{"set":"C23 full","id":"c23-web-22","search":"both + opening","place":291}
+{"set":"C23 full","id":"c23-web-22","search":"all four","place":280}
+{"set":"C23 full","id":"c23-data-03","search":"today","place":42}
+{"set":"C23 full","id":"c23-data-03","search":"keywords","place":35}
+{"set":"C23 full","id":"c23-data-03","search":"meaning","place":125}
+{"set":"C23 full","id":"c23-data-03","search":"meaning + opening","place":90}
+{"set":"C23 full","id":"c23-data-03","search":"keywords, meaning + opening","place":34}
+{"set":"C23 full","id":"c23-data-03","search":"both + opening","place":74}
+{"set":"C23 full","id":"c23-data-03","search":"all four","place":49}
+{"set":"C23 full","id":"c23-web-05","search":"today","place":368}
+{"set":"C23 full","id":"c23-web-05","search":"keywords","place":410}
+{"set":"C23 full","id":"c23-web-05","search":"meaning","place":144}
+{"set":"C23 full","id":"c23-web-05","search":"meaning + opening","place":137}
+{"set":"C23 full","id":"c23-web-05","search":"keywords, meaning + opening","place":360}
+{"set":"C23 full","id":"c23-web-05","search":"both + opening","place":253}
+{"set":"C23 full","id":"c23-web-05","search":"all four","place":313}
+{"set":"C23 full","id":"c23-web-04","search":"today","place":129}
+{"set":"C23 full","id":"c23-web-04","search":"keywords","place":175}
+{"set":"C23 full","id":"c23-web-04","search":"meaning","place":91}
+{"set":"C23 full","id":"c23-web-04","search":"meaning + opening","place":222}
+{"set":"C23 full","id":"c23-web-04","search":"keywords, meaning + opening","place":231}
+{"set":"C23 full","id":"c23-web-04","search":"both + opening","place":253}
+{"set":"C23 full","id":"c23-web-04","search":"all four","place":173}
+{"set":"C23 full","id":"c23-apps-05","search":"today","place":418}
+{"set":"C23 full","id":"c23-apps-05","search":"keywords","place":null}
+{"set":"C23 full","id":"c23-apps-05","search":"meaning","place":290}
+{"set":"C23 full","id":"c23-apps-05","search":"meaning + opening","place":359}
+{"set":"C23 full","id":"c23-apps-05","search":"keywords, meaning + opening","place":460}
+{"set":"C23 full","id":"c23-apps-05","search":"both + opening","place":399}
+{"set":"C23 full","id":"c23-apps-05","search":"all four","place":420}
+{"set":"C23 full","id":"c23-science-07","search":"today","place":2}
+{"set":"C23 full","id":"c23-science-07","search":"keywords","place":8}
+{"set":"C23 full","id":"c23-science-07","search":"meaning","place":11}
+{"set":"C23 full","id":"c23-science-07","search":"meaning + opening","place":18}
+{"set":"C23 full","id":"c23-science-07","search":"keywords, meaning + opening","place":3}
+{"set":"C23 full","id":"c23-science-07","search":"both + opening","place":1}
+{"set":"C23 full","id":"c23-science-07","search":"all four","place":1}
+{"set":"C23 full","id":"c23-devops-17","search":"today","place":4}
+{"set":"C23 full","id":"c23-devops-17","search":"keywords","place":3}
+{"set":"C23 full","id":"c23-devops-17","search":"meaning","place":31}
+{"set":"C23 full","id":"c23-devops-17","search":"meaning + opening","place":41}
+{"set":"C23 full","id":"c23-devops-17","search":"keywords, meaning + opening","place":7}
+{"set":"C23 full","id":"c23-devops-17","search":"both + opening","place":6}
+{"set":"C23 full","id":"c23-devops-17","search":"all four","place":5}
+{"set":"C23 full","id":"c23-security-11","search":"today","place":1}
+{"set":"C23 full","id":"c23-security-11","search":"keywords","place":1}
+{"set":"C23 full","id":"c23-security-11","search":"meaning","place":1}
+{"set":"C23 full","id":"c23-security-11","search":"meaning + opening","place":1}
+{"set":"C23 full","id":"c23-security-11","search":"keywords, meaning + opening","place":1}
+{"set":"C23 full","id":"c23-security-11","search":"both + opening","place":2}
+{"set":"C23 full","id":"c23-security-11","search":"all four","place":1}
+{"set":"C23 full","id":"c23-documents-16","search":"today","place":1}
+{"set":"C23 full","id":"c23-documents-16","search":"keywords","place":1}
+{"set":"C23 full","id":"c23-documents-16","search":"meaning","place":1}
+{"set":"C23 full","id":"c23-documents-16","search":"meaning + opening","place":1}
+{"set":"C23 full","id":"c23-documents-16","search":"keywords, meaning + opening","place":1}
+{"set":"C23 full","id":"c23-documents-16","search":"both + opening","place":1}
+{"set":"C23 full","id":"c23-documents-16","search":"all four","place":1}
+{"set":"C23 full","id":"c23-backend-02","search":"today","place":13}
+{"set":"C23 full","id":"c23-backend-02","search":"keywords","place":60}
+{"set":"C23 full","id":"c23-backend-02","search":"meaning","place":3}
+{"set":"C23 full","id":"c23-backend-02","search":"meaning + opening","place":2}
+{"set":"C23 full","id":"c23-backend-02","search":"keywords, meaning + opening","place":12}
+{"set":"C23 full","id":"c23-backend-02","search":"both + opening","place":20}
+{"set":"C23 full","id":"c23-backend-02","search":"all four","place":16}
+{"set":"C23 full","id":"c23-media-08","search":"today","place":1}
+{"set":"C23 full","id":"c23-media-08","search":"keywords","place":3}
+{"set":"C23 full","id":"c23-media-08","search":"meaning","place":1}
+{"set":"C23 full","id":"c23-media-08","search":"meaning + opening","place":1}
+{"set":"C23 full","id":"c23-media-08","search":"keywords, meaning + opening","place":1}
+{"set":"C23 full","id":"c23-media-08","search":"both + opening","place":1}
+{"set":"C23 full","id":"c23-media-08","search":"all four","place":1}
+{"set":"C23 full","id":"c23-data-14","search":"today","place":4}
+{"set":"C23 full","id":"c23-data-14","search":"keywords","place":7}
+{"set":"C23 full","id":"c23-data-14","search":"meaning","place":4}
+{"set":"C23 full","id":"c23-data-14","search":"meaning + opening","place":3}
+{"set":"C23 full","id":"c23-data-14","search":"keywords, meaning + opening","place":5}
+{"set":"C23 full","id":"c23-data-14","search":"both + opening","place":5}
+{"set":"C23 full","id":"c23-data-14","search":"all four","place":4}
+{"set":"C23 full","id":"c23-data-04","search":"today","place":84}
+{"set":"C23 full","id":"c23-data-04","search":"keywords","place":107}
+{"set":"C23 full","id":"c23-data-04","search":"meaning","place":94}
+{"set":"C23 full","id":"c23-data-04","search":"meaning + opening","place":6}
+{"set":"C23 full","id":"c23-data-04","search":"keywords, meaning + opening","place":17}
+{"set":"C23 full","id":"c23-data-04","search":"both + opening","place":2}
+{"set":"C23 full","id":"c23-data-04","search":"all four","place":18}
+{"set":"C23 full","id":"c23-data-11","search":"today","place":4}
+{"set":"C23 full","id":"c23-data-11","search":"keywords","place":7}
+{"set":"C23 full","id":"c23-data-11","search":"meaning","place":23}
+{"set":"C23 full","id":"c23-data-11","search":"meaning + opening","place":9}
+{"set":"C23 full","id":"c23-data-11","search":"keywords, meaning + opening","place":3}
+{"set":"C23 full","id":"c23-data-11","search":"both + opening","place":2}
+{"set":"C23 full","id":"c23-data-11","search":"all four","place":3}
+{"set":"C23 full","id":"c23-business-06","search":"today","place":64}
+{"set":"C23 full","id":"c23-business-06","search":"keywords","place":73}
+{"set":"C23 full","id":"c23-business-06","search":"meaning","place":81}
+{"set":"C23 full","id":"c23-business-06","search":"meaning + opening","place":36}
+{"set":"C23 full","id":"c23-business-06","search":"keywords, meaning + opening","place":61}
+{"set":"C23 full","id":"c23-business-06","search":"both + opening","place":73}
+{"set":"C23 full","id":"c23-business-06","search":"all four","place":70}
+{"set":"C23 full","id":"c23-security-12","search":"today","place":14}
+{"set":"C23 full","id":"c23-security-12","search":"keywords","place":11}
+{"set":"C23 full","id":"c23-security-12","search":"meaning","place":49}
+{"set":"C23 full","id":"c23-security-12","search":"meaning + opening","place":45}
+{"set":"C23 full","id":"c23-security-12","search":"keywords, meaning + opening","place":13}
+{"set":"C23 full","id":"c23-security-12","search":"both + opening","place":13}
+{"set":"C23 full","id":"c23-security-12","search":"all four","place":15}
+{"set":"C23 full","id":"c23-data-13","search":"today","place":1}
+{"set":"C23 full","id":"c23-data-13","search":"keywords","place":11}
+{"set":"C23 full","id":"c23-data-13","search":"meaning","place":2}
+{"set":"C23 full","id":"c23-data-13","search":"meaning + opening","place":1}
+{"set":"C23 full","id":"c23-data-13","search":"keywords, meaning + opening","place":1}
+{"set":"C23 full","id":"c23-data-13","search":"both + opening","place":1}
+{"set":"C23 full","id":"c23-data-13","search":"all four","place":1}
+{"set":"C23 full","id":"c23-apps-08","search":"today","place":58}
+{"set":"C23 full","id":"c23-apps-08","search":"keywords","place":28}
+{"set":"C23 full","id":"c23-apps-08","search":"meaning","place":209}
+{"set":"C23 full","id":"c23-apps-08","search":"meaning + opening","place":381}
+{"set":"C23 full","id":"c23-apps-08","search":"keywords, meaning + opening","place":72}
+{"set":"C23 full","id":"c23-apps-08","search":"both + opening","place":142}
+{"set":"C23 full","id":"c23-apps-08","search":"all four","place":83}
+{"set":"C23 full","id":"c23-business-14","search":"today","place":19}
+{"set":"C23 full","id":"c23-business-14","search":"keywords","place":12}
+{"set":"C23 full","id":"c23-business-14","search":"meaning","place":82}
+{"set":"C23 full","id":"c23-business-14","search":"meaning + opening","place":54}
+{"set":"C23 full","id":"c23-business-14","search":"keywords, meaning + opening","place":16}
+{"set":"C23 full","id":"c23-business-14","search":"both + opening","place":14}
+{"set":"C23 full","id":"c23-business-14","search":"all four","place":15}
+{"set":"C23 full","id":"c23-data-15","search":"today","place":44}
+{"set":"C23 full","id":"c23-data-15","search":"keywords","place":24}
+{"set":"C23 full","id":"c23-data-15","search":"meaning","place":24}
+{"set":"C23 full","id":"c23-data-15","search":"meaning + opening","place":15}
+{"set":"C23 full","id":"c23-data-15","search":"keywords, meaning + opening","place":40}
+{"set":"C23 full","id":"c23-data-15","search":"both + opening","place":24}
+{"set":"C23 full","id":"c23-data-15","search":"all four","place":38}
+{"set":"C23 full","id":"c23-data-09","search":"today","place":154}
+{"set":"C23 full","id":"c23-data-09","search":"keywords","place":286}
+{"set":"C23 full","id":"c23-data-09","search":"meaning","place":87}
+{"set":"C23 full","id":"c23-data-09","search":"meaning + opening","place":78}
+{"set":"C23 full","id":"c23-data-09","search":"keywords, meaning + opening","place":144}
+{"set":"C23 full","id":"c23-data-09","search":"both + opening","place":99}
+{"set":"C23 full","id":"c23-data-09","search":"all four","place":117}
+{"set":"C23 full","id":"c23-backend-08","search":"today","place":1}
+{"set":"C23 full","id":"c23-backend-08","search":"keywords","place":4}
+{"set":"C23 full","id":"c23-backend-08","search":"meaning","place":1}
+{"set":"C23 full","id":"c23-backend-08","search":"meaning + opening","place":1}
+{"set":"C23 full","id":"c23-backend-08","search":"keywords, meaning + opening","place":1}
+{"set":"C23 full","id":"c23-backend-08","search":"both + opening","place":1}
+{"set":"C23 full","id":"c23-backend-08","search":"all four","place":1}
+{"set":"C23 full","id":"c23-documents-29","search":"today","place":51}
+{"set":"C23 full","id":"c23-documents-29","search":"keywords","place":34}
+{"set":"C23 full","id":"c23-documents-29","search":"meaning","place":158}
+{"set":"C23 full","id":"c23-documents-29","search":"meaning + opening","place":153}
+{"set":"C23 full","id":"c23-documents-29","search":"keywords, meaning + opening","place":48}
+{"set":"C23 full","id":"c23-documents-29","search":"both + opening","place":65}
+{"set":"C23 full","id":"c23-documents-29","search":"all four","place":54}

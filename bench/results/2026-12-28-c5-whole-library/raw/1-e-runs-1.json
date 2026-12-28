@@ -1,0 +1,14 @@
+[
+ "run the full test suite and show me which tests failed",
+ "build from scratch and find the first error in the output",
+ "run the date parsing tests twice and compare the results",
+ "check the startup logs for warnings about missing settings",
+ "run the tests for saveDraft and show me the expected and actual values for any failures",
+ "how long does a clean build take compared to rebuilding after a one-line edit?",
+ "look through the latest test run and list the ten slowest tests",
+ "run the app and check the logs when you open an empty folder",
+ "can you tell from the build log which files triggered the most warnings?",
+ "run the failing sort test on its own and see if it still fails",
+ "check the logs for the last successful save before the app crashed",
+ "run the build with extra logging and see where it spends the most time"
+]

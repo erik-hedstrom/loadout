@@ -1,0 +1,14 @@
+[
+ "what changed on this branch since it split from main?",
+ "stage just the fix in parser.py and leave the formatting changes unstaged",
+ "write a short commit message for the staged changes",
+ "can you check if i accidentally committed any debug prints on this branch?",
+ "rename the current branch to fix-empty-search",
+ "undo my last commit but keep the changes staged",
+ "which commit removed the empty list check from renderItems()?",
+ "draft a pull request title and description from the diff against main",
+ "review this pull request for cases where a blank username could slip through",
+ "split the last commit into two, one for the refactor and one for the bug fix",
+ "resolve the merge conflict in routes.py so both new routes are registered",
+ "bring the retry fix from the release branch onto my current branch"
+]

@@ -1,0 +1,14 @@
+[
+ "rename the `items` argument in `sendInvites` to `recipients`",
+ "pull the repeated name formatting in users.js into a helper",
+ "make `findUser` return null when the email is blank",
+ "fix the typo in the save button label",
+ "move the empty list check to the top of `renderRows`",
+ "remove the unused `index` parameter from the loop in `buildMenu`",
+ "rename getCount.js to countRows.js and update its imports",
+ "replace the two hardcoded 50s in `loadPage` with a `PAGE_SIZE` constant",
+ "trim leading and trailing spaces from the title before saving it",
+ "switch the nested ifs in `canEdit` to early returns",
+ "drop the debug print from `readSettings`",
+ "change the default sort order in `listFiles` to newest first"
+]

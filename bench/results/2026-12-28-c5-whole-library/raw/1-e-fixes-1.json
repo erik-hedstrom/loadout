@@ -1,0 +1,14 @@
+[
+ "fix the blank row that shows up after i delete the last item",
+ "the counter jumps by two every time i click plus. fix that",
+ "fix the typo in the save button, it says “Svae”",
+ "search still shows the old results after i clear the box. fix it",
+ "fix the crash when i run the script with no arguments",
+ "the last line of the error message gets cut off. can you fix it?",
+ "fix the page number in the footer, it starts at 0",
+ "the settings window opens twice on a single click. fix that",
+ "fix the total so it stops showing NaN when the quantity field is empty",
+ "the selected filename disappears when i resize the window. please fix",
+ "fix the preview so it keeps the line breaks when i paste text",
+ "the password field shows plain text until i click the eye icon. fix the initial state"
+]

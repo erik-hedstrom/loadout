@@ -3,7 +3,7 @@
 **Question.** In [C27](../../RESULTS.md#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off) no useful skill reached Jev on 63 of 260 requests
 that need one, because the local search left it out of the 200 candidates. Does asking Jev about the whole library show useful skills more often, without more needless ones?
 
-**Status:** not run. The caps below wait for Erik. Codex checked two earlier versions of this plan and of the code; its findings are worked in.
+**Status:** run on 2026-12-28, after Erik approved the caps below. **It failed:** mark 1 passed, mark 2 and the veto on misleading skills did not ([RESULTS](../../RESULTS.md#c5-2026-12-28-asked-about-the-whole-library-jev-shows-a-useful-skill-more-often-but-also-more-needless-and-misleading-ones-so-the-default-stays)). Nothing below changed after the start. Codex checked this plan and the code before the start ("run as is", [#130](https://github.com/erik-hedstrom/loadout/pull/130)).
 
 ## What is tested
 
