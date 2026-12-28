@@ -7,8 +7,8 @@ rules, on requests used before, test splits included, so those cannot confirm it
 **Status:** not run. Erik approved the run and the caps below on 2026-12-28. Nothing is chosen or tuned on these requests, whatever the outcome.
 
 **The library, changed on 2026-12-28 before any request was written.** Erik took 578 of its 1,262 skills out, because his projects do not need them: Google Cloud, .NET, Azure, Lark, video and
-image generation, Obsidian, `lllllllama/rigorpilot-skills`, and K-Dense's science skills except `experimental-design` and `arbor`. That leaves 684, of which the router and the judge see the 656 that are not
-manual-only. Of the 191 requests in C23's short set and C1 that needed a skill, 178 still have one the judge called useful. The plan below is unchanged.
+image generation, Obsidian, `lllllllama/rigorpilot-skills`, and K-Dense's science skills except `experimental-design` and `arbor`. That leaves 684 ([library.tsv](library.tsv), with the
+commit of each), of which the router and the judge see the 656 that are not manual-only. Of the 191 requests in C23's short set and C1 that needed a skill, 177 still have one from the judge's blind list. The plan below is unchanged.
 
 ## Requests
 
