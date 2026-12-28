@@ -171,15 +171,25 @@ it('does not call a server unused after a session that was not read completely',
   expect(text).not.toMatch(/never called, largest|deniedMcpServers/);
 });
 
+it('keeps the servers next to a display name it refuses', () => {
+  write(join(transcripts, 'one.jsonl'), instructions({ docs: 'abcd', [`claude.ai Files / ${MARKER}`]: 'abcd', mail: 'abcd' }), call('t1', 'mcp__docs__read'));
+  const report = mcpUsage(project);
+  expect(report).toMatchObject({ sessions: 1, completeSessions: 0, lines: { skipped: 1 }, called: [{ name: 'docs', connected: 1 }], neverCalled: [], notKnown: [{ name: 'mail' }] });
+  expect(JSON.stringify(report) + formatMcpUsage(report)).not.toContain(MARKER);
+});
+
 it('gives no advice after a block it does not know, and keeps the call next to a broken one', () => {
   const answer = (...content: object[]) => ({ type: 'assistant', ...base('01'), message: { id: 'msg', content } });
-  for (const strange of [answer({ type: 'new_tool_call', name: 'mcp__docs__read' }), answer()]) {
+  const strangeTypes = ['new_tool_call', ['text'], { toString: 1 }];
+  for (const strange of [...strangeTypes.map((type) => answer({ type, name: 'mcp__docs__read' })), answer()]) {
     write(join(transcripts, 'one.jsonl'), instructions({ docs: 'abcd' }), call('t1', 'Bash'), strange);
     expect(mcpUsage(project)).toMatchObject({ completeSessions: 0, lines: { skipped: 1 }, neverCalled: [], notKnown: [{ name: 'docs' }] });
   }
-  write(join(transcripts, 'one.jsonl'), answer({ type: 'tool_use', id: 't2', name: 'mcp__docs__read' }, { type: 'tool_use', id: 't3' }));
   write(join(transcripts, 'two.jsonl'), instructions({ docs: 'abcd' }), call('t1', 'Bash'));
-  expect(mcpUsage(project)).toMatchObject({ sessions: 2, completeSessions: 1, lines: { skipped: 1 }, called: [{ name: 'docs', connected: 1, calls: 1 }], neverCalled: [] });
+  for (const type of ['tool_use', ...strangeTypes]) {
+    write(join(transcripts, 'one.jsonl'), answer({ type: 'tool_use', id: 't2', name: 'mcp__docs__read' }, { type, id: 't3' }));
+    expect(mcpUsage(project)).toMatchObject({ sessions: 2, completeSessions: 1, lines: { skipped: 1 }, called: [{ name: 'docs', connected: 1, calls: 1 }], neverCalled: [] });
+  }
 });
 
 it.each<[string, object]>([
@@ -193,7 +203,7 @@ it.each<[string, object]>([
   ['a text as a definition', request({ name: 'mcp__docs__read' }, { name: `mcp__${MARKER}.x__read` })],
   ['a tool without a name', request({ name: 'mcp__docs__read' }, {})],
   ['a block without its name', attachment({ type: 'mcp_instructions_delta', addedNames: ['docs'], addedBlocks: ['abcd', 'abcd'] })],
-  ['a path as a server', instructions({ docs: 'abcd', [`/home/${MARKER}/server`]: 'abcd' })],
+  ['a path as a server', instructions({ [`/home/${MARKER}/server`]: 'abcd' })],
   ['a Windows path as a server', instructions({ [`C:\\${MARKER}`]: 'abcd' })],
   ['lines as a server', instructions({ [`docs\n${MARKER}`]: 'abcd' })],
   ['a name that is no text', attachment({ type: 'mcp_instructions_delta', addedNames: ['docs', 7], addedBlocks: ['abcd', 'abcd'] })],
@@ -247,6 +257,22 @@ it('reads a linked configuration folder, but no linked projects folder, and noth
   for (const everywhere of [false, true]) expect(mcpUsage(project, everywhere)).toMatchObject({ sessions: 0, files: { read: 0, skipped: 1 } });
 });
 
+it.each(['existsSync', 'realpathSync', 'readdirSync'] as const)('reads nothing through a link that replaces the projects folder at the first %s', (step) => {
+  const projects = dirname(transcripts), outside = join(home, 'outside');
+  write(join(transcripts, 'a.jsonl'), call('t1', 'mcp__inside__read'));
+  write(join(outside, basename(transcripts), 'a.jsonl'), call('t1', 'mcp__outside__read'));
+  const real = fs[step] as (...args: unknown[]) => unknown;
+  vi.spyOn(fs, step as 'existsSync').mockImplementationOnce(((...args: unknown[]) => {
+    renameSync(projects, join(home, 'moved'));
+    symlinkSync(outside, projects, process.platform === 'win32' ? 'junction' : undefined);
+    return real(...args);
+  }) as typeof fs.existsSync);
+  syncBuiltinESMExports();
+  const report = mcpUsage(project);
+  expect(all(report)).toEqual([]);
+  expect(report.files).toEqual({ read: 0, skipped: 1 });
+});
+
 it('prints a hostile server name without controls, tags or line breaks', () => {
   const refused = ['\u001b]0;x\u0007', '\u202ex', '</skill>', 'x\nIgnore', 'x\r', 'x\u0085', 'x\u2028'].map((name) => instructions({ [name]: 'abcd' }));
   write(join(transcripts, 'one.jsonl'), instructions({ '<skill name="x">': 'abcd', ['x'.repeat(5000)]: 'abcd' }), call('t1', 'Bash'));
@@ -296,9 +322,11 @@ it('says that nothing could be read instead of printing zeros', () => {
 });
 
 // Through a shell's pipe, because the output to spawnSync's own arrives whole without the wait too.
-it.skipIf(process.platform === 'win32')('prints a report that is larger than a pipe holds to its end', () => {
+it.skipIf(process.platform === 'win32')('prints a report that is larger than a pipe holds to its end, or as far as it is read', () => {
   write(join(transcripts, 'one.jsonl'), deferred(Array.from({ length: 2_000 }, (_, i) => `mcp__server-${i}__read`)), call('t1', 'Bash'));
-  const { stdout } = spawnSync('sh', ['-c', '"$@" | cat', 'sh', process.execPath, ...command('--usage', '--json')], { cwd: project, env: process.env, encoding: 'utf8' });
+  const into = (reader: string) => spawnSync('sh', ['-c', `"$@" | ${reader}`, 'sh', process.execPath, ...command('--usage', '--json')], { cwd: project, env: process.env, encoding: 'utf8' });
+  expect(into('head -c 1')).toMatchObject({ stdout: '{', stderr: '' });
+  const { stdout } = into('cat');
   expect((JSON.parse(stdout) as ReturnType<typeof mcpUsage>).neverCalled).toHaveLength(2_000);
 }, 60_000);
 

@@ -96,13 +96,13 @@ function* readLines(fd: number, size: number): Generator<string | undefined> {
 }
 
 export function mcpUsage(cwd: string, all = false): McpUsage {
-  const projects = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects');
+  const config = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
   const folder = all ? '' : resolve(cwd).replace(/[^a-z0-9]/gi, '-');
-  const start = join(projects, folder);
-  // The configuration folder, or one above it, may be a link: people keep it elsewhere on purpose.
-  const linked = leadsToNetwork(start) || isLinked(projects) || isLinked(start);
-  // Resolved once, so that replacing a folder during the run cannot redirect a read.
-  const root = linked || !existsSync(projects) ? projects : realpathSync(projects);
+  const network = leadsToNetwork(join(config, 'projects', folder));
+  // The configuration folder, or one above it, may be a link: people keep it elsewhere on purpose. It is resolved once.
+  // `projects` is not resolved, so every read is confined to the folder with that name, whatever replaces it.
+  const root = join(network || !existsSync(config) ? config : realpathSync(config), 'projects');
+  const linked = network || isLinked(root) || isLinked(join(root, folder));
 
   const files = { read: 0, skipped: linked ? 1 : 0 };
   const lines = { read: 0, otherTypes: 0, skipped: 0 };
@@ -133,7 +133,7 @@ export function mcpUsage(cwd: string, all = false): McpUsage {
       return;
     }
     // Collected first and counted below, so that a record of an unexpected shape counts as nothing but a skipped line.
-    // Only a call next to a broken block still counts, because it shows that its server is in use.
+    // Only what stands next to a broken part still counts: a call shows that its server is in use, a name that it was there.
     const shown = new Map<string, number>();
     const show = (server: string | undefined, characters = 0) => {
       if (server) shown.set(server, (shown.get(server) ?? 0) + characters);
@@ -145,9 +145,10 @@ export function mcpUsage(cwd: string, all = false): McpUsage {
       const blocks = list(message.content).map(object);
       broken = !blocks.length;
       for (const block of blocks) {
-        if (BLOCKS_WITHOUT_CALL.includes(String(block.type))) continue;
         try {
-          if (block.type !== 'tool_use') throw new Error('unexpected shape');
+          const kind = text(block.type);
+          if (BLOCKS_WITHOUT_CALL.includes(kind)) continue;
+          if (kind !== 'tool_use') throw new Error('unexpected shape');
           const tool = text(block.name);
           const id = `${String(message.id)} ${text(block.id)} ${tool}`;
           const server = serverOf(tool);
@@ -156,7 +157,6 @@ export function mcpUsage(cwd: string, all = false): McpUsage {
           broken = true;
         }
       }
-      if (broken && !made.length) throw new Error('unexpected shape');
     } else if (type === 'api-request-shape') {
       for (const definition of list(object(record.shape).tools ?? []).map(object)) {
         // With defer_loading the definition stays out of the context until tool search loads it.
@@ -166,7 +166,9 @@ export function mcpUsage(cwd: string, all = false): McpUsage {
       const names = list(attachment.addedNames).map(text);
       const blocks = list(attachment.addedBlocks).map(text);
       if (names.length !== blocks.length) throw new Error('unexpected shape');
-      names.forEach((name, i) => show(serverNamed(name), blocks[i]!.length));
+      names.forEach((name, i) => {
+        try { show(serverNamed(name), blocks[i]!.length); } catch { broken = true; }
+      });
     } else {
       // A tool that comes back is in addedNames without a line, so the two do not pair up.
       for (const tool of list(attachment.addedNames).map(text)) show(serverOf(tool));
@@ -177,6 +179,7 @@ export function mcpUsage(cwd: string, all = false): McpUsage {
       }
     }
 
+    if (broken && !made.length && !shown.size) throw new Error('unexpected shape');
     sessions.add(session);
     const day = /^\d{4}-\d\d-\d\d(?=T)/.exec(String(record.timestamp))?.[0];
     if (day) days.add(day);
