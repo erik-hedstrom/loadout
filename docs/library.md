@@ -219,11 +219,25 @@ loadout audit --usage --all    # in every project
 
 This reads Claude Code's local transcripts under `~/.claude/projects` (or
 `$CLAUDE_CONFIG_DIR/projects`) and prints, per server, the sessions it was
-connected in, the sessions and calls that used it, and the size of its text in
-a session. Then it lists the servers that were never called, largest first, and
-how to turn them off. It prints no prompts, outputs, arguments or paths, and
+connected in, the sessions and calls that used it, and the size of its text at
+the start of a session. Then it lists the servers that were never called,
+largest first, and how to turn them off. It prints no prompts, outputs,
+arguments or paths, and
 [writes and sends nothing](../SECURITY.md#claude-code-transcripts).
 
+- **Never called** means connected in at least one completely read session, and
+  no call seen in any. A session with a skipped line or file, or without an
+  answer by Claude, is not completely read. Servers seen only in such sessions
+  are listed as not known, without advice.
+- **Copied calls:** a resumed or branched session can repeat earlier calls. Each
+  counts once, in the session it was made in, or in the first one by file name
+  if that transcript is not read.
+- **Size:** what the main session records before Claude's first answer: the
+  server's instructions, the names of its deferred tools with the descriptions
+  next to them, and the definitions sent with the first request or along with
+  those names. It is the median of the completely read sessions. A server that
+  connects after that answer has no size. Tokens are a range, from 4 to 2.7
+  characters per token, which is an assumption.
 - **What it can miss:** the transcript format is Claude Code's own and changes
   between versions, so the report gives the dates it covers and the lines it
   could not read. "Connected" is inferred from the instructions and tool lists
@@ -234,8 +248,6 @@ how to turn them off. It prints no prompts, outputs, arguments or paths, and
   path over 200 characters, and uses the name in `CLAUDE_CODE_PROJECT_DIR_NAME`
   [if you set it](https://code.claude.com/docs/en/sessions#name-the-project-directory-yourself).
   Only `--all` finds those sessions.
-- **Tokens** are a range, from 4 to 2.7 characters per token, which is an
-  assumption.
 - **The saving is not measured.** Claude Code's
   [tool search](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search),
   on by default, already leaves most tool definitions out until they are needed.
