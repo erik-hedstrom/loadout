@@ -127,14 +127,16 @@ export interface RouteDecision {
   need?: number;
   /** The router judged that the request needs no skill. */
   quiet?: boolean;
-  /** Something degraded (e.g. Jev unreachable, fell back to keyword ranking). */
+  /** Something degraded: Jev did not answer and keywords ranked instead, or it did not answer about part of the library. */
   warning?: string;
+  /** Jev did not answer about part of the candidates. `warning` says about how many, but can also be about something else. */
+  partial?: true;
   raw?: RawRouting;
   stats: {
     librarySize: number;
     candidates: number;
     inputTokens?: number;
-    /** Replacements across both Jev requests, excluding retries. */
+    /** Replacements across all Jev requests, excluding retries. */
     redactions?: number;
     costUsd?: number;
     ms: number;

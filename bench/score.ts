@@ -34,8 +34,9 @@ export type Rating = 'helpful' | 'neutral' | 'misleading';
  * With `promptRule`, a policy scores C26's rule for prompts. It was a setting of loadout until C27 showed that it loses useful skills (RESULTS), and
  * lives on here so that both can be recomputed: nothing when the first answer gives "no skill needed" more than `none`, else one list of at most
  * maxSkills in close order, each with an expected fit of at least `fit` and a larger share than "no skill needed".
+ * `noneLimit` (C5): nothing when the first answer gives "no skill needed" more than this.
  */
-export type Scored = Policy & { promptRule?: { none: number; fit: number } };
+export type Scored = Policy & { promptRule?: { none: number; fit: number }; noneLimit?: number };
 /** The part of a choice that went to "no skill needed". */
 export const noneShare = (pick: Record<string, number>): number => pick[NONE] ?? 0;
 interface Blind { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
@@ -63,7 +64,7 @@ export function readLabels(dirs: string[], ratedOnly = false): Labels {
 export function policyOf(json = '{}'): Scored {
   const policy: Record<string, unknown> = { ...storedPolicy }, unknown: string[] = [];
   for (const [name, value] of Object.entries<object>(JSON.parse(json))) {
-    const now = name === 'promptRule' ? { none: undefined, fit: undefined } : policy[name];
+    const now = name === 'promptRule' ? { none: undefined, fit: undefined } : name === 'noneLimit' ? 1 : policy[name];
     if (now === undefined) unknown.push(name);
     else if (typeof now !== 'object') policy[name] = value;
     else {
@@ -77,16 +78,17 @@ export function policyOf(json = '{}'): Scored {
   return policy as unknown as Scored;
 }
 
-/** The skills a policy puts in front of the agent, loaded or offered, and the one it injects. */
-export function shown(raw: Raw, policy: Scored): { keys: string[]; injected?: string } {
-  const { promptRule: rule, ...plain } = policy, keys = new Map(raw.shortlist.map((k) => [k, candidate(raw.sources?.[k])]));
+/** The skills a policy puts in front of the agent, first the `loaded` ones and then those it only offers, and the one it injects. */
+export function shown(raw: Raw, policy: Scored): { keys: string[]; loaded: number; injected?: string } {
+  const { promptRule: rule, noneLimit = 1, ...plain } = policy, keys = new Map(raw.shortlist.map((k) => [k, candidate(raw.sources?.[k])]));
   if (rule) for (const k of raw.shortlist) if (noneShare(raw.wide.pick) > rule.none || (raw.close.pick[k] ?? 0) <= noneShare(raw.close.pick)) keys.delete(k);
+  if (noneShare(raw.wide.pick) > noneLimit) keys.clear();
   const d = decide(raw, keys, rule ? { ...plain, fitBy: 'expected', fit: rule.fit, winner: undefined, maxShown: 0 } : plain);
   const injected = d.selected.find((s) => s.inject);
-  return { keys: [...d.selected, ...d.suggested].map((s) => capabilityKey(s.capability)), ...(injected ? { injected: capabilityKey(injected.capability) } : {}) };
+  return { keys: [...d.selected, ...d.suggested].map((s) => capabilityKey(s.capability)), loaded: d.selected.length, ...(injected ? { injected: capabilityKey(injected.capability) } : {}) };
 }
 
-export interface Outcome { need: Blind['need']; ratings: (Rating | undefined)[]; injected?: Rating | 'unrated'; tokens: number; stopped: number }
+export interface Outcome { need: Blind['need']; ratings: (Rating | undefined)[]; loaded: number; injected?: Rating | 'unrated'; tokens: number; stopped: number }
 /** By request id. A request that Jev did not answer, or that has no label, is left out. `missing` stands in for a rating nobody gave. */
 export function score(rows: SweepRow[], { blind, ratings, requests, asked }: Labels, policy: Scored, missing?: Rating): Map<string, Outcome> {
   const out = new Map<string, Outcome>();
@@ -100,9 +102,9 @@ export function score(rows: SweepRow[], { blind, ratings, requests, asked }: Lab
       if (!rating && asked && (asked.get(id) ?? 0) < 2) throw new Error(`the ratings are not finished: ${key} for ${id} has none and was not asked for twice`);
       return rating ?? (label.useful.includes(key) ? 'helpful' : missing);
     };
-    const { keys, injected } = shown(raw, policy);
+    const { keys, loaded, injected } = shown(raw, policy);
     out.set(id, {
-      need: label.need, ratings: keys.map(rate), ...(injected ? { injected: rate(injected) ?? 'unrated' } : {}),
+      need: label.need, ratings: keys.map(rate), loaded, ...(injected ? { injected: rate(injected) ?? 'unrated' } : {}),
       tokens: raw.wide.inputTokens + raw.close.inputTokens,
       stopped: policy.promptRule && noneShare(raw.wide.pick) > policy.promptRule.none ? raw.close.inputTokens : 0,
     });
@@ -119,8 +121,8 @@ export function totals(outcomes: Map<string, Outcome>) {
   const all = [...outcomes.values()], needed = all.filter((o) => o.need !== 'none'), none = all.filter((o) => o.need === 'none');
   const ratings = all.flatMap((o) => o.ratings), essential = all.filter((o) => o.need === 'essential');
   return {
-    needed: needed.length, useful: count(needed, helps), essential: essential.length, essentialServed: count(essential, helps),
-    none: none.length, needless: count(none, shows), shown: ratings.length, helpful: count(ratings, (r) => r === 'helpful'),
+    needed: needed.length, useful: count(needed, helps), usefulLoaded: count(needed, (o) => o.ratings.slice(0, o.loaded).includes('helpful')), essential: essential.length, essentialServed: count(essential, helps),
+    none: none.length, needless: count(none, shows), shown: ratings.length, loaded: all.reduce((n, o) => n + o.loaded, 0), helpful: count(ratings, (r) => r === 'helpful'),
     misleading: count(ratings, (r) => r === 'misleading'), unrated: count(ratings, (r) => r === undefined), misled: count(all, misleads),
     injected: count(all, (o) => o.injected !== undefined), injectedHelpful: count(all, (o) => o.injected === 'helpful'),
     stops: count(all, (o) => o.stopped > 0), tokens: all.reduce((n, o) => n + o.tokens, 0), tokensSaved: all.reduce((n, o) => n + o.stopped, 0),
