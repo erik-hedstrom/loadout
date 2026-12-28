@@ -1,0 +1,22 @@
+[
+ "How do I check what's listening on port 8080 in Linux?",
+ "I need a quick explanation of rolling deployments.",
+ "Help me trim old Docker images on my laptop.",
+ "Can I restart nginx without dropping active connections?",
+ "I forgot where systemd puts the logs for my service.",
+ "I'm taking over on-call duty for a small web app. What should I ask the outgoing engineer before my first shift?",
+ "My staging server runs out of disk space every few days. Walk me through finding what's growing before I start deleting files.",
+ "I want GitHub Actions to deploy my app to staging whenever a pull request merges into main. Production should require my approval.",
+ "I've got a cron job that works fine from my shell but fails overnight. How can I see which environment variables it gets?",
+ "I'm planning a 30-minute maintenance window on Sunday at 02:00 UTC. Draft a short customer notice explaining that saved reports will be temporarily unavailable.",
+ "I need to rotate the database password for a service running across three VMs. What order should I make the changes in to keep it online?",
+ "My Kubernetes pods keep getting evicted even though CPU usage looks low. Which events and resource metrics should I check first?",
+ "I'd like a simple checklist for deciding when to roll back a release. We track request latency, error rates and successful checkouts.",
+ "I moved my domain to a new DNS provider yesterday and some customers still see the old site. How do I work out what's happening?",
+ "I have a nightly PostgreSQL backup in object storage. Give me the commands to restore it into a fresh local database and check that I can query it.",
+ "I run a small API on a single Ubuntu server using Docker Compose. Right now I SSH in, pull the latest tag and restart everything. Can you write a deployment script that records the previous image version and switches back if the new container fails its health check?",
+ "I'm trying to cut down on alerts that wake me up for brief traffic spikes. Our API usually recovers within two minutes, but last week a sustained increase in errors went unnoticed for twenty minutes. Help me design a paging rule and explain how I'd test it against past incidents.",
+ "We're moving our internal dashboard behind a load balancer that terminates TLS. I need to update the nginx configuration so the app gets the original client address and knows the request came in over HTTPS. Show me how to restrict which hosts can supply those forwarded headers.",
+ "I manage a fleet of 40 Debian servers and want to roll out security updates in batches of five. Please write an Ansible playbook that checks whether each host needs a reboot, waits for it to come back, and stops the rollout if the application health check fails.",
+ "I've inherited a service with a runbook that says to restart the workers whenever the queue gets backed up. I'd like to give the support team a better way to decide when to intervene. Draft a troubleshooting guide covering slow consumers, a sudden jump in incoming jobs and repeated failures on the same job."
+]

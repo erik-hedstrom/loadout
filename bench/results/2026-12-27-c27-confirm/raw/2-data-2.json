@@ -1,0 +1,12 @@
+[
+ "Can you put my shoe sizes in order? 9, 7½, 8, 6½, 7.",
+ "I need the middle 50% of these values: 3, 5, 6, 8, 10, 12, 15, 21.",
+ "Can you tally the votes for me? Oak, Ash, Oak, Elm, Ash, Oak.",
+ "I’ve attached my mobile data usage by day. How much of my 20 GB allowance had I used by the end of the 15th?",
+ "I’m cleaning up a spreadsheet of property listings. Can you convert prices like £325k and £1.2m into numbers I can use in formulas?",
+ "My class took the same quiz twice. From the attached gradebook, can you show how many students improved, stayed level or scored lower? Leave out anyone who missed either attempt.",
+ "I’d like a map of the street trees in the attached city inventory. Use the latitude and longitude columns to place each tree and colour the markers by species.",
+ "I’m trying to work out how much fabric to order. My cutting list gives the length and width of each rectangular piece in centimetres. Can you add up the area in square metres, allow 15% for waste and round up to the next whole square metre?",
+ "I’ve attached the results of a trial where we weighed each fruit crate on two different scales. Please plot the difference between the two readings against their average for each crate. I’d like to see whether the scales disagree more as the crates get heavier. Use scale A minus scale B throughout.",
+ "I manage a campsite and have attached our booking spreadsheet. Could you make a calendar showing which pitches are occupied each night in July? Guests leave by noon, so the departure date should count as available. Include stays that started in June or end in August, and flag any pitch with two bookings for the same night."
+]

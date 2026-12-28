@@ -1,0 +1,22 @@
+[
+ "Why does my validation loss climb while my training loss keeps falling?",
+ "I need a plain-English explanation of what a random forest does.",
+ "Can I train a classifier with just 80 labeled photos?",
+ "Help me pick a baseline for my weekly sales forecast.",
+ "I want to cluster customer reviews by topic. Where do I start?",
+ "I’m building a spam filter and I’d much rather let a few junk emails through than hide a real one. Which metric should I track?",
+ "My scikit-learn pipeline crashes when it sees a product category that was missing from the training set. Show me how to handle that in the encoder.",
+ "I have six months of hourly electricity readings. How should I split the data to test how well my model predicts the next 24 hours?",
+ "I got 94% accuracy on a dataset where 95% of the examples are negative. Can you walk me through what I can infer from those numbers alone?",
+ "I’m labeling support tickets for a routing model. Draft a short guide to help my team distinguish billing disputes from refund requests, including cases where both come up.",
+ "My image classifier works great on sunny days and falls apart in the rain. How can I tell whether collecting more rainy-day photos is worth the expense?",
+ "I need a Python example that fits a linear regression to apartment rents using floor area and bedroom count, then predicts rent for a two-bedroom, 850-square-foot unit.",
+ "I’ve got two annotators rating the same 200 comments as positive, neutral or negative. How do I measure their agreement while accounting for chance?",
+ "I’m fine-tuning a small language model on product descriptions. What should I look for in a sample of its outputs to spot memorization?",
+ "I want to explain to our sales team why a customer with a churn score of 0.8 might still renew. Give me a simple analogy I can use in a meeting.",
+ "I’m training a model to flag defective parts from factory photos. Each part gets photographed from four angles, and I randomly assigned individual photos to the training and test sets. My test score looks suspiciously good. Can you explain what might be happening and show me how to redo the split using the part IDs?",
+ "I run a bike rental shop and want to predict how many bikes we’ll need each morning. I have two years of rental records, local school holidays and historical weather observations. Help me design a backtest that reflects what I’ll actually know when I make the staffing decision at 6 p.m. the night before.",
+ "I have a CSV with one row per insurance claim, the actual payout and predictions from two models. Please write a script that compares their mean absolute errors and gives me a 95% confidence interval for the difference. Some customers filed multiple claims, and I have a customer ID column I can use to account for that.",
+ "I’m trying to decide whether to retrain our document classifier. The share of invoices it labels as receipts has doubled since we started accepting phone scans, but we only have the budget to manually review 300 documents. How should I select those documents and use the results to decide what to fix first?",
+ "I trained a recommendation model on clicks from our homepage, where popular items almost always appear at the top. I’d like to know whether the model has learned what people like or mostly where they tend to click. Design a small experiment I can run on a fraction of traffic and explain how to interpret the results."
+]

@@ -1,0 +1,22 @@
+[
+ "where does the app read its default settings from?",
+ "walk me through what happens when someone clicks Save",
+ "which tests cover renaming a folder?",
+ "why does the search box clear when I switch tabs?",
+ "find the code that decides how many rows to show per page",
+ "where do we turn a file path into a display name?",
+ "what calls refreshList() after an item gets deleted?",
+ "show me where the sidebar gets its list of recent files",
+ "how does the app handle two files with the same name?",
+ "where is the text for the empty results message defined?",
+ "which part of the code keeps track of unsaved changes?",
+ "explain how the back button restores the previous selection",
+ "where do we check for blank lines when reading a file?",
+ "find all the places that can change the current working directory",
+ "how does the sort order get passed from the dropdown to the table?",
+ "what's the difference between loadSettings() and reloadSettings()?",
+ "where can I find an example of a test that uses a temporary directory?",
+ "why do we trim the input twice before saving it?",
+ "which errors cause the app to retry a read?",
+ "trace the item count in the footer back to where it's calculated"
+]

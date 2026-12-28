@@ -1,0 +1,22 @@
+[
+ "fix the typo in the save button, it says “Svae”",
+ "the counter shows 1 item after i remove the last one. fix that",
+ "stop the search box from clearing when I hit space",
+ "fix the extra slash in the path printed by list_files()",
+ "the first line of the preview gets cut off when the title wraps. fix the spacing",
+ "make the error message go away once the two passwords match",
+ "fix the page number in the footer, it starts at 0",
+ "clicking the down arrow moves the selected row up. fix the direction",
+ "fix the greeting so it doesn't say “Hi, undefined” when the name is missing",
+ "the delete prompt shows the previous file's name. make it show the file I just selected",
+ "fix the double comma between city and state in formatAddress",
+ "keep the last character when trimming a line that has no trailing newline",
+ "the empty list message still shows up after i add an item. hide it",
+ "fix the total so adding 2 and 3 gives 5 instead of 23",
+ "the help text lists the same option twice. remove the duplicate",
+ "fix the back button so it takes me back one page instead of two",
+ "make the progress bar reach 100% when the last file finishes",
+ "fix the log output so each warning starts on its own line",
+ "the settings window opens with the bottom buttons offscreen. fix the initial height",
+ "fix the crash when i press enter on an empty input line"
+]

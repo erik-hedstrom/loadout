@@ -1,0 +1,17 @@
+[
+ "Why does my database need a connection pool?",
+ "I need a regex for slugs like summer-sale-2026. Lowercase letters and digits only, plus hyphens between words.",
+ "Can I store money as a float if I always round to cents?",
+ "I'm seeing OPTIONS before every POST. What's sending it?",
+ "I want to count how many people visit each short link I issue. Which redirect should I use so the browser keeps coming back to my server?",
+ "My Rails app runs 101 queries to list 100 books with their authors. Can you show me how to load the page in two queries?",
+ "I need a plain English explanation of what happens to a message when my queue sends it to a dead letter queue.",
+ "I'm writing a GraphQL API for a family tree. How do I put a reasonable limit on how many generations someone can request in one query?",
+ "I've got a Flask route that accepts profile photos. Can you show me how to reject images over 5 MB and check that Pillow can actually open them?",
+ "I run a community forum and want to let moderators undo a ban. What details should I record so we can tell who banned a member and who lifted it?",
+ "My app lets people pick a username. How can I make sure Jo and jo count as the same name while preserving the capitalization each person typed?",
+ "I'm building a live scoreboard for a pub quiz. Only the host can change scores, and everyone else just watches. Can you show me how to push updates with server-sent events in Go and get a spectator caught up when their phone reconnects?",
+ "I have a table of folders where each row points to its parent. I need a PostgreSQL query that returns the full path from the root to a given folder. Some old records have circular references, so I'd like the query to flag those and stop.",
+ "I'm adding a bulk edit endpoint to our inventory service. Staff can change the reorder threshold for up to 200 items at once. If a few items have been discontinued, I'd like to save the valid changes and tell staff exactly which ones failed. Could you draft the request and response bodies?",
+ "I maintain a Python service that emails a daily digest to each reader. Our mail provider sometimes replies with a 429 and a Retry-After header. How should I schedule retries so a big batch of deferred emails doesn't block new signups from getting their welcome messages?"
+]

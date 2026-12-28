@@ -1,0 +1,12 @@
+[
+ "Can I see my work calendar in my personal calendar?",
+ "I need my website’s contact form to send enquiries to our shared inbox.",
+ "I’ve got customer records in two spreadsheets. How do I combine them if one uses email addresses as IDs and the other uses account numbers?",
+ "When I mark a deal as won in HubSpot, I want a project created in Asana with the salesperson assigned to the kickoff task.",
+ "I’m moving my blog to a new host. Could you explain how I can keep the old links working after the move?",
+ "I’d like a daily Slack message showing which orders are overdue. Our warehouse system can email a CSV every morning. What’s the simplest way to set that up?",
+ "My app receives the same payment webhook twice sometimes. Can you help me fix the handler so I only issue one receipt per payment?",
+ "I run a small repair shop and take bookings over the phone. I’d like to enter each appointment in Google Calendar and have the customer get a text reminder the evening before. How should I record their phone number so the reminder goes to the right person even if I move the appointment?",
+ "I need to give our accountant a monthly export from our sales database. She wants one row per invoice, with separate columns for tax, discounts and refunds. Can you write a SQL query for that and tell me what table definitions you’ll need from me?",
+ "I’m trying to figure out why changes to product descriptions in our online store keep disappearing overnight. We import stock counts from our supplier every night, and I suspect the import is overwriting other fields too. Walk me through how to check that using yesterday’s supplier file and the store’s import history."
+]

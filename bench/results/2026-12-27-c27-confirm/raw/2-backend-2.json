@@ -1,0 +1,12 @@
+[
+ "Why does my server see a plus sign as a space in query parameters?",
+ "Can I use the same port for TCP and UDP?",
+ "I’m writing a video server. Could you show me what the browser sends and what I should return when someone skips ahead to the middle of a video?",
+ "My message board lets people delete their own comments. How do I keep replies in the right place while removing the original text and author’s name?",
+ "I’ve got a bunch of old URLs with a trailing slash. Can you write an Nginx rule to strip it from everything except the site root and preserve the query string?",
+ "I need to explain to a junior developer why opening a database transaction before calling a slow external service can cause trouble. Could you give me a concrete example?",
+ "I’m building a lost and found site. How can I use PostGIS to find items reported within two miles of a point and list the nearest ones first?",
+ "My app lets people drag songs into a different order in a playlist. Right now I store a position on each entry, so moving the last song to the top means updating every row. Is there a simpler way to store the order that also lets someone add the same song twice?",
+ "I maintain a Java service that receives a shutdown signal during deployments. I’d like it to stop accepting new requests, give active requests up to 30 seconds to finish, then close the database pool. Could you show me how to set that up in Spring Boot and verify the shutdown sequence locally?",
+ "I run a tool rental shop. We rent out drills by the day, and each drill has its own serial number. A customer can bring one drill back early and keep the other two for another week. Could you sketch the tables I’d need and show me how to list which drills are overdue today?"
+]
