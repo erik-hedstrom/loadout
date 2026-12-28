@@ -4,7 +4,11 @@
 useful skills as today's rule and fewer needless ones? If it passes, P60 becomes the default for prompts. It was chosen after about 110 tried
 rules, on requests used before, test splits included, so those cannot confirm it.
 
-**Status:** not run. It needs a budget from Erik. Nothing is chosen or tuned on these requests, whatever the outcome.
+**Status:** not run. Erik approved the run and the caps below on 2026-12-28. Nothing is chosen or tuned on these requests, whatever the outcome.
+
+**The library, changed on 2026-12-28 before any request was written.** Erik took 578 of its 1,262 skills out, because his projects do not need them: Google Cloud, .NET, Azure, Lark, video and
+image generation, Obsidian, `lllllllama/rigorpilot-skills`, and K-Dense's science skills except `experimental-design` and `arbor`. That leaves 684, of which the router and the judge see the 656 that are not
+manual-only. Of the 191 requests in C23's short set and C1 that needed a skill, 178 still have one the judge called useful. The plan below is unchanged.
 
 ## Requests
 
@@ -88,7 +92,8 @@ all. The second row of each pair shows what happens if essential requests are lo
 | 200 | mark 1 | 84% | 100% | 22% | 2% |
 | | with the essential veto | 62% | 100% | 15% | 1% |
 
-So the chance is about 64% to 91% if the rule is as good as it looked and the new requests are like the old ones, and a failure is not proof that P60 is worse. The interval says whether a loss is shown. The veto on misleading skills is
+So the chance is about 64% to 91% if the rule is as good as it looked and the new requests are like the old ones, and a failure is not proof that P60 is worse. These rates come from the library of 1,262 skills;
+what they are with 684 is not known, because Jev was never asked about that one. The interval says whether a loss is shown. The veto on misleading skills is
 not simulated: P60 showed them on far fewer requests in every stored set.
 
 ## Beside the marks
@@ -119,7 +124,7 @@ not simulated: P60 showed them on far fewer requests in every stored set.
   price, also one with a usable answer, is estimated at $1.
 - **At a cap** the work stops with an error and Erik is told. The scripts refuse to sample with a label missing, to rate with a route missing, and to score with a rating missing that has not
   been asked for twice. On a usage limit the work also stops, and goes on later from the stored rows. The synthetic run cannot go on: it has one start, and another needs Erik.
-- Mains power and the clock are checked before each run. Nothing heavy runs from 23:00 to 08:00.
+- Mains power is checked before each run. Nothing heavy runs on the laptop from 23:00 to 08:00 unless Erik asks for that run: on 2026-12-28 he asked for this one from 01:57 the same night.
 - The judge prints how many skills are in its catalog. It must be the real library without its manual-only skills. In F7 one pass ran on an empty library.
 
 ## Limits known in advance
