@@ -227,10 +227,6 @@ literal, atomic questions; every decision rule is code (`decide()` in
      one). These rows reuse tasks at multiple library sizes.
      On [v4 realistic requests](bench/RESULTS.md#v4-2026-10-06-realistic-requests-on-the-real-library-judged),
      84% (67–93, 95% Wilson interval) of injected skills are useful on test.
-   - The prompt hook has a stricter rule for *load* and *offer*, off by default
-     ([`promptRule`](docs/library.md#configuration)). It also ends the routing
-     after the wide request when that gives "no skill needed" more than a set limit. On new requests it also loses useful skills
-     ([C27](bench/RESULTS.md#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off)).
 5. **Mentions override.** [Manual-only skills](docs/library.md#manual-only-skills)
    bypass ranking and require a unique leading command in a hook or launcher
    task. For ordinary skills, a skill in the whole library, not only the

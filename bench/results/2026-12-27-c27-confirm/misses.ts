@@ -9,9 +9,9 @@ import { paths } from '../../../src/config.js';
 import { libraryEmbeddings } from '../../../src/embed.js';
 import { canAutoInvoke, capabilityKey, scanLibrary } from '../../../src/library.js';
 import { hybridRank } from '../../../src/retrieve.js';
-import { fitOf, noneShare, retrievalQuery } from '../../../src/route.js';
+import { fitOf, retrievalQuery } from '../../../src/route.js';
 import { catalogHash, readJsonl } from '../../lib.js';
-import { policyOf, readLabels, shown } from '../../score.js';
+import { noneShare, policyOf, readLabels, shown } from '../../score.js';
 import type { SweepRow } from '../../sweep.js';
 import '../2026-12-27-d31-first-prompt/offline.js';
 
