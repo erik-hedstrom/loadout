@@ -111,16 +111,25 @@ it('counts a copied call once, in the session it was made in', () => {
   expect(server('late')).toMatchObject({ called: 1, calls: 1, subagentCalls: 0 });
 });
 
-it('sizes a server by what the main session records before the first answer', () => {
-  const definition = { name: 'mcp__docs__a', description: 'x' };
+it('sizes a server by the first record of each kind that names it', () => {
+  const definition = (name: string) => ({ name, description: MARKER });
+  const surfaced = (name: string) => ({ surfacedDefinitions: [{ name, definition: definition(name) }] });
+  const length = (name: string) => name.length + 1 + JSON.stringify(definition(name)).length;
   write(join(transcripts, 'one.jsonl'),
-    instructions({ docs: 'abcd' }), deferred(['mcp__docs__a'], { surfacedDefinitions: [{ name: 'mcp__docs__a', definition }] }), request(definition),
-    call('t1', 'mcp__docs__a'), instructions({ docs: 'abcdef', late: 'abcd' }, '09'), deferred(['mcp__docs__b', 'mcp__late__a']), request({ name: 'mcp__docs__c' }),
+    instructions({ docs: 'abcd' }), deferred(['mcp__docs__a'], surfaced('mcp__docs__a')),
+    request(definition('mcp__upfront__a'), { ...definition('mcp__docs__a'), defer_loading: true }),
+    call('t1', 'mcp__docs__a'),
+    // After the first answer: a server that connects late, docs again, and definitions that tool search loaded.
+    instructions({ docs: 'abcdef', late: 'abcde' }, '09'), deferred(['mcp__docs__a', 'mcp__docs__b', 'mcp__late__a'], surfaced('mcp__docs__b')),
+    request(definition('mcp__upfront__a'), definition('mcp__upfront__b'), definition('mcp__docs__a')),
     deferred([], { addedNames: ['mcp__docs__a', 'mcp__back__b'], readdedNames: ['mcp__docs__a', 'mcp__back__b'] }), call('t2', 'mcp__docs__a'));
-  expect(mcpUsage(project)).toMatchObject({ sessions: 1, to: '2026-12-09', neverCalled: [{ name: 'late', connected: 1 }, { name: 'back', connected: 1 }] });
-  expect(server('docs')).toMatchObject({ connected: 1, called: 1, calls: 2, characters: 4 + 'mcp__docs__a'.length + 1 + JSON.stringify(definition).length });
-  expect(server('late')).not.toHaveProperty('characters');
-  expect(formatMcpUsage(mcpUsage(project))).toMatch(/ {2}late +1 +not shown/);
+  write(join(transcripts, 'one', 'subagents', 'agent-a.jsonl'), instructions({ helper: 'abcd' }));
+  expect(mcpUsage(project)).toMatchObject({ sessions: 1, to: '2026-12-09' });
+  expect(server('docs')).toMatchObject({ connected: 1, called: 1, calls: 2, characters: 4 + length('mcp__docs__a') });
+  expect(server('upfront')).toMatchObject({ characters: JSON.stringify(definition('mcp__upfront__a')).length });
+  expect(server('late')).toMatchObject({ connected: 1, characters: 5 + 'mcp__late__a'.length + 1 });
+  for (const name of ['back', 'helper']) expect(server(name)).toEqual({ name, connected: 1, called: 0, calls: 0, subagentCalls: 0 });
+  expect(formatMcpUsage(mcpUsage(project))).toMatch(/ {2}back +1 +not shown/);
 });
 
 it('skips and counts broken, oversized and unknown lines, and reads the ones after them', () => {

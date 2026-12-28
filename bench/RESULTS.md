@@ -17,8 +17,8 @@ Counted in the local transcripts of one user's 68 main Claude Code sessions in t
 The servers' fixed text (instructions, names of deferred tools, definitions sent with the first request) was 43,899 characters per session at the median. The text of the servers that none of the 68 sessions called was 33,229 at the median. That is about 11,000 to 16,000
 and 8,300 to 12,300 tokens at 4 to 2.7 characters per token, which is an assumption.
 
-The script takes instructions and names up to a session's first compaction, so it includes servers that connect after Claude's first answer. The command stops at that answer, and counts the definitions that come along with the tool names, which the script leaves out. By its rule both
-medians are lower.
+The command counts one thing more than the script: the definitions that Claude Code sends along with the tool names. And it takes a server's first announcement, whenever that comes, while the script takes the last one before the session's first compaction. By the command's rule the medians are
+48,805 and 35,113 characters.
 
 **Limits.** One user and two projects. "Connected" is inferred from the instructions and tool lists in the transcripts, and "called" counts attempts. No saving was measured: nothing was turned off and no session was compared. The transcripts are private, so the raw data is not in
 this repository and others cannot recompute the figures. Cost: $0.

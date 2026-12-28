@@ -18,7 +18,7 @@ interface Server {
   called: number;
   calls: number;
   subagentCalls: number;
-  /** What the main session records before Claude's first answer; the median of the complete sessions that hold any. */
+  /** In the first record of each kind that names the server in a main session; the median of the complete sessions that hold any. */
   characters?: number;
   estimatedTokens?: [number, number];
 }
@@ -100,9 +100,9 @@ export function mcpUsage(cwd: string, all = false): McpUsage {
   const incomplete = new Set<string>();
   const days = new Set<string>();
   const calls = new Map<string, { server: string; session: string; subagent: boolean; original: boolean }>();
-  const servers = new Map<string, { connected: Set<string>; called: Set<string>; calls: number; subagentCalls: number; atStart: Map<string, Map<string, number>> }>();
+  const servers = new Map<string, { connected: Set<string>; called: Set<string>; calls: number; subagentCalls: number; sizes: Map<string, Map<string, number>> }>();
   const entry = (name: string) => {
-    const server = servers.get(name) ?? { connected: new Set(), called: new Set(), calls: 0, subagentCalls: 0, atStart: new Map() };
+    const server = servers.get(name) ?? { connected: new Set(), called: new Set(), calls: 0, subagentCalls: 0, sizes: new Map() };
     servers.set(name, server);
     return server;
   };
@@ -121,7 +121,10 @@ export function mcpUsage(cwd: string, all = false): McpUsage {
       return;
     }
     // Collected first and counted below, so that a record of an unexpected shape counts as nothing but a skipped line.
-    const shown: { server?: string; item?: string; characters?: number }[] = [];
+    const shown = new Map<string, number>();
+    const show = (server: string | undefined, characters = 0) => {
+      if (server) shown.set(server, (shown.get(server) ?? 0) + characters);
+    };
     const made: { id: string; server: string }[] = [];
     if (type === 'assistant') {
       for (const block of list(object(record.message).content).map(object)) {
@@ -133,39 +136,35 @@ export function mcpUsage(cwd: string, all = false): McpUsage {
       }
     } else if (type === 'api-request-shape') {
       for (const definition of list(object(record.shape).tools ?? []).map(object)) {
-        const tool = text(definition.name);
         // With defer_loading the definition stays out of the context until tool search loads it.
-        shown.push({ server: serverOf(tool), ...(definition.defer_loading ? {} : { item: `definition ${tool}`, characters: JSON.stringify(definition).length }) });
+        show(serverOf(text(definition.name)), definition.defer_loading ? 0 : JSON.stringify(definition).length);
       }
     } else if (type === 'mcp_instructions_delta') {
       const names = list(attachment.addedNames).map(text);
       const blocks = list(attachment.addedBlocks).map(text);
       if (names.length !== blocks.length) throw new Error('unexpected shape');
-      names.forEach((name, i) => shown.push({ server: serverNamed(name), item: `instructions ${name}`, characters: blocks[i]!.length }));
+      names.forEach((name, i) => show(serverNamed(name), blocks[i]!.length));
     } else {
       // A tool that comes back is in addedNames without a line, so the two do not pair up.
-      for (const tool of list(attachment.addedNames).map(text)) shown.push({ server: serverOf(tool) });
-      for (const added of list(attachment.addedLines).map(text)) {
-        // "name" or "name: description"
-        const tool = added.split(':')[0]!;
-        shown.push({ server: serverOf(tool), item: `name ${tool}`, characters: added.length + 1 });
-      }
+      for (const tool of list(attachment.addedNames).map(text)) show(serverOf(tool));
+      // "name" or "name: description"
+      for (const added of list(attachment.addedLines).map(text)) show(serverOf(added.split(':')[0]!), added.length + 1);
       for (const { name, definition } of list(attachment.surfacedDefinitions ?? []).map(object)) {
-        const tool = text(name);
-        if (definition) shown.push({ server: serverOf(tool), item: `definition ${tool}`, characters: JSON.stringify(definition).length });
+        if (definition) show(serverOf(text(name)), JSON.stringify(definition).length);
       }
     }
 
     sessions.add(session);
     const day = /^\d{4}-\d\d-\d\d(?=T)/.exec(String(record.timestamp))?.[0];
     if (day) days.add(day);
-    for (const { server: name, item, characters = 0 } of shown) {
-      if (!name) continue;
-      const server = entry(name);
+    for (const [name, characters] of shown) {
+      const { connected, sizes } = entry(name);
       showing.add(session);
-      server.connected.add(session);
-      // By item, because a definition can be in two records.
-      if (item && !subagent && !answered.has(session)) server.atStart.set(session, (server.atStart.get(session) ?? new Map()).set(item, characters));
+      connected.add(session);
+      if (subagent) continue;
+      // Later records of the kind repeat the server after a compaction, or hold what tool search loaded.
+      const kinds = sizes.get(session) ?? new Map<string, number>();
+      if (!kinds.has(type)) sizes.set(session, kinds.set(type, characters));
     }
     if (type === 'assistant' && !subagent) answered.add(session);
     // A resumed or branched session can hold a copy of a call, which still names the session it was made in.
@@ -240,9 +239,9 @@ export function mcpUsage(cwd: string, all = false): McpUsage {
     neverCalled: [],
     notKnown: [],
   };
-  for (const [name, { connected, called, calls, subagentCalls, atStart }] of servers) {
-    const sizes = [...atStart].filter(([session]) => isComplete(session)).map(([, items]) => [...items.values()].reduce((a, b) => a + b, 0)).sort((a, b) => a - b);
-    const characters = sizes[Math.floor(sizes.length / 2)];
+  for (const [name, { connected, called, calls, subagentCalls, sizes }] of servers) {
+    const totals = [...sizes].filter(([session]) => isComplete(session)).map(([, kinds]) => [...kinds.values()].reduce((a, b) => a + b, 0)).filter((total) => total > 0).sort((a, b) => a - b);
+    const characters = totals[Math.floor(totals.length / 2)];
     (called.size ? report.called : [...connected].some(isComplete) ? report.neverCalled : report.notKnown).push({
       name, connected: connected.size, called: called.size, calls, subagentCalls,
       ...(characters === undefined ? {} : { characters, estimatedTokens: [Math.round(characters / 4), Math.round(characters / 2.7)] }),
@@ -288,7 +287,7 @@ export function formatMcpUsage({ scope, sessions, sessionsShowingServers, comple
       ...notKnown.map((s) => [s.name, s.connected]),
     ])] : []),
     '',
-    'Characters: what the main session records before Claude\'s first answer, the median of the completely read sessions. That is the server\'s instructions, the names of its deferred tools with the descriptions next to them, and the definitions sent with the first request or along with those names. Not in it: what is added later, and what each subagent gets again. "Not shown": nothing was recorded by then, for example because the server connects later.',
+    'Characters: the server\'s instructions, the names of its deferred tools with the descriptions and definitions sent along with them, and the definitions in a request, each from the first record in the main session that names the server; the median of the completely read sessions. Not in it: later repeats, definitions that tool search loads later, and what each subagent gets again. "Not shown": no record held any text of it.',
     'Estimated tokens: 4 to 2.7 characters per token, which is an assumption.',
     'Calls include failed attempts. A call copied into a resumed or branched session counts once, in the session it was made in. Not seen: reading a server\'s resources, using its prompts, and calls by hooks, which is how loadout\'s own server answers prompts, so keep that one.',
     'A server that is missing or unused here can still be in use in another project or app, or in a session whose transcript is gone.',
