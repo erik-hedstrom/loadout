@@ -1,5 +1,6 @@
 /**
  * C27, written after the scores were known, to describe them and not to choose a rule: where useful skills go missing on jev-1.13.0.
+ * "Useful" is what the judge rated helpful. It rated the skills that were shown or that it had named itself, not all candidates.
  * No Jev call. It searches the library again, because a stored answer does not hold the 200 candidates; misses.txt is what it printed.
  *   npx tsx misses.ts       (LOADOUT_HOME with the study's library, and its index)
  */
@@ -55,7 +56,7 @@ for (const { id, category, request, raw, need } of readJsonl<SweepRow>(join(here
   missed.push(place <= CANDIDATES ? 'among the 200 candidates, but not among the 8 that Jev\'s first answer puts first' : 'not among the 200 candidates');
   notCompared.push(...ranked.filter(helpful));
 }
-console.log(`${needed} requests need a skill.\n
+console.log(`${needed} requests need a skill. "Useful" is what the judge rated helpful.\n
 P60 loses the useful skill on ${lost.length}:\n${tally(lost)}\nby category:\n${tally(lostIn)}\n
 Today's rule shows no useful skill on ${missed.length}, and nothing at all on ${nothing} of them. The useful skill was:\n${tally(missed)}\nby category:\n${tally(missedIn)}\n
 Useful skills that were not compared, by request:\n${tally(notCompared)}\n

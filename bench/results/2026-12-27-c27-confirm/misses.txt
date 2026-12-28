@@ -1,4 +1,4 @@
-260 requests need a skill.
+260 requests need a skill. "Useful" is what the judge rated helpful.
 
 P60 loses the useful skill on 13:
   9 the first answer gives "no skill needed" more than 0.2

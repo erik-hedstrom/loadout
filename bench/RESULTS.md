@@ -26,7 +26,8 @@ Both rules on the same stored `jev-1.13.0` answers:
   instead of 92. On 9 of the 13 the first answer gives "no skill needed" more than 0.2. On the other 4 the skill's fit or share is too low, or three others come first.
 - **What it saves:** at most 20.7% of the Jev tokens, by skipping the second request for 394 of the 600. The bound leaves out prompts that name a skill.
 - **The larger loss is in today's rule.** It shows no useful skill on 128 of the 260, and nothing at all on 102 of those. On 63 of the 128 Jev was never asked about
-  one: the free local search did not put it among the 200 candidates, out of 656 skills. Mostly that is a request to build an app or a web page, and `frontend-design` or
+  one: of the skills the judge rated helpful, the free local search put none among the 200 candidates, out of 656.
+  (The judge rated what was shown and what it had named itself, not all candidates.) Mostly that is a request to build an app or a web page, and `frontend-design` or
   `frontend-ui-engineering`. The highest `maxCandidates`, 254, would let 17 of the 63 through. On 28 more, Jev compared a useful skill but the need score was
   below 0.5. On 21 the judge named a skill before the routing and then rated none helpful. On the last 16 Jev ranked or rated the useful skill too low. ([Counts](results/2026-12-27-c27-confirm/misses.txt), made after the scores.) These
   requests can show the problem, but not test a remedy for it.
