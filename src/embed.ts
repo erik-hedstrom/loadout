@@ -26,31 +26,35 @@ const TRANSFORMERS_MODULE = '@huggingface/transformers';
 /** The vectors of some texts, one after the other. */
 type Extractor = (texts: string[]) => Promise<Float32Array>;
 
-let extractor: Promise<Extractor> | undefined;
-/** Whether `extractor` has resolved, for a caller that must not wait to find out. */
-let loaded = false;
+/** The thread in use. `loaded`: whether `extractor` has resolved, which a promise cannot tell a caller that must not wait. */
+let model: { extractor: Promise<Extractor>; loaded: boolean } | undefined;
 let stop = async () => {};
 
-/** `none` also after a failed load: the next use starts another. */
-export const modelState = (): 'none' | 'loading' | 'ready' => (!extractor ? 'none' : loaded ? 'ready' : 'loading');
+/** `none` also after a failed load or a crash: the next use starts another thread. */
+export const modelState = (): 'none' | 'loading' | 'ready' => (!model ? 'none' : model.loaded ? 'ready' : 'loading');
 
 /** Before process.exit(): ONNX Runtime aborts the process when its thread is ended during a load or an inference, so this waits for that. */
 export const stopEmbeddings = (): Promise<void> => stop();
 
-async function getExtractor(modelDir: string): Promise<Extractor> {
-  extractor ??= startExtractor(modelDir).catch((err: unknown) => {
-    // A long-lived server must not keep one failed load (say, a download while offline) for all later prompts.
-    extractor = undefined;
-    throw err;
-  });
-  return extractor;
+function getExtractor(modelDir: string): Promise<Extractor> {
+  if (!model) {
+    // A long-lived server must not keep one failed load (say, a download while offline) or an ended thread for all later
+    // prompts. An old thread can end after its replacement has started.
+    const forget = () => {
+      if (model === own) model = undefined;
+    };
+    const own = { extractor: startExtractor(modelDir, forget), loaded: false };
+    model = own;
+    own.extractor.then(() => (own.loaded = true), forget);
+  }
+  return model.extractor;
 }
 
 /**
  * Load the model in a thread of its own, which then answers every request. On Windows the first load in a process can
  * block its thread for many seconds, and `loadout mcp` must keep answering meanwhile (bench/RESULTS.md, D36).
  */
-async function startExtractor(modelDir: string): Promise<Extractor> {
+async function startExtractor(modelDir: string, forget: () => void): Promise<Extractor> {
   // transformers.js reads and writes below modelDir at <org>/<model>/..., so a link at any level, down to
   // the model's own folder, would send the download or the model load elsewhere.
   if (!isPlainFolder(join(modelDir, ...EMBED_MODEL.split('/')))) throw new Error('the model cache folder is a link');
@@ -63,27 +67,36 @@ async function startExtractor(modelDir: string): Promise<Extractor> {
     // worker's own copy of the environment.
     env: SHARE_ENV,
   });
-  const ended = new Promise<void>((resolve) => worker.once('exit', () => resolve()));
+  // Without a listener a crash of the thread would be thrown in this one.
+  worker.on('error', forget);
+  let ended = false;
+  let stopping = false;
+  const end = new Promise<void>((resolve) => {
+    worker.once('exit', () => {
+      ended = true;
+      forget();
+      resolve();
+    });
+  });
+  const threadEnded = () => new Error('the embedding thread ended');
   stop = () => {
+    stopping = true;
     worker.ref();
     worker.postMessage({});
-    return ended;
+    return end;
   };
-  const [{ error }] = (await once(worker, 'message')) as [{ error?: unknown }];
+  const [{ error }] = (await Promise.race([once(worker, 'message'), end.then(() => Promise.reject(threadEnded()))])) as [{ error?: unknown }];
   if (error) throw error;
-  loaded = true;
-  // The thread crashed, for example out of memory: the next use starts another.
-  worker.on('error', () => {
-    extractor = undefined;
-    loaded = false;
-  });
-  // An idle thread must not keep the process alive. A request does, through its reply port.
-  worker.unref();
+  // An idle thread must not keep the process alive. A request does, through its reply port, and so does a stop: what
+  // follows it sets the exit code.
+  if (!stopping) worker.unref();
   return (texts) =>
     new Promise((resolve, reject) => {
+      // Nothing would answer, or close the port.
+      if (ended) return reject(threadEnded());
       const { port1, port2 } = new MessageChannel();
       port1.once('message', ({ data, error }: { data?: Float32Array; error?: unknown }) => (data ? resolve(data) : reject(error)));
-      port1.once('close', () => reject(new Error('the embedding thread ended')));
+      port1.once('close', () => reject(threadEnded()));
       worker.postMessage({ texts, reply: port2 }, [port2]);
     });
 }

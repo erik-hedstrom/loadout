@@ -24,10 +24,10 @@ How long a prompt or a tool call early in a session takes, ms, before (`main` at
   so `find_tools` includes a failed request and its retry, after its own limit of 3 s on waiting for the index.
 - **While the model loads, prompts are ranked as before.** In all 40 runs of the first two rows the command had the skills, on Windows by keywords alone. A prompt sent after the load is answered by the server, with both searches.
   New: after a failed load, or when the key or the index came after the server's start, a prompt no longer waits for the load it starts, so that one is ranked by keywords.
-- **What it costs: a slower command on Linux.** There a new process still loads the model, now with a thread to start first. In WSL on the same laptop `loadout hook claude` alone took a median 472 ms instead of 394 (10 runs each, max 536 and 529).
-  Later prompts, which the plugin's server answers, take as long as before (by hand on Windows: 58 and 59 ms before, 59 and 61 after, medians of 24 prompts). In WSL a prompt sent as the server starts took 533 ms instead of 459, and the first one after the load 125 instead of 111.
+- **What it costs: a slower command on Linux.** There a new process still loads the model, now with a thread to start first. In WSL on the same laptop `loadout hook claude` alone took a median 472 ms instead of 394 (10 runs each, max 536 and 529),
+  a prompt sent as the server starts 533 ms instead of 459, and the first one after the load, which the server answers, 125 instead of 111.
 - **The same vectors.** 74 vectors, 70 made-up descriptions and 4 queries, were identical to the last bit before and after, on Windows and in WSL (checked by hand, not stored).
-- **Learned: ONNX Runtime aborts the process when its thread is ended during a load or an inference** (in all 7 tries, on Windows and Linux). So a command asks the thread to stop, and waits for the call it is in, before it exits. A server whose
+- **Learned: ONNX Runtime aborts the process when its thread is ended during a load or an inference** (seen by hand on Windows and Linux). So a command asks the thread to stop, and waits for the call it is in, before it exits. A server whose
   host leaves while it loads therefore ends when the load does, 6 to 10 s later here, as before.
 
 **Limits.** One laptop, and a stand-in for Jev, whose two requests come on top. Whether another Windows machine shows the slow load is unknown. No live session of Claude Code or Codex; macOS was not run.

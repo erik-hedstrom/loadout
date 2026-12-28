@@ -138,7 +138,7 @@ export async function doctor(config: Config, client: (apiKey: string) => SystemO
   } else {
     const store = new EmbeddingStore(paths.embeddings());
     const indexed = library.filter((c) => store.vector(c)).length;
-    checks.push({ name: 'embedding index', ok: indexed === library.length, detail: `${indexed} of ${library.length} indexed`, fix: 'the next `loadout add` or `loadout route` indexes the rest' });
+    checks.push({ name: 'embedding index', ok: indexed === library.length, detail: `${indexed} of ${library.length} indexed`, fix: 'the next `loadout add` or `loadout route` indexes the rest. If the count does not change, @huggingface/transformers cannot load here: reinstall it on this platform' });
   }
 
   const claudeHome = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');

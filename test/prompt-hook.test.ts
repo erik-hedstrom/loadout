@@ -354,6 +354,30 @@ describe.runIf('registerHooks' in module)('the embedding model of the running se
     await closed;
     expect(model.log()).toContain('loaded');
   });
+
+  it('finishes its load, and the error keeps its text and exit code, when serving fails meanwhile', async () => {
+    const dir = home({ embeddings: true }), model = fakeModel();
+    model.steer('hold', true);
+    // The port turns out to be unusable once the load has begun.
+    const child = spawn(process.execPath, [...preload(dir, `${model.opts.preload}
+      const { existsSync } = await import('node:fs'), { default: http } = await import('node:http');
+      http.Server.prototype.listen = function () {
+        const wait = setInterval(() => {
+          if (!existsSync(process.env.FAKE_MODEL + '/log')) return;
+          clearInterval(wait);
+          this.emit('error', Object.assign(new Error('ERROR-CANARY'), { code: 'EADDRINUSE' }));
+        }, 20);
+      };`), ...CLI, 'mcp', '--http'], { cwd: ROOT, env: childEnv(dir, model.opts), timeout: 25_000 });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    const closed = new Promise<number | null>((done) => child.on('close', done));
+    await vi.waitFor(() => expect(stderr).toContain('MCP HTTP server could not start: address already in use (EADDRINUSE)'), soon);
+    expect(model.log()).toHaveLength(1);
+    model.steer('hold', false);
+    expect(await closed).toBe(1);
+    expect(model.log()).toContain('loaded');
+    expect(stderr).not.toContain('CANARY');
+  });
 });
 
 describe('a hostile or half-set-up environment', () => {

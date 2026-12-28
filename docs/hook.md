@@ -245,6 +245,10 @@ scan cache and 1.8 s without it; how much of that gap is the scan: not shown
 One WSL machine, the 1,262-skill library, 20 dev prompts per build, real Jev.
 Other machines and the Codex hook: not measured.
 
+On Linux a new process still loads the model, since D36 in a thread of its own, which takes a little longer: a median 472 ms
+instead of 394 for the whole command in WSL, with 300 made-up skills and an instant stand-in for Jev, so not comparable with the
+figures above ([D36](../bench/RESULTS.md#d36-2026-12-28-the-server-keeps-answering-while-it-loads-the-embedding-model)).
+
 ## Privacy
 
 These commands send text to TypeSafe's Jev API through loadout's router:

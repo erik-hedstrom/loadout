@@ -2,8 +2,8 @@ import type * as threads from 'node:worker_threads';
 
 /**
  * Stands in for transformers.js in the thread that embed.ts starts, so that src/embed-worker.cts itself runs. Files in the folder that
- * the variable FAKE_MODEL names steer it: a load blocks its thread while `hold` exists, as native code does, and fails when `fail` does.
- * `log` gets a line of JSON for each step. Like version 4.3, it prints the inputs of a failed inference unless logLevel is LogLevel.NONE.
+ * the variable FAKE_MODEL names steer it: a load blocks its thread while `hold` exists, as native code does, fails when `fail` does, and
+ * ends the thread without a word when `exit` does. `log` gets a line of JSON for each step. It prints more than version 4.3 does.
  */
 const FAKE = `data:text/javascript,${encodeURIComponent(`
   import { appendFileSync, existsSync } from 'node:fs';
@@ -15,12 +15,18 @@ const FAKE = `data:text/javascript,${encodeURIComponent(`
   export const pipeline = async (task, model, options) => {
     log({ load: [task, model, options], env });
     while (existsSync(file('hold'))) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    if (existsSync(file('exit'))) process.exit();
     const fail = existsSync(file('fail'));
     log(fail ? 'failed' : 'loaded');
-    if (fail) throw new Error('model download https://user:E11-MODEL-CANARY@example.invalid/private?token=E11-MODEL-CANARY');
+    if (fail) {
+      const error = new Error('model download https://user:E11-MODEL-CANARY@example.invalid/private?token=E11-MODEL-CANARY');
+      console.error(error);
+      throw error;
+    }
     return async (texts, options) => {
       console.log(texts);
-      if (texts.join().includes('CRASH')) return new Promise(() => setImmediate(() => { throw new Error('crashed'); }));
+      if (texts.join().includes('EXIT')) process.exit();
+      if (texts.join().includes('CRASH')) return new Promise(() => process.nextTick(() => { throw new Error('crashed'); }));
       if (texts.join().includes('FAIL')) {
         if (env.logLevel < LogLevel.NONE) console.error('Inputs given to model:', texts);
         throw new Error('inference failed');

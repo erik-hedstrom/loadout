@@ -149,7 +149,7 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, l
   return answer || warning ? hookOutput(answer, warning) : undefined;
 }
 
-/** At server start: load the model the first prompt would wait for, but only if answerPrompt() will use it. Without a key or an index it must not be downloaded. */
+/** At server start: load the model before the first prompt, but only if answerPrompt() will use it. Without a key or an index it must not be downloaded. */
 export async function warmPromptHook(library: Capability[], config: Config): Promise<void> {
   try {
     if (!config.embeddings || config.router !== 'jev' || !library.some((c) => c.kind === 'skill' && canAutoInvoke(c)) || !resolveApiKey(config)) return;

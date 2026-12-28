@@ -127,7 +127,7 @@ describe('doctor', () => {
     const { doctor: withIndex } = await import('../src/doctor.js');
     cpSync(join(import.meta.dirname, 'fixtures', 'library'), join(home, '.loadout', 'library'), { recursive: true });
     const index = byName(await withIndex({ ...config, embeddings: true }, () => okClient))['embedding index']!;
-    expect(index).toMatchObject({ ok: false, fix: 'the next `loadout add` or `loadout route` indexes the rest' });
+    expect(index).toMatchObject({ ok: false, fix: 'the next `loadout add` or `loadout route` indexes the rest. If the count does not change, @huggingface/transformers cannot load here: reinstall it on this platform' });
     expect(index.detail).toMatch(/^0 of [1-9]\d* indexed$/);
     vi.doUnmock('../src/embed.js');
   });
