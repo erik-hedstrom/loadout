@@ -11,7 +11,7 @@ On 63 of the 260 requests in [C27](#c27-2026-12-28-the-stricter-prompt-rule-lose
 search leaves it out of the 200 candidates. Two remedies were tried on requests that earlier studies had used.
 
 **Other local searches:** no clear gain. Six of them, with and without the opening of each skill's instructions, put at least one useful skill among the 200 on at most 2 more requests than today's search in any of four
-sets of 30 to 77, and none is ahead in all four ([tables](results/2026-12-28-c5-whole-library/reach.md), from a first version of the script). The sets are C1's dev and test
+sets of 30 to 77, and none is ahead in all four ([tables](results/2026-12-28-c5-whole-library/reach.md)). The sets are C1's dev and test
 splits and both forms of C23's requests, dev and test together.
 
 **The whole library:** the first request to Jev stays as it is, the rest of the 656 skills go in three more at the same time with shorter descriptions, and the answers are merged. On 123 of C23's short requests:

@@ -3,7 +3,7 @@
 What [reach.ts](reach.ts) counts, at no cost: on how many requests **at least one** skill that the judge called useful is within the first so many of the local search. It says nothing about the other useful ones. "Opening" is the beginning of a skill's instructions, added to its description.
 The sets are C1's two splits and both forms of C23's requests, which hold dev and test requests together.
 
-**To be replaced:** the tables are from the first run of an earlier form of the script, which kept no counts per request. The script here has not run yet; it checks the library and stores them.
+The place of the first useful skill per request and search is in `reach.jsonl`. The first form of the script, which stored no counts, gave the same tables.
 
 656 skills. Requests with a useful skill within the first 100 / 200 / 254 / 400 / 508.
 
