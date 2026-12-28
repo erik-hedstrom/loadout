@@ -46,7 +46,7 @@ export const LIMITS = {
 };
 
 /**
- * Read a regular file inside `root` through a single descriptor. The last path
+ * Open a regular file inside `root` through a single descriptor. The last path
  * component is never a symlink (O_NOFOLLOW, or a check first on Windows, which
  * lacks it), and what was actually opened is checked to lie inside `root`:
  * through /proc on Linux, elsewhere by matching
@@ -54,7 +54,7 @@ export const LIMITS = {
  * between a check and the read therefore cannot redirect it. Throws otherwise.
  * Callers that read a folder more than once pin `realRoot`, so a folder replaced in between is not trusted anew.
  */
-export function readConfined(root: string, rel: string, maxBytes: number, realRoot = realpathSync(root)): Buffer {
+export function openConfined(root: string, rel: string, realRoot = realpathSync(root)): { fd: number; size: number } {
   if (isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) throw new Error('give a path relative to the skill folder');
   // Opening a link on Windows would already contact the machine it names.
   if (constants.O_NOFOLLOW === undefined && ((/[\\/]/.test(rel) && leadsToNetwork(join(realRoot, rel), realRoot)) || isLinked(join(root, rel)))) {
@@ -79,9 +79,20 @@ export function readConfined(root: string, rel: string, maxBytes: number, realRo
       if (now.ino !== st.ino || now.dev !== st.dev) throw new Error('the file changed while it was opened');
     }
     if (!isInside(realRoot, opened)) throw new Error('path leaves the skill folder');
-    if (st.size > maxBytes) throw new Error(`the file is larger than ${Math.round(maxBytes / 1024)} KB`);
-    const buf = Buffer.alloc(st.size);
-    return buf.subarray(0, readSync(fd, buf, 0, st.size, 0));
+    return { fd, size: st.size };
+  } catch (err) {
+    closeSync(fd);
+    throw err;
+  }
+}
+
+/** Read a whole file that `openConfined` accepts, up to `maxBytes`. */
+export function readConfined(root: string, rel: string, maxBytes: number, realRoot = realpathSync(root)): Buffer {
+  const { fd, size } = openConfined(root, rel, realRoot);
+  try {
+    if (size > maxBytes) throw new Error(`the file is larger than ${Math.round(maxBytes / 1024)} KB`);
+    const buf = Buffer.alloc(size);
+    return buf.subarray(0, readSync(fd, buf, 0, size, 0));
   } finally {
     closeSync(fd);
   }
