@@ -183,8 +183,8 @@ literal, atomic questions; every decision rule is code (`decide()` in
 1. **Retrieve.** BM25 over name + description, fused (RRF) with local
    `bge-small-en` embeddings when the optional `@huggingface/transformers` is
    installed; the query is the task text plus repo signals (name, top-level
-   files, dependencies, languages). Keeps the top `maxCandidates` (200); a
-   library no larger than that goes whole. Local and free: the library is
+   files, dependencies, languages). Keeps the top `maxCandidates` (200, at
+   most 2,000); a library no larger than that goes whole. Local and free: the library is
    embedded once (new skills at `loadout add`); how long that takes is
    not shown. On the synthetic benchmark the embeddings added
    nothing; on v4's realistic, detailed requests they kept the judge's best
@@ -277,8 +277,12 @@ Cost per decision: **$0.00082**, 0.95 s on the
 realistic requests is in the
 [v4 results](bench/RESULTS.md#v4-2026-10-06-realistic-requests-on-the-real-library-judged).
 
-Jev API contract, checked 2026-10-05: Choice is capped at 255 options.
-`CHOICE_LIMIT` in [route.ts](src/route.ts) reserves one for `no_skill_needed`.
+Jev API contract, checked 2026-10-05: Choice is capped at 255 options. So
+`PER_WIDE_REQUEST` in [route.ts](src/route.ts) sends 200 candidates at a time. When
+`maxCandidates` allows more, further wide requests ask `pick` about the rest at the same
+time, with shorter descriptions, and `mergePicks()` makes one distribution of the
+answers. They share one option, `no_skill_needed`, so a skill counts by how many times
+likelier it was than that ([C5](docs/loop/BACKLOG.md)).
 
 Things that did not work, and why they are not used:
 - **One yes/no question per candidate (v1).** Scores came back compressed
