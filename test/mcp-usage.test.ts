@@ -48,9 +48,8 @@ const user = { type: 'user', ...base('01'), message: { content: MARKER }, toolUs
 const all = (report: ReturnType<typeof mcpUsage>) => [...report.called, ...report.neverCalled, ...report.notKnown];
 const server = (name: string) => all(mcpUsage(project)).find((s) => s.name === name);
 const tokens = (characters: number) => [Math.round(characters / 4), Math.round(characters / 2.7)];
-function cli(...args: string[]) {
-  return spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), resolve('src/cli.ts'), 'audit', ...args], { cwd: project, env: process.env, encoding: 'utf8' });
-}
+const command = (...args: string[]) => ['--import', import.meta.resolve('tsx'), resolve('src/cli.ts'), 'audit', ...args];
+const cli = (...args: string[]) => spawnSync(process.execPath, command(...args), { cwd: project, env: process.env, encoding: 'utf8' });
 
 it('counts sessions, calls and text per server, without any transcript text in the report', () => {
   const upfront = { name: 'mcp__docs__read', description: MARKER };
@@ -296,10 +295,10 @@ it('says that nothing could be read instead of printing zeros', () => {
   expect(text).not.toMatch(/Called|never called|Not known/);
 });
 
-it('prints a report that is larger than a pipe holds to its end', () => {
+// Through a shell's pipe, because the output to spawnSync's own arrives whole without the wait too.
+it.skipIf(process.platform === 'win32')('prints a report that is larger than a pipe holds to its end', () => {
   write(join(transcripts, 'one.jsonl'), deferred(Array.from({ length: 2_000 }, (_, i) => `mcp__server-${i}__read`)), call('t1', 'Bash'));
-  const { stdout, status } = cli('--usage', '--json');
-  expect(status).toBe(0);
+  const { stdout } = spawnSync('sh', ['-c', '"$@" | cat', 'sh', process.execPath, ...command('--usage', '--json')], { cwd: project, env: process.env, encoding: 'utf8' });
   expect((JSON.parse(stdout) as ReturnType<typeof mcpUsage>).neverCalled).toHaveLength(2_000);
 }, 60_000);
 
