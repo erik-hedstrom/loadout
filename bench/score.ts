@@ -21,7 +21,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { capabilityKey } from '../src/library.js';
-import { decide, needScore, NONE, type Policy } from '../src/route.js';
+import { decide, NONE, type Policy } from '../src/route.js';
 import { isEntry, pairedInterval, readJsonl, splitOf, wilson } from './lib.js';
 import { candidate, storedPolicy } from './need-audit.js';
 import { benchmarkFailure } from './redact.js';
@@ -78,15 +78,9 @@ export function policyOf(json = '{}'): Scored {
 
 /** The skills a policy puts in front of the agent, loaded or offered, and the one it injects. */
 export function shown(raw: Raw, policy: Scored): { keys: string[]; injected?: string } {
-  const { promptRule: rule, ...plain } = policy;
-  let { shortlist } = raw, by: Policy = plain;
-  if (rule) {
-    // The need score comes from the best candidate, also when the rule then drops it.
-    if (needScore(raw) < policy.need || noneShare(raw.wide.pick) > rule.none) return { keys: [] };
-    shortlist = shortlist.filter((k) => (raw.close.pick[k] ?? 0) > noneShare(raw.close.pick));
-    by = { ...plain, need: 0, fitBy: 'expected', fit: rule.fit, winner: undefined, maxShown: 0 };
-  }
-  const d = decide({ ...raw, shortlist }, new Map(shortlist.map((k) => [k, candidate(raw.sources?.[k])])), by);
+  const { promptRule: rule, ...plain } = policy, keys = new Map(raw.shortlist.map((k) => [k, candidate(raw.sources?.[k])]));
+  if (rule) for (const k of raw.shortlist) if (noneShare(raw.wide.pick) > rule.none || (raw.close.pick[k] ?? 0) <= noneShare(raw.close.pick)) keys.delete(k);
+  const d = decide(raw, keys, rule ? { ...plain, fitBy: 'expected', fit: rule.fit, winner: undefined, maxShown: 0 } : plain);
   const injected = d.selected.find((s) => s.inject);
   return { keys: [...d.selected, ...d.suggested].map((s) => capabilityKey(s.capability)), ...(injected ? { injected: capabilityKey(injected.capability) } : {}) };
 }

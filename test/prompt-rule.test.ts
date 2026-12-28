@@ -79,6 +79,11 @@ describe('the rule, for any values', () => {
     expect(keys(raw({ a: { share: 0.4, fit: 0.6 }, b: { share: 0.3, fit: 0.59 } }))).toEqual(['a']);
   });
 
+  it('refuses a row it cannot replay, also when the rule would drop that candidate', () => {
+    const server = (o: object) => { const r = raw(four, o); return { ...r, sources: { ...r.sources, d: 'mcp:d' } }; };
+    for (const answers of [server({}), server({ wideNone: 0.9 }), server({ closeNone: 0.14 })]) expect(() => keys(answers)).toThrow(/mcp:d/);
+  });
+
   it('injects only what it shows', () => {
     const rows = readJsonl<SweepRow>(join(C23, 'short-1.13.0/decisions.jsonl')).flatMap((r) => (r.raw ? [r.raw] : []));
     const loose = { inject: { wide: 0.1, share: 0.2, exact: 0.4 } };
