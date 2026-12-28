@@ -269,8 +269,9 @@ The first (wide) request adds the names and descriptions of up to 200
 candidates (by default), drawn from skills (hook), skills and library MCP
 servers (launcher, `loadout route`), or skills and gateway MCP servers
 (`find_tools`; skills only over HTTP), with descriptions cut at 300
-characters. For a gateway server that `server_tools` has listed before, the
-request also carries the remembered tool names and descriptions
+characters. With `maxCandidates` above 200 the rest go in further requests at the
+same time, 200 in each, with descriptions cut at 120 characters. For a gateway server
+that `server_tools` has listed before, the request also carries the remembered tool names and descriptions
 ([search](mcp.md)), cut to the same length. The second (close) request sends up to 8 shortlisted candidates
 (by default) with descriptions cut at 700 characters, and is the only one that
 adds the opening of their `SKILL.md`.
