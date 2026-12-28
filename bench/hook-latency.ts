@@ -173,8 +173,12 @@ export async function syntheticEmbeddings(dir: string, library: Capability[], pr
   writeFileSync(join(dir, 'embeddings.bin'), Buffer.concat([length, header, Buffer.from(vectors.buffer)]));
   const store = new EmbeddingStore(dir);
   if (!library.every((c) => store.vector(c))) throw new OfflineError('synthetic vectors no longer match embed.ts');
-  // A prompt that misses the cache would load the model; the caller blocks fetch, so that fails here.
+  // A prompt that misses the cache would load the model, in a thread where the caller's block on fetch does not hold.
+  // embed.ts loads none while a file stands where the model's folder goes, so that fails here.
+  const models = join(dir, '..', 'models');
+  writeFileSync(models, '');
   for (const prompt of prompts) await store.query(prompt);
+  rmSync(models);
 }
 
 interface Scenario {

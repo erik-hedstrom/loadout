@@ -5,6 +5,35 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## D36 (2026-12-28): the server keeps answering while it loads the embedding model
+
+[D31](#d31-2026-12-27-on-windows-a-new-hook-process-no-longer-loads-the-embedding-model) left one wait: on a Windows laptop the plugin's server was blocked for seconds while it loaded the model, and
+Claude Code waits for the server even when `loadout hook` has already answered. The model now loads and runs in a worker thread, and until it is ready the server leaves each prompt to the command.
+
+How long a prompt or a tool call early in a session takes, ms, before (`main` at `f9551ce`) and after:
+
+| Windows | n | Before: median | max | After: median | max |
+|---|---:|---:|---:|---:|---:|
+| Server and command, prompt sent 2.5 s after the server's start | 10 | 5,128 | 7,483 | 242 | 258 |
+| Server and command, prompt sent when the server starts | 10 | 434 | 7,667 | 344 | 365 |
+| `loadout hook claude` alone | 10 | 223 | 350 | 228 | 246 |
+| `load_skill`, called 2.5 s after the start | 5 | 5,098 | 5,217 | 6 | 7 |
+| `find_tools`, called 2.5 s after the start | 5 | 5,691 | 5,753 | 3,606 | 3,609 |
+
+- **How it was measured.** The first three rows are D31's `measure.ts` with its settings: an instant stand-in for Jev, a made-up key, 300 made-up skills, arms interleaved. For the last two Jev is a closed port,
+  so `find_tools` includes a failed request and its retry, after its own limit of 3 s on waiting for the index.
+- **While the model loads, prompts are ranked as before.** In all 40 runs of the first two rows the command had the skills, on Windows by keywords alone. A prompt sent after the load is answered by the server, with both searches.
+  New: after a failed load, or when the key or the index came after the server's start, a prompt no longer waits for the load it starts, so that one is ranked by keywords.
+- **What it costs: a slower command on Linux.** There a new process still loads the model, now with a thread to start first. In WSL on the same laptop `loadout hook claude` alone took a median 472 ms instead of 394 (10 runs each, max 536 and 529).
+  Later prompts, which the plugin's server answers, take as long as before (by hand on Windows: 58 and 59 ms before, 59 and 61 after, medians of 24 prompts). In WSL a prompt sent as the server starts took 533 ms instead of 459, and the first one after the load 125 instead of 111.
+- **The same vectors.** 74 vectors, 70 made-up descriptions and 4 queries, were identical to the last bit before and after, on Windows and in WSL (checked by hand, not stored).
+- **Learned: ONNX Runtime aborts the process when its thread is ended during a load or an inference** (in all 7 tries, on Windows and Linux). So a command asks the thread to stop, and waits for the call it is in, before it exits. A server whose
+  host leaves while it loads therefore ends when the load does, 6 to 10 s later here, as before.
+
+**Limits.** One laptop, and a stand-in for Jev, whose two requests come on top. Whether another Windows machine shows the slow load is unknown. No live session of Claude Code or Codex; macOS was not run.
+
+Raw timings: `rows.json` (Windows), `rows-wsl.json` and `tools.json` with its script, in [results/2026-12-28-d36-model-worker/](results/2026-12-28-d36-model-worker/). Cost: $0.
+
 ## C5 (2026-12-28): asked about the whole library, Jev shows a useful skill more often, but also more needless and misleading ones, so the default stays
 
 Jev was asked about all 656 automatic skills instead of the 200 that the local search picks, on 430 new requests. The useful skills it was missing are there: a useful one is shown on 65% of the requests that need one instead of 49%. But
@@ -123,7 +152,7 @@ How long a session's first prompt waits, ms, median (range), 10 runs each, befor
   command as the plugin does, and end when both have answered, because Claude Code waits for both.
 - **The third row is what is left.** The command has the skills after a median 245 ms, but the server cannot say that it has nothing to
   add until it has loaded the model, about 7.7 s after its start. So a prompt sent later waits less, and one sent just after loading
-  begins waits longer, up to about 7 s. Loading the model outside the server's main thread should remove this; it is not built.
+  begins waits longer, up to about 7 s. Loading the model outside the server's main thread removed this: [D36](#d36-2026-12-28-the-server-keeps-answering-while-it-loads-the-embedding-model).
 - **Every prompt got its skills here, before and after,** because the load stayed under 20 seconds. In C24's first check it
   did not, and the hook added nothing ([C24](#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown)).
 - **What it costs.** Keywords alone miss some skills that the two together find. Of the stored prompts that showed a skill the blind

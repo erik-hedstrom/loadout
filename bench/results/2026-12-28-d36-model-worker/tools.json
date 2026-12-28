@@ -1,0 +1,147 @@
+{
+ "at": "2026-12-28T18:00:44.946Z",
+ "node": "v24.16.0",
+ "platform": "win32",
+ "rows": [
+  {
+   "arm": "before",
+   "tool": "load_skill",
+   "run": 0,
+   "ms": 5217,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "load_skill",
+   "run": 0,
+   "ms": 7,
+   "answered": true
+  },
+  {
+   "arm": "before",
+   "tool": "find_tools",
+   "run": 0,
+   "ms": 5753,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "find_tools",
+   "run": 0,
+   "ms": 3607,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "load_skill",
+   "run": 1,
+   "ms": 6,
+   "answered": true
+  },
+  {
+   "arm": "before",
+   "tool": "load_skill",
+   "run": 1,
+   "ms": 5118,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "find_tools",
+   "run": 1,
+   "ms": 3606,
+   "answered": true
+  },
+  {
+   "arm": "before",
+   "tool": "find_tools",
+   "run": 1,
+   "ms": 5605,
+   "answered": true
+  },
+  {
+   "arm": "before",
+   "tool": "load_skill",
+   "run": 2,
+   "ms": 5087,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "load_skill",
+   "run": 2,
+   "ms": 5,
+   "answered": true
+  },
+  {
+   "arm": "before",
+   "tool": "find_tools",
+   "run": 2,
+   "ms": 5691,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "find_tools",
+   "run": 2,
+   "ms": 3609,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "load_skill",
+   "run": 3,
+   "ms": 5,
+   "answered": true
+  },
+  {
+   "arm": "before",
+   "tool": "load_skill",
+   "run": 3,
+   "ms": 5066,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "find_tools",
+   "run": 3,
+   "ms": 3595,
+   "answered": true
+  },
+  {
+   "arm": "before",
+   "tool": "find_tools",
+   "run": 3,
+   "ms": 5630,
+   "answered": true
+  },
+  {
+   "arm": "before",
+   "tool": "load_skill",
+   "run": 4,
+   "ms": 5098,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "load_skill",
+   "run": 4,
+   "ms": 6,
+   "answered": true
+  },
+  {
+   "arm": "before",
+   "tool": "find_tools",
+   "run": 4,
+   "ms": 5704,
+   "answered": true
+  },
+  {
+   "arm": "after",
+   "tool": "find_tools",
+   "run": 4,
+   "ms": 3603,
+   "answered": true
+  }
+ ]
+}

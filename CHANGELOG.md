@@ -26,7 +26,8 @@
 
 ### Fixed
 
-- On Windows, `loadout hook` no longer loads the embedding model, which held up a session's first prompt for 7 to 12 seconds on one laptop, and could end in no skills at all. It ranks by keywords there, which misses a few skills. The plugins' running server still uses both, and a prompt sent while it loads the model still waits for it ([D31](bench/RESULTS.md#d31-2026-12-27-on-windows-a-new-hook-process-no-longer-loads-the-embedding-model)).
+- On Windows, `loadout hook` no longer loads the embedding model, which held up a session's first prompt for 7 to 12 seconds on one laptop, and could end in no skills at all. It ranks by keywords there, which misses a few skills. The plugins' running server still uses both ([D31](bench/RESULTS.md#d31-2026-12-27-on-windows-a-new-hook-process-no-longer-loads-the-embedding-model)).
+- `loadout mcp` keeps answering while it loads the embedding model, now in a thread of its own. On one Windows laptop a prompt sent meanwhile waited 5.1 seconds, and so did `load_skill`; now the prompt takes 0.24 seconds without Jev's time, because `loadout hook` answers until the model is ready. On Linux, where a new `loadout hook` process still loads the model, it takes about 0.08 seconds longer ([D36](bench/RESULTS.md#d36-2026-12-28-the-server-keeps-answering-while-it-loads-the-embedding-model)).
 - The [trial journal](docs/hook.md#trial-journal): shadow mode now records what live would have added over the whole session, compactions included. No stored field can hold a credential-shaped string, `helped` and `noise` are refused where nothing surfaced, Codex's turn id is stored, and the file is made owner-only again on Linux and macOS. Delete a journal from an earlier build before a trial.
 - `loadout mcp --lexical` no longer sends prompts to Jev through the plugin's prompt hook, and a library without a skill to route no longer loads the embedding model for that hook.
 

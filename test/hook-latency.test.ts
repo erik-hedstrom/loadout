@@ -10,7 +10,6 @@ import { percentile, replayPreload, syntheticEmbeddings, syntheticLibrary } from
 import { hasTransformers } from '../src/embed.js';
 import { HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING } from '../src/hook.js';
 import { scanLibrary } from '../src/library.js';
-import { answerPrompt } from '../src/prompt-hook.js';
 
 // module.registerHooks came in Node 22.15; before it these tests cannot see the import, only its effects.
 const seesImports = 'registerHooks' in module;
@@ -23,7 +22,6 @@ const tempHome = () => {
 };
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
   for (const home of homes.splice(0)) rmSync(home, { recursive: true, force: true });
 });
 
@@ -69,13 +67,7 @@ describe('hook latency benchmark', () => {
     expect(syntheticLibrary(home, 3, false)).toHaveLength(3);
     const library = scanLibrary(join(home, 'library'));
     const dir = join(home, 'index', 'embeddings');
-    // A miss would load the model: it must fail here rather than download one.
-    vi.stubGlobal('fetch', async () => { throw new Error('offline'); });
-    try {
-      await syntheticEmbeddings(dir, library, ['a prompt']);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    await syntheticEmbeddings(dir, library, ['a prompt']);
     expect(readdirSync(dir)).toEqual(['embeddings.bin']);
   });
 
@@ -205,7 +197,7 @@ describe('hook process start-up', async () => {
     expect(run.stdout).not.toContain('deploy');
   });
 
-  it.runIf(seesImports && embeds)('reads the working folder after loading the embedding package', async () => {
+  it.runIf(seesImports && embeds)('reads the working folder after looking for the embedding package', async () => {
     const cwd = join(tempHome(), 'late');
     const { log } = await hook({ skills: { tests: '' }, cwd, preload: `
       const { mkdirSync, writeFileSync } = await import('node:fs');
@@ -231,24 +223,6 @@ describe('hook process start-up', async () => {
       await syntheticEmbeddings(join(home, 'index', 'embeddings'), scanLibrary(join(home, 'library')), [prompt]);
     } });
     expect(log.filter((line) => line === 'jev')).toHaveLength(requests);
-  });
-
-  // The same prompt as above, on the running server.
-  it.runIf(installed)('ranks by embeddings on the server, on Windows too', async () => {
-    const home = tempHome(), prompt = 'zyzzyva quokka xylem';
-    for (const name of ['tests', 'more-tests']) {
-      mkdirSync(join(home, 'library/skills', name), { recursive: true });
-      writeFileSync(join(home, 'library/skills', name, 'SKILL.md'), `---\nname: ${name}\ndescription: Playwright login tests\n---\nBody.`);
-    }
-    writeFileSync(join(home, 'config.json'), JSON.stringify({ maxCandidates: 1 }));
-    vi.stubEnv('LOADOUT_HOME', home);
-    vi.stubEnv('TYPESAFE_API_KEY', 'hook-test-fake');
-    vi.stubEnv('TYPESAFE_BASE_URL', '');
-    await syntheticEmbeddings(join(home, 'index', 'embeddings'), scanLibrary(join(home, 'library')), [prompt]);
-    const jev = vi.fn(async () => { throw new Error('offline'); });
-    vi.stubGlobal('fetch', jev);
-    await answerPrompt({ session_id: 's', prompt_id: 'p', prompt, cwd: home }, { signal: new AbortController().signal }, { host: 'claude', by: 'server' });
-    expect(jev).toHaveBeenCalled();
   });
 
   it('still adds nothing when the working folder is gone, whatever the library holds', async () => {

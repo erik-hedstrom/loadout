@@ -177,6 +177,7 @@ and library again for every prompt.
   prompt: `Tool route_prompt not found` means loadout is older than the plugin, so pull and build it, then start a new session;
   `not connected` means the server is down, so see `/mcp`. How the error looks in an interactive session was not checked.
   A server that dies while it routes a prompt has already claimed it, so that one prompt gets nothing.
+  The command also answers, without any error, while the server [loads the embedding model](#latency).
 - **The agent does not see the tool** in current hosts, so it adds no tokens. Some older Claude Code
   versions list it ([which](../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)). There the agent could call it, with your
   approval, which would spend one routing and mark skills as already listed.
@@ -233,7 +234,9 @@ One Windows laptop, 1,204 skills, real Jev, whose two requests are most of what 
 
 On Windows a new process can need many seconds to load the embedding model, so there the command picks the skills to ask
 Jev about by keywords alone, which misses a few ([D31](../bench/RESULTS.md#d31-2026-12-27-on-windows-a-new-hook-process-no-longer-loads-the-embedding-model)). The server
-uses both, and loads the model when the session starts: on a machine where that is slow, a prompt sent meanwhile waits for it.
+uses both, and loads the model in the background when the session starts. Until it is ready the server leaves prompts to the command, so none waits for it: on
+one Windows laptop, where loading takes several seconds, a prompt sent meanwhile took a median 0.24 s instead of 5.1 s, without Jev's own time
+([D36](../bench/RESULTS.md#d36-2026-12-28-the-server-keeps-answering-while-it-loads-the-embedding-model)). If the model cannot be loaded, the server ranks by keywords and tries again with each prompt.
 
 The command on its own, as WSL setups run it: on 2026-10-12,
 `loadout hook claude` as a new process took a median 1.5 s with the library

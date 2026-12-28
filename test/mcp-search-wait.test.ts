@@ -1,5 +1,5 @@
 import { getEventListeners } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,8 @@ import type { SystemOneClient } from '../src/jev.js';
 import { scanLibrary } from '../src/library.js';
 import { createServer, findTools } from '../src/mcp.js';
 import type { Capability } from '../src/types.js';
+
+vi.mock('node:worker_threads', async (original) => (await import('./fake-model.js')).withFakeModel(await original()));
 
 /** Two entries are more than reach Jev, so retrieval, and with it the index, matters. */
 const config = { ...DEFAULT_CONFIG, maxCandidates: 1 };
@@ -199,16 +201,16 @@ describe('find_tools while the embedding index loads', () => {
   it('embeds the goal once for the wait and the ranking, with the real store', async () => {
     const home = mkdtempSync(join(tmpdir(), 'loadout-wait-'));
     try {
+      vi.stubEnv('FAKE_MODEL', home);
       const store = new EmbeddingStore(join(home, 'embeddings'));
-      const text = `${goal} ledger`;
-      const extract = vi.fn(async () => ({ data: new Float32Array(384).fill(1) }));
-      vi.doMock('@huggingface/transformers', () => ({ env: {}, LogLevel: { NONE: 0 }, pipeline: async () => extract }));
       await store.ensure([ledger]);
-      extract.mockClear();
+      writeFileSync(join(home, 'log'), '');
       await findTools({ library: [forms, ledger], config, client: { ask: offline() }, embeddings: Promise.resolve(store) }, goal, ['ledger']);
-      expect(extract.mock.calls).toEqual([[[expect.stringMatching(new RegExp(`${text}$`))], expect.anything()]]);
+      const [asked, ...more] = readFileSync(join(home, 'log'), 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { texts: string[] });
+      expect(asked!.texts).toEqual([expect.stringMatching(new RegExp(`${goal} ledger$`))]);
+      expect(more).toEqual([]);
     } finally {
-      vi.doUnmock('@huggingface/transformers');
+      vi.unstubAllEnvs();
       rmSync(home, { recursive: true, force: true });
     }
   });

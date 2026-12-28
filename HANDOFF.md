@@ -233,7 +233,7 @@ native machine:
 | `plugins/` | Claude Code and Codex plugins, each with the prompt hook and `loadout mcp` |
 | `docs/hosts.md` | What works in which host, verified or not |
 | `src/library.ts` | Library scan, safe `add` from dirs/GitHub, confined reads, sources |
-| `src/jev.ts`, `src/embed.ts`, `src/prefilter.ts`, `src/retrieve.ts` | Jev client and validation, embeddings, BM25, fusion |
+| `src/jev.ts`, `src/embed.ts` with `src/embed-worker.cts`, `src/prefilter.ts`, `src/retrieve.ts` | Jev client and validation, embeddings, BM25, fusion |
 | `src/config.ts`, `src/cli.ts`, `src/repo.ts`, `src/types.ts` | Config, CLI, repo signals, types |
 | `test/` | Module suites alongside `loadout.test.ts` (fake Jev client, real stdio MCP canary) |
 | `bench/` | Benchmarks: synthetic (`route-bench`, `tune`), realistic (`sweep`, `expand`, `judge`), agents (`invoke`, `outcome`), probes |

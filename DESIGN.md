@@ -458,11 +458,11 @@ the configured Jev version, it also shows the user a one-line warning (a
 
 It runs before the host sends the prompt, so it has a hard budget. It gives
 up after 20 s with no output, never retries Jev, and only uses the cached
-embedding index. A new process on Windows ranks by keywords alone, because loading the model there can block it, its
-deadline included ([D31](bench/RESULTS.md#d31-2026-12-27-on-windows-a-new-hook-process-no-longer-loads-the-embedding-model)). Any error adds nothing.
+embedding index. A new process on Windows ranks by keywords alone, because loading the model there can take longer than
+that ([D31](bench/RESULTS.md#d31-2026-12-27-on-windows-a-new-hook-process-no-longer-loads-the-embedding-model)). Any error adds nothing.
 
 The plugins send each prompt to two handlers at once: the
-`route_prompt` tool of their running server, which has the embedding model loaded,
+`route_prompt` tool of their running server, which keeps the embedding model loaded,
 and `loadout hook`. Both call `answerPrompt()` (`src/prompt-hook.ts`),
 which first claims the prompt with an exclusively created file named by a hash of
 the session id, prompt id and prompt (`claimPrompt()`); the loser adds nothing.
@@ -474,6 +474,9 @@ the session id, prompt id and prompt (`claimPrompt()`); the loser adds nothing.
   ([measured](bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook)).
   If a claim cannot be made (no ids, an unwritable folder), the command answers and the
   server does not.
+- **The model has a thread of its own** (`src/embed-worker.cts`), because loading it can block one for seconds on Windows
+  ([D36](bench/RESULTS.md#d36-2026-12-28-the-server-keeps-answering-while-it-loads-the-embedding-model)). Until it is ready the server
+  claims no prompt, so the command answers.
 - **Nothing is kept between prompts** except the loaded model: config, key, library,
   index and session state are read each time, as a new process would.
 - **The tool is not for the agent.** It is marked app-only (`_meta.ui.visibility`, from
