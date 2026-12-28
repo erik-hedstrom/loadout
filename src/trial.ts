@@ -122,7 +122,7 @@ export function recordDecision(input: HookInput, host: Agent, trial: Mode, resul
     if (d.router === 'lexical') record.outcome = 'keyword';
     else if (offered.length || injected.length) record.outcome = 'surfaced';
     if (d.router === 'jev') {
-      if (d.warning) record.partial = true;
+      record.partial = d.partial;
       record.need = d.need;
       // A keyword score is relative to the best match, so it is no fit.
       record.top = d.scored.slice(0, TOP).map((s) => ({ skill: capabilityKey(s.capability), fit: Number(s.p.toFixed(3)) }));

@@ -638,7 +638,7 @@ async function rank(input: RouteInput): Promise<RouteDecision> {
     need,
     quiet,
     raw,
-    ...(asked.warning ? { warning: asked.warning } : {}),
+    ...(asked.warning ? { warning: asked.warning, partial: true as const } : {}),
     stats: {
       librarySize: library.length,
       candidates: keys.size,

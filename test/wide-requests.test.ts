@@ -86,10 +86,12 @@ describe('several wide requests', () => {
     const home = mkdtempSync(join(tmpdir(), 'loadout-partial-')), said = vi.spyOn(console, 'error').mockImplementation(() => {}), input = { session_id: 's', prompt: 'Arrange my bookshelf' };
     vi.stubEnv('LOADOUT_HOME', home);
     try {
-      for (const client of [without('skill-449', jev('skill-3')), jev('skill-3').client])
-        await promptContext(input, { host: 'codex', library, client, stateDir: join(home, 'state'), config: { ...DEFAULT_CONFIG, embeddings: false, maxCandidates: 800 }, onRouted: (routed) => recordDecision(input, 'codex', 'live', routed, 1, false) });
+      const named = { ...input, prompt: 'Use $skill-1, $skill-2, $skill-3 and $skill-4 on my bookshelf' };
+      for (const [prompt, client] of [[input, without('skill-449', jev('skill-3'))], [input, jev('skill-3').client], [named, jev('skill-3').client]] as const)
+        await promptContext(prompt, { host: 'codex', library, client, stateDir: join(home, 'state'), config: { ...DEFAULT_CONFIG, embeddings: false, maxCandidates: 800 }, onRouted: (routed) => recordDecision(input, 'codex', 'live', routed, 1, false) });
       expect(said.mock.calls).toEqual([[JEV_PARTIAL_NOTE]]);
-      expect(readJournal().decisions.map((d) => d.partial)).toEqual([true, undefined]);
+      // The third decision has a warning too: only three of the four named skills are injected.
+      expect(readJournal().decisions.map((d) => d.partial)).toEqual([true, undefined, undefined]);
     } finally { said.mockRestore(); vi.unstubAllEnvs(); rmSync(home, { recursive: true, force: true }); }
   });
 

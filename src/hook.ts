@@ -280,7 +280,7 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
   });
   // Only warn on actual fallback, or when a part of the answer is missing. d.warning can carry names from the prompt.
   if (deps.client && d.router === 'lexical') console.error(JEV_FALLBACK_NOTE);
-  else if (d.router === 'jev' && d.warning) console.error(JEV_PARTIAL_NOTE);
+  else if (d.partial) console.error(JEV_PARTIAL_NOTE);
   // Keyword-only routing (no key, Jev down) is too noisy to push into every prompt.
   const nothing = () => deps.onRouted?.({ decision: d, offered: [], injected: [], pointed: [] });
   if (d.router !== 'jev' && !d.selected.some((s) => s.inject === 'mentioned')) return void nothing();

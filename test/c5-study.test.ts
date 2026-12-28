@@ -9,6 +9,7 @@ import { answers, ARMS, generate, outcomesOf, routeAll, toRate } from '../bench/
 import { policyOf, shown, totals, type Outcome } from '../bench/score.js';
 import type { SweepRow } from '../bench/sweep.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
+import type { EmbeddingStore } from '../src/embed.js';
 import type { Question } from '../src/jev.js';
 import { NONE } from '../src/route.js';
 import type { Capability } from '../src/types.js';
@@ -42,16 +43,18 @@ describe('the plan', () => {
 
 let dir: string;
 const put = (file: string, rows: object[]) => { mkdirSync(join(dir, file, '..'), { recursive: true }); writeFileSync(join(dir, file), rows.map((r) => JSON.stringify(r) + '\n').join('')); };
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'loadout-c5-')); vi.stubEnv('TYPESAFE_BASE_URL', 'https://fixture.invalid'); vi.spyOn(console, 'log').mockImplementation(() => {}); });
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'loadout-c5-')); vi.stubEnv('TYPESAFE_BASE_URL', 'https://fixture.invalid'); vi.stubEnv('LOADOUT_HOME', dir); vi.stubEnv('TYPESAFE_API_KEY', 'FAKE-c5-key'); vi.spyOn(console, 'log').mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); rmSync(dir, { recursive: true, force: true }); });
 
 describe('the requests Codex writes', () => {
   // Not real keys. The benchmark's own redactor knows only the first shape.
   const KEYS = [`sk-${'a1B2'.repeat(6)}`, `ghp_${'a1B2'.repeat(6)}`, `AKIA${'A1B2'.repeat(4)}`, `Bearer ${'a1B2'.repeat(6)}`];
+  // The benchmark's redactor takes the dashes of the block with the first key, and the product's then no longer sees the block.
+  const BODY = 'c3D4'.repeat(8), OVERLAP = `sk-${'a1B2'.repeat(6)}-----BEGIN PRIVATE KEY-----\n${BODY}\n-----END PRIVATE KEY-----`;
 
   it('never keep a key-like string, and never show Codex one again', async () => {
     const prompts: string[] = [];
-    const codex = async (prompt: string) => { prompts.push(prompt); return { requests: [...KEYS.map((k, i) => `Log in with ${k} at ${prompts.length}.${i}`), `Plain ${prompts.length}`] }; };
+    const codex = async (prompt: string) => { prompts.push(prompt); return { requests: [...[...KEYS, OVERLAP].map((k, i) => `Log in with ${k} at ${prompts.length}.${i}`), `Plain ${prompts.length}`] }; };
     await generate(dir, 1, 1, codex);
     // Written before the check was there.
     const [old] = readdirSync(join(dir, 'raw')).filter((f) => f.startsWith('1-web'));
@@ -59,7 +62,7 @@ describe('the requests Codex writes', () => {
     await generate(dir, 2, 1, codex);
     const everything = readdirSync(join(dir, 'raw')).filter((f) => f !== old).map((f) => readFileSync(join(dir, 'raw', f), 'utf8')).join() + prompts.join();
     expect(prompts.some((p) => p.includes('Plain 1'))).toBe(true);
-    for (const key of KEYS) expect(everything).not.toContain(key);
+    for (const key of [...KEYS, BODY]) expect(everything).not.toContain(key);
   });
 });
 
@@ -118,11 +121,35 @@ describe('the paid step', () => {
     await go();
     const { today, whole } = answers(dir);
     expect(today.map((r) => r.raw !== undefined)).toEqual([true, false, true]);
+    // `b` ends with the shared first request, for both arms.
+    expect(calls.filter((c) => c.startsWith('b'))).toEqual(['b first']);
     expect(whole.map((r) => [r.raw !== undefined, r.raw?.shortlist.includes('s254'), r.warning])).toEqual([
       [true, false, 'Jev did not answer about 55 of 255 candidates (Jev request failed: HTTP 500)'], [false, undefined, expect.stringContaining('Jev unavailable')], [true, true, undefined]]);
     const asked = calls.length;
     await go();
     expect(calls).toHaveLength(asked);
+  });
+
+  it('keeps the known cost of an arm whose last request failed', async () => {
+    let closes = 0;
+    jev((request, step) => request === 'a' && step === 'close' && ++closes === 2);
+    await go();
+    const { today, whole } = answers(dir);
+    expect([today[0]!.raw !== undefined, whole[0]!.raw !== undefined]).toEqual([true, false]);
+    expect([today[0]!.calls, whole[0]!.calls, whole[1]!.calls]).toEqual([{ tokens: 20_000, unknown: 0 }, { tokens: 20_000, unknown: 1 }, { tokens: 30_000, unknown: 0 }]);
+  });
+
+  it('lets a second run neither start beside the first nor go by an old list', async () => {
+    const calls = jev();
+    let release = () => {}, waiting = 0;
+    const embeddings = { size: 1, vector: () => undefined, query: () => { waiting++; return new Promise((_, reject) => { release = () => reject(new Error('no model')); }); } } as unknown as EmbeddingStore;
+    const first = go({ embeddings });
+    while (!waiting) await new Promise((r) => setTimeout(r, 1));
+    await expect(go()).rejects.toThrow(/routing.lock is there/);
+    release();
+    await expect(first).rejects.toThrow(/no model/);
+    await go();
+    expect(calls).toHaveLength(12);
   });
 
   it('stops when Jev is down', async () => {
@@ -146,13 +173,13 @@ describe('the paid step', () => {
   });
 
   it('asks nothing more after an answer by another Jev version, also when started again', async () => {
-    for (const [step, version, asked] of [['first', 'jev-1.16.0', ['a first']], ['close', '', ['a first', 'a close']], ['further', 'jev-1.16.0', ['a first', 'a close', 'a further', 'a close']]] as const) {
+    for (const [step, version, asked] of [['first', 'jev-1.16.0', ['a first']], ['close', '', ['a first', 'a close']], ['further', 'jev-1.16.0', ['a first', 'a close', 'a further']]] as const) {
       const calls = jev(undefined, (s) => (s === step ? version : 'jev-1.13.0'));
       await expect(go()).rejects.toThrow(/asked for jev-1.13.0, answered by/);
-      expect(calls.length).toBeLessThanOrEqual(asked.length);
-      const before = calls.length;
+      expect(calls).toEqual(asked);
       await expect(go()).rejects.toThrow(/another Jev version answered/);
-      expect([calls.length, lines('answers.jsonl')]).toEqual([before, []]);
+      expect([calls, lines('answers.jsonl')]).toEqual([asked, []]);
+      expect(() => answers(dir)).toThrow(/another Jev version answered/);
       for (const file of ['other-model.json', 'started.jsonl']) rmSync(join(dir, file));
     }
   });
@@ -190,10 +217,13 @@ describe('the paid step', () => {
 
     it('are refused unless there are two for each request that was drawn', () => {
       const rows = readJsonl<{ id: string; today: SweepRow; whole: SweepRow }>(join(dir, 'answers.jsonl')), [a, b, c] = rows as [typeof rows[0], typeof rows[0], typeof rows[0]];
-      for (const changed of [[a, b], [a, b, b], [a, b, c, c], [a, b, { ...c, whole: a.whole }], [a, b, { ...c, today: { ...c.today, request: 'Another' } }], [a, b, { id: 'c', today: c.today }]]) {
+      for (const changed of [[a, b], [a, b, b], [a, b, c, c], [a, b, { ...c, whole: a.whole }], [a, b, { ...c, today: { ...c.today, request: 'Another' } }], [a, b, { id: 'c', today: c.today }], [a, b, { ...c, whole: { ...c.whole, raw: undefined } }], [a, b, { ...c, whole: { id: 'c', category: 'web', request: 'Request c' } }]]) {
         put('answers.jsonl', changed);
         expect(() => answers(dir)).toThrow(/a request is there twice|does not hold both answers/);
       }
+      put('answers.jsonl', rows);
+      rmSync(join(dir, 'setup.json'));
+      expect(() => answers(dir)).toThrow(/setup.json/);
     });
 
     it('are scored with every request in, also one that Jev did not answer', () => {
@@ -207,6 +237,9 @@ describe('the paid step', () => {
       rate(lists, 'another');
       expect(() => outcomesOf(dir)).toThrow('the ratings were made with another library');
       rate(lists);
+      put('labels/judge-verdicts.jsonl', [{ id: 'a', loaded: [{ key: 's0', rating: 'misleading' }], judge: { catalog: 'another' } }]);
+      expect(() => outcomesOf(dir)).toThrow('the folder of the labels holds ratings');
+      put('labels/judge-verdicts.jsonl', []);
       expect([ARMS[0], ARMS[1]].map((arm) => totals(outcomesOf(dir)(arm)))).toMatchObject([{ needed: 3, useful: 2 }, { needed: 3, useful: 2 }]);
     });
 

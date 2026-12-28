@@ -28,10 +28,10 @@ need a skill show no change. The 123 are now used up for this question, and the 
 ## Requests
 
 - **New ones.** Codex (`gpt-6.2-sol`, medium effort) writes them with C23's prompts and caller. It is shown nothing of the library. [plan.ts](plan.ts) gives each an id in the test split before it is written. Round 1 asks for
-  330 in the five categories with the most requests that needed a skill in C27, and 72 everyday ones (E25's six themes); round 2, only if too few need a skill, for 135 more.
+  330 in the five categories with the most requests that needed a skill in C27, and 72 everyday ones (E25's six themes); round 2, if needed, for 135 more.
 - **C27's unused ones.** 250 requests were written and labelled for C27 and never routed: 21 need a skill, 229 do not. Their labels are used as they are, from the same judge and library.
   The result is also given for them and for the new ones apart.
-- **Key-like strings** are redacted, with the benchmark's and the product's patterns, before a written request is stored or shown to Codex again. Such a request is removed, and the routing refuses one.
+- **A request with a key-like string,** by the benchmark's or the product's patterns, is replaced whole before anything is stored or shown to Codex again. It is then removed, and the routing refuses one.
 - **Near-duplicates** of anything routed or kept earlier are removed, with C23's thresholds.
 - **Labels before routing,** and ratings after it without saying which arm showed what: `judge.ts --pass blind` and `--pass rate` with `claude-opus-5-6`, as in C27.
 - **Sample,** by a hash of the id: 180 that need a skill, and 250 that need none, 60 of them everyday. Other requests stand in for everyday ones that are short, not the other way round. If either number is not reached after
@@ -47,7 +47,8 @@ that both arms begin with the same question. The rules are then replayed.
 - **One try, as a user gets.** Jev is asked with the prompt hook's limits: 8 seconds, no retry. What comes of it is what is scored. When the first or the close request fails, the hook adds nothing, so the arm shows nothing. When a
   further one fails, its skills are left out. So three more requests that can fail count against the whole library in the marks themselves, and the failures are also reported by arm.
 - **Jev down.** After five requests in a row that Jev did not answer for either arm, the run stops. They stay in the sample. A later start goes on with the next request.
-- **Interrupted.** The id of a request is written down before anything is sent. One that was interrupted is asked once more; if that is interrupted too, the study stops. An answer by another Jev version stops the study for good.
+- **Known costs stay.** When a call fails, the tokens of the arm's other calls still count, and the calls that did not say what they cost are counted.
+- **Interrupted.** The id of a request is written down before anything is sent. One that was interrupted is asked once more; if that is interrupted too, the study stops. Nothing more is sent after an answer by another Jev version, and the study stops for good. Only one run can go at a time.
 - **Only whole results count.** Both answers of a request are stored in one line. The routing refuses a drawn request without exactly one label for its exact text. The hashes of the sample, the labels and the labelled texts
   are fixed at the first paid request. Scoring refuses anything but two answers to every request drawn, ratings for other lists than these answers give, and a shown skill without a rating. The judge is asked twice for a rating;
   if one is still missing, the scoring stops and Erik is told.

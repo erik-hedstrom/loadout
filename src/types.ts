@@ -129,6 +129,8 @@ export interface RouteDecision {
   quiet?: boolean;
   /** Something degraded: Jev did not answer and keywords ranked instead, or it did not answer about part of the library. */
   warning?: string;
+  /** Jev did not answer about part of the candidates. `warning` says about how many, but can also be about something else. */
+  partial?: true;
   raw?: RawRouting;
   stats: {
     librarySize: number;
