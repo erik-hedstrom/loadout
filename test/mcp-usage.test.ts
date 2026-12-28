@@ -330,6 +330,11 @@ it.skipIf(process.platform === 'win32')('prints a report that is larger than a p
   expect((JSON.parse(stdout) as ReturnType<typeof mcpUsage>).neverCalled).toHaveLength(2_000);
 }, 60_000);
 
+it.runIf(process.platform === 'linux')('fails when the report cannot be written', () => {
+  const { status, stderr } = spawnSync('sh', ['-c', '"$@" > /dev/full', 'sh', process.execPath, ...command('--usage')], { cwd: project, env: process.env, encoding: 'utf8' });
+  expect({ status, stderr }).toEqual({ status: 1, stderr: expect.stringMatching(/^loadout: command failed: .*ENOSPC.*\n$/) });
+});
+
 it.each([['--usage', '--adopt'], ['--all']])('refuses the options %s %s', (...args) => {
   const result = cli(...args);
   expect(result.status).toBe(1);

@@ -207,8 +207,11 @@ async function main(): Promise<number> {
       const report = mcpUsage(process.cwd(), values.all);
       const text = values.json ? JSON.stringify(report, null, 2) : formatMcpUsage(report);
       // Waited for, because process.exit() cuts off what a pipe has not taken yet (E31: other commands still do).
-      // A reader such as `head` may close the pipe before the end; without the listener that is a crash.
-      await new Promise<void>((written) => process.stdout.once('error', () => written()).write(`${text}\n`, () => written()));
+      await new Promise<void>((resolve, reject) => {
+        // A reader such as `head` may close the pipe before the end. Without the listener that is a crash.
+        const done = (err?: Error | null) => (err && (err as NodeJS.ErrnoException).code !== 'EPIPE' ? reject(err) : resolve());
+        process.stdout.once('error', done).write(`${text}\n`, done);
+      });
       return 0;
     }
     const { audit, formatAudit, formatAuditJson } = await import('./audit.js');
