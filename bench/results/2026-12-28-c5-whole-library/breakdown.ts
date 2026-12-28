@@ -4,7 +4,7 @@
  *   npx tsx breakdown.ts > breakdown.md
  */
 import { join } from 'node:path';
-import { readJsonl } from '../../lib.js';
+import { pairedInterval, readJsonl } from '../../lib.js';
 import { NONE_LIMIT } from './plan.js';
 
 interface Routed { loaded: { key: string }[]; offered: { key: string }[]; raw: { wide: { pick: Record<string, number> } } }
@@ -20,15 +20,21 @@ const list = (id: string, r: Routed, limit: number): Shown[] => (r.raw.wide.pick
 const today = answers.flatMap((a) => list(a.id, a.today, 1)), whole = answers.flatMap((a) => list(a.id, a.whole, NONE_LIMIT));
 
 const requests = (shown: Shown[], of: (s: Shown) => boolean) => new Set(shown.filter(of).map((s) => s.id)), needed = (s: Shown) => need.get(s.id) !== 'none';
-const ROWS: [string, (s: Shown) => boolean][] = [
-  ['Useful skill, needed', (s) => needed(s) && s.rating === 'helpful'],
-  ['Anything, none needed', (s) => !needed(s)],
-  ['Misleading skill, all', (s) => s.rating === 'misleading'],
+const none = answers.filter((a) => need.get(a.id) === 'none').length;
+const ROWS: [string, number, (s: Shown) => boolean][] = [
+  ['Useful skill, needed', answers.length - none, (s) => needed(s) && s.rating === 'helpful'],
+  ['Anything, none needed', none, (s) => !needed(s)],
+  ['Misleading skill, all', answers.length, (s) => s.rating === 'misleading'],
 ];
-console.log(`# C5: loaded or only offered\n\nWritten by breakdown.ts after the scores. It was chosen when the result was known: a reason for a new test, not a result.\n\nRequests with, today → whole library with limit ${NONE_LIMIT} (gained / lost):\n\n| | Loaded or offered | Loaded |\n|---|---|---|`);
-for (const [name, of] of ROWS) {
-  const cell = (at: (s: Shown) => boolean) => { const a = requests(today, (s) => of(s) && at(s)), b = requests(whole, (s) => of(s) && at(s)); return `${a.size} → ${b.size} (${[...b].filter((id) => !a.has(id)).length} / ${[...a].filter((id) => !b.has(id)).length})`; };
-  console.log(`| ${name} | ${cell(() => true)} | ${cell((s) => s.place === 'loaded')} |`);
+console.log(`# C5: loaded or only offered\n\nWritten by breakdown.ts after the scores. It was chosen when the result was known: a reason for a new test, not a result.\n\nRequests with, today → whole library with limit ${NONE_LIMIT} (gained / lost; difference in points, 95%):\n\n| | Requests | Loaded or offered | Loaded | Loaded or offered today → only loaded, whole library |\n|---|---:|---|---|---|`);
+const points = (x: number) => (100 * x).toFixed(1), any = () => true, loaded = (s: Shown) => s.place === 'loaded';
+for (const [name, total, of] of ROWS) {
+  const cell = (before: (s: Shown) => boolean, after: (s: Shown) => boolean) => {
+    const a = requests(today, (s) => of(s) && before(s)), b = requests(whole, (s) => of(s) && after(s)), gained = [...b].filter((id) => !a.has(id)).length, lost = [...a].filter((id) => !b.has(id)).length;
+    const { diff, low, high } = pairedInterval(b.size - gained, gained, lost, total - a.size - gained);
+    return `${a.size} → ${b.size} (${gained} / ${lost}; ${points(diff)}, ${points(low)} to ${points(high)})`;
+  };
+  console.log(`| ${name} | ${total} | ${cell(any, any)} | ${cell(loaded, loaded)} | ${cell(any, loaded)} |`);
 }
 const before = new Set(today.map((s) => `${s.id} ${s.key}`)), added = whole.filter((s) => !before.has(`${s.id} ${s.key}`)), n = (place: Place, rating: string) => added.filter((s) => s.place === place && s.rating === rating).length;
 console.log(`\nSkills that only the whole library shows, by the judge's rating:\n\n| | Helpful | Neutral | Misleading |\n|---|---:|---:|---:|`);
