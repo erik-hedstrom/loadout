@@ -1,0 +1,7 @@
+[
+ "Can you convert my quiz scores of 7/10, 13/20 and 18/25 to percentages?",
+ "I counted 84 mugs in the stockroom this morning. My log shows 96 at opening yesterday, 15 sold, two broken and six delivered. Am I short or over, and by how many?",
+ "I've got a spreadsheet with one row per podcast episode and all the guests listed in one cell, separated by semicolons. How do I get one row per guest while keeping the episode title and release date alongside each name?",
+ "I need a short caption for a map of vacant homes by county. Darker shades indicate higher vacancy rates, gray means the county supplied no data, and the figures cover 2023 through 2025.",
+ "I’m checking the temperature log from a freezer that’s supposed to record a reading every five minutes. Each line in the CSV has a timestamp in UTC and a temperature in degrees Celsius. Could you write a Python script that lists gaps longer than five minutes and estimates how many readings I lost in each gap?"
+]

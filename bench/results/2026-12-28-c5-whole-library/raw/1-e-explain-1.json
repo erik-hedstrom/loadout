@@ -1,0 +1,14 @@
+[
+ "where do we set the default page size?",
+ "walk me through what happens when someone clicks Save",
+ "which callers of loadUser() handle a missing user?",
+ "why does the search box clear when I switch tabs?",
+ "find the code that turns a file name into a display title",
+ "what's the difference between reset() and clear() in the form code?",
+ "where does the sidebar get the list of recent projects from?",
+ "show me a test that covers renaming an empty folder",
+ "how do we decide which error message to show when a save fails?",
+ "is there already a helper for removing duplicates while keeping the original order?",
+ "trace the theme setting from the preferences screen to wherever it gets stored",
+ "what keeps two people from picking the same username?"
+]

@@ -1,0 +1,14 @@
+[
+ "quick sanity check, does an empty string count as false in Python?",
+ "where does the search box get its initial value?",
+ "I figured out the flaky test. it only fails when I run the whole suite.",
+ "what would you call a function that trims whitespace and drops empty lines?",
+ "remind me how to list files that changed in the last hour",
+ "is there a reason we sort the results twice in getMatches()?",
+ "leave the debug prints in for now, I'm still chasing that timeout",
+ "does this loop skip the last item when the list has an odd number of entries?",
+ "I renamed the folder and now the imports only work on my laptop. any ideas?",
+ "how would you explain the difference between a copy and a reference to a new teammate?",
+ "can you give me a shorter error message for when the output folder is read-only?",
+ "found it, the save button was firing twice on a double click"
+]

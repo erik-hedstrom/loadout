@@ -1,0 +1,66 @@
+{"id":"c5-e-git-001","request":"what changed on this branch since it split from main?","near":"c23-e-git-07","jaccard":1,"cosine":1}
+{"id":"c5-e-git-003","request":"stage just the fix in parser.py and leave the formatting changes unstaged","near":"c23-e-git-08","jaccard":0.78,"cosine":0.984}
+{"id":"c5-e-git-005","request":"write a short commit message for the staged changes","near":"c23-e-git-04","jaccard":1,"cosine":1}
+{"id":"c5-e-git-009","request":"rename the current branch to fix-empty-search","near":"c23-e-git-05","jaccard":0.71,"cosine":0.941}
+{"id":"c5-e-git-010","request":"undo my last commit but keep the changes staged","near":"e25-e25-6-04","jaccard":0.5,"cosine":0.857}
+{"id":"c5-e-git-011","request":"which commit removed the empty list check from renderItems()?","near":"c23-e-git-01","jaccard":0.5,"cosine":0.773}
+{"id":"c5-e-edits-005","request":"fix the typo in the save button label","near":"c27-e-fixes-003","jaccard":0.57,"cosine":0.861}
+{"id":"c5-e-edits-017","request":"drop the debug print from `readSettings`","near":"c27-e-edits-014","jaccard":0.5,"cosine":0.906}
+{"id":"c5-e-edits-018","request":"change the default sort order in `listFiles` to newest first","near":"c27-e-edits-012","jaccard":0.86,"cosine":0.899}
+{"id":"c5-e-runs-001","request":"run the full test suite and show me which tests failed","near":"c27-e-runs-001","jaccard":0.56,"cosine":0.924}
+{"id":"c5-e-runs-009","request":"how long does a clean build take compared to rebuilding after a one-line edit?","near":"c27-e-runs-007","jaccard":0.4,"cosine":0.888}
+{"id":"c5-e-explain-003","request":"where do we set the default page size?","near":"c23-e-explain-08","jaccard":0.5,"cosine":0.839}
+{"id":"c5-e-explain-005","request":"walk me through what happens when someone clicks Save","near":"c23-e-explain-02","jaccard":1,"cosine":1}
+{"id":"c5-e-explain-007","request":"why does the search box clear when I switch tabs?","near":"c27-e-explain-006","jaccard":1,"cosine":1}
+{"id":"c5-e-explain-008","request":"find the code that turns a file name into a display title","near":"c23-e-explain-01","jaccard":0.75,"cosine":0.918}
+{"id":"c5-e-explain-011","request":"where does the sidebar get the list of recent projects from?","near":"c27-e-explain-011","jaccard":0.43,"cosine":0.887}
+{"id":"c5-e-explain-012","request":"show me a test that covers renaming an empty folder","near":"c23-e-explain-09","jaccard":1,"cosine":1}
+{"id":"c5-e-fixes-001","request":"fix the blank row that shows up after i delete the last item","near":"c27-e-fixes-005","jaccard":0.42,"cosine":0.777}
+{"id":"c5-e-fixes-003","request":"fix the typo in the save button, it says “Svae”","near":"c27-e-fixes-003","jaccard":1,"cosine":1}
+{"id":"c5-e-fixes-004","request":"search still shows the old results after i clear the box. fix it","near":"c23-e-fixes-05","jaccard":0.73,"cosine":0.921}
+{"id":"c5-e-fixes-009","request":"fix the page number in the footer, it starts at 0","near":"c27-e-fixes-012","jaccard":1,"cosine":1}
+{"id":"c5-e-chat-005","request":"where does the search box get its initial value?","near":"c27-e-chat-001","jaccard":1,"cosine":1}
+{"id":"c5-e-chat-012","request":"leave the debug prints in for now, I'm still chasing that timeout","near":"c27-e-chat-007","jaccard":0.67,"cosine":0.905}
+{"id":"c5-e-chat-015","request":"how would you explain the difference between a copy and a reference to a new teammate?","near":"c23-e-chat-08","jaccard":0.56,"cosine":0.745}
+{"id":"c5-web-001","request":"I need a homepage headline for my mobile bike repair business.","near":"c23-web-03","jaccard":0.71,"cosine":0.95}
+{"id":"c5-web-004","request":"I want a tiny browser game where I can practice typing numbers.","near":"c23-web-23","jaccard":0.71,"cosine":0.982}
+{"id":"c5-web-005","request":"Help me pick a background color that goes with my navy logo.","near":"c23-web-06","jaccard":0.71,"cosine":0.934}
+{"id":"c5-web-008","request":"Why does my website look zoomed in on my iPhone?","near":"c23-web-11","jaccard":0.6,"cosine":0.894}
+{"id":"c5-web-009","request":"I’d like a printable version of my online recipe collection.","near":"c23-web-14","jaccard":0.56,"cosine":0.843}
+{"id":"c5-web-010","request":"Can you explain browser cookies to me in plain English?","near":"v4-223","jaccard":0.5,"cosine":0.676}
+{"id":"c5-web-013","request":"I want to add a dark mode to my blog. Have it follow the visitor’s system settings until they choose a theme themselves.","near":"c27-web-006","jaccard":0.2,"cosine":0.852}
+{"id":"c5-web-018","request":"My portfolio takes ages to load on mobile. How can I figure out which images are slowing it down using Chrome DevTools?","near":"c27-web-021","jaccard":0.56,"cosine":0.819}
+{"id":"c5-web-047","request":"I’d like a little confetti when someone finishes my quiz.","near":"c27-web-090","jaccard":0.63,"cosine":0.946}
+{"id":"c5-web-059","request":"My sticky header covers the first line of every section when I click a link in the table of contents. What’s the simplest CSS fix?","near":"c27-web-063","jaccard":0.37,"cosine":0.898}
+{"id":"c5-documents-001","request":"Can you turn my handwritten shopping list into a printable checklist?","near":"c27-documents-004","jaccard":0.38,"cosine":0.86}
+{"id":"c5-documents-003","request":"I need a one-page résumé for my first retail job.","near":"c27-documents-001","jaccard":0.5,"cosine":0.829}
+{"id":"c5-documents-004","request":"Please alphabetize my bibliography by the first author’s surname.","near":"c27-documents-044","jaccard":0.57,"cosine":0.947}
+{"id":"c5-documents-015","request":"I’m writing a welcome letter for new tenants. Please make the tone friendlier and keep the instructions about rent payments and emergency repairs easy to find.","near":"c23x-c23-documents-04","jaccard":0.17,"cosine":0.874}
+{"id":"c5-documents-042","request":"I’m trying to print a little recipe booklet on letter-size paper folded in half. Can you arrange the pages of my PDF so they come out in the right order when I print double-sided and staple down the middle? My printer lets me choose which edge to flip on.","near":"c27-documents-018","jaccard":0.26,"cosine":0.914}
+{"id":"c5-documents-055","request":"I need a lost cat poster with tear-off tabs for my phone number.","near":"c27-documents-131","jaccard":1,"cosine":1}
+{"id":"c5-documents-101","request":"I’ve attached a knitting pattern. Can you highlight just the stitch counts for the third size throughout so I can follow it more easily?","near":"c27-documents-145","jaccard":0.38,"cosine":0.877}
+{"id":"c5-data-001","request":"Can you alphabetize my guest list and flag duplicate names?","near":"c23-data-18","jaccard":0.38,"cosine":0.904}
+{"id":"c5-data-002","request":"I need the median of 12, 18, 19, 24 and 87.","near":"c27-data-005","jaccard":0.71,"cosine":0.959}
+{"id":"c5-data-006","request":"Can you turn my meeting notes into a table of action items?","near":"v4-286","jaccard":0.56,"cosine":0.862}
+{"id":"c5-data-015","request":"I sold 42 tickets on Friday, 68 on Saturday and 50 on Sunday. What percentage of the weekend total did each day account for?","near":"c27-data-014","jaccard":0.65,"cosine":0.918}
+{"id":"c5-data-032","request":"I need to anonymize a set of interview transcripts while keeping each speaker identifiable across sessions. How should I assign participant IDs and track replacements?","near":"c27-data-060","jaccard":0.23,"cosine":0.85}
+{"id":"c5-media-003","request":"Can you crop my headshot into a circle with a transparent background?","near":"c23-media-05","jaccard":1,"cosine":1}
+{"id":"c5-media-006","request":"Why do my indoor photos come out orange?","near":"c27-media-002","jaccard":1,"cosine":1}
+{"id":"c5-media-009","request":"I’m making a birthday slideshow for my dad. Can you suggest a way to organize 60 photos that skips the usual march from baby pictures to retirement?","near":"c23-media-12","jaccard":0.36,"cosine":0.88}
+{"id":"c5-media-023","request":"Can you blur my license plate throughout this clip?","near":"v4-269","jaccard":0.2,"cosine":0.867}
+{"id":"c5-media-046","request":"I’d like a plain-language description of this painting for visitors who have low vision. Start with the overall scene, then guide the listener from the figures in the foreground to the buildings in the distance. Please keep it short enough to read aloud in about a minute.","near":"c27-media-032","jaccard":0.34,"cosine":0.877}
+{"id":"c5-media-056","request":"I have a photo of my living room and two fabric swatches. Please show me what the sofa would look like upholstered in each fabric. The stripes on the blue one are about an inch apart, and I’d like them to run vertically down the back cushions.","near":"c27-media-067","jaccard":0.59,"cosine":0.911}
+{"id":"c5-apps-002","request":"I need a shared grocery list my roommates can edit.","near":"c1-apps-02","jaccard":0.21,"cosine":0.86}
+{"id":"c5-apps-006","request":"I'd like a phone widget showing my next three appointments.","near":"c27-apps-094","jaccard":0.45,"cosine":0.759}
+{"id":"c5-apps-049","request":"Can you make my tip calculator split the bill unevenly?","near":"c23-apps-05","jaccard":0.57,"cosine":0.966}
+{"id":"c5-apps-113","request":"I want to build a desktop menu bar app that tells me which microphone is active and lets me switch inputs during a call.","near":"c27-apps-074","jaccard":0.56,"cosine":0.903}
+{"id":"c5-web-139","request":"I want a browser extension that hides YouTube comments.","near":"c23-web-15","jaccard":0.45,"cosine":0.921}
+{"id":"c5-web-143","request":"I’d like a punchier title for my webinar on negotiating rent.","near":"c5-documents-099","jaccard":0.4,"cosine":0.818}
+{"id":"c5-web-149","request":"I’ve got a bunch of old blog posts with broken links. Can you write a script that checks my site and tells me which pages need editing?","near":"c27-web-105","jaccard":0.37,"cosine":0.88}
+{"id":"c5-web-175","request":"I maintain a documentation site with a separate set of instructions for each major release. People coming from search often follow steps for an older release by mistake. Add a visible version label to each article and let readers jump to the equivalent instructions for the latest release when they exist.","near":"c27-web-172","jaccard":0.27,"cosine":0.872}
+{"id":"c5-web-181","request":"Can I put a live word count under my text box?","near":"c27-web-049","jaccard":0.86,"cosine":0.973}
+{"id":"c5-web-182","request":"I need a plain English explanation of what a subdomain is.","near":"c27-ml-005","jaccard":0.5,"cosine":0.669}
+{"id":"c5-web-186","request":"I want my site’s logo to link back to the homepage.","near":"c27-web-043","jaccard":0.67,"cosine":0.958}
+{"id":"c5-web-190","request":"I’d like a little browser tool that lets me paste two lists of email addresses and see which addresses appear in both. Ignore extra spaces and capitalization.","near":"c27-web-101","jaccard":0.7,"cosine":0.956}
+{"id":"c5-documents-116","request":"Can you help me get rid of the draft watermark in Word?","near":"c27-documents-136","jaccard":0.43,"cosine":0.84}
+{"id":"c5-apps-147","request":"I'm making a lost and found page for our climbing gym. What details should I ask people to keep private so we can verify who owns an item?","near":"c27-apps-149","jaccard":0.53,"cosine":0.892}
