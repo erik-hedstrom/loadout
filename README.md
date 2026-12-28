@@ -151,6 +151,7 @@ flags) and never proxies an agent's API traffic.
 
 ```bash
 loadout audit [--adopt]          # estimate installed skills' listing tokens; --adopt copies them to the library
+loadout audit --usage            # count which MCP servers Claude Code connected and called, from local transcripts
 loadout add <dir|github-url>     # add skills to the library
 loadout list [--sources]         # show the library
 loadout route "<task>"           # show the decision for a task

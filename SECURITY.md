@@ -57,6 +57,13 @@ it sends nothing.
 The opt-in trial journal stores ids, skill names and numbers, never prompt text
 ([contents](docs/hook.md#trial-journal), [trial.ts](src/trial.ts)).
 
+### Claude Code transcripts
+
+`loadout audit --usage` is the only command that reads Claude Code's transcripts, which hold prompts and tool
+outputs. `mcpUsage` ([mcp-usage.ts](src/mcp-usage.ts)) opens them through `openConfined`, so a link does not lead it
+out of the `projects` folder, and reads line by line, skipping files over 1 GB and lines over 16 MB. The report holds
+server names, counts, sizes and dates. Names are reduced to letters, digits, `_` and `-`. Nothing is written or sent.
+
 ### HTTP MCP
 
 `loadout mcp --http` defaults to `127.0.0.1:8787`. Loopback may run without a

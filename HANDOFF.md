@@ -229,6 +229,7 @@ native machine:
 | `src/relay.ts` | MCP transport relay |
 | `src/diagnostic.ts` | Fixed-text transport diagnostics |
 | `src/audit.ts` | Installed-skill listing and tool overhead audit |
+| `src/mcp-usage.ts` | `loadout audit --usage`: MCP servers connected and called, from Claude Code's transcripts |
 | `src/doctor.ts` | Read-only setup check (`loadout doctor`) |
 | `plugins/` | Claude Code and Codex plugins, each with the prompt hook and `loadout mcp` |
 | `docs/hosts.md` | What works in which host, verified or not |

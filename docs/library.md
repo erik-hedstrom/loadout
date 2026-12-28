@@ -204,6 +204,35 @@ a server that is not a Node program runs in Node's own folder instead. An
 absolute `cwd` changes both: the server runs there, with that folder's packages
 ([details and limits](../SECURITY.md#programs-loadout-starts)).
 
+### Servers you never call
+
+Claude Code connects your MCP servers when a session starts and puts their
+instructions and tool names into its context. loadout cannot turn off a
+server it did not bring; you can.
+
+```bash
+loadout audit --usage          # Claude Code's sessions in this folder
+loadout audit --usage --all    # in every project
+```
+
+This reads Claude Code's local transcripts under `~/.claude/projects` (or
+`$CLAUDE_CONFIG_DIR/projects`) and prints, per server, the sessions it was
+connected in, the sessions and calls that used it, and the size of its text in
+a session. Then it lists the servers that were never called, largest first, and
+how to turn them off. It prints no prompts, outputs, arguments or paths, and
+[writes and sends nothing](../SECURITY.md#claude-code-transcripts).
+
+- **What it can miss:** the transcript format is Claude Code's own and changes
+  between versions, so the report gives the dates it covers and the lines it
+  could not read. "Connected" is inferred from the instructions and tool lists
+  recorded there. Resources, prompts and calls by hooks are not counted.
+- **Tokens** are a range, from 4 to 2.7 characters per token, which is an
+  assumption.
+- **The saving is not measured.** Claude Code's
+  [tool search](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search),
+  on by default, already leaves most tool definitions out until they are needed.
+- **Codex** is not covered.
+
 ## Configuration
 
 `~/.loadout/config.json` (`$LOADOUT_HOME/config.json` when set) holds the

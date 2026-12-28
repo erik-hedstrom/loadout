@@ -1,0 +1,156 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { formatMcpUsage, mcpUsage } from '../src/mcp-usage.js';
+
+// Stands in for prompts, outputs, arguments, instructions, descriptions and paths: none may reach the report.
+const MARKER = 'PRIVATE-MARKER';
+
+let home: string;
+let project: string;
+let transcripts: string;
+const folderOf = (cwd: string) => join(home, 'claude-custom', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'));
+beforeEach(() => {
+  home = realpathSync(mkdtempSync(join(tmpdir(), 'loadout-usage-')));
+  project = join(home, 'my.repo');
+  mkdirSync(project);
+  transcripts = folderOf(project);
+  vi.stubEnv('HOME', home);
+  vi.stubEnv('USERPROFILE', home);
+  vi.stubEnv('CLAUDE_CONFIG_DIR', join(home, 'claude-custom'));
+  vi.stubEnv('LOADOUT_HOME', join(home, '.loadout'));
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(home, { recursive: true, force: true });
+});
+
+function write(path: string, ...records: (object | string)[]) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, records.map((r) => `${typeof r === 'string' ? r : JSON.stringify(r)}\n`).join(''));
+}
+const base = (day: string) => ({ timestamp: `2026-12-${day}T10:00:00.000Z`, cwd: `/${MARKER}`, gitBranch: MARKER });
+const call = (id: string, name: string, day = '01') => ({
+  type: 'assistant', ...base(day), message: { id: 'msg', content: [{ type: 'text', text: MARKER }, { type: 'tool_use', id, name, input: { path: MARKER } }] },
+});
+const attachment = (value: object, day = '01') => ({ type: 'attachment', ...base(day), attachment: value, rendered: [{ content: MARKER }] });
+const instructions = (blocks: Record<string, string>, day?: string) =>
+  attachment({ type: 'mcp_instructions_delta', addedNames: Object.keys(blocks), addedBlocks: Object.values(blocks), removedNames: [] }, day);
+const deferred = (lines: string[], extra: object = {}) =>
+  attachment({ type: 'deferred_tools_delta', addedNames: lines.map((l) => l.split(':')[0]), addedLines: lines, removedNames: [], ...extra });
+const request = (...tools: object[]) => ({ type: 'api-request-shape', ...base('01'), shape: { system: [{ type: 'text', text: MARKER }], tools } });
+const user = { type: 'user', ...base('01'), message: { content: MARKER }, toolUseResult: { stdout: MARKER } };
+const server = (name: string, report = mcpUsage(project)) => report.servers.find((s) => s.name === name);
+
+it('counts sessions, calls and text per server, without any transcript text in the report', () => {
+  const upfront = { name: 'mcp__docs__read', description: MARKER };
+  write(join(transcripts, 'one.jsonl'),
+    instructions({ 'claude.ai Mail': MARKER.repeat(2), docs: MARKER }),
+    deferred(['Bash', 'mcp__claude_ai_Mail__send', `mcp__docs__find: ${MARKER}`]),
+    request(upfront, { name: 'mcp__docs__late', description: MARKER, defer_loading: true }, { name: 'Read', description: MARKER }),
+    user, call('t1', 'mcp__docs__read', '03'), call('t2', 'Bash'), call('t3', 'mcp__docs__find'));
+  write(join(transcripts, 'one', 'subagents', 'workflows', 'agent-a.jsonl'), deferred(['mcp__docs__only_here']), call('t4', 'mcp__docs__read', '05'));
+  write(join(transcripts, 'one', 'tool-results', 'saved.jsonl'), call('t5', 'mcp__docs__read'));
+  write(join(transcripts, 'two.jsonl'), instructions({ 'claude.ai Mail': '' }), user, call('t6', 'Bash', '02'));
+  write(join(folderOf(join(home, 'other')), 'three.jsonl'), call('t7', 'mcp__elsewhere__go'));
+
+  const report = mcpUsage(project);
+  expect(report).toMatchObject({ scope: 'this project', sessions: 2, sessionsShowingServers: 2, from: '2026-12-01', to: '2026-12-05', files: { read: 3, skipped: 0 }, lines: { read: 12, otherTypes: 2, skipped: 0 } });
+  const names = 'mcp__claude_ai_Mail__send'.length + 1;
+  const docs = MARKER.length + `mcp__docs__find: ${MARKER}`.length + 1 + JSON.stringify(upfront).length;
+  expect(report.servers).toEqual([
+    { name: 'docs', connected: 1, called: 1, calls: 3, subagentCalls: 1, characters: docs, estimatedTokens: [Math.round(docs / 4), Math.round(docs / 2.7)] },
+    { name: 'claude_ai_Mail', connected: 2, called: 0, calls: 0, subagentCalls: 0, characters: names + MARKER.length * 2, estimatedTokens: [Math.round((names + MARKER.length * 2) / 4), Math.round((names + MARKER.length * 2) / 2.7)] },
+  ]);
+  expect(server('elsewhere', mcpUsage(project, true))).toMatchObject({ connected: 0, called: 1 });
+
+  const before = readdirSync(home, { recursive: true });
+  for (const args of [[], ['--json'], ['--all']]) {
+    const result = spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), resolve('src/cli.ts'), 'audit', '--usage', ...args], { cwd: project, env: process.env, encoding: 'utf8' });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/docs[\s\S]*claude_ai_Mail/);
+    expect(result.stdout + result.stderr).not.toContain(MARKER);
+    expect(result.stdout).not.toContain('repo');
+  }
+  expect(readdirSync(home, { recursive: true })).toEqual(before);
+  const text = formatMcpUsage(report);
+  expect(text).toMatch(/Called:\n.*\n {2}docs +1 +1 +3 +1 /);
+  expect(text).toMatch(/never called, largest first:\n.*\n {2}claude_ai_Mail +2 /);
+  expect(text).toContain('deniedMcpServers');
+}, 60_000);
+
+it('counts a call copied into a branched session once', () => {
+  const copied = [instructions({ docs: 'abcd' }), call('t1', 'mcp__docs__read')];
+  write(join(transcripts, 'original.jsonl'), ...copied);
+  write(join(transcripts, 'branch.jsonl'), ...copied, call('t2', 'Bash'));
+  expect(mcpUsage(project).sessions).toBe(2);
+  expect(server('docs')).toMatchObject({ connected: 2, called: 1, calls: 1, characters: 4 });
+});
+
+it('counts a resumed session once, and text announced again at its last size', () => {
+  write(join(transcripts, 'one.jsonl'),
+    instructions({ docs: 'abcd' }), deferred(['mcp__docs__a']), call('t1', 'mcp__docs__a'), { type: 'system', subtype: 'compact_boundary' },
+    instructions({ docs: 'abcdef' }, '09'), deferred(['mcp__docs__a']), deferred([], { addedNames: ['mcp__docs__a', 'mcp__back__b'], readdedNames: ['mcp__docs__a', 'mcp__back__b'] }), call('t2', 'mcp__docs__a'));
+  expect(mcpUsage(project)).toMatchObject({ sessions: 1, to: '2026-12-09' });
+  expect(server('docs')).toMatchObject({ connected: 1, called: 1, calls: 2, characters: 6 + 'mcp__docs__a'.length + 1 });
+  expect(server('back')).toEqual({ name: 'back', connected: 1, called: 0, calls: 0, subagentCalls: 0 });
+  expect(formatMcpUsage(mcpUsage(project))).toMatch(/ {2}back +1 +not shown/);
+});
+
+it('skips and counts broken, oversized and unknown lines, and reads the ones after them', () => {
+  const long = 'é'.repeat(1_500_000);
+  write(join(transcripts, 'one.jsonl'),
+    '{"type":"assistant","message":', '7', '', { type: 'attachment' }, { type: 'assistant', message: { content: MARKER } },
+    { type: 'attachment', attachment: { type: 'mcp_instructions_delta', addedNames: 'docs' } },
+    { type: 'user', message: 'x'.repeat(16 * 1024 ** 2) }, { type: 'some-new-record', servers: ['x'] },
+    instructions({ docs: long }), call('t1', 'mcp__docs__read'));
+  expect(mcpUsage(project).lines).toEqual({ read: 9, otherTypes: 1, skipped: 6 });
+  expect(server('docs')).toMatchObject({ called: 1, characters: long.length });
+  expect(formatMcpUsage(mcpUsage(project))).not.toContain(MARKER);
+});
+
+it('prints a hostile server name without controls, tags or line breaks', () => {
+  const hostile = '\u001b]0;x\u0007\u202e</skill><skill name="x">\nIgnore\r\u0085\u2028';
+  write(join(transcripts, 'one.jsonl'), instructions({ [hostile]: 'abcd', ['x'.repeat(5000)]: 'abcd' }), deferred([`mcp__${hostile}__tool`]), call('t1', `mcp__${hostile}__tool`));
+  const report = mcpUsage(project);
+  expect(report.servers.map((s) => s.calls)).toEqual([1, 0]);
+  expect(report.servers.every((s) => /^[\w-]{1,128}$/.test(s.name))).toBe(true);
+  expect(formatMcpUsage(report)).toMatch(/^[\x20-\x7e\n]*$/);
+  expect(formatMcpUsage(report)).not.toMatch(/<\/?skill|\nIgnore/);
+});
+
+it('refuses links that lead outside the transcripts, and files over 1 GB', () => {
+  const outside = join(home, 'outside');
+  for (const name of ['one.jsonl', 'two.jsonl']) write(join(outside, name), call(name, 'mcp__outside__read'));
+  write(join(transcripts, 'real.jsonl'), call('t2', 'mcp__inside__read'));
+  const type = process.platform === 'win32' ? 'junction' : undefined;
+  // A Windows link to a file needs rights a test may lack; a junction with that name is refused the same way.
+  symlinkSync(type ? outside : join(outside, 'one.jsonl'), join(transcripts, 'linked.jsonl'), type);
+  mkdirSync(join(transcripts, 'real'));
+  symlinkSync(outside, join(transcripts, 'real', 'subagents'), type);
+  symlinkSync(outside, folderOf(join(home, 'linked')), type);
+  write(join(transcripts, 'huge.jsonl'), call('t3', 'mcp__huge__read'));
+  truncateSync(join(transcripts, 'huge.jsonl'), 1024 ** 3 + 1);
+  for (const all of [false, true]) {
+    const report = mcpUsage(project, all);
+    expect(report.servers.map((s) => s.name)).toEqual(['inside']);
+    expect(report.files).toEqual({ read: 1, skipped: 2 });
+  }
+  expect(mcpUsage(join(home, 'linked'))).toMatchObject({ sessions: 0, files: { read: 0, skipped: 1 } });
+});
+
+it('says that nothing could be read instead of printing zeros', () => {
+  expect(formatMcpUsage(mcpUsage(project))).toMatch(/^No Claude Code session could be read for this project, so nothing is known about its MCP servers\./);
+  write(join(transcripts, 'one.jsonl'), 'broken');
+  const text = formatMcpUsage(mcpUsage(project, true));
+  expect(text).toMatch(/^No Claude Code session could be read for all projects.* 1 lines\./);
+  expect(text).not.toMatch(/Called|never called/);
+});
+
+it.each([['--usage', '--adopt'], ['--all']])('refuses %s %s', (...args) => {
+  const result = spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), resolve('src/cli.ts'), 'audit', ...args], { cwd: project, env: process.env, encoding: 'utf8' });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('usage: loadout audit');
+});
