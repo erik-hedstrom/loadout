@@ -205,7 +205,9 @@ async function main(): Promise<number> {
     if (values.usage) {
       const { mcpUsage, formatMcpUsage } = await import('./mcp-usage.js');
       const report = mcpUsage(process.cwd(), values.all);
-      console.log(values.json ? JSON.stringify(report, null, 2) : formatMcpUsage(report));
+      const text = values.json ? JSON.stringify(report, null, 2) : formatMcpUsage(report);
+      // Waited for, because process.exit() cuts off what a pipe has not taken yet (E31: other commands still do).
+      await new Promise<void>((written) => process.stdout.write(`${text}\n`, () => written()));
       return 0;
     }
     const { audit, formatAudit, formatAuditJson } = await import('./audit.js');

@@ -226,17 +226,19 @@ how to turn them off. It prints no prompts, outputs, arguments or paths, and
 
 - **Never called** means connected in at least one completely read session, and
   no call seen in any. A session with a skipped line or file, or without an
-  answer by Claude, is not completely read. Servers seen only in such sessions
-  are listed as not known, without advice.
+  answer by Claude, is not completely read, and a call in it can have been
+  missed, so the report shows how many of the connected sessions were. Servers
+  seen only in such sessions are listed as not known, without advice.
 - **Copied calls:** a resumed or branched session can repeat earlier calls. Each
   counts once, in the session it was made in, or in the first one by file name
   if that transcript is not read.
 - **Size:** the server's instructions, the names of its deferred tools with the
   descriptions and definitions sent along with them, and the definitions in a
   request, each from the first record in the main session that names the server.
-  Later repeats and definitions that tool search loads later are not in it. It
-  is the median of the completely read sessions. Tokens are a range, from 4 to
-  2.7 characters per token, which is an assumption.
+  Later repeats are not in it. A definition that tool search loaded counts only
+  when no earlier request was recorded with the server. The size is the median
+  of the completely read sessions. Tokens are a range, from 4 to 2.7 characters
+  per token, which is an assumption.
 - **What it can miss:** the transcript format is Claude Code's own and changes
   between versions, so the report gives the dates it covers and the lines it
   could not read. "Connected" is inferred from the instructions and tool lists

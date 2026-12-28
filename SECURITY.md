@@ -61,10 +61,12 @@ The opt-in trial journal stores ids, skill names and numbers, never prompt text
 
 `loadout audit --usage` is the only command that reads Claude Code's transcripts, which hold prompts and tool
 outputs. `mcpUsage` ([mcp-usage.ts](src/mcp-usage.ts)) opens them through `openConfined`, so a link does not lead it
-out of the `projects` folder. That folder, or one above it, may itself be a link, because people keep their Claude
-configuration elsewhere on purpose; it is resolved once, before the first read. Files are read line by line, skipping
-files over 1 GB and lines over 16 MB. The report holds server names, counts, sizes and dates. A tool name that is not
-made of letters, digits, `_` and `-` is refused, and a server's display name is reduced to them. Nothing is written or sent.
+out of the `projects` folder. Claude's configuration folder may itself be a link, because people keep it elsewhere on
+purpose; `projects` and what is in it may not, and a hard-linked transcript is skipped. The folder is resolved once,
+before the first read. Files are read line by line, skipping files over 1 GB and lines over 16 MB. The report holds
+server names, counts, sizes and dates. A tool name that is not made of letters, digits, `_` and `-` is refused, and so is
+a server's display name with a slash or a line break; the rest of a display name is reduced to those characters.
+Nothing is written or sent.
 
 ### HTTP MCP
 
