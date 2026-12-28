@@ -5,6 +5,37 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## C29 (2026-12-28): in one user's long sessions, a missing skill was rarely the problem between prompts, so no mid-session check is built
+
+Erik asked whether the classifier can notice that the work in a long session has changed, so that other skills or MCP servers are needed. loadout looks only at prompts. Before building a check between them, the first question was how
+often one would have something to find. $0: no Jev, no agent runs.
+
+**There is a lot of work between prompts.** In 68 main Claude Code sessions of two tooling projects (7 October to 28 December 2026), 63% of the model requests came more than 20 requests after the last prompt that loadout would route, and there were
+23 compactions in 10 sessions. The agent's own step descriptions drift: 30 to 49 requests after a prompt they are as far from its start as work on either side of a new prompt (cosine 0.739 and 0.732 with the local model).
+
+**But a skill was rarely missing there.** One labeller per part (Claude Opus 5.6) read places in the transcripts with the work before and after them, by a method written down first: every 25th request after a routed prompt, tasks given to subagents, and typed prompts for comparison.
+Part 1 is the two tooling projects. Part 2 is the same person's other projects, where sessions can move between code, documents, design, research and operations; it was added because part 1 hardly held work that needs a skill. A place counts when an expert would have opened a skill of
+the library (656) for the work ahead, the agent did not have it, and the last prompt did not already point to it.
+
+| Place | Part 1 | Part 2 | 95% over whole sessions, part 1 / part 2 |
+|---|---:|---:|---|
+| Every 25th request (34 / 60 sessions) | 4 of 83 (4.8%) | 4 of 100 (4.0%) | 0 to 13% / 1 to 8% |
+| Of these, the kind of work had changed since the prompt | not labelled | 0 of 13 | up to 30% of the sessions |
+| Subagent tasks (11 / 15 sessions) | 0 of 41 | 0 of 25 | up to 26% / 20% of the sessions |
+| Typed prompts (25 / 30 sessions) | 0 of 25 | 0 of 30 | up to 13% / 11% of the sessions |
+
+- **All eight are doubtful and "helpful", none "essential".** With every doubtful "no" counted as a yes it is 12% (4 to 23%) and 15% (9 to 21%). No missing MCP server or tool was found in either part. At 19 of 83 and 15 of 100 places an added note would have
+  interrupted delicate work.
+- **Rule fixed before labelling:** a share under 5%, or an interval that is not clearly above zero, speaks against building. The share is under 5% in both parts. Weighted by how many such places each session has, which was not the rule, it is 2.4% (0 to 8%) and 8.7% (1 to 18%): most of the latter comes from two long sessions.
+- **What a compaction loses is not answered.** loadout was not connected in any of these sessions, so no skill opened through it could be lost in their compactions, 23 in part 1 and 39 in part 2 (D38).
+- **No cheaper trigger stood out.** Of the eight, a check at a subagent's start would have found none, after a compaction one, at a new kind of tool or file two, although that fires at about 45% of all places. A fixed reminder to search could have found at most seven, if the agent followed it: not tested.
+
+**What it does not show.** loadout was off in all of these sessions: whether its prompt hook would already have found the skill was judged from the prompt's text. By the same strict reading only 2 of 25 and 6 of 30 typed prompts needed a skill at all, where the more generous judge of [C24](#c24-2026-12-26-on-one-users-real-prompts-half-got-a-helpful-skill-and-better-finished-work-is-not-shown) found 28 of 44 of
+the same person's prompts. A need that left no visible mistake was not counted. Thirteen places after a change of work are too few to rule out a real share there: with every doubtful "no" counted as a yes it is 4 of 13. Code was about half of part 2. It is one person, and labellers that knew what kind of place they read; the second one knew
+the result of part 1.
+
+The transcripts and labels are private. A second count of the labels with other code gave the same figures.
+
 ## D37 (2026-12-28): in one user's sessions a median of 13 MCP servers were connected and one was called
 
 Counted in the local transcripts of one user's 68 main Claude Code sessions in two tooling projects, 7 October to 28 December 2026, with a research script and not with `loadout audit --usage`, which came out of it.
