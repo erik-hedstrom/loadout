@@ -4,7 +4,8 @@
 useful skills as today's rule and fewer needless ones? If it passes, P60 becomes the default for prompts. It was chosen after about 110 tried
 rules, on requests used before, test splits included, so those cannot confirm it.
 
-**Status:** not run. Erik approved the run and the caps below on 2026-12-28. Nothing is chosen or tuned on these requests, whatever the outcome.
+**Status:** run on 2026-12-28, from 01:40 to 02:21 because Erik moved the start forward. **It failed** mark 1 and the veto on essential requests, so today's rule stays
+([scores](scores.md), [result](../../RESULTS.md#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off)). Below is the plan as it was before the run. Nothing is chosen or tuned on these requests, whatever the outcome.
 
 **The library, changed on 2026-12-28 before any request was written.** Erik took 578 of its 1,262 skills out, because his projects do not need them: Google Cloud, .NET, Azure, Lark, video and
 image generation, Obsidian, `lllllllama/rigorpilot-skills`, and K-Dense's science skills except `experimental-design` and `arbor`. That leaves 684 ([library.tsv](library.tsv), with the
