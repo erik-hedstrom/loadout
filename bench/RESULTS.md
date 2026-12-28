@@ -5,6 +5,21 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## D37 (2026-12-28): in one user's sessions a median of 13 MCP servers were connected and one was called
+
+Counted in the local transcripts of one user's 68 main Claude Code sessions in two tooling projects, 7 October to 28 December 2026, with a research script and not with `loadout audit --usage`, which came out of it.
+
+| Per session | Median | 90th percentile | Most |
+|---|---:|---:|---:|
+| MCP servers connected | 13 | 30 | 33 |
+| MCP servers called | 1 | 2 | 3 |
+
+The servers' fixed text at the start of a session (instructions, names of deferred tools, definitions sent upfront) was 43,899 characters at the median. The text of the servers that none of the 68 sessions called was 33,229 at the median. That is about 11,000 to 16,000
+and 8,300 to 12,300 tokens at 4 to 2.7 characters per token, which is an assumption.
+
+**Limits.** One user and two projects. "Connected" is inferred from the instructions and tool lists in the transcripts, and "called" counts attempts. No saving was measured: nothing was turned off and no session was compared. The transcripts are private, so the raw data is not in
+this repository and others cannot recompute the figures. Cost: $0.
+
 ## C5 (2026-12-28): asked about the whole library, Jev shows a useful skill more often, but also more needless and misleading ones, so the default stays
 
 Jev was asked about all 656 automatic skills instead of the 200 that the local search picks, on 430 new requests. The useful skills it was missing are there: a useful one is shown on 65% of the requests that need one instead of 49%. But

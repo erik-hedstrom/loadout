@@ -208,7 +208,9 @@ absolute `cwd` changes both: the server runs there, with that folder's packages
 
 Claude Code connects your MCP servers when a session starts and puts their
 instructions and tool names into its context. loadout cannot turn off a
-server it did not bring; you can.
+server it did not bring; you can. In
+[one user's sessions](../bench/RESULTS.md#d37-2026-12-28-in-one-users-sessions-a-median-of-13-mcp-servers-were-connected-and-one-was-called)
+a median of 13 servers were connected and 1 was called.
 
 ```bash
 loadout audit --usage          # Claude Code's sessions in this folder
@@ -226,6 +228,12 @@ how to turn them off. It prints no prompts, outputs, arguments or paths, and
   between versions, so the report gives the dates it covers and the lines it
   could not read. "Connected" is inferred from the instructions and tool lists
   recorded there. Resources, prompts and calls by hooks are not counted.
+  Servers whose names are the same up to a `__` count as one: `team__one` and
+  `team__two` become `team`.
+- **Folders it does not find:** Claude Code shortens the transcript folder of a
+  path over 200 characters, and uses the name in `CLAUDE_CODE_PROJECT_DIR_NAME`
+  [if you set it](https://code.claude.com/docs/en/sessions#name-the-project-directory-yourself).
+  Only `--all` finds those sessions.
 - **Tokens** are a range, from 4 to 2.7 characters per token, which is an
   assumption.
 - **The saving is not measured.** Claude Code's
