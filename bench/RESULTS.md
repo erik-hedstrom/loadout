@@ -20,8 +20,8 @@ the library (656) for the work ahead, the agent did not have it, and the last pr
 | Place | Part 1 | Part 2 | 95% over whole sessions, part 1 / part 2 |
 |---|---:|---:|---|
 | Places between prompts (34 / 60 sessions) | 4 of 83 (4.8%) | 4 of 100 (4.0%) | 0 to 13% / 1 to 8% |
+| Of these places, where the kind of work had changed since the prompt | not labelled | 0 of 13 | up to 30% of the sessions |
 | Sessions with such a place | 2 of 34 (5.9%) | 4 of 60 (6.7%) | 2 to 19% / 3 to 16% |
-| Of these, the kind of work had changed since the prompt | not labelled | 0 of 13 | up to 30% of the sessions |
 | Subagent tasks (11 / 15 sessions) | 0 of 41 | 0 of 25 | up to 26% / 20% of the sessions |
 | Typed prompts (25 / 30 sessions) | 0 of 25 | 0 of 30 | up to 13% / 11% of the sessions |
 
