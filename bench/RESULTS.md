@@ -5,6 +5,38 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## C5 (2026-12-28): asked about the whole library, Jev shows a useful skill more often, but also more needless and misleading ones, so the default stays
+
+Jev was asked about all 656 automatic skills instead of the 200 that the local search picks, on 430 new requests. The useful skills it was missing are there: a useful one is shown on 65% of the requests that need one instead of 49%. But
+the [method](results/2026-12-28-c5-whole-library/METHOD.md#marks) allowed no rise in needless lists of 5 points or more and no clear rise in misleading skills, and both occurred. So `maxCandidates` stays 200.
+
+| `jev-1.13.0` | Today, 200 candidates | Whole library, limit 0.5 | Gained / lost | Difference in points (95%) | |
+|---|---|---|---|---|---|
+| Useful skill shown, 180 requests that need one | 88 (49%, 42–56%) | 117 (65%, 58–72%) | 32 / 3 | +16.1 (10.0 to 21.9) | pass |
+| Something shown, 250 requests that need none | 70 (28%, 23–34%) | 87 (35%, 29–41%) | 28 / 11 | +6.8 (2.0 to 11.6) | **fail:** a rise of 5 points is not excluded |
+| A misleading skill shown, all 430 | 47 (11%, 8–14%) | 65 (15%, 12–19%) | 32 / 14 | +4.2 (1.1 to 7.4) | **veto:** a clear rise |
+| Useful skill shown, the 17 requests where the judge calls one essential | 13 | 16 | 3 / 0 | – | no veto |
+| Useful skill loaded, 180 | 72 | 85 | 20 / 7 | +7.2 (1.7 to 12.7) | information |
+| Skills shown: loaded + offered | 377: 145 + 232 | 625: 182 + 443 | | | |
+| Jev per prompt | 27,096 tokens, $0.0011 | 53,397 tokens, $0.0022 | | | |
+
+"Limit 0.5" shows nothing when "no skill needed" gets more than half of Jev's first answer. Without it the whole library shows a useful skill on 119 and something needless on 95. Today's 200 with it: 84 and 56.
+
+- **The extra misleading skills are only offered, not loaded** ([breakdown](results/2026-12-28-c5-whole-library/breakdown.md)). Loadout loads a misleading skill on 7 requests instead of 9. The lists get longer, 2.9 skills instead of 2.1, and all of the net rise is among the offered ones.
+  Loads that nobody needs do rise, from 40 to 53 of 250. This was looked at after the result, so it is a reason for a test on new requests and not a finding to act on.
+- **The gain is on the requests written for this test:** 79 → 108 of 162. On the 18 of C27's unused requests that need a skill it is 9 → 9. The new ones are from the five categories where C27 had the most requests that need a skill.
+- **Price and time.** Twice the Jev tokens, $1.10 more per 1,000 prompts, and more skills for the agent to read. The slowest of the wide requests took 403 ms at the median instead of 369, and 970 instead of 714 at the 95th percentile; that is an estimate, because the
+  test did not send all of them at the same moment. Jev answered every request of both arms within the hook's 8 seconds.
+
+**How it was run.** Codex (`gpt-6.2-sol`) wrote 537 requests in two rounds, 66 near-duplicates were removed, and Claude (Opus 5.6) labelled the rest before any was routed. With C27's 250 unused ones that made 721, 200 of which need a skill. 180 and
+250 were drawn by a hash; 47 of the 250 are everyday requests instead of the 60 wanted, so others stand in, as the method says. Jev was asked once per request, as the prompt hook does. The judge rated every skill shown, without being told by which search.
+A second count from the stored lists, with other code, gave the same figures.
+
+**Limits.** Requests written by a model; one judge for both the need and the ratings; one user's library; each request is the first of its session. The rates hold among requests that need a skill, and among those that do not, not for how often either
+occurs. Claude's tokens, the bill and the finished work were not measured.
+
+All tables: [scores.md](results/2026-12-28-c5-whole-library/scores.md). Cost: $1.12 of Jev and $4.79 of Claude at list price; Codex: 26 calls on the subscription.
+
 ## C5, first look (2026-12-28): asked about the whole library, Jev shows a useful skill more often on old requests; not confirmed, off by default
 
 On 63 of the 260 requests in [C27](#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off) that need a skill, Jev was never asked about a useful one, because the local
@@ -27,7 +59,7 @@ splits and both forms of C23's requests, dev and test together.
 - **Price:** about twice the Jev tokens, $0.0022 instead of $0.0011 per prompt, and more skills for the agent to read. The three further requests took no extra time at the median (397 ms instead of 396 ms).
 - **What is in the code:** `maxCandidates` may go up to 800, four requests, instead of 254. The default stays 200, and nothing changes up to 254.
 
-Next: a test on new requests, planned in [METHOD.md](results/2026-12-28-c5-whole-library/METHOD.md) and not run. A pass lets the change into the trial with Claude Code; it does not make it the default.
+The test on new requests is [above](#c5-2026-12-28-asked-about-the-whole-library-jev-shows-a-useful-skill-more-often-but-also-more-needless-and-misleading-ones-so-the-default-stays).
 All limits and both description lengths: [dev.md](results/2026-12-28-c5-whole-library/dev.md). Cost: $0.56 of Jev.
 
 ## C27 (2026-12-28): the stricter prompt rule loses useful skills on 600 new requests, so it stays off
