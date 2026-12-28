@@ -1,0 +1,63 @@
+260 requests need a skill. "Useful" is what the judge rated helpful.
+
+P60 loses the useful skill on 13:
+  9 the first answer gives "no skill needed" more than 0.2
+  4 its fit or share is too low, or three others come first
+by category:
+  10 documents
+  1 backend
+  1 apps
+  1 business
+
+Today's rule shows no useful skill on 128, and nothing at all on 102 of them. The useful skill was:
+  63 not among the 200 candidates
+  21 the judge rated no skill helpful after all
+  18 compared with the request, but the need score is below 0.5 (its fit is at least 0.6)
+  10 compared with the request, but the need score is below 0.5 (its fit is below 0.6)
+  8 compared with the request, but its fit is too low or others come first
+  8 among the 200 candidates, but not among the 8 that Jev's first answer puts first
+by category:
+  45 apps
+  28 web
+  27 documents
+  9 media
+  6 backend
+  4 business
+  3 ml
+  3 data
+  2 science
+  1 integrations
+
+Useful skills that were not compared, by request:
+  36 frontend-design
+  25 frontend-ui-engineering
+  6 docx
+  6 pdf
+  5 webapp-testing
+  4 experimental-design
+  3 vercel-react-native-skills
+  3 ux-copy
+  2 prototype
+  1 security-and-hardening
+  1 pdf--openai
+  1 data-visualization
+  1 brainstorming
+  1 impeccable
+  1 elevenlabs-stt
+  1 supabase
+  1 canvas-design
+  1 statistical-analysis--anthropics
+  1 elevenlabs-voice-isolator
+  1 logo-design-guide
+  1 supabase-postgres-best-practices
+  1 process-optimization
+  1 api-and-interface-design
+
+The search puts the first useful skill, of 656, on 239 requests that have one:
+  within 50: 111
+  within 100: 146
+  within 200: 176
+  within 254: 193
+  within 300: 202
+  within 400: 213
+  within 500: 224

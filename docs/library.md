@@ -230,8 +230,9 @@ cannot be written under `~/.loadout/sessions/hook/`.
 short list. The value measured is `"promptRule": { "none": 0.2, "fit": 0.6 }`. A prompt then gets nothing when Jev's
 first answer gives "no skill needed" more than `none`, and loadout skips the second request, unless the prompt names a
 skill. Otherwise it gets at most `maxSkills` skills, each with a fit of at least `fit` and a larger share than "no
-skill needed", and no "also relevant" list. `needThreshold` and `minShare` still apply. The rule was chosen on
-requests used before and is not confirmed on new ones ([C26](../bench/RESULTS.md#c26-2026-12-27-a-stricter-rule-for-prompts-shows-fewer-needless-skills-on-old-requests-not-confirmed-off-by-default)).
+skill needed", and no "also relevant" list. `needThreshold` and `minShare` still apply. On
+600 new requests it showed something on 41 instead of 98 of the 340 that need no skill, but a useful skill on only 120
+instead of 132 of the 260 that need one, so it is not the default ([C27](../bench/RESULTS.md#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off)).
 `loadout route`, the launcher and `find_tools` ignore it, so `loadout route` does not show what the hook would add.
 
 `skillFolders` defaults to `true`: `load_skill`, a skill the hook injects and, on

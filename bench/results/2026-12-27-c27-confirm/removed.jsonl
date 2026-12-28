@@ -1,0 +1,50 @@
+{"id":"c27-e-git-002","request":"stage just the fix in parser.py and leave the formatting changes unstaged","near":"c23-e-git-08","jaccard":0.78,"cosine":0.984}
+{"id":"c27-e-git-004","request":"write a short PR description from the diff against main","near":"e25-e25-1-04","jaccard":0.63,"cosine":0.922}
+{"id":"c27-e-git-005","request":"which commit removed the empty list check in mergeItems?","near":"c23-e-git-01","jaccard":0.5,"cosine":0.805}
+{"id":"c27-e-git-007","request":"rename the current branch to fix-empty-results","near":"c23-e-git-05","jaccard":0.71,"cosine":0.94}
+{"id":"c27-e-git-012","request":"undo my last commit and keep the changes staged","near":"e25-e25-6-04","jaccard":0.5,"cosine":0.86}
+{"id":"c27-e-git-023","request":"squash the last two commits and keep the first commit message","near":"e25-e25-1-02","jaccard":0.36,"cosine":0.879}
+{"id":"c27-e-edits-002","request":"rename getUsers to getActiveUsers and update all callers","near":"c23-e-edits-06","jaccard":0.43,"cosine":0.769}
+{"id":"c27-e-edits-003","request":"fix the typo in the empty cart message","near":"c23-e-edits-04","jaccard":0.57,"cosine":0.872}
+{"id":"c27-e-edits-006","request":"remove the unused imports from helpers.py","near":"e25-e25-2-10","jaccard":0.25,"cosine":0.87}
+{"id":"c27-e-edits-018","request":"shorten the save button label from Save Changes to Save","near":"v4-230","jaccard":0.57,"cosine":0.827}
+{"id":"c27-e-edits-020","request":"rename utils.js to stringUtils.js and fix the imports","near":"c23-e-edits-02","jaccard":1,"cosine":1}
+{"id":"c27-e-runs-010","request":"run the failing test on its own and then with the whole suite","near":"c27-e-runs-001","jaccard":0.3,"cosine":0.868}
+{"id":"c27-e-explain-002","request":"walk me through what happens when someone clicks Save","near":"c23-e-explain-02","jaccard":1,"cosine":1}
+{"id":"c27-e-explain-005","request":"which tests cover renaming a folder?","near":"c23-e-explain-09","jaccard":0.25,"cosine":0.918}
+{"id":"c27-e-explain-009","request":"where do we turn a file path into a display name?","near":"c23-e-explain-01","jaccard":0.5,"cosine":0.927}
+{"id":"c27-e-explain-023","request":"what's the difference between loadSettings() and reloadSettings()?","near":"v4-306","jaccard":0.43,"cosine":0.486}
+{"id":"c27-e-fixes-011","request":"make the error message go away once the two passwords match","near":"c23-e-fixes-03","jaccard":0.45,"cosine":0.918}
+{"id":"c27-e-fixes-015","request":"the delete prompt shows the previous file's name. make it show the file I just selected","near":"c23-e-fixes-04","jaccard":0.38,"cosine":0.86}
+{"id":"c27-e-chat-008","request":"why does the save button stay disabled after I clear the error?","near":"c23-e-fixes-09","jaccard":0.25,"cosine":0.873}
+{"id":"c27-web-013","request":"Can you build me a tip calculator that splits the bill evenly and lets me choose whether to tip on the tax?","near":"c23-apps-05","jaccard":0.45,"cosine":0.923}
+{"id":"c27-web-015","request":"My React checkout form loses everything I typed when I go back to edit the shipping address. Help me track down the cause and fix it.","near":"c1-web-03","jaccard":0.47,"cosine":0.822}
+{"id":"c27-web-016","request":"I'd like a plain HTML page for my wedding where guests can check the schedule, get directions to the venue and RSVP by email.","near":"v4x-web-19","jaccard":0.05,"cosine":0.853}
+{"id":"c27-backend-007","request":"Can you explain database indexes to me using a library catalog?","near":"v4-308","jaccard":0.5,"cosine":0.876}
+{"id":"c27-backend-009","request":"I'm getting duplicate Stripe webhooks. How should I handle them?","near":"c23-backend-06","jaccard":0.57,"cosine":0.892}
+{"id":"c27-backend-012","request":"I store appointment times in UTC. How do I find all appointments that fall on a given calendar day in the customer's time zone?","near":"c23-backend-19","jaccard":0.42,"cosine":0.919}
+{"id":"c27-backend-024","request":"My nightly import takes about an hour, and sometimes the next run starts before the first one finishes. How can I prevent overlapping runs across two servers?","near":"c23-backend-07","jaccard":0.5,"cosine":0.945}
+{"id":"c27-documents-002","request":"I need a plain-English summary of this lease.","near":"c1-documents-13","jaccard":0.44,"cosine":0.93}
+{"id":"c27-documents-006","request":"Can you fix the weird spacing in my Word doc?","near":"c1-documents-18","jaccard":0.5,"cosine":0.849}
+{"id":"c27-documents-008","request":"Help me write a thank-you note to my neighbor for shoveling my driveway.","near":"c23x-c23-writing-11","jaccard":0.12,"cosine":0.888}
+{"id":"c27-documents-023","request":"I need an editable Word version of this PDF. Please keep the tables intact so I can add rows to them later.","near":"c1-documents-15","jaccard":0.24,"cosine":0.871}
+{"id":"c27-documents-045","request":"I need a polite way to decline a wedding invitation.","near":"c23-business-01","jaccard":0.43,"cosine":0.819}
+{"id":"c27-business-004","request":"I need a quick agenda for a quarterly planning meeting.","near":"c23-business-26","jaccard":0.43,"cosine":0.883}
+{"id":"c27-business-011","request":"What should I ask before buying into a franchise?","near":"c23-business-02","jaccard":0.6,"cosine":0.73}
+{"id":"c27-data-003","request":"Can you alphabetize my guest list by surname and flag duplicates?","near":"c23-data-18","jaccard":0.38,"cosine":0.906}
+{"id":"c27-data-006","request":"Can you turn my messy meeting notes into a table of decisions?","near":"c1-data-02","jaccard":0.75,"cosine":0.949}
+{"id":"c27-data-030","request":"Can you check my inventory export for negative quantities, missing SKUs and repeated serial numbers? I’d like the original row numbers for each issue.","near":"c1-data-12","jaccard":0.3,"cosine":0.9}
+{"id":"c27-ml-003","request":"Why does my validation loss climb while my training loss keeps falling?","near":"c23-ml-09","jaccard":0.33,"cosine":0.916}
+{"id":"c27-ml-006","request":"Can I train a classifier with just 80 labeled photos?","near":"c23-ml-04","jaccard":0.5,"cosine":0.918}
+{"id":"c27-ml-009","request":"I want to cluster customer reviews by topic. Where do I start?","near":"c23-ml-03","jaccard":0.23,"cosine":0.896}
+{"id":"c27-science-001","request":"Why can I see my breath on some chilly mornings but not others?","near":"c23-science-03","jaccard":1,"cosine":1}
+{"id":"c27-devops-011","request":"I want GitHub Actions to deploy my app to staging whenever a pull request merges into main. Production should require my approval.","near":"c1-devops-04","jaccard":0.33,"cosine":0.859}
+{"id":"c27-security-009","request":"I'm setting up Wi-Fi for a small café. Walk me through keeping customers’ devices separate from the till and the office printer.","near":"c23-security-08","jaccard":0.53,"cosine":0.862}
+{"id":"c27-security-029","request":"I maintain a GitHub repository for a volunteer group. Someone pasted a live API key into an issue yesterday and edited it out a few minutes later. Walk me through how to handle the exposure, check for unexpected usage and update the application without interrupting service.","near":"c23x-c23-security-02","jaccard":0.07,"cosine":0.857}
+{"id":"c27-everyday-002","request":"How do I get coffee out of a white cotton shirt?","near":"c1-everyday-13","jaccard":0.67,"cosine":0.816}
+{"id":"c27-media-038","request":"I'm planning a 30-second video for a bakery that opens before sunrise. Can you sketch out a shot list that follows one batch of rolls from the oven to the first customer's bag? I'll be filming alone with a phone and a small tripod, and I have about an hour in the shop.","near":"c1x-c1-media-05","jaccard":0.12,"cosine":0.874}
+{"id":"c27-media-047","request":"Can you blur my license plate throughout this clip?","near":"v4-269","jaccard":0.2,"cosine":0.867}
+{"id":"c27-web-131","request":"I need a polite way to say my commissions are closed.","near":"c1-writing-12","jaccard":0.43,"cosine":0.694}
+{"id":"c27-web-158","request":"I’d like to make a little browser tool that picks a random dinner from a list I enter. Let me rule out anything we ate this week.","near":"c27-apps-019","jaccard":0.26,"cosine":0.903}
+{"id":"c27-data-097","request":"I’m planning a garden and have attached my seed packet spreadsheet. Make me a sowing calendar using May 10 as the last frost date and the timing instructions in each row.","near":"c27-apps-041","jaccard":0.12,"cosine":0.873}
+{"id":"c27-apps-106","request":"I’d like a little web page where I can paste a list of names and split everyone into teams of roughly equal size.","near":"c23-web-19","jaccard":0.32,"cosine":0.919}

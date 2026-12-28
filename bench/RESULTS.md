@@ -5,6 +5,46 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## C27 (2026-12-28): the stricter prompt rule loses useful skills on 600 new requests, so it stays off
+
+The rule of [C26](#c26-2026-12-27-a-stricter-rule-for-prompts-shows-fewer-needless-skills-on-old-requests-not-confirmed-off-by-default)
+cost next to nothing on the requests that chose it. On requests nobody had tuned on, it still cuts needless lists by more than half, but it also takes away
+useful skills, possibly more than the 5 points that the [method](results/2026-12-27-c27-confirm/METHOD.md#marks) allowed. So today's rule stays, and
+[`promptRule`](../docs/library.md#configuration) stays off by default.
+
+Both rules on the same stored `jev-1.13.0` answers:
+
+| | Today's rule | Stricter rule | Only the stricter / only today's | Difference in points (95%) | |
+|---|---|---|---|---|---|
+| Useful skill shown, 260 requests that need one | 132 (51%, 45–57%) | 120 (46%, 40–52%) | 1 / 13 | -4.6 (-7.3 to -1.9) | **fail:** a loss of 5 points is not excluded |
+| Something shown, 340 requests that need none | 98 (29%, 24–34%) | 41 (12%, 9–16%) | 1 / 58 | -16.8 (-20.9 to -12.8) | pass |
+| Useful skill shown, the 21 requests where the judge calls one essential | 21 | 20 | 0 / 1 | – | **fail:** no net loss allowed |
+| A misleading skill shown, all 600 | 70 | 17 | 1 / 54 | -8.8 (-11.4 to -6.6) | no veto |
+| Skills shown (misleading) | 563 (79) | 287 (19) | | | |
+
+- **What the stricter rule loses.** 10 of the 13 are document requests: there it shows a useful skill on 30 of 67 instead of 40, elsewhere on 90 of 193
+  instead of 92. On 9 of the 13 the first answer gives "no skill needed" more than 0.2. On the other 4 the skill's fit or share is too low, or three others come first.
+- **What it saves:** at most 20.7% of the Jev tokens, by skipping the second request for 394 of the 600. The bound leaves out prompts that name a skill.
+- **The larger loss is in today's rule.** It shows no useful skill on 128 of the 260, and nothing at all on 102 of those. On 63 of the 128 Jev was never asked about
+  one: of the skills the judge rated helpful, the free local search put none among the 200 candidates, out of 656.
+  (The judge rated what was shown and what it had named itself, not all candidates.) Mostly that is a request to build an app or a web page, and `frontend-design` or
+  `frontend-ui-engineering`. The highest `maxCandidates`, 254, would let 17 of the 63 through. On 28 more, Jev compared a useful skill but the need score was
+  below 0.5. On 21 the judge named a skill before the routing and then rated none helpful. On the last 16 Jev ranked or rated the useful skill too low. ([Counts](results/2026-12-27-c27-confirm/misses.txt), made after the scores.) These
+  requests can show the problem, but not test a remedy for it.
+- **Not opened:** the comparison with `jev-1.16.0` and the check on synthetic libraries, which the method allows only after a pass. The answers of 1.16.0 are stored and have not been scored.
+- **One user's 44 real prompts,** which helped to choose the rule: useful 23 → 22 of 31 (3 gained, 4 lost), needless 8 → 4 of 13, skills shown 137 → 80, misleading
+  14 → 12. Too few to say more. Their text, answers and notes stay private.
+
+**How it was run.** Codex (`gpt-6.2-sol`) wrote 900 requests in two rounds, 50 near-duplicates were removed, and Claude (Opus 5.6) labelled the other 850 before any was routed:
+281 need a skill. 600 were drawn as the method says, and Jev answered all of them on both versions. The judge then rated every skill shown or named, without being told by which rule, and left none
+unrated. A second count from the raw rows, with other code, gave the same figures for both marks.
+
+**Limits.** Requests written by a model; one judge for both the need and the ratings; one user's library, cut from 1,262 to 684 skills the same night; each request is the
+first of its session. The rates hold among requests that need a skill, and among those that do not, not for how often either occurs. Finished work was not measured.
+
+Tables by need, theme and length: [scores.md](results/2026-12-27-c27-confirm/scores.md). Cost: $1.03 of Jev ($1.37 at the full price of 1.16.0) and $7.06 of Claude at list price; for the 44 prompts
+$0.08 ($0.10) and $0.82; Codex: 41 calls on the subscription.
+
 ## D31 (2026-12-27): on Windows a new hook process no longer loads the embedding model
 
 On one Windows laptop, loading the embedding model held up every new process that used it, for 7 to 12 seconds in this
@@ -59,11 +99,10 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
 | C1 dev | 33 → 32 of 44 | 25 → 18 of 55 | 188 → 102 | 1 → 1 |
 | E25's everyday requests | none needed | 32 → 17 of 90 | – | – |
 
-- **Not confirmed, and chosen on test requests.** About 110 rules were compared on these requests, on the synthetic
+- **Not confirmed: on new requests it loses useful skills ([C27](#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off)). Chosen on test requests.** About 110 rules were compared on these requests, on the synthetic
   test split below, and on 84 private prompts from one user's sessions. The table includes test-split requests: C1's,
   and by the same hash about two thirds of C23's and E25's. So this broke the rule never to tune on test. Read the
-  table as the outcome of a search, not as a test. None of these requests can test a prompt rule again: only new ones decide whether this rule
-  becomes the default.
+  table as the outcome of a search, not as a test. None of these requests can test a prompt rule again.
 - **Not shown: better work.** The rule removes skills that agents may ignore anyway. It also finds no more of the
   needed skills: on C1 it shows a useful one on 1 request fewer in each split.
 - **Counting.** "Needed" is the blind judge's label on all requests; C23's own tables count its everyday requests as
@@ -85,7 +124,6 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
 `bench/score.ts` gives the C23 and C1 figures from the stored rows (C1: `results/2026-10-08T13-13-52-sweep`, with `--split`), and
 `test/prompt-rule.test.ts` checks the C23 and synthetic ones. The everyday rows, in `results/2026-12-24T17-40-24-sweep/`, have no
 labels and were counted with the same code. The number of rules tried is an estimate from working notes.
-[C27](results/2026-12-27-c27-confirm/METHOD.md) is the method for confirming the rule on new requests. It has not run.
 
 ## D34 (2026-12-27): most prompt events in one user's agent sessions are notices
 

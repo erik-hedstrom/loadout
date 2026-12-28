@@ -1,0 +1,17 @@
+[
+ "Can you convert my 5K times from minutes and seconds to seconds?",
+ "I need the range of these scores: 83, 91, 76, 88, 95.",
+ "I’ve got 17 red marbles and 34 blue. What’s the simplest red-to-blue ratio?",
+ "Can you strip the tracking parameters from my list of links?",
+ "I’ve attached my reading history from Goodreads. Which authors have I read the most books by? Count each title once, even if I’ve reread it.",
+ "My lab partners recorded some weights in grams and others in ounces. Please convert everything in the attached sheet to grams and keep the original measurements alongside them.",
+ "I’m making a seating plan for a fundraiser. From the attached booking list, tally how many tables I’ll need for each party size if groups of more than eight split across tables of eight.",
+ "I exported my phone’s location history as JSON. Can you map the places I stopped for at least an hour and label each stop with the date?",
+ "I need to anonymize the attached interview transcripts. Give each participant a consistent pseudonym across all files and put the name lookup table in a separate file.",
+ "I’m checking whether our two judges scored the same performances similarly. Using the attached scorecards, show me where their scores differed by more than five points and whether one judge generally scored higher.",
+ "I’ve pasted our relay results below. Can you work out each swimmer’s individual split from the cumulative times and circle the fastest split on each team’s result sheet?",
+ "I’m trying to figure out how often we run out of bikes at each docking station. The attached file gives the number available every five minutes. Treat consecutive zero readings as one incident and show me when each incident started, how long it lasted and which stations lost the most hours overall.",
+ "I have a spreadsheet of auction bids with one row per bid. For each lot, I need the winning bidder, the final price and the difference between the winning bid and the highest bid from someone else. If two people offered the same amount, the earlier bid wins.",
+ "I’m preparing a correction to our annual report. We calculated the overall pass rate by averaging the percentages for each training centre. Please use the attached counts of candidates and passes to calculate the correct overall rate and tell me how many percentage points the published figure was off by.",
+ "I’ve attached a year of hourly electricity prices and a file showing when I charged my car and how much energy each session used. What would I have saved if I’d started each session at midnight on the following night? Assume the car draws power at a steady rate throughout each session and keep the original duration."
+]

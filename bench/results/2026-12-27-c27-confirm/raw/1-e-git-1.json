@@ -1,0 +1,22 @@
+[
+ "show me what changed since my last commit",
+ "stage just the fix in parser.py and leave the formatting changes unstaged",
+ "write a short PR description from the diff against main",
+ "which commit removed the empty list check in mergeItems?",
+ "rename the current branch to fix-empty-results",
+ "check whether my branch is behind main",
+ "split the last commit into separate commits for the fix and the tests",
+ "review this PR for changes that could break existing callers",
+ "undo my last commit and keep the changes staged",
+ "find any files I accidentally committed under build/",
+ "rebase this branch onto main and flag any conflicts",
+ "give me three short title options for this pull request",
+ "show me the commits on this branch that haven't landed on main yet",
+ "add a test plan to the PR description using the tests in this branch",
+ "unstage README.md but keep my edits",
+ "check the staged diff for leftover debug prints",
+ "squash the last two commits and keep the first commit message",
+ "who last changed the default timeout in client.py?",
+ "draft a reply to the PR comment asking why we sort twice in getResults",
+ "push the current branch and set its upstream"
+]

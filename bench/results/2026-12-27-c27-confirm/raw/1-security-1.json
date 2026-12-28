@@ -1,0 +1,22 @@
+[
+ "How do I lock down my phone before handing it in for repairs?",
+ "I got a text about an unpaid toll. How do I check it safely?",
+ "Help me explain two-factor authentication to my dad.",
+ "I lost my work badge on the train. Who should I tell?",
+ "Can I safely recycle a laptop with a dead screen?",
+ "I accidentally shared a Google Drive folder with everyone at my company. How do I narrow access and check who opened the files?",
+ "I'm setting up Wi-Fi for a small café. Walk me through keeping customers’ devices separate from the till and the office printer.",
+ "I keep getting sign-in approval prompts while I'm asleep. What should I do first, and how can I tell whether anyone got into my account?",
+ "I'm writing a staff handbook. Draft a short policy on what employees can put in calendar invites when discussing confidential client matters.",
+ "I want to switch password managers. How do I move my logins over and make sure I’ve cleaned up any temporary copies afterward?",
+ "My landlord wants a photo of my passport by email. Help me write a polite reply asking for a safer way to verify my identity.",
+ "I run a community forum and one of our moderators just quit. Give me a checklist for removing their access across Discord, WordPress and our shared inbox.",
+ "I'm reviewing a pull request that adds debug logging to our checkout service. What fields should I look for to keep payment and customer data out of the logs?",
+ "I've got a baby monitor that only works with an app. What should I check before I let it connect to my home network?",
+ "I need a plain-English explanation of how ransomware could affect our dental practice, including what happens to appointments if we lose access to patient records.",
+ "I’m the only person at our nonprofit who has access to the domain registrar, and I’ll be on leave for three months. Help me set up a way for our director to handle renewals and urgent DNS changes while I’m away. We each have a work email address and a hardware security key.",
+ "I clicked a link in what looked like a delivery email and entered my name, address and card number. I’ve already frozen the card in my banking app. What else should I do today, and what should I watch for over the next few weeks?",
+ "We’re choosing a service to transcribe interviews for a research project. Some participants will discuss sensitive health information. I need a list of questions to send vendors about who can access recordings, where the data goes, how long they keep it and whether we can verify deletion.",
+ "I back up our family photos to an external drive every Sunday, but the drive stays plugged into my desktop all week. Can you help me design a backup routine that would let me recover from both ransomware and a house fire? I’d like to keep the monthly cost under $10.",
+ "I maintain a GitHub repository for a volunteer group. Someone pasted a live API key into an issue yesterday and edited it out a few minutes later. Walk me through how to handle the exposure, check for unexpected usage and update the application without interrupting service."
+]

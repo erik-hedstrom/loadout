@@ -44,7 +44,7 @@ export interface Config {
    * Prompt hook only, and off unless set: one short list instead of the fit rules above. Nothing is shown when the wide
    * answer puts "no skill needed" above `none`. Otherwise up to maxSkills skills in close order, each with an expected fit
    * of at least `fit`, a share of at least minShare, and a larger share than "no skill needed". needThreshold still applies.
-   * Measured with { none: 0.2, fit: 0.6 }, on requests used before (bench/RESULTS.md, C26).
+   * Measured with { none: 0.2, fit: 0.6 }: on new requests it also loses useful skills (bench/RESULTS.md, C27).
    */
   promptRule?: { none: number; fit: number };
   /** Tier used when the router cannot decide (lexical backend). */

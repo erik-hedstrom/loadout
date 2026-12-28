@@ -1,0 +1,22 @@
+[
+ "where does the search box get its initial value?",
+ "quick check, does this loop ever visit the last item twice?",
+ "I renamed the helper to trimSpaces. did I miss any callers?",
+ "what's the shortest command to run just the sorting tests?",
+ "leave the debug prints in for now, I'm still chasing that empty result",
+ "why does the save button stay disabled after I clear the error?",
+ "can you walk me through the early return in loadSettings?",
+ "just noticed the footer wraps at 800 pixels wide. can you take a look?",
+ "which of these two functions actually writes to disk, save or flush?",
+ "how far back does the typo in the welcome message go?",
+ "is there already a helper for splitting a list into pairs?",
+ "remind me why we make a copy before sorting the names",
+ "what happens if I pass an empty string to findUser?",
+ "could you show me a small example of how to call groupByDate?",
+ "heads up, the failing test passes when I run it alone",
+ "does the order of the imports matter here?",
+ "what changed in the last commit under src/search?",
+ "can we drop the second null check in readLine?",
+ "I'm seeing two welcome messages on startup. where do they come from?",
+ "give me a quick rundown of the edits I have locally"
+]

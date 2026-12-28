@@ -1,0 +1,22 @@
+[
+ "run the full test suite and show me the first failure",
+ "does the build still pass with my local changes?",
+ "run the tests for parseDate and check which inputs fail",
+ "how long does a clean build take?",
+ "check the latest build log for warnings about unused variables",
+ "run the failing test on its own and then with the whole suite",
+ "which five tests took the longest on the last run?",
+ "look through the server logs for errors around noon today",
+ "run the login tests ten times and count how often they fail",
+ "what did the test in cart.test.js expect for the empty cart total?",
+ "build the app and save the output to build.log",
+ "check the test output for skipped tests and tell me why they were skipped",
+ "find the first error in build.log and show me the ten lines above it",
+ "run the tests in the utils directory and stop at the first failure",
+ "did the last build finish or did it time out?",
+ "check whether the same error shows up in both the client and server logs",
+ "run the test suite with two workers and see if anything hangs",
+ "which file was the compiler processing when the build failed?",
+ "watch the app log for a minute and count the timeouts",
+ "compare the last two test runs and list any new failures"
+]

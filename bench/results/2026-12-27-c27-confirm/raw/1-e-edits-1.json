@@ -1,0 +1,22 @@
+[
+ "rename getUsers to getActiveUsers and update all callers",
+ "fix the typo in the empty cart message",
+ "pull the repeated page size of 25 into a constant",
+ "remove the unused imports from helpers.py",
+ "make the search box ignore leading and trailing spaces",
+ "rename the loop variable in printOrders from i to order",
+ "add a blank line between the two functions in strings.js",
+ "change the default sort order to newest first",
+ "drop the debug print at the end of loadSettings",
+ "move the filename checks into a helper called isValidFilename",
+ "use an early return in sendReminder when the email address is missing",
+ "shorten the save button label from Save Changes to Save",
+ "replace the nested ternary in getStatusLabel with if statements",
+ "rename utils.js to stringUtils.js and fix the imports",
+ "remove the commented out version of buildMenu",
+ "make formatName skip the middle initial when it's empty",
+ "change the retry limit from 3 to 5 in fetchResults",
+ "use the existing pluralize helper for the item count",
+ "rename the isHidden flag to isVisible and flip the logic everywhere it's used",
+ "add a trailing newline to the output of printSummary"
+]

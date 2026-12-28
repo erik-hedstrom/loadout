@@ -1,0 +1,12 @@
+[
+ "Why does my banana bread sink in the middle as it cools?",
+ "My earbuds sound muffled only during calls. How do I fix that?",
+ "I’m getting `KeyError: 'email'` from `row['email']` in Python. When I print the CSV headers, the first one is `'\\ufeffemail'`. What should I change?",
+ "I set my thermostat to 21°C, but every weekday at 8 a.m. it drops to 17°C. Where should I look to figure out what’s overriding my setting?",
+ "I need help correcting an Excel formula. I’m using `=COUNTIF(B2:B500,\"<>Closed\")` to count open tickets, and it’s counting rows where I haven’t entered a status yet.",
+ "My bike chain skips when I pedal hard uphill. I just put on a new chain, and it only happens on the two smallest rear cogs. How can I pinpoint the cause?",
+ "I can run `npm test` locally, but GitHub Actions fails on `import Header from './Header'`. The file is called `header.tsx`. Can you explain why the same commit behaves differently and show me the cleanest fix?",
+ "I’m trying to work out why my sourdough has a gummy stripe along the bottom. I bake a 900 g loaf in a preheated Dutch oven for 20 minutes covered and 25 minutes uncovered at 230°C. I usually slice it while it’s still warm. What should I change first to narrow down the cause?",
+ "I have a PostgreSQL report that should list every customer and the number of orders they placed in December. Customers with zero orders disappear when I add `WHERE o.created_at >= DATE '2026-12-01' AND o.created_at < DATE '2027-01-01'` after my `LEFT JOIN orders o ON o.customer_id = c.id`. How do I fix the query and make sure those customers get a count of zero?",
+ "I moved my washing machine to clean behind it yesterday, and now it stops just before the spin cycle with water still in the drum. I can hear a low hum when I select drain. Could you walk me through what I can safely check myself and when I should call a repair technician?"
+]
