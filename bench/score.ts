@@ -21,7 +21,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { capabilityKey } from '../src/library.js';
-import { decide, NONE, type Policy } from '../src/route.js';
+import { decide, needScore, NONE, type Policy } from '../src/route.js';
 import { isEntry, pairedInterval, readJsonl, splitOf, wilson } from './lib.js';
 import { candidate, storedPolicy } from './need-audit.js';
 import { benchmarkFailure } from './redact.js';
@@ -78,13 +78,17 @@ export function policyOf(json = '{}'): Scored {
 
 /** The skills a policy puts in front of the agent, loaded or offered, and the one it injects. */
 export function shown(raw: Raw, policy: Scored): { keys: string[]; injected?: string } {
-  const d = decide(raw, new Map(raw.shortlist.map((k) => [k, candidate(raw.sources?.[k])])), policy);
-  const rule = policy.promptRule, ends = d.quiet || (rule !== undefined && noneShare(raw.wide.pick) > rule.none);
-  const listed = !rule ? [...d.selected, ...d.suggested]
-    : ends ? [] : d.scored.filter((s) => s.p >= rule.fit && s.share! >= policy.minShare && s.share! > noneShare(raw.close.pick)).slice(0, policy.maxSkills);
-  // A clear winner has most of the close share and an exact fit, so the rule lists it too unless it ends the prompt.
-  const injected = ends ? undefined : d.selected.find((s) => s.inject);
-  return { keys: listed.map((s) => capabilityKey(s.capability)), ...(injected ? { injected: capabilityKey(injected.capability) } : {}) };
+  const { promptRule: rule, ...plain } = policy;
+  let { shortlist } = raw, by: Policy = plain;
+  if (rule) {
+    // The need score comes from the best candidate, also when the rule then drops it.
+    if (needScore(raw) < policy.need || noneShare(raw.wide.pick) > rule.none) return { keys: [] };
+    shortlist = shortlist.filter((k) => (raw.close.pick[k] ?? 0) > noneShare(raw.close.pick));
+    by = { ...plain, need: 0, fitBy: 'expected', fit: rule.fit, winner: undefined, maxShown: 0 };
+  }
+  const d = decide({ ...raw, shortlist }, new Map(shortlist.map((k) => [k, candidate(raw.sources?.[k])])), by);
+  const injected = d.selected.find((s) => s.inject);
+  return { keys: [...d.selected, ...d.suggested].map((s) => capabilityKey(s.capability)), ...(injected ? { injected: capabilityKey(injected.capability) } : {}) };
 }
 
 export interface Outcome { need: Blind['need']; ratings: (Rating | undefined)[]; injected?: Rating | 'unrated'; tokens: number; stopped: number }

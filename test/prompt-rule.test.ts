@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { readJsonl } from '../bench/lib.js';
 import { storedPolicy } from '../bench/need-audit.js';
 import { readLabels, score, shown as show, totals, type Scored } from '../bench/score.js';
+import { NONE } from '../src/route.js';
+import type { SweepRow } from '../bench/sweep.js';
 import type { RawRouting } from '../src/types.js';
 
 const RESULTS = join(import.meta.dirname, '../bench/results');
@@ -44,5 +46,46 @@ describe('on stored Jev answers', () => {
       else at[1] += Number(shown.length > 0);
     }
     expect(got).toEqual(expected);
+  });
+});
+
+describe('the rule, for any values', () => {
+  type Answer = { share: number; fit: number };
+  const raw = (skills: Record<string, Answer>, o: { wideNone?: number; closeNone?: number; need?: number } = {}): RawRouting => ({
+    model: 'fake', candidates: Object.keys(skills), shortlist: Object.keys(skills), sources: Object.fromEntries(Object.keys(skills).map((k) => [k, `skill:${k}`])),
+    wide: { pick: { ...Object.fromEntries(Object.keys(skills).map((k) => [k, 0.1])), ...(o.wideNone === undefined ? {} : { [NONE]: o.wideNone }) }, need: { need_procedure: o.need ?? 1, general_enough: 1 - (o.need ?? 1) }, tier: {}, inputTokens: 1, ms: 1 },
+    close: {
+      pick: { ...Object.fromEntries(Object.entries(skills).map(([k, s]) => [k, s.share])), ...(o.closeNone === undefined ? {} : { [NONE]: o.closeNone }) },
+      fit: Object.fromEntries(Object.entries(skills).map(([k, s]) => [k, { '3': s.fit, '0': 1 - s.fit }])),
+      specific: Object.fromEntries(Object.keys(skills).map((k) => [k, o.need ?? 1])), inputTokens: 1, ms: 1,
+    },
+  });
+  const keys = (answers: RawRouting, change: Partial<Scored> = {}) => show(answers, { ...P60, ...change }).keys;
+  const four = { a: { share: 0.4, fit: 0.9 }, b: { share: 0.3, fit: 0.9 }, c: { share: 0.15, fit: 0.9 }, d: { share: 0.12, fit: 0.9 } };
+
+  it('gives one list in close order, within the limits of the policy', () => {
+    expect(keys(raw(four))).toEqual(['a', 'b', 'c']);
+    expect(keys(raw({ b: four.b, a: four.a }))).toEqual(['a', 'b']);
+    expect(keys(raw(four), { maxSkills: 1 })).toEqual(['a']);
+    expect(keys(raw(four), { minShare: 0.2 })).toEqual(['a', 'b']);
+    expect(keys(raw(four, { need: 0.45 }))).toEqual([]);
+    expect(keys(raw(four, { need: 0.45 }), { need: 0.4 })).toEqual(['a', 'b', 'c']);
+  });
+
+  it('compares each skill with "no skill needed", which counts as zero when Jev leaves it out', () => {
+    expect(keys(raw(four, { closeNone: 0.15 }))).toEqual(['a', 'b']);
+    expect(keys(raw(four, { wideNone: 0.2 }))).toEqual(['a', 'b', 'c']);
+    expect(keys(raw(four, { wideNone: 0.21 }))).toEqual([]);
+    expect(keys(raw({ a: { share: 0.4, fit: 0.6 }, b: { share: 0.3, fit: 0.59 } }))).toEqual(['a']);
+  });
+
+  it('injects only what it shows', () => {
+    const rows = readJsonl<SweepRow>(join(C23, 'short-1.13.0/decisions.jsonl')).flatMap((r) => (r.raw ? [r.raw] : []));
+    const loose = { inject: { wide: 0.1, share: 0.2, exact: 0.4 } };
+    for (const policy of [P60, { ...P60, promptRule: { none: 0.2, fit: 1 } }, { ...P60, ...loose }]) {
+      const got = rows.map((r) => show(r, policy)).filter((s) => s.injected);
+      expect(got.length).toBeGreaterThan(0);
+      for (const { keys, injected } of got) expect(keys[0]).toBe(injected);
+    }
   });
 });
