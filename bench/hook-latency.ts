@@ -70,7 +70,7 @@ export function replayPreload(replies: SystemOneResponse[], endpoint: string): s
 }
 
 /** Steps the child reports. The indented ones are inside the step above them. */
-const CHILD_STEPS = ['node start', 'imports', 'loadConfig', 'scanLibrary', 'cachedEmbeddings', '  transformers import', 'repoSignals',
+const CHILD_STEPS = ['node start', 'imports', 'loadConfig', 'scanLibrary', 'cachedEmbeddings', 'repoSignals',
   'promptContext', '  Jev wide', '  Jev close', 'output', 'other', 'process start and exit'] as const;
 type ChildStep = typeof CHILD_STEPS[number];
 
@@ -93,10 +93,8 @@ function timingPreload(out: string, dist: string): string {
       if (typeof result?.then !== 'function') { add(step, start); return result; }
       return result.finally(() => add(step, start));
     };
-    let requested;
-    globalThis.hookLatency = { timed, imported: () => add('  transformers import', requested) };
+    globalThis.hookLatency = { timed };
     const wrap = (name) => 'export const ' + name + ' = hookLatency.timed(' + JSON.stringify(name) + ', real.' + name + ');';
-    const TRANSFORMERS = '@huggingface/transformers';
     const wrappers = {
       'config.js': wrap('loadConfig'), 'library.js': wrap('scanLibrary'), 'repo.js': wrap('repoSignals'), 'hook.js': wrap('promptContext'),
       'embed.js': wrap('cachedEmbeddings'),
@@ -106,17 +104,13 @@ function timingPreload(out: string, dist: string): string {
       resolve(specifier, context, next) {
         const found = next(specifier, context);
         if (context.parentURL?.endsWith('?timed')) return found;
-        if (specifier === TRANSFORMERS) { requested ??= performance.now(); return { ...found, url: found.url + '?timed' }; }
         const file = found.url.startsWith(${JSON.stringify(dist)}) ? found.url.slice(${dist.length}) : '';
         return Object.hasOwn(wrappers, file) ? { ...found, url: found.url + '?timed' } : found;
       },
       load(url, context, next) {
         if (!url.endsWith('?timed')) return next(url, context);
         const original = url.slice(0, -'?timed'.length);
-        const wrapper = wrappers[original.slice(${dist.length})];
-        const source = wrapper
-          ? 'import * as real from ' + JSON.stringify(original) + '; export * from ' + JSON.stringify(original) + ';' + wrapper
-          : 'export * from ' + JSON.stringify(TRANSFORMERS) + '; hookLatency.imported();';
+        const source = 'import * as real from ' + JSON.stringify(original) + '; export * from ' + JSON.stringify(original) + ';' + wrappers[original.slice(${dist.length})];
         return { format: 'module', source, shortCircuit: true };
       },
     });
@@ -173,8 +167,12 @@ export async function syntheticEmbeddings(dir: string, library: Capability[], pr
   writeFileSync(join(dir, 'embeddings.bin'), Buffer.concat([length, header, Buffer.from(vectors.buffer)]));
   const store = new EmbeddingStore(dir);
   if (!library.every((c) => store.vector(c))) throw new OfflineError('synthetic vectors no longer match embed.ts');
-  // A prompt that misses the cache would load the model; the caller blocks fetch, so that fails here.
+  // A prompt that misses the cache would load the model, in a thread where the caller's block on fetch does not hold.
+  // embed.ts loads none while a file stands where the model's folder goes, so that fails here.
+  const models = join(dir, '..', 'models');
+  writeFileSync(models, '');
   for (const prompt of prompts) await store.query(prompt);
+  rmSync(models);
 }
 
 interface Scenario {

@@ -6,7 +6,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { jevBaseUrl, loadConfig, paths, resolveApiKey, type Config } from './config.js';
-import { cachedEmbeddings, warmEmbeddings, type EmbeddingStore } from './embed.js';
+import { cachedEmbeddings, modelState, warmEmbeddings, type EmbeddingStore } from './embed.js';
 import { claimPrompt, HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, hookOutput, isFollowUp, noKeyWarning, promptContext, routableText, unknownModelWarning, type HookInput, type Routed } from './hook.js';
 import { jevClient, UnknownModelError, type SystemOneClient } from './jev.js';
 import { jevUsageJournal } from './jev-usage.js';
@@ -68,11 +68,16 @@ interface PromptOptions {
 
 /**
  * The library's vectors for ranking a prompt, or undefined to rank by keywords alone. A new process on Windows does
- * without: on one laptop the model's first use took it 8 to 30 s, and blocked the deadline's own timer (D31). The
- * server loads the model once, at its start.
+ * without: on one laptop the model's first use took it 8 to 30 s (D31). The server loads the model once, at its start,
+ * and never waits for it here: when that failed, or there was no key or index then, it loads for the prompts that follow.
  */
-export const promptEmbeddings = async (by: PromptOptions['by']): Promise<EmbeddingStore | undefined> =>
-  by === 'process' && process.platform === 'win32' ? undefined : cachedEmbeddings(paths.embeddings());
+export async function promptEmbeddings(by: PromptOptions['by']): Promise<EmbeddingStore | undefined> {
+  if (by === 'process' && process.platform === 'win32') return undefined;
+  const store = await cachedEmbeddings(paths.embeddings());
+  if (!store || by === 'process' || modelState() === 'ready') return store;
+  void warmEmbeddings(paths.embeddings());
+  return undefined;
+}
 
 /** The hook's JSON output for a prompt, or undefined to add nothing. */
 export async function answerPrompt(input: HookInput, run: HookRun, { host, by, lexical, toPath }: PromptOptions): Promise<string | undefined> {
@@ -80,6 +85,8 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, l
   const started = by === 'process' ? 0 : performance.now();
   const prompt = routableText(input.prompt ?? '');
   if (!prompt) return undefined;
+  // The command has the prompt too and answers it at once. Claimed here, it would wait for the model.
+  if (by === 'server' && modelState() === 'loading') return undefined;
   const claimed = claimPrompt(input, join(paths.sessions(), 'claims'));
   if (by === 'process' ? claimed === false : !claimed) return undefined;
   const stateDir = join(paths.sessions(), 'hook');
@@ -113,7 +120,7 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, l
     // loading the embedding package and running git; a manual skill can still be named.
     const ranked = library.some((c) => c.kind === 'skill' && !c.disableModelInvocation);
     const embeddings = ranked && client && config.embeddings ? await promptEmbeddings(by) : undefined;
-    // After that wait, in case the folder comes or goes meanwhile. Not skipped: process.cwd() throws if it is gone.
+    // As late as possible, in case the folder comes or goes meanwhile. Not skipped: process.cwd() throws if it is gone.
     // A host that shows the server's tool to the agent lets it pick the folder: not one on another machine, which
     // Windows can sign in to on contact. The share the session is on stays fine.
     const reachable = by === 'process' || (input.cwd && !leadsToNetwork(input.cwd, process.cwd()));
@@ -142,7 +149,7 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, l
   return answer || warning ? hookOutput(answer, warning) : undefined;
 }
 
-/** At server start: load the model the first prompt would wait for, but only if answerPrompt() will use it. Without a key or an index it must not be downloaded. */
+/** At server start: load the model before the first prompt, but only if answerPrompt() will use it. Without a key or an index it must not be downloaded. */
 export async function warmPromptHook(library: Capability[], config: Config): Promise<void> {
   try {
     if (!config.embeddings || config.router !== 'jev' || !library.some((c) => c.kind === 'skill' && canAutoInvoke(c)) || !resolveApiKey(config)) return;

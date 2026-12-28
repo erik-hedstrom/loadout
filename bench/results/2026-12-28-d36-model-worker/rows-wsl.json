@@ -1,0 +1,568 @@
+{
+ "at": "2026-12-28T18:02:13.608Z",
+ "node": "v24.15.0",
+ "platform": "linux",
+ "skills": 300,
+ "rows": [
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 0,
+   "waitMs": 529,
+   "commandMs": 529,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 0,
+   "waitMs": 536,
+   "commandMs": 536,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 0,
+   "waitMs": 564,
+   "commandMs": 532,
+   "connectedMs": 381,
+   "serverMs": 564,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 0,
+   "waitMs": 584,
+   "commandMs": 584,
+   "connectedMs": 199,
+   "serverMs": 198,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 0,
+   "waitMs": 121,
+   "commandMs": 104,
+   "connectedMs": 286,
+   "serverMs": 121,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 0,
+   "waitMs": 128,
+   "commandMs": 84,
+   "connectedMs": 201,
+   "serverMs": 128,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 1,
+   "waitMs": 474,
+   "commandMs": 474,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 1,
+   "waitMs": 399,
+   "commandMs": 399,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 1,
+   "waitMs": 533,
+   "commandMs": 533,
+   "connectedMs": 211,
+   "serverMs": 209,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 1,
+   "waitMs": 466,
+   "commandMs": 466,
+   "connectedMs": 330,
+   "serverMs": 330,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 1,
+   "waitMs": 125,
+   "commandMs": 98,
+   "connectedMs": 196,
+   "serverMs": 125,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 1,
+   "waitMs": 110,
+   "commandMs": 103,
+   "connectedMs": 259,
+   "serverMs": 110,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 2,
+   "waitMs": 388,
+   "commandMs": 388,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 2,
+   "waitMs": 460,
+   "commandMs": 460,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 2,
+   "waitMs": 467,
+   "commandMs": 467,
+   "connectedMs": 293,
+   "serverMs": 294,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 2,
+   "waitMs": 510,
+   "commandMs": 510,
+   "connectedMs": 204,
+   "serverMs": 203,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 2,
+   "waitMs": 118,
+   "commandMs": 108,
+   "connectedMs": 270,
+   "serverMs": 118,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 2,
+   "waitMs": 133,
+   "commandMs": 104,
+   "connectedMs": 205,
+   "serverMs": 133,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 3,
+   "waitMs": 462,
+   "commandMs": 462,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 3,
+   "waitMs": 388,
+   "commandMs": 388,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 3,
+   "waitMs": 531,
+   "commandMs": 531,
+   "connectedMs": 202,
+   "serverMs": 200,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 3,
+   "waitMs": 437,
+   "commandMs": 437,
+   "connectedMs": 302,
+   "serverMs": 301,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 3,
+   "waitMs": 132,
+   "commandMs": 90,
+   "connectedMs": 199,
+   "serverMs": 132,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 3,
+   "waitMs": 133,
+   "commandMs": 115,
+   "connectedMs": 271,
+   "serverMs": 133,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 4,
+   "waitMs": 402,
+   "commandMs": 402,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 4,
+   "waitMs": 470,
+   "commandMs": 470,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 4,
+   "waitMs": 487,
+   "commandMs": 487,
+   "connectedMs": 291,
+   "serverMs": 290,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 4,
+   "waitMs": 525,
+   "commandMs": 525,
+   "connectedMs": 199,
+   "serverMs": 196,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 4,
+   "waitMs": 111,
+   "commandMs": 100,
+   "connectedMs": 262,
+   "serverMs": 111,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 4,
+   "waitMs": 124,
+   "commandMs": 98,
+   "connectedMs": 199,
+   "serverMs": 124,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 5,
+   "waitMs": 513,
+   "commandMs": 513,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 5,
+   "waitMs": 416,
+   "commandMs": 416,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 5,
+   "waitMs": 561,
+   "commandMs": 561,
+   "connectedMs": 212,
+   "serverMs": 211,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 5,
+   "waitMs": 454,
+   "commandMs": 454,
+   "connectedMs": 306,
+   "serverMs": 304,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 5,
+   "waitMs": 126,
+   "commandMs": 96,
+   "connectedMs": 204,
+   "serverMs": 126,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 5,
+   "waitMs": 110,
+   "commandMs": 90,
+   "connectedMs": 265,
+   "serverMs": 110,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 6,
+   "waitMs": 393,
+   "commandMs": 393,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 6,
+   "waitMs": 473,
+   "commandMs": 473,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 6,
+   "waitMs": 459,
+   "commandMs": 459,
+   "connectedMs": 301,
+   "serverMs": 297,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 6,
+   "waitMs": 525,
+   "commandMs": 525,
+   "connectedMs": 208,
+   "serverMs": 208,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 6,
+   "waitMs": 115,
+   "commandMs": 100,
+   "connectedMs": 265,
+   "serverMs": 115,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 6,
+   "waitMs": 107,
+   "commandMs": 77,
+   "connectedMs": 205,
+   "serverMs": 107,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 7,
+   "waitMs": 462,
+   "commandMs": 462,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 7,
+   "waitMs": 386,
+   "commandMs": 386,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 7,
+   "waitMs": 545,
+   "commandMs": 545,
+   "connectedMs": 205,
+   "serverMs": 207,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 7,
+   "waitMs": 445,
+   "commandMs": 445,
+   "connectedMs": 307,
+   "serverMs": 305,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 7,
+   "waitMs": 105,
+   "commandMs": 75,
+   "connectedMs": 191,
+   "serverMs": 105,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 7,
+   "waitMs": 107,
+   "commandMs": 90,
+   "connectedMs": 266,
+   "serverMs": 107,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 8,
+   "waitMs": 394,
+   "commandMs": 394,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 8,
+   "waitMs": 489,
+   "commandMs": 489,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 8,
+   "waitMs": 452,
+   "commandMs": 452,
+   "connectedMs": 308,
+   "serverMs": 307,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 8,
+   "waitMs": 535,
+   "commandMs": 535,
+   "connectedMs": 196,
+   "serverMs": 193,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 8,
+   "waitMs": 105,
+   "commandMs": 92,
+   "connectedMs": 270,
+   "serverMs": 105,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 8,
+   "waitMs": 122,
+   "commandMs": 103,
+   "connectedMs": 199,
+   "serverMs": 122,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "after",
+   "setup": "command",
+   "run": 9,
+   "waitMs": 472,
+   "commandMs": 472,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "command",
+   "run": 9,
+   "waitMs": 403,
+   "commandMs": 403,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent at once",
+   "run": 9,
+   "waitMs": 554,
+   "commandMs": 554,
+   "connectedMs": 202,
+   "serverMs": 200,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent at once",
+   "run": 9,
+   "waitMs": 497,
+   "commandMs": 497,
+   "connectedMs": 320,
+   "serverMs": 318,
+   "skillsFrom": "command"
+  },
+  {
+   "arm": "after",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 9,
+   "waitMs": 131,
+   "commandMs": 93,
+   "connectedMs": 215,
+   "serverMs": 131,
+   "skillsFrom": "server"
+  },
+  {
+   "arm": "before",
+   "setup": "plugin, sent after 2.5 s",
+   "run": 9,
+   "waitMs": 125,
+   "commandMs": 83,
+   "connectedMs": 263,
+   "serverMs": 125,
+   "skillsFrom": "server"
+  }
+ ]
+}

@@ -9,7 +9,7 @@ import { BATCH_REFUSAL, claudeArgs, CLAUDE_USE_HOOK, codexArgs, hostSetup, HOSTS
 import { addFromGitHub, addSkills, librarySources, parseGitHub, scanLibrary, skillExcerpt, type AddResult } from './library.js';
 import { repoSignals } from './repo.js';
 import { route } from './route.js';
-import { libraryEmbeddings } from './embed.js';
+import { libraryEmbeddings, stopEmbeddings } from './embed.js';
 import { doctor, formatDoctor, onPath } from './doctor.js';
 import { detectHosts, interactive, PACKS, packSources, wizard } from './init.js';
 import { resetSession, type HookInput } from './hook.js';
@@ -439,11 +439,16 @@ async function main(): Promise<number> {
 }
 
 main().then(
-  (code) => process.exit(code),
-  (err: unknown) => {
+  async (code) => {
+    await stopEmbeddings();
+    process.exit(code);
+  },
+  async (err: unknown) => {
     // Node's argument-parser messages quote both unknown options and unexpected values.
-    if (err instanceof Error && 'code' in err && String(err.code).startsWith('ERR_PARSE_ARGS_')) fail('invalid arguments; run loadout --help for usage');
-    if (err instanceof Error && 'code' in err) fail(`command failed: ${systemError(err)}`);
-    fail(err instanceof Error ? err.message : String(err));
+    if (err instanceof Error && 'code' in err && String(err.code).startsWith('ERR_PARSE_ARGS_')) note('invalid arguments; run loadout --help for usage');
+    else if (err instanceof Error && 'code' in err) note(`command failed: ${systemError(err)}`);
+    else note(err instanceof Error ? err.message : String(err));
+    await stopEmbeddings();
+    process.exit(1);
   },
 );

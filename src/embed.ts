@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MessageChannel, SHARE_ENV, Worker } from 'node:worker_threads';
 import { readConfined } from './library.js';
 import { isPlainFolder, writeCacheFile } from './safefs.js';
 import type { Capability } from './types.js';
@@ -20,38 +23,82 @@ const QUERY_PREFIX = 'Represent this sentence for searching relevant passages: '
 const MAX_CACHED_QUERIES = 1000;
 const TRANSFORMERS_MODULE = '@huggingface/transformers';
 
-type Extractor = (texts: string[], opts: { pooling: 'cls'; normalize: true }) => Promise<{ data: Float32Array }>;
-type Transformers = {
-  env: { cacheDir: string; logLevel: number };
-  LogLevel: { NONE: number };
-  pipeline: (task: 'feature-extraction', model: string, opts: { dtype: 'q8' }) => Promise<Extractor>;
-};
+/** The vectors of some texts, one after the other. */
+type Extractor = (texts: string[]) => Promise<Float32Array>;
 
-let extractor: Promise<Extractor> | undefined;
+/** The thread in use. `loaded`: whether `extractor` has resolved, which a promise cannot tell a caller that must not wait. */
+let model: { extractor: Promise<Extractor>; loaded: boolean } | undefined;
+let stop = async () => {};
 
-async function getExtractor(modelDir: string): Promise<Extractor> {
-  extractor ??= (async () => {
-    let transformers: Transformers;
-    try {
-      // A variable specifier prevents tsc from resolving types for this optional dependency.
-      transformers = await import(TRANSFORMERS_MODULE);
-    } catch {
-      throw new Error('embeddings need the optional dependency @huggingface/transformers (npm install @huggingface/transformers)');
-    }
-    // transformers.js reads and writes below modelDir at <org>/<model>/..., so a link at any level, down to
-    // the model's own folder, would send the download or the model load elsewhere.
-    if (!isPlainFolder(join(modelDir, ...EMBED_MODEL.split('/')))) throw new Error('the model cache folder is a link');
-    transformers.env.cacheDir = modelDir;
-    // Its failed-inference log prints the model inputs (the prompt's token ids), and info goes to
-    // stdout, where hook JSON and MCP stdio travel. Failures surface through loadout's own handling.
-    transformers.env.logLevel = transformers.LogLevel.NONE;
-    return await transformers.pipeline('feature-extraction', EMBED_MODEL, { dtype: 'q8' });
-  })().catch((err: unknown) => {
-    // A long-lived server must not keep one failed load (say, a download while offline) for all later prompts.
-    extractor = undefined;
-    throw err;
+/** `none` also after a failed load or a crash: the next use starts another thread. */
+export const modelState = (): 'none' | 'loading' | 'ready' => (!model ? 'none' : model.loaded ? 'ready' : 'loading');
+
+/** Before process.exit(): ONNX Runtime aborts the process when its thread is ended during a load or an inference, so this waits for that. */
+export const stopEmbeddings = (): Promise<void> => stop();
+
+function getExtractor(modelDir: string): Promise<Extractor> {
+  if (!model) {
+    // A long-lived server must not keep one failed load (say, a download while offline) or an ended thread for all later
+    // prompts. An old thread can end after its replacement has started.
+    const forget = () => {
+      if (model === own) model = undefined;
+    };
+    const own = { extractor: startExtractor(modelDir, forget), loaded: false };
+    model = own;
+    own.extractor.then(() => (own.loaded = true), forget);
+  }
+  return model.extractor;
+}
+
+/**
+ * Load the model in a thread of its own, which then answers every request. On Windows the first load in a process can
+ * block its thread for many seconds, and `loadout mcp` must keep answering meanwhile (bench/RESULTS.md, D36).
+ */
+async function startExtractor(modelDir: string, forget: () => void): Promise<Extractor> {
+  // transformers.js reads and writes below modelDir at <org>/<model>/..., so a link at any level, down to
+  // the model's own folder, would send the download or the model load elsewhere.
+  if (!isPlainFolder(join(modelDir, ...EMBED_MODEL.split('/')))) throw new Error('the model cache folder is a link');
+  const file = JSON.stringify(fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './embed-worker.cts' : './embed-worker.cjs', import.meta.url)));
+  // Not as the thread's own file: from a source checkout, Node before 22.18 takes a .cts only through require().
+  const entry = `import { createRequire } from 'node:module'; createRequire(${file})(${file});`;
+  const worker = new Worker(new URL(`data:text/javascript,${encodeURIComponent(entry)}`), {
+    workerData: { module: TRANSFORMERS_MODULE, model: EMBED_MODEL, modelDir },
+    // transformers.js turns off ONNX Runtime's telemetry with a variable that native code reads: it must not stay in a
+    // worker's own copy of the environment.
+    env: SHARE_ENV,
   });
-  return extractor;
+  // Without a listener a crash of the thread would be thrown in this one.
+  worker.on('error', forget);
+  let ended = false;
+  let stopping = false;
+  const end = new Promise<void>((resolve) => {
+    worker.once('exit', () => {
+      ended = true;
+      forget();
+      resolve();
+    });
+  });
+  const threadEnded = () => new Error('the embedding thread ended');
+  stop = () => {
+    stopping = true;
+    worker.ref();
+    worker.postMessage({});
+    return end;
+  };
+  const [{ error }] = (await Promise.race([once(worker, 'message'), end.then(() => Promise.reject(threadEnded()))])) as [{ error?: unknown }];
+  if (error) throw error;
+  // An idle thread must not keep the process alive. A request does, through its reply port, and so does a stop: what
+  // follows it sets the exit code.
+  if (!stopping) worker.unref();
+  return (texts) =>
+    new Promise((resolve, reject) => {
+      // Nothing would answer, or close the port.
+      if (ended) return reject(threadEnded());
+      const { port1, port2 } = new MessageChannel();
+      port1.once('message', ({ data, error }: { data?: Float32Array; error?: unknown }) => (data ? resolve(data) : reject(error)));
+      port1.once('close', () => reject(threadEnded()));
+      worker.postMessage({ texts, reply: port2 }, [port2]);
+    });
 }
 
 /** Load the model ahead of the first query. Quiet on failure: the query then fails the same way and keywords rank alone. */
@@ -109,7 +156,7 @@ export class EmbeddingStore {
     const BATCH = 64;
     for (let i = 0; i < missing.length; i += BATCH) {
       const batch = missing.slice(i, i + BATCH);
-      const { data } = await fe(batch.map(([, text]) => text), { pooling: 'cls', normalize: true });
+      const data = await fe(batch.map(([, text]) => text));
       batch.forEach(([k], j) => this.vectors.set(k, data.slice(j * DIM, (j + 1) * DIM)));
       onProgress?.(Math.min(i + BATCH, missing.length), missing.length);
     }
@@ -123,8 +170,7 @@ export class EmbeddingStore {
     const cached = this.vectors.get(key);
     if (cached) return cached;
     const fe = await getExtractor(join(this.dir, '..', 'models'));
-    const { data } = await fe([QUERY_PREFIX + text], { pooling: 'cls', normalize: true });
-    const vector = data.slice(0, DIM);
+    const vector = await fe([QUERY_PREFIX + text]);
     this.vectors.set(key, vector);
     this.queryKeys.push(key);
     if (this.queryKeys.length > MAX_CACHED_QUERIES) this.vectors.delete(this.queryKeys.shift()!);
@@ -179,8 +225,15 @@ export async function cachedEmbeddings(dir: string): Promise<EmbeddingStore | un
   return store.size > 0 ? store : undefined;
 }
 
-/** Whether the optional package is installed (without it, retrieval is keywords only). */
-export const hasTransformers = () => import(TRANSFORMERS_MODULE).then(() => true, () => false);
+/** Whether the optional package is installed (without it, retrieval is keywords only). Not loaded to find out: only the worker loads it. */
+export const hasTransformers = async (): Promise<boolean> => {
+  try {
+    import.meta.resolve(TRANSFORMERS_MODULE);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 /** Cosine similarity of unit vectors. */
 export function dot(a: Float32Array, b: Float32Array): number {

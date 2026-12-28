@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { syntheticEmbeddings } from '../bench/hook-latency.js';
 import { claimPrompt, HOOK_DEADLINE_NOTE, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, NO_KEY_WARNING, UNKNOWN_MODEL_WARNING } from '../src/hook.js';
 import { scanLibrary } from '../src/library.js';
+import { FAKE_MODEL_PRELOAD } from './fake-model.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const CLI = ['--import', 'tsx', join(ROOT, 'src/cli.ts')];
@@ -283,6 +284,102 @@ describe('a prompt the server cannot finish', () => {
   });
 });
 
+/** A process given these options takes this for the embedding package, so nothing is downloaded and it need not be installed. */
+const fakeModel = () => {
+  const folder = temp();
+  return {
+    opts: { preload: FAKE_MODEL_PRELOAD, env: { FAKE_MODEL: folder } },
+    steer: (name: 'hold' | 'fail', on: boolean) => (on ? writeFileSync(join(folder, name), '') : unlinkSync(join(folder, name))),
+    log: () => lines(join(folder, 'log')) as unknown[],
+    embedded: () => (lines(join(folder, 'log')) as { texts?: string[] }[]).flatMap((step) => step.texts ?? []).join(),
+  };
+};
+
+describe.runIf('registerHooks' in module)('the embedding model of the running server', () => {
+  /** No word of it is in the library, so only the vectors find a skill for it: with `maxCandidates` below the library's size the rest is not filled in. */
+  const WORDLESS = 'zyzzyva quokka xylem';
+  const indexed = async () => {
+    const dir = home({ embeddings: true, trial: 'live', maxCandidates: 1 });
+    skill(dir, 'other', 'Queries a database');
+    vi.stubEnv('LOADOUT_HOME', dir);
+    await syntheticEmbeddings(join(dir, 'index/embeddings'), scanLibrary(join(dir, 'library')), []);
+    return dir;
+  };
+  const soon = { timeout: 15_000, interval: 50 };
+
+  it('is loaded while the server goes on answering, and prompts are left to the command until then', async () => {
+    const dir = await indexed(), model = fakeModel();
+    model.steer('hold', true);
+    const { ask, client } = await server(dir, model.opts);
+    await vi.waitFor(() => expect(model.log()).toHaveLength(1), soon);
+    const input = event(dir);
+    expect(await ask(input)).toBe('');
+    expect(existsSync(join(dir, 'sessions/claims'))).toBe(false);
+    const call = async (name: string, args: object) => JSON.stringify((await client.callTool({ name, arguments: { ...args } })).content);
+    expect(await call('load_skill', { skill: 'webapp' })).toContain('Body of webapp');
+    expect(await call('find_tools', { goal: PROMPT })).toContain('webapp');
+    expect(model.log()).toHaveLength(1);
+    expect((await command(dir, input, fakeModel().opts)).stdout).toContain('Body of webapp');
+    model.steer('hold', false);
+    await vi.waitFor(async () => expect(await ask(event(dir, { session_id: 'session-2', prompt: WORDLESS }))).toContain('Body of'), soon);
+    expect(model.embedded()).toContain(WORDLESS);
+    expect(journal(dir).map((r) => [r.session, r.server])).toEqual([['session-1', undefined], ['session-2', true]]);
+  });
+
+  it('is loaded again after a failed load, and prompts are ranked by keywords until then', async () => {
+    const dir = await indexed(), model = fakeModel();
+    model.steer('fail', true);
+    const { ask, said } = await server(dir, model.opts);
+    const answered = (session_id: string, prompt: string) => vi.waitFor(async () => expect(await ask(event(dir, { session_id, prompt }))).toContain('Body of'), soon);
+    await answered('session-1', PROMPT);
+    await vi.waitFor(() => expect(model.log().filter((step) => step === 'failed')).toHaveLength(2), soon);
+    // The next prompt starts the third load, and does not wait for it either.
+    model.steer('hold', true);
+    model.steer('fail', false);
+    await answered('session-2', PROMPT);
+    expect(model.log()).not.toContain('loaded');
+    model.steer('hold', false);
+    await answered('session-3', WORDLESS);
+    expect(said.stderr).toBe('');
+  });
+
+  it('finishes its load before the server ends, because ending its thread meanwhile would abort the process', async () => {
+    const dir = await indexed(), model = fakeModel();
+    model.steer('hold', true);
+    const { client } = await server(dir, model.opts);
+    await vi.waitFor(() => expect(model.log()).toHaveLength(1), soon);
+    const closed = client.close();
+    await new Promise((r) => setTimeout(r, 500));
+    model.steer('hold', false);
+    await closed;
+    expect(model.log()).toContain('loaded');
+  });
+
+  it('finishes its load, and the error keeps its text and exit code, when serving fails meanwhile', async () => {
+    const dir = home({ embeddings: true }), model = fakeModel();
+    model.steer('hold', true);
+    // The port turns out to be unusable once the load has begun.
+    const child = spawn(process.execPath, [...preload(dir, `${model.opts.preload}
+      const { existsSync } = await import('node:fs'), { default: http } = await import('node:http');
+      http.Server.prototype.listen = function () {
+        const wait = setInterval(() => {
+          if (!existsSync(process.env.FAKE_MODEL + '/log')) return;
+          clearInterval(wait);
+          this.emit('error', Object.assign(new Error('ERROR-CANARY'), { code: 'EADDRINUSE' }));
+        }, 20);
+      };`), ...CLI, 'mcp', '--http'], { cwd: ROOT, env: childEnv(dir, model.opts), timeout: 25_000 });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    const closed = new Promise<number | null>((done) => child.on('close', done));
+    await vi.waitFor(() => expect(stderr).toContain('MCP HTTP server could not start: address already in use (EADDRINUSE)'), soon);
+    expect(model.log()).toHaveLength(1);
+    model.steer('hold', false);
+    expect(await closed).toBe(1);
+    expect(model.log()).toContain('loaded');
+    expect(stderr).not.toContain('CANARY');
+  });
+});
+
 describe('a hostile or half-set-up environment', () => {
   const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   it.each<[string, (folder: string, script: string) => void]>([
@@ -342,14 +439,10 @@ describe('a hostile or half-set-up environment', () => {
     }
     const index = join(dir, 'index/embeddings');
     if (indexed) await syntheticEmbeddings(index, scanLibrary(join(dir, 'library')), []);
-    const loaded = join(dir, 'loaded');
-    // The package itself is replaced, so nothing is downloaded and it need not be installed.
-    const fake = `data:text/javascript,${encodeURIComponent(`import { appendFileSync } from 'node:fs'; export const env = {}; export const LogLevel = { NONE: 0 }; export const pipeline = async () => { appendFileSync(${JSON.stringify(loaded)}, 'x'); return async (texts) => ({ data: new Float32Array(384 * texts.length) }); };`)}`;
-    await server(dir, { args: how === '--lexical' ? [how] : [], env: { TYPESAFE_API_KEY: key }, preload: `
-      const { registerHooks } = await import('node:module');
-      registerHooks({ resolve: (specifier, context, next) => specifier === '@huggingface/transformers' ? { url: ${JSON.stringify(fake)}, shortCircuit: true } : next(specifier, context) });` });
+    const model = fakeModel();
+    await server(dir, { ...model.opts, args: how === '--lexical' ? [how] : [], env: { ...model.opts.env, TYPESAFE_API_KEY: key } });
     await new Promise((r) => setTimeout(r, 1_000));
-    expect(existsSync(loaded)).toBe(loads);
+    expect(model.log().includes('loaded')).toBe(loads);
   });
 
   it('has no hook tool over HTTP, whatever the environment says', async () => {
