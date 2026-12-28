@@ -168,7 +168,10 @@ async function routeLocked({ dir, library, config, apiKey, embeddings, code, cap
   const { routed, catalogs, hashes } = inputs(dir, false), catalog = catalogHash(library), secrets = heldSecrets(apiKey), { model } = DEFAULT_CONFIG.jev;
   if (catalogs.length !== 1 || catalogs[0] !== catalog) throw new Error('the labels were made with another library');
   const setup = JSON.stringify({ catalog, skills: library.length, code, ...hashes }) + '\n', file = (name: string) => join(dir, name);
-  if (existsSync(file('setup.json')) && readFileSync(file('setup.json'), 'utf8') !== setup) throw new Error('the library or the code of loadout changed since the first start (setup.json)');
+  const begun = existsSync(file('setup.json'));
+  if (begun && readFileSync(file('setup.json'), 'utf8') !== setup) throw new Error('the library or the code of loadout changed since the first start (setup.json)');
+  // A new one would freeze whatever the sample and the labels are now, around the answers of the old ones.
+  if (!begun && ['started.jsonl', 'answers.jsonl', 'jev-calls.jsonl'].some((name) => existsSync(file(name)))) throw new Error('setup.json is gone, and the routing has begun: STOP and tell Erik');
   if (existsSync(file('other-model.json'))) throw new Error('another Jev version answered (other-model.json): STOP and tell Erik');
   const marked = routed.filter((r) => keyLike(r.request, secrets));
   if (marked.length) throw new Error(`key-like strings in ${marked.map((r) => r.id).join(', ')}`);
@@ -184,16 +187,24 @@ async function routeLocked({ dir, library, config, apiKey, embeddings, code, cap
     const first = await Promise.all(RUNS.map(async (run) => { let asked = ''; await go(item, run, { ask: async (...question) => { asked ||= JSON.stringify(question.slice(0, 2)); throw new Error('not sent'); } }); return asked; }));
     if (!first[0] || first[0] !== first[1]) throw new Error(`${item.id}: the arms do not begin with the same request to Jev`);
   }
-  writeFileSync(file('setup.json'), setup);
+  if (!begun) writeFileSync(file('setup.json'), setup);
 
-  const spent = spending(file('jev-calls.jsonl'), 'jev'), jev = jevClient({ apiKey, baseUrl: jevBaseUrl(config), model, timeoutMs: 8_000, retries: 0, onUsage: jevUsage(spent) });
+  const spent = spending(file('jev-calls.jsonl'), 'jev'), ledger = jevUsage(spent);
   let other: string | undefined, inARow = 0, left = todo.length, why = '';
-  // Refused here, so that nothing more is sent after an answer by another version.
-  const checked = async (...args: Parameters<SystemOneClient['ask']>): Promise<SystemOneResponse> => {
-    if (other !== undefined) throw new Error('another Jev version answered');
-    const answer = await jev.ask(...args);
-    if (answer.model !== model) { other = answer.model; writeFileSync(file('other-model.json'), persistJson({ asked: model, answered: other }, secrets) + '\n'); throw new Error('another Jev version answered'); }
-    return answer;
+  /** `tokens`: what Jev said the call cost, whether or not its answer could be used. */
+  interface Call { answer: Promise<SystemOneResponse>; tokens: number | null }
+  const send = (...args: Parameters<SystemOneClient['ask']>): Call => {
+    const ask = async () => {
+      // Refused here, so that nothing more is sent after an answer by another version.
+      if (other !== undefined) throw new Error('another Jev version answered');
+      const jev = jevClient({ apiKey, baseUrl: jevBaseUrl(config), model, timeoutMs: 8_000, retries: 0, onUsage: (e) => { ledger(e); if (e.type === 'finish') call.tokens = e.inputTokens; } });
+      const answer = await jev.ask(...args);
+      if (answer.model !== model) { other = answer.model; writeFileSync(file('other-model.json'), persistJson({ asked: model, answered: other }, secrets) + '\n'); throw new Error('another Jev version answered'); }
+      return answer;
+    };
+    const call = { tokens: null } as Call;
+    call.answer = ask();
+    return call;
   };
   for (const item of todo) {
     if (spent.usd() >= capUsd) { why = 'stopped at the cap'; break; }
@@ -201,22 +212,22 @@ async function routeLocked({ dir, library, config, apiKey, embeddings, code, cap
     if (starts.filter((id) => id === item.id).length === 2) throw new Error(`${item.id} was interrupted twice (started.jsonl): STOP and tell Erik`);
     appendFileSync(file('started.jsonl'), JSON.stringify({ id: item.id }) + '\n');
     // Both arms put the same first question, and often the same close one. Asked once, they are compared on the same answer.
-    const asked = new Map<string, Promise<SystemOneResponse>>(), rows: Partial<Record<Run, Answer>> = {};
+    const asked = new Map<string, Call>(), rows: Partial<Record<Run, Answer>> = {};
     for (const run of RUNS) {
       const [first] = asked.values();
       // The shared first request failed, so this arm would end the same way. Nothing more is asked.
-      if (first && await first.then(() => false, () => true)) { rows[run] = rows.today; continue; }
-      const mine: Promise<SystemOneResponse>[] = [];
+      if (first && await first.answer.then(() => false, () => true)) { rows[run] = rows.today; continue; }
+      const mine: Call[] = [];
       const d = await go(item, run, { ask: (state, questions, signal) => {
-        const key = JSON.stringify([state, questions]), answer = asked.get(key) ?? checked(state, questions, signal);
-        asked.set(key, answer);
-        mine.push(answer);
-        return answer;
+        const key = JSON.stringify([state, questions]), call = asked.get(key) ?? send(state, questions, signal);
+        asked.set(key, call);
+        mine.push(call);
+        return call.answer;
       } });
       // Also waits for calls the router no longer needs, so that none is under way when the run ends.
-      const calls = (await Promise.allSettled(mine)).map((c) => (c.status === 'fulfilled' ? c.value.usage.input_tokens : undefined));
+      await Promise.allSettled(mine.map((c) => c.answer));
       if (other !== undefined) throw new Error(`asked for ${model}, answered by ${other}: STOP and tell Erik`);
-      rows[run] = { ...sweepRow(item, d), calls: { tokens: calls.reduce<number>((n, t) => n + (t ?? 0), 0), unknown: calls.filter((t) => t === undefined).length } };
+      rows[run] = { ...sweepRow(item, d), calls: { tokens: mine.reduce((n, c) => n + (c.tokens ?? 0), 0), unknown: mine.filter((c) => c.tokens === null).length } };
     }
     appendFileSync(file('answers.jsonl'), persistJson({ id: item.id, ...rows }, secrets) + '\n');
     inARow = RUNS.some((run) => rows[run]!.raw) ? 0 : inARow + 1;

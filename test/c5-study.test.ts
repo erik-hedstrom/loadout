@@ -68,7 +68,7 @@ describe('the requests Codex writes', () => {
 
 describe('the paid step', () => {
   /** More than one wide request takes, and all match the requests. */
-  const library: Capability[] = Array.from({ length: 255 }, (_, i) => ({ id: `skill:s${i}`, kind: 'skill', name: `s${i}`, description: `About request ${i}`, source: `s${i}` }));
+  const skills = (n: number) => Array.from({ length: n }, (_, i): Capability => ({ id: `skill:s${i}`, kind: 'skill', name: `s${i}`, description: `About request ${i}`, source: `s${i}` })), library = skills(255);
   const catalog = catalogHash(library), items = ['a', 'b', 'c'].map((id) => ({ id, category: 'web', request: `Request ${id}` }));
   const label = (ids: string[], of = catalog, need = 'helpful') => put('labels/judge-blind.jsonl', ids.map((id) => ({ id, need, useful: ['s254'], judge: { catalog: of } })));
   const drawn = (rows: typeof items) => { put('routed.jsonl', rows); put('labels/decisions.jsonl', rows); label(rows.map((r) => r.id)); };
@@ -76,19 +76,24 @@ describe('the paid step', () => {
 
   const go = (over: Partial<Parameters<typeof routeAll>[0]> = {}) => routeAll({ dir, library, config: DEFAULT_CONFIG, apiKey: 'FAKE-c5-key', code: 'tree-1', capUsd: 1, ...over });
   type Step = 'first' | 'further' | 'close';
-  /** Jev always takes the first skill, `s254` where it is offered. `fail` answers a request with an error. */
-  const jev = (fail: (request: string, step: Step) => boolean = () => false, model: (step: Step) => string = () => 'jev-1.13.0') => {
+  type Usage = { input_tokens?: number; output_tokens?: number };
+  /** Jev always takes the first skill, `s254` where it is offered. `fail` answers a request with an error, or with this instead. */
+  const jev = (fail: (request: string, step: Step) => boolean | { status: number; answers?: object; usage: Usage } = () => false, model: (step: Step, offers: object) => string = () => 'jev-1.13.0') => {
     const calls: string[] = [];
     vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
       const { state, questions } = JSON.parse(init.body) as { state: { request: string }; questions: Record<string, Question> };
       const step: Step = questions.model_tier ? 'first' : questions.fit_0 ? 'close' : 'further', request = state.request.slice('Request '.length);
       calls.push(`${request} ${step}`);
-      if (fail(request, step)) return new Response('{}', { status: 500 });
+      const failure = fail(request, step);
+      if (failure === true) return new Response('{}', { status: 500 });
       const answered = Object.fromEntries(Object.entries(questions).map(([id, q]) => [id, q.type === 'noul' ? { type: 'noul', noul: id === 'general_enough' ? 0 : 1 } : { type: q.type, probabilities: { [q.type === 'choice' ? ('s254' in q.criteria ? 's254' : Object.keys(q.criteria)[0]!) : '3']: 1 } }]));
-      return new Response(JSON.stringify({ model: model(step), answers: answered, usage: { input_tokens: 10_000, output_tokens: 0 } }));
+      if (failure) return new Response(JSON.stringify({ model: 'jev-1.13.0', answers: failure.answers ?? answered, usage: failure.usage }), { status: failure.status });
+      return new Response(JSON.stringify({ model: model(step, (questions.pick as { criteria: object }).criteria), answers: answered, usage: { input_tokens: 10_000, output_tokens: 0 } }));
     });
     return calls;
   };
+  const rate = (rows: { id: string; keys: string[] }[], of = catalog) => put('ratings/judge-verdicts.jsonl', rows.map(({ id, keys }) => ({ id, loaded: keys.map((key) => ({ key, rating: 'helpful' })), judge: { catalog: of } })));
+  const listed = () => readJsonl<SweepRow>(join(dir, 'ratings/decisions.jsonl')).map((r) => ({ id: r.id, keys: r.loaded.map((l) => l.key) }));
   const lines = (file: string) => (existsSync(join(dir, file)) ? readJsonl<{ id: string }>(join(dir, file)).map((r) => r.id) : []);
 
   it('asks the shared first request once, and stores both answers in one line', async () => {
@@ -137,6 +142,32 @@ describe('the paid step', () => {
     const { today, whole } = answers(dir);
     expect([today[0]!.raw !== undefined, whole[0]!.raw !== undefined]).toEqual([true, false]);
     expect([today[0]!.calls, whole[0]!.calls, whole[1]!.calls]).toEqual([{ tokens: 20_000, unknown: 0 }, { tokens: 20_000, unknown: 1 }, { tokens: 30_000, unknown: 0 }]);
+    toRate(dir);
+    rate(listed());
+    expect([ARMS[0], ARMS[1]].map((arm) => totals(outcomesOf(dir)(arm)).tokens)).toEqual([60_000, 80_000]);
+  });
+
+  it('counts what Jev said a call cost, whatever became of the answer', async () => {
+    const usage = { input_tokens: 10_000, output_tokens: 0 }, seen = [];
+    for (const failure of [{ status: 500, usage }, { status: 200, answers: {}, usage }, { status: 200, usage: {} }]) {
+      let closes = 0;
+      drawn([items[0]!]);
+      jev((_request, step) => step === 'close' && ++closes === 2 && failure);
+      await go();
+      const { whole } = answers(dir);
+      seen.push([whole[0]!.raw !== undefined, whole[0]!.calls]);
+      for (const file of ['setup.json', 'started.jsonl', 'answers.jsonl', 'jev-calls.jsonl']) rmSync(join(dir, file));
+    }
+    expect(seen).toEqual([[false, { tokens: 30_000, unknown: 0 }], [false, { tokens: 30_000, unknown: 0 }], [true, { tokens: 20_000, unknown: 1 }]]);
+  });
+
+  it('does not freeze new labels around old answers when setup.json is gone', async () => {
+    const calls = jev();
+    await go();
+    rmSync(join(dir, 'setup.json'));
+    label(['a', 'b', 'c'], catalog, 'none');
+    await expect(go()).rejects.toThrow('setup.json is gone, and the routing has begun');
+    expect([calls.length, existsSync(join(dir, 'setup.json'))]).toEqual([12, false]);
   });
 
   it('lets a second run neither start beside the first nor go by an old list', async () => {
@@ -160,6 +191,7 @@ describe('the paid step', () => {
 
   it('asks an interrupted request once more, and no third time', async () => {
     const calls = jev();
+    await expect(go({ capUsd: 0 })).rejects.toThrow(/stopped at the cap: 3 of 3/);
     // A process that was killed after it asked leaves a start without an answer, and its lock.
     put('started.jsonl', [{ id: 'a' }]);
     writeFileSync(join(dir, 'routing.lock'), '');
@@ -182,6 +214,15 @@ describe('the paid step', () => {
       expect(() => answers(dir)).toThrow(/another Jev version answered/);
       for (const file of ['other-model.json', 'started.jsonl']) rmSync(join(dir, file));
     }
+  });
+
+  it('does not reread new skills after one of several further requests was answered by another version', async () => {
+    const big = skills(456);
+    label(['a', 'b', 'c'], catalogHash(big));
+    // The second further request puts s400 on the shortlist, so the close request would be a new one.
+    const calls = jev(undefined, (step, offers) => (step === 'further' && 's254' in offers ? 'jev-1.16.0' : 'jev-1.13.0'));
+    await expect(go({ library: big })).rejects.toThrow(/answered by jev-1.16.0/);
+    expect(calls).toEqual(['a first', 'a close', 'a further', 'a further']);
   });
 
   it('stops at the cap, and at other code, settings, labels or texts', async () => {
@@ -212,7 +253,6 @@ describe('the paid step', () => {
   });
 
   describe('its answers', () => {
-    const rate = (rows: { id: string; keys: string[] }[], of = catalog) => put('ratings/judge-verdicts.jsonl', rows.map(({ id, keys }) => ({ id, loaded: keys.map((key) => ({ key, rating: 'helpful' })), judge: { catalog: of } })));
     beforeEach(async () => { jev((request, step) => request === 'b' && step === 'first'); await go(); });
 
     it('are refused unless there are two for each request that was drawn', () => {
@@ -228,7 +268,7 @@ describe('the paid step', () => {
 
     it('are scored with every request in, also one that Jev did not answer', () => {
       toRate(dir);
-      const lists = readJsonl<SweepRow>(join(dir, 'ratings/decisions.jsonl')).map((r) => ({ id: r.id, keys: r.loaded.map((l) => l.key) }));
+      const lists = listed();
       // Only the whole library offers s254.
       expect(lists.map((l) => [l.keys.length > 0, l.keys.includes('s254')])).toEqual([[true, true], [false, false], [true, true]]);
       // A second empty answer about `c` makes the judge look as if it had been asked twice.

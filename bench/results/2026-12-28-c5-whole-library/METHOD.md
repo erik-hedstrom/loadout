@@ -47,7 +47,7 @@ that both arms begin with the same question. The rules are then replayed.
 - **One try, as a user gets.** Jev is asked with the prompt hook's limits: 8 seconds, no retry. What comes of it is what is scored. When the first or the close request fails, the hook adds nothing, so the arm shows nothing. When a
   further one fails, its skills are left out. So three more requests that can fail count against the whole library in the marks themselves, and the failures are also reported by arm.
 - **Jev down.** After five requests in a row that Jev did not answer for either arm, the run stops. They stay in the sample. A later start goes on with the next request.
-- **Known costs stay.** When a call fails, the tokens of the arm's other calls still count, and the calls that did not say what they cost are counted.
+- **Known costs stay.** Every call an arm needs counts with the tokens Jev named for it, also when its answer or a later one could not be used. The calls that did not say what they cost are counted apart.
 - **Interrupted.** The id of a request is written down before anything is sent. One that was interrupted is asked once more; if that is interrupted too, the study stops. Nothing more is sent after an answer by another Jev version, and the study stops for good. Only one run can go at a time.
 - **Only whole results count.** Both answers of a request are stored in one line. The routing refuses a drawn request without exactly one label for its exact text. The hashes of the sample, the labels and the labelled texts
   are fixed at the first paid request. Scoring refuses anything but two answers to every request drawn, ratings for other lists than these answers give, and a shown skill without a rating. The judge is asked twice for a rating;
