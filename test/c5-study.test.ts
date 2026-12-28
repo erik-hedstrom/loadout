@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { catalogHash, readJsonl, splitOf } from '../bench/lib.js';
 import { jobs, passes, sample } from '../bench/results/2026-12-28-c5-whole-library/plan.js';
 import { answers, routeAll } from '../bench/results/2026-12-28-c5-whole-library/study.js';
-import { policyOf, shown } from '../bench/score.js';
+import { policyOf, shown, totals, type Outcome } from '../bench/score.js';
 import type { SweepRow } from '../bench/sweep.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
 import type { Question } from '../src/jev.js';
@@ -140,6 +140,11 @@ describe('the paid step', () => {
     put('routed.jsonl', items.slice(1));
     expect(() => answers(dir)).toThrow('routed.jsonl changed since the routing began');
   });
+});
+
+it('counts a useful skill that is loaded apart from one that is only offered', () => {
+  const outcome = (loaded: number): Outcome => ({ need: 'helpful', ratings: ['neutral', 'helpful'], loaded, tokens: 1, stopped: 0 });
+  expect(totals(new Map([['a', outcome(1)], ['b', outcome(2)]]))).toMatchObject({ needed: 2, useful: 2, usefulLoaded: 1, shown: 4, loaded: 3 });
 });
 
 it('noneLimit shows nothing above the limit, and all as before at it', () => {

@@ -121,7 +121,7 @@ export function totals(outcomes: Map<string, Outcome>) {
   const all = [...outcomes.values()], needed = all.filter((o) => o.need !== 'none'), none = all.filter((o) => o.need === 'none');
   const ratings = all.flatMap((o) => o.ratings), essential = all.filter((o) => o.need === 'essential');
   return {
-    needed: needed.length, useful: count(needed, helps), essential: essential.length, essentialServed: count(essential, helps),
+    needed: needed.length, useful: count(needed, helps), usefulLoaded: count(needed, (o) => o.ratings.slice(0, o.loaded).includes('helpful')), essential: essential.length, essentialServed: count(essential, helps),
     none: none.length, needless: count(none, shows), shown: ratings.length, loaded: all.reduce((n, o) => n + o.loaded, 0), helpful: count(ratings, (r) => r === 'helpful'),
     misleading: count(ratings, (r) => r === 'misleading'), unrated: count(ratings, (r) => r === undefined), misled: count(all, misleads),
     injected: count(all, (o) => o.injected !== undefined), injectedHelpful: count(all, (o) => o.injected === 'helpful'),

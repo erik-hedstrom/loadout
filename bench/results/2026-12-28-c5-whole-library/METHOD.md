@@ -13,7 +13,7 @@ that need one, because the local search left it out of the 200 candidates. Does 
 - **A limit of 0.5.** Nothing is shown when the merged answer gives "no skill needed" more than half. Only `bench/score.ts` knows this limit (`noneLimit`); the product gets it if both are adopted.
 
 **What the merged number is not.** It is a rule fixed in advance, not a calibrated probability. It would be exact if Jev weighed every option the same whatever else is on the list, and "no skill needed" is
-worded as "none of *these* skills would help", so its meaning shifts with the list. Jev also rounds to two decimals: at worst that puts 5 of the pilot's 123 requests on the wrong side of 0.5 ([dev.md](dev.md)).
+worded as "none of *these* skills would help", so its meaning shifts with the list. Jev also rounds to two decimals. At worst that puts 5 of the pilot's 123 requests on the wrong side of 0.5 ([dev.md](dev.md)), and it can swap skills around the eighth place.
 
 **How it was chosen.** On 123 of C23's requests ([dev.md](dev.md), $0.56), in this order:
 
@@ -55,7 +55,7 @@ that both arms begin with the same question. The rules are then replayed.
 
 ## Marks
 
-Paired per request, 95% intervals (`pairedInterval` in `bench/lib.ts`).
+Paired per request, 95% intervals (`pairedInterval` in `bench/lib.ts`). "Shown" is loaded or offered, as in C27; useful skills that are loaded are counted apart.
 
 | | Measure | Passes when |
 |---|---|---|
@@ -66,7 +66,7 @@ Paired per request, 95% intervals (`pairedInterval` in `bench/lib.ts`).
 
 - **Pass:** both marks, no veto, with missing ratings counted as misleading and as helpful. A pass changes no default. It means that the trial with Claude Code, which comes next, runs Loadout with
   both changes. Erik decides on the default when he has seen their price and the finished work together.
-- **Fail:** the default stays, the result goes into RESULTS, and nothing is retuned on these requests. If mark 1 passes and mark 2 does not, Erik gets the trade-off to decide on.
+- **Fail:** the default stays, the result goes into RESULTS, and nothing is retuned on these requests. With this many requests a fail does not rule out a smaller gain. If mark 1 passes and mark 2 does not, Erik gets the trade-off to decide on.
 - **Cost, tokens and quality together** (Erik, 2026-12-28: "The benchmarks should be a combination of cost reduction, token usage and quality."): beside the marks, the result gives Jev's tokens and dollars per prompt, the skills
   loaded, offered and injected (each adds to what Claude reads), the time until all wide requests have answered, and the failures. The expected price is $0.0022 of Jev per prompt instead of $0.0011. Claude's tokens, the
   bill and the finished work are not measured here; the trial measures them.
