@@ -204,6 +204,56 @@ a server that is not a Node program runs in Node's own folder instead. An
 absolute `cwd` changes both: the server runs there, with that folder's packages
 ([details and limits](../SECURITY.md#programs-loadout-starts)).
 
+### Servers you never call
+
+Claude Code connects your MCP servers when a session starts and puts their
+instructions and tool names into its context. loadout cannot turn off a
+server it did not bring; you can. In
+[one user's sessions](../bench/RESULTS.md#d37-2026-12-28-in-one-users-sessions-a-median-of-13-mcp-servers-were-connected-and-one-was-called)
+a median of 13 servers were connected and 1 was called.
+
+```bash
+loadout audit --usage          # Claude Code's sessions in this folder
+loadout audit --usage --all    # in every project
+```
+
+This reads Claude Code's local transcripts under `~/.claude/projects` (or
+`$CLAUDE_CONFIG_DIR/projects`) and prints, per server, the sessions it was
+connected in, the sessions and calls that used it, and the size of its text in
+a session. Then it lists the servers that were never called, largest first, and
+how to turn them off. It prints no prompts, outputs, arguments or paths, and
+[writes and sends nothing](../SECURITY.md#claude-code-transcripts).
+
+- **Never called** means connected in at least one completely read session, and
+  no call seen in any. A session with a skipped line or file, or without an
+  answer by Claude, is not completely read, and a call in it can have been
+  missed, so the report shows how many of the connected sessions were. Servers
+  seen only in such sessions are listed as not known, without advice.
+- **Copied calls:** a resumed or branched session can repeat earlier calls. Each
+  counts once, in the session it was made in, or in the first one by file name
+  if that transcript is not read.
+- **Size:** the server's instructions, the names of its deferred tools with the
+  descriptions and definitions sent along with them, and the definitions in a
+  request, each from the first record in the main session that names the server.
+  Later repeats are not in it. A definition that tool search loaded counts only
+  when no earlier request was recorded with the server. The size is the median
+  of the completely read sessions. Tokens are a range, from 4 to 2.7 characters
+  per token, which is an assumption.
+- **What it can miss:** the transcript format is Claude Code's own and changes
+  between versions, so the report gives the dates it covers and the lines it
+  could not read. "Connected" is inferred from the instructions and tool lists
+  recorded there. Resources, prompts and calls by hooks are not counted.
+  Servers whose names are the same up to a `__` count as one: `team__one` and
+  `team__two` become `team`.
+- **Folders it does not find:** Claude Code shortens the transcript folder of a
+  path over 200 characters, and uses the name in `CLAUDE_CODE_PROJECT_DIR_NAME`
+  [if you set it](https://code.claude.com/docs/en/sessions#name-the-project-directory-yourself).
+  Only `--all` finds those sessions.
+- **The saving is not measured.** Claude Code's
+  [tool search](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search),
+  on by default, already leaves most tool definitions out until they are needed.
+- **Codex** is not covered.
+
 ## Configuration
 
 `~/.loadout/config.json` (`$LOADOUT_HOME/config.json` when set) holds the

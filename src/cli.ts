@@ -28,6 +28,8 @@ Usage:
   loadout add <dir|github-url>...         Copy skills into the library (searches recursively)
   loadout list [--json] [--sources]       Show the library (--sources: the add commands that rebuild it)
   loadout audit [--json] [--adopt]        Estimate installed listings; optionally copy skills to ~/.loadout
+  loadout audit --usage [--all] [--json]  Count which MCP servers Claude Code connected and called, from its
+                                          local transcripts of this project (--all: of every project)
   loadout route [--json] [--lexical] <task>
                                           Show what would be selected, without launching
   loadout claude [--dry-run] [--headless] [--isolate] <task> [-- <claude args>]
@@ -198,7 +200,20 @@ async function main(): Promise<number> {
   const [command, ...rest] = process.argv.slice(2);
   if (command === 'hook') return runHook(rest);
   if (command === 'audit') {
-    const { values } = parseArgs({ args: rest, options: { json: { type: 'boolean' }, adopt: { type: 'boolean' } } });
+    const { values } = parseArgs({ args: rest, options: { json: { type: 'boolean' }, adopt: { type: 'boolean' }, usage: { type: 'boolean' }, all: { type: 'boolean' } } });
+    if (values.usage ? values.adopt : values.all) fail('usage: loadout audit [--json] [--adopt], or loadout audit --usage [--all] [--json]');
+    if (values.usage) {
+      const { mcpUsage, formatMcpUsage } = await import('./mcp-usage.js');
+      const report = mcpUsage(process.cwd(), values.all);
+      const text = values.json ? JSON.stringify(report, null, 2) : formatMcpUsage(report);
+      // Waited for, because process.exit() cuts off what a pipe has not taken yet (E31: other commands still do).
+      await new Promise<void>((resolve, reject) => {
+        // A reader such as `head` may close the pipe before the end. Without the listener that is a crash.
+        const done = (err?: Error | null) => (err && (err as NodeJS.ErrnoException).code !== 'EPIPE' ? reject(err) : resolve());
+        process.stdout.once('error', done).write(`${text}\n`, done);
+      });
+      return 0;
+    }
     const { audit, formatAudit, formatAuditJson } = await import('./audit.js');
     const report = await audit(process.cwd(), Boolean(values.adopt));
     console.log(values.json ? formatAuditJson(report) : formatAudit(report));
