@@ -16,7 +16,7 @@ import { canAutoInvoke, capabilityKey, scanLibrary, skillExcerpt } from '../../.
 import { hybridRank } from '../../../src/retrieve.js';
 import { closeQuestions, decide, mergePicks, NONE, optionKeys, policyFrom, retrievalQuery, wideQuestions } from '../../../src/route.js';
 import type { Capability } from '../../../src/types.js';
-import { hashSeed, pairedInterval, readJsonl, rng } from '../../lib.js';
+import { hashSeed, pairedInterval, readJsonl, rng, splitOf } from '../../lib.js';
 import { assertNoSecrets, benchmarkFailure, heldSecrets, persistJson } from '../../redact.js';
 import { jevUsage, spending } from '../../spend.js';
 import { NEEDED, NONE_LIMIT, NONE as NONE_REQUESTS, passes } from './plan.js';
@@ -109,9 +109,15 @@ function score() {
   const cells = (group: Row[]): Cells => group.reduce<Cells>((c, r) => { const a = holds(r, 'short', NONE_LIMIT), b = holds(r, 'today', 1); c[a ? (b ? 0 : 1) : b ? 2 : 3]++; return c; }, [0, 0, 0, 0]);
   const random = rng(5), RUNS = 20_000;
   const draw = (rates: Cells, n: number): Cells => { const c: Cells = [0, 0, 0, 0], total = rates.reduce((a, b) => a + b); for (let i = 0; i < n; i++) { let x = random() * total, at = 0; while (x >= rates[at]!) x -= rates[at++]!; c[at]!++; } return c; };
-  const often = (rates: Cells, n: number, mark: (p: ReturnType<typeof pairedInterval>) => boolean) => { let k = 0; for (let i = 0; i < RUNS; i++) k += Number(mark(pairedInterval(...draw(rates, n)))); return `${((100 * k) / RUNS).toFixed(0)}%`; };
+  const often = (rates: Cells, n: number, mark: (p: ReturnType<typeof pairedInterval> & { gained: number; lost: number }) => boolean) => { let k = 0; for (let i = 0; i < RUNS; i++) { const c = draw(rates, n); k += Number(mark({ gained: c[1], lost: c[2], ...pairedInterval(...c) })); } return `${((100 * k) / RUNS).toFixed(0)}%`; };
   const u = cells(needed), z = cells(none);
+  const inSplit = (split: string) => { const [x, y] = [needed, none].map((g) => cells(g.filter((r) => splitOf(r.id) === split))) as [Cells, Cells]; return `${x.join(' / ')} and ${y.join(' / ')}`; };
   console.log(`\nWhole library with the limit of ${NONE_LIMIT}, against today: both / only the new one / only today's / neither. Useful: ${u.join(' / ')}. Needless: ${z.join(' / ')}.`);
+  console.log(`The same by the split of AGENTS.md, useful and needless: dev ${inSplit('dev')}, test ${inSplit('test')}.`);
+  // The worst that rounding to two decimals can do: every "no skill needed" half a step one way, every skill half a step the other way.
+  const share = (r: Row, step: number) => mergePicks([r.first, ...r.rest.short.picks].map((pick) => Object.fromEntries(Object.entries({ [NONE]: 0, ...pick }).map(([k, p]) => [k, Math.max(0, p + (k === NONE ? step : -step))]))))[NONE]!;
+  const moved = (step: number) => rows.filter((r) => (share(r, step) > NONE_LIMIT) !== (share(r, 0) > NONE_LIMIT)).length;
+  console.log(`\nJev rounds to two decimals. At worst, the merged "no skill needed" was really above ${NONE_LIMIT} on ${moved(0.005)} of the ${rows.length} requests where it reads below, and the other way round on ${moved(-0.005)}.`);
   console.log(`\n| Chance to pass, ${RUNS.toLocaleString('en')} simulated studies | At these rates | If less good |\n|---|---|---|`);
   console.log(`| Useful, ${NEEDED} requests | ${often([u[0] - 1, u[1], u[2] + 1, u[3]], NEEDED, passes.useful)}, with one loss added | ${often([u[0] - 2, u[1] - 1, u[2] + 2, u[3] + 1], NEEDED, passes.useful)}, one gain fewer and two losses |`);
   console.log(`| Needless, ${NONE_REQUESTS} requests | ${often(z, NONE_REQUESTS, passes.needless)} | ${often([z[0], z[1] + 1, z[2], z[3] - 1], NONE_REQUESTS, passes.needless)}, with one more gained |`);

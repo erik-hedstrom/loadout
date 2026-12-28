@@ -5,6 +5,30 @@ host measurements and task outcomes. The original synthetic routing suite
 used 199 tasks against libraries of 1,000 to 20,000 skills. Its scores
 measure what reaches the agent. Task completion needs a separate check.
 
+## C5, first look (2026-12-28): asked about the whole library, Jev shows a useful skill more often on old requests; not confirmed, off by default
+
+On 63 of the 260 requests in [C27](#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off) that need a skill, Jev was never asked about a useful one, because the local
+search leaves it out of the 200 candidates. Two remedies were tried on requests that earlier studies had used.
+
+**Other local searches:** no clear gain. Six of them, with and without the opening of each skill's instructions, put a useful skill among the 200 on at most 2 more requests than today's search in any of four
+sets of 30 to 77, and none is ahead in all four ([tables](results/2026-12-28-c5-whole-library/reach.md)).
+
+**The whole library:** the first request to Jev stays as it is, the rest of the 656 skills go in three more at the same time with shorter descriptions, and the answers are merged. On 123 of C23's short requests:
+
+| | Useful skill shown, 63 that need one | Useful one among the 8 compared | Something shown, 60 that need none | Skills shown | Jev tokens per prompt |
+|---|---|---|---|---:|---:|
+| Today, 200 candidates | 36 | 50 | 22 | 157 | 27,124 |
+| Whole library | 42 | 56 | 26 | 221 | 53,279 |
+| Whole library, and nothing when "no skill needed" gets more than 0.5 | 42 | 56 | 21 | 211 | 53,279 |
+
+- **This is a reason to test it, not a result.** The settings were chosen on these requests. 77 of the 123 are in the test split, which should not have been used for that, and all six gains are among those 77: the 24
+  of the dev split that need a skill show no change. Nobody rated the newly shown skills, so the useful counts are lower bounds and misleading ones are not counted.
+- **Price:** about twice the Jev tokens, $0.0022 instead of $0.0011 per prompt, and more skills for the agent to read. The three further requests took no extra time at the median (397 ms instead of 396 ms).
+- **What is in the code:** `maxCandidates` may go up to 1,000. The default stays 200, so nothing changes for a user.
+
+Next: a test on new requests, planned in [METHOD.md](results/2026-12-28-c5-whole-library/METHOD.md) and not run. A pass lets the change into the trial with Claude Code; it does not make it the default.
+All limits and both description lengths: [dev.md](results/2026-12-28-c5-whole-library/dev.md). Cost: $0.56 of Jev.
+
 ## C27 (2026-12-28): the stricter prompt rule loses useful skills on 600 new requests, so it stays off
 
 The rule of [C26](#c26-2026-12-27-a-stricter-rule-for-prompts-shows-fewer-needless-skills-on-old-requests-not-confirmed-off-by-default)

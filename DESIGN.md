@@ -184,7 +184,7 @@ literal, atomic questions; every decision rule is code (`decide()` in
    `bge-small-en` embeddings when the optional `@huggingface/transformers` is
    installed; the query is the task text plus repo signals (name, top-level
    files, dependencies, languages). Keeps the top `maxCandidates` (200, at
-   most 2,000); a library no larger than that goes whole. Local and free: the library is
+   most 1,000); a library no larger than that goes whole. Local and free: the library is
    embedded once (new skills at `loadout add`); how long that takes is
    not shown. On the synthetic benchmark the embeddings added
    nothing; on v4's realistic, detailed requests they kept the judge's best
@@ -282,7 +282,9 @@ Jev API contract, checked 2026-10-05: Choice is capped at 255 options. So
 `maxCandidates` allows more, further wide requests ask `pick` about the rest at the same
 time, with shorter descriptions, and `mergePicks()` makes one distribution of the
 answers. They share one option, `no_skill_needed`, so a skill counts by how many times
-likelier it was than that ([C5](docs/loop/BACKLOG.md)).
+likelier it was than that. That is a heuristic, not a calibrated probability: "needed" is
+asked about the skills in the same list. A further request that fails is left out, with a
+warning on the decision ([C5](docs/loop/BACKLOG.md)).
 
 Things that did not work, and why they are not used:
 - **One yes/no question per candidate (v1).** Scores came back compressed

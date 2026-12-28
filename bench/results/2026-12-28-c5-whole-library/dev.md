@@ -1,6 +1,7 @@
 # C5, first look on old requests (2026-12-28)
 
 What `dev.ts --score` prints for 123 of C23's short requests: the 63 that need a skill and 60 that need none, by hash. "Useful" is what the blind judge named. Nobody rated the newly shown skills, so useful counts are lower bounds.
+77 of the 123 are in the test split, which [METHOD.md](METHOD.md#what-is-tested) says more about.
 
 | Asked about | Nothing shown when "no skill needed" is above | Useful skill shown, needed | Useful one among the 8 compared | Something shown, none needed | Skills shown | Jev tokens per prompt |
 |---|---|---|---|---|---:|---:|
@@ -20,8 +21,11 @@ What `dev.ts --score` prints for 123 of C23's short requests: the 63 that need a
 Time of the wide step, median: 396 ms for the first request, 397 ms until the last of the four has answered. Seven ran at once here.
 
 Whole library with the limit of 0.5, against today: both / only the new one / only today's / neither. Useful: 36 / 6 / 0 / 21. Needless: 17 / 4 / 5 / 34.
+The same by the split of AGENTS.md, useful and needless: dev 13 / 0 / 0 / 11 and 5 / 2 / 3 / 12, test 23 / 6 / 0 / 10 and 12 / 2 / 2 / 22.
+
+Jev rounds to two decimals. At worst, the merged "no skill needed" was really above 0.5 on 3 of the 123 requests where it reads below, and the other way round on 2.
 
 | Chance to pass, 20,000 simulated studies | At these rates | If less good |
 |---|---|---|
-| Useful, 180 requests | 94%, with one loss added | 50%, one gain fewer and two losses |
+| Useful, 180 requests | 90%, with one loss added | 40%, one gain fewer and two losses |
 | Needless, 250 requests | 78% | 50%, with one more gained |

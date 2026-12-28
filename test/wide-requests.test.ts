@@ -67,10 +67,35 @@ describe('several wide requests', () => {
     expect(decision.selected[0]!.capability.id).toBe('skill:twin--two');
   });
 
-  it('fall back to keywords when one of them fails', async () => {
-    const { client, wide } = jev('skill-449');
-    const flaky: SystemOneClient = { ask: async (...args) => { const answer = await client.ask(...args); if (wide().length === 3) throw new Error('down'); return answer; } };
-    expect(await ask(flaky, 1000)).toMatchObject({ router: 'lexical', warning: expect.stringContaining('Jev unavailable') });
+  it('leave out a further one that fails, and say so', async () => {
+    const { client, options } = jev('skill-3'), one = await ask(jev('skill-3').client, 200);
+    const flaky: SystemOneClient = { ask: async (state, questions, signal) => { if ('skill-449' in options(questions)) throw new Error('down'); return client.ask(state, questions, signal); } };
+    const decision = await ask(flaky, 1000);
+    expect(decision).toMatchObject({ router: 'jev', warning: 'Jev did not answer about 50 of 450 candidates (down)', stats: { inputTokens: 3000 } });
+    expect(decision.selected.map((s) => s.capability.name)).toEqual(one.selected.map((s) => s.capability.name));
+    expect(one).not.toHaveProperty('warning');
+  });
+
+  it('fall back to keywords when the first one fails, and stop the others', async () => {
+    const stopped: boolean[] = [];
+    const down: SystemOneClient = { ask: (_state, questions, signal) => new Promise((_, reject) => {
+      if (questions.model_tier) reject(new Error('down'));
+      else signal!.addEventListener('abort', () => { stopped.push(true); reject(new Error('stopped')); });
+    }) };
+    expect(await ask(down, 1000)).toMatchObject({ router: 'lexical', warning: expect.stringContaining('Jev unavailable') });
+    expect(stopped).toEqual([true, true]);
+  });
+
+  it('end with the caller, who gets no decision', async () => {
+    const caller = new AbortController(), { client } = jev('skill-3');
+    const slow: SystemOneClient = { ask: async (...args) => { const answer = await client.ask(...args); caller.abort(); return answer; } };
+    await expect(route({ task: 'Arrange my bookshelf', repo: { name: 'home', files: [], dependencies: [], languages: {} }, library, config: { ...DEFAULT_CONFIG, embeddings: false, maxCandidates: 1000 }, client: slow, signal: caller.signal })).rejects.toThrow();
+  });
+
+  it('send a library that fits whole, also when no word matches and there are no embeddings', async () => {
+    const { client, wide, options } = jev(NONE), strangers = library.map((c) => ({ ...c, description: 'unrelated' }));
+    await ask(client, 1000, strangers);
+    expect(wide().map((q) => Object.keys(options(q)).length - 1)).toEqual([200, 200, 50]);
   });
 });
 
@@ -92,7 +117,7 @@ describe('mergePicks()', () => {
   });
 });
 
-it('accepts up to 2,000 candidates', () => {
-  expect(validateConfig({ ...DEFAULT_CONFIG, maxCandidates: 2000 }).maxCandidates).toBe(2000);
-  expect(() => validateConfig({ ...DEFAULT_CONFIG, maxCandidates: 2001 })).toThrow(/maxCandidates/);
+it('accepts up to 1,000 candidates', () => {
+  expect(validateConfig({ ...DEFAULT_CONFIG, maxCandidates: 1000 }).maxCandidates).toBe(1000);
+  expect(() => validateConfig({ ...DEFAULT_CONFIG, maxCandidates: 1001 })).toThrow(/maxCandidates/);
 });

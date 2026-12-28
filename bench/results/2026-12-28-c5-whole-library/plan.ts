@@ -1,6 +1,6 @@
 /** C5: which requests are written, how many are routed, and what the new search has to pass. METHOD.md explains all of it. */
-import type { pairedInterval } from '../../lib.js';
-import { splitOf } from '../../lib.js';
+import { exactSignTest, splitOf } from '../../lib.js';
+import type { pair } from '../../score.js';
 import { CATEGORIES, THEMES } from '../2026-12-26-c23-confirm/plan.js';
 
 /** Requests routed: that need a skill, and that need none, of these from the everyday themes. */
@@ -10,13 +10,14 @@ export const LEAST = 140;
 /** The new search shows nothing when Jev thinks it likelier than not that no skill is needed. */
 export const NONE_LIMIT = 0.5;
 export const CANDIDATES = { today: 200, whole: 1000 };
-type Interval = ReturnType<typeof pairedInterval>;
+type Pair = ReturnType<typeof pair>;
 export const passes = {
-  useful: (p: Pick<Interval, 'low'>) => p.low > 0,
-  needless: (p: Pick<Interval, 'high'>) => p.high < 0.05,
+  // The interval is an approximation, and a weak one when few requests differ: 5 gained and none lost would pass it.
+  useful: (p: Pick<Pair, 'low' | 'gained' | 'lost'>) => p.low > 0 && exactSignTest(p.gained, p.lost) < 0.05,
+  needless: (p: Pick<Pair, 'low' | 'high'>) => p.high < 0.05 && p.low <= 0,
 };
 
-/** The categories that needed a skill most often in C27, and in round 1 also E25's everyday themes. */
+/** The five categories with the most requests that needed a skill in C27, and in round 1 also E25's everyday themes. */
 export const ROUNDS: Record<string, number>[] = [{ documents: 75, apps: 90, web: 90, media: 40, data: 35 }, { documents: 45, apps: 45, web: 45 }];
 const EVERYDAY_EACH = 12, BATCH = 30;
 interface Job { file: string; kind: 'everyday' | 'seeded'; name: string; about: string; ids: string[] }

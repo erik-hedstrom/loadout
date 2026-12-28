@@ -137,6 +137,7 @@ export interface RouteInput {
   signal?: AbortSignal;
 }
 
+const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 const clip = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1)}…` : text) || '(no description)';
 
 /**
@@ -310,7 +311,8 @@ export function decide(raw: Pick<RawRouting, 'wide' | 'shortlist' | 'close'>, ke
 
 /**
  * One distribution from the Choices of several wide requests. "No skill needed" is the one option they share, so a skill
- * counts by how many times likelier it was than that. Jev rounds to two decimals: half a step stands in for a zero.
+ * counts by how many times likelier it was than that. A heuristic: it is exact only if Jev weighs an option the same whatever
+ * else is on the list. Jev rounds to two decimals: half a step stands in for a zero.
  */
 export function mergePicks(picks: Record<string, number>[]): Record<string, number> {
   if (picks.length === 1) return picks[0]!;
@@ -319,7 +321,11 @@ export function mergePicks(picks: Record<string, number>[]): Record<string, numb
   return Object.fromEntries([...odds.map(([key, o]) => [key, o / total] as const), [NONE, 1 / total]]);
 }
 
-/** Ask both Jev steps, or only the first if it leaves no skill to reread. Returns raw answers only; `decide` interprets them. */
+/**
+ * Ask both Jev steps, or only the first if it leaves no skill to reread. Returns raw answers only; `decide` interprets them.
+ * A further wide request that fails is left out, with a warning, so that more requests never make a prompt lose the first
+ * one's answer.
+ */
 export async function askJev(
   client: SystemOneClient,
   state: unknown,
@@ -327,7 +333,7 @@ export async function askJev(
   shortlistSize: number,
   excerpt?: RouteInput['excerpt'],
   signal?: AbortSignal,
-): Promise<{ raw: RawRouting; keys: Map<string, Capability>; redactions: number }> {
+): Promise<{ raw: RawRouting; keys: Map<string, Capability>; redactions: number; warning?: string }> {
   const keys = optionKeys(candidates);
   // Redaction changes data, but option keys are identities. Reserve original keys
   // before allocating aliases so a real skill named redacted-option-1 cannot collide.
@@ -346,13 +352,15 @@ export async function askJev(
   const restore = (probabilities: Record<string, number>) => Object.fromEntries(Object.entries(probabilities).map(([key, value]) => [originals.get(key) ?? key, value]));
 
   let started = Date.now();
-  const options = [...wireKeys], further: Map<string, Capability>[] = [];
-  for (let i = PER_WIDE_REQUEST; i < options.length; i += PER_WIDE_REQUEST) further.push(new Map(options.slice(i, i + PER_WIDE_REQUEST)));
-  const wides = await Promise.all([
-    client.ask(state, wideQuestions(new Map(options.slice(0, PER_WIDE_REQUEST))), signal),
-    ...further.map((part) => client.ask(state, { pick: wideQuestions(part, FURTHER_DESCRIPTION_CHARS).pick! }, signal)),
-  ]);
-  const wide = wides[0]!;
+  const options = [...wireKeys], parts: Map<string, Capability>[] = [];
+  for (let i = PER_WIDE_REQUEST; i < options.length; i += PER_WIDE_REQUEST) parts.push(new Map(options.slice(i, i + PER_WIDE_REQUEST)));
+  const firstFailed = new AbortController(), stop = signal ? AbortSignal.any([signal, firstFailed.signal]) : firstFailed.signal;
+  const first = client.ask(state, wideQuestions(new Map(options.slice(0, PER_WIDE_REQUEST))), signal);
+  const further = Promise.allSettled(parts.map((part) => client.ask(state, { pick: wideQuestions(part, FURTHER_DESCRIPTION_CHARS).pick! }, stop)));
+  const wide = await first.catch((err: unknown) => { firstFailed.abort(); throw err; });
+  const settled = await further, wides = [wide, ...settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))];
+  signal?.throwIfAborted();
+  const unanswered = settled.reduce((sum, r, i) => sum + (r.status === 'rejected' ? parts[i]!.size : 0), 0), failure = settled.find((r) => r.status === 'rejected');
   const wideMs = Date.now() - started;
   const pick = mergePicks(wides.map(({ answers }) => restore(answers.pick?.type === 'choice' ? answers.pick.probabilities : {})));
   const tierAnswer = wide.answers.model_tier;
@@ -395,6 +403,7 @@ export async function askJev(
 
   return {
     keys,
+    ...(failure ? { warning: `Jev did not answer about ${unanswered} of ${keys.size} candidates (${errorText(failure.reason)})` } : {}),
     redactions: [...wides, close].reduce((sum, r) => sum + (r.redactions ?? 0), 0),
     raw: {
       model: wide.model,
@@ -604,8 +613,7 @@ async function rank(input: RouteInput): Promise<RouteDecision> {
     // A cancelled request has nobody waiting for a fallback.
     if (input.signal?.aborted) throw err;
     // Routing must never block a session: fall back to keyword ranking and say so.
-    const why = err instanceof Error ? err.message : String(err);
-    return lexicalDecision(query, input, started, `Jev unavailable (${why}); used keyword ranking`);
+    return lexicalDecision(query, input, started, `Jev unavailable (${errorText(err)}); used keyword ranking`);
   }
   const { raw, keys } = asked;
   for (const key of raw.shortlist) if (!canAutoInvoke(keys.get(key)!)) keys.delete(key);
@@ -627,6 +635,7 @@ async function rank(input: RouteInput): Promise<RouteDecision> {
     need,
     quiet,
     raw,
+    ...(asked.warning ? { warning: asked.warning } : {}),
     stats: {
       librarySize: library.length,
       candidates: keys.size,

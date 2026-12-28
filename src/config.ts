@@ -137,7 +137,7 @@ export function validateConfig(c: Config): Config {
   if (typeof c.search !== 'boolean') problems.push('search must be true or false');
   if (typeof c.skillFolders !== 'boolean') problems.push('skillFolders must be true or false');
   if (typeof c.embeddings !== 'boolean') problems.push('embeddings must be true or false');
-  count('maxCandidates', c.maxCandidates, 2000);
+  count('maxCandidates', c.maxCandidates, 1000);
   count('shortlist', c.shortlist, 64);
   count('maxSkills', c.maxSkills, 50);
   count('maxMcp', c.maxMcp, 20);

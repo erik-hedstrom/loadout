@@ -22,7 +22,7 @@ const labels = (blind: unknown[], verdicts?: unknown[], request = 'Request r') =
 /** Requests numbered from 0: the first `n` of a side show skills with these ratings, the others show nothing. */
 type Group = { need: Outcome['need']; size: number; control: [number, Rating]; now: [number, Rating] };
 const side = (groups: Group[], which: 'control' | 'now') => new Map(groups.flatMap((g, i) =>
-  Array.from({ length: g.size }, (_, n): [string, Outcome] => [`${i}-${n}`, { need: g.need, ratings: n < g[which][0] ? [g[which][1]] : [], tokens: 1, stopped: 0 }])));
+  Array.from({ length: g.size }, (_, n): [string, Outcome] => [`${i}-${n}`, { need: g.need, ratings: n < g[which][0] ? [g[which][1]] : [], loaded: 0, tokens: 1, stopped: 0 }])));
 const run = (change: { helpful?: number; none?: number; essential?: number; bad?: Rating } = {}) => {
   const groups: Group[] = [
     { need: 'helpful', size: 200, control: [140, 'helpful'], now: [change.helpful ?? 140, 'helpful'] },

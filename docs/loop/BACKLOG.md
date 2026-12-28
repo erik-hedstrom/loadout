@@ -27,15 +27,15 @@ discovery first, measured in stages.
    and the analysis delegate the findings to new threads with new PRs." This was read as lifting the freeze below for F1, F3 and F4; the quote does not name them.
    D27, D29, E26, E27 and F4 are done, F3 was not adopted, and C21's switch is held. Next: C22, which needs Codex for its judge.
 3. **From Erik's request of 2026-12-27:** "We need to make clear improvements to the skills selection." E29, D33, D34, C26,
-   C27 and D31 are done. C27's stricter rule failed on new requests, so nothing about which skills are shown has changed. Next, if Erik agrees: C5.
-   He also decides when trials start.
+   C27 and D31 are done. C27's stricter rule failed on new requests, so nothing about which skills are shown has changed. Now: C5, which Erik
+   took out of the freeze on 2026-12-28, and after it a trial in Claude Code. He wants the benchmarks to combine "cost reduction, token usage and quality".
 4. **After shadow data:** D28, C4, and any other router tuning.
 5. **Open, outside this order:** D1 (needs the machine), D2 and D10 (need Erik),
    D15's live check. D11's remainder is superseded by
    [D27](../../bench/RESULTS.md#d27-results-2026-12-24-the-running-server-answers-the-prompt-hook).
 
 **Frozen** until the shadow trial reports: A5, B2, B5, B7 with B10, B8, B9, B11's
-792-session study, C2, C3, C5 (unless Erik takes it out, see 3 above), C6, C7, C9, D4, D5, F2, F5, F6. Most of them measure
+792-session study, C2, C3, C6, C7, C9, D4, D5, F2, F5, F6. Most of them measure
 or lower token cost, or prepare a launch. C18 covers C2's question on public
 tasks. Their rows below keep their old status.
 
@@ -615,7 +615,7 @@ completing a mention, is fixed in C25.
 | C26 | P1 | Show fewer skills that do not help | Claude | local | done ([#123](https://github.com/erik-hedstrom/loadout/pull/123)): a stricter rule for prompts, `promptRule`, off by default. On stored `jev-1.13.0` answers it shows something on 28 to 55% fewer of the requests that need no skill, with at most 2 requests per set gaining a useful skill and at most 3 losing one, and skips Jev's second request where the first gives "no skill needed" more than 0.2 ([RESULTS](../../bench/RESULTS.md#c26-2026-12-27-a-stricter-rule-for-prompts-shows-fewer-needless-skills-on-old-requests-not-confirmed-off-by-default)). These requests, test splits included, helped to choose it. C27 did not confirm it, and on 2026-12-28 the setting was taken out again ([#129](https://github.com/erik-hedstrom/loadout/pull/129)). Erik, that day: "The rules are for our internal use right?" Learned: messages no person wrote are recognisable from the hook's input, see D34 |
 | C27 | P1 | Confirm C26's prompt rule on 600 new requests, for `jev-1.13.0` first and 1.16.0 after it | Claude + Codex (requests) | local | done: the rule fails, so today's stays the default ([RESULTS](../../bench/RESULTS.md#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off)). On 600 new requests it shows something on 41 instead of 98 of the 340 that need no skill, but a useful skill on 120 instead of 132 of the 260 that need one. `promptRule` is no longer a setting; `bench/score.ts` can still compute it. The method allows the 1.16.0 comparison and the synthetic check only after a pass, so neither was opened. Method and tools: [#125](https://github.com/erik-hedstrom/loadout/pull/125). Learned: today's rule shows no useful skill on 128 of the 260, on 63 of them because the local search leaves it out, see C5. The synthetic libraries of C13 can be rebuilt after all, from source files on Erik's laptop |
 | C25 | P0 | Skill reads and searches that a review of main found unsafe or incomplete | Claude | local | done ([#118](https://github.com/erik-hedstrom/loadout/pull/118)): the six findings of a Codex review of main, all reproduced and fixed (details below); hook and launcher routing unchanged in an offline replay |
-| C5 | P1 | Skills that Jev is never asked about: the local search leaves them out of the 200 candidates | Codex | local | todo, proposed as the next step for skill selection; Erik decides. On 63 of C27's 260 requests that need a skill, none that the judge rated helpful is among the 200 candidates of 656, mostly `frontend-design` and `frontend-ui-engineering` for "build me an app or a page" ([RESULTS](../../bench/RESULTS.md#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off)). C27's requests cannot test a remedy. Was P2, "Retrieval beyond 200 candidates (Jev tournament)" |
+| C5 | P1 | Skills that Jev is never asked about: the local search leaves them out of the 200 candidates | Claude + Codex (requests) | local | in progress: `maxCandidates` up to 1,000 asks Jev about the whole library, off by default; [first look](../../bench/RESULTS.md#c5-first-look-2026-12-28-asked-about-the-whole-library-jev-shows-a-useful-skill-more-often-on-old-requests-not-confirmed-off-by-default) on old requests, 42 instead of 36 of 63 for twice the Jev tokens. The [test on new requests](../../bench/results/2026-12-28-c5-whole-library/METHOD.md) is planned and waits for Erik's caps. Why: on 63 of C27's 260 requests that need a skill, none that the judge rated helpful is among the 200 candidates of 656, mostly `frontend-design` and `frontend-ui-engineering` for "build me an app or a page" ([RESULTS](../../bench/RESULTS.md#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off)). C27's requests cannot test a remedy. Was P2, "Retrieval beyond 200 candidates (Jev tournament)" |
 | C6 | P2 | Multi-intent requests | Claude | cloud | todo |
 | C7 | P1 | Recommended packs with measured upside (first: frontend with Impeccable) | Codex (harness) + Claude (runs) | cloud (fixtures) + local (runs) | todo (after B1, C2) |
 | C11 | P1 | `bench/outcome.ts` keeps per-request usage | Codex | local | partial ([#55](https://github.com/erik-hedstrom/loadout/pull/55)): turn totals and crash-safe capture; Codex per-request usage moved to F2, which waits on Erik's choice of usage source |
@@ -939,11 +939,13 @@ Learnings (2026-12-23, [RESULTS](../../bench/RESULTS.md#c4-2026-12-23-where-irre
 
 Acceptance:
 - Two remedies: a better local search, or the wide choice over 2 to 4 chunks of up
-  to 254 skills, merged.
+  to 254 skills, merged. (Six local searches gave no clear gain; the chunks are built.)
 - On older dev requests, count how often a skill labelled helpful reaches Jev and
   what that costs per prompt. This needs no Jev call. In C27 one was among the
-  candidates on 176 of the 239 requests that have one (74%).
-- Adopt only if useful loads improve on new requests, not C27's.
+  candidates on 176 of the 239 requests that have one (74%). (Done, but on test
+  requests too, against the split; see RESULTS.)
+- Adopt only if useful loads improve on new requests, not C27's, and Erik accepts
+  the price once the trial has shown the bill and the finished work.
 
 **C6. Multi-intent requests.**
 
