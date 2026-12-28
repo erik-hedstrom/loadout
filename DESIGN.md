@@ -174,7 +174,7 @@ loadout does not touch them.
 
 ### Router
 
-Two Jev requests, following TypeSafe's own
+Two Jev steps, following TypeSafe's own
 [skill-suggestion recipe](https://docs.typesafe.ai/cookbooks/skill_suggestion):
 a cheap ranking over everything, then a close look at a few. Jev answers
 literal, atomic questions; every decision rule is code (`decide()` in
@@ -184,7 +184,7 @@ literal, atomic questions; every decision rule is code (`decide()` in
    `bge-small-en` embeddings when the optional `@huggingface/transformers` is
    installed; the query is the task text plus repo signals (name, top-level
    files, dependencies, languages). Keeps the top `maxCandidates` (200, at
-   most 1,000); a library no larger than that goes whole. Local and free: the library is
+   most 800); a library no larger than that goes whole. Local and free: the library is
    embedded once (new skills at `loadout add`); how long that takes is
    not shown. On the synthetic benchmark the embeddings added
    nothing; on v4's realistic, detailed requests they kept the judge's best
@@ -278,8 +278,8 @@ realistic requests is in the
 [v4 results](bench/RESULTS.md#v4-2026-10-06-realistic-requests-on-the-real-library-judged).
 
 Jev API contract, checked 2026-10-05: Choice is capped at 255 options. So
-`PER_WIDE_REQUEST` in [route.ts](src/route.ts) sends 200 candidates at a time. When
-`maxCandidates` allows more, further wide requests ask `pick` about the rest at the same
+[route.ts](src/route.ts) sends up to 254 candidates in one wide request. When there are
+more, the first holds 200 and up to three further ones ask `pick` about the rest at the same
 time, with shorter descriptions, and `mergePicks()` makes one distribution of the
 answers. They share one option, `no_skill_needed`, so a skill counts by how many times
 likelier it was than that. That is a heuristic, not a calibrated probability: "needed" is
@@ -309,7 +309,7 @@ The launcher decides once, up front. When the work drifts (a debugging
 session turns into "now write the release notes"), the agent can search the
 library itself, in its own words, through MCP:
 
-- **`find_tools(goal, keywords?)`** runs the same two Jev requests on the
+- **`find_tools(goal, keywords?)`** runs the same two Jev steps on the
   agent's goal when there are candidates among the library's automatically
   eligible skills and its gateway MCP servers. It
   returns at most 5 matches, those with fit ≥ 0.5 and those the

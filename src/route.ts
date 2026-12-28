@@ -27,7 +27,9 @@ import {
 export const NONE = 'no_skill_needed';
 const WIDE_DESCRIPTION_CHARS = 300;
 const CLOSE_DESCRIPTION_CHARS = 700;
-/** Candidates per wide request. A Choice takes 255 options, "no skill needed" included. */
+/** A Choice takes 255 options, "no skill needed" included, so up to 254 candidates go in one wide request. */
+const CHOICE_LIMIT = 255;
+/** More go in several, the first with as many as `maxCandidates` allows by default. */
 const PER_WIDE_REQUEST = 200;
 /** In the wide requests after the first, whose skills the local search ranks lower. */
 const FURTHER_DESCRIPTION_CHARS = 120;
@@ -352,11 +354,11 @@ export async function askJev(
   const restore = (probabilities: Record<string, number>) => Object.fromEntries(Object.entries(probabilities).map(([key, value]) => [originals.get(key) ?? key, value]));
 
   let started = Date.now();
-  const options = [...wireKeys], parts: Map<string, Capability>[] = [];
-  for (let i = PER_WIDE_REQUEST; i < options.length; i += PER_WIDE_REQUEST) parts.push(new Map(options.slice(i, i + PER_WIDE_REQUEST)));
+  const options = [...wireKeys], parts: Map<string, Capability>[] = [], size = options.length < CHOICE_LIMIT ? options.length : PER_WIDE_REQUEST;
+  for (let i = size; i < options.length; i += size) parts.push(new Map(options.slice(i, i + size)));
   const firstFailed = new AbortController(), stop = signal ? AbortSignal.any([signal, firstFailed.signal]) : firstFailed.signal;
-  const first = client.ask(state, wideQuestions(new Map(options.slice(0, PER_WIDE_REQUEST))), signal);
-  const further = Promise.allSettled(parts.map((part) => client.ask(state, { pick: wideQuestions(part, FURTHER_DESCRIPTION_CHARS).pick! }, stop)));
+  const first = client.ask(state, wideQuestions(new Map(options.slice(0, size))), signal);
+  const further = Promise.allSettled(parts.map(async (part) => client.ask(state, { pick: wideQuestions(part, FURTHER_DESCRIPTION_CHARS).pick! }, stop)));
   const wide = await first.catch((err: unknown) => { firstFailed.abort(); throw err; });
   const settled = await further, wides = [wide, ...settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))];
   signal?.throwIfAborted();
@@ -385,6 +387,7 @@ export async function askJev(
   const close: SystemOneResponse = shortlist.length
     ? await client.ask(state, closeQuestions(shortlist.map((k) => [aliases.get(k) ?? k, keys.get(k)!]), excerpt), signal)
     : { model: wide.model, answers: {}, usage: { input_tokens: 0, output_tokens: 0 } };
+  signal?.throwIfAborted();
   const closeMs = Date.now() - started;
   const closePick = close.answers.pick;
   // Keys are capability names; fromEntries defines own properties, so "__proto__" cannot corrupt these.

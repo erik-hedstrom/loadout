@@ -258,7 +258,8 @@ These commands send text to TypeSafe's Jev API through loadout's router:
 
 The hook and `find_tools` skip Jev when no candidates remain, including
 when the library is empty. The launcher and `loadout route` still ask for
-a model tier. Each routing makes up to two Jev requests, and both carry:
+a model tier. Each routing makes up to two Jev requests, or up to five with
+`maxCandidates` above 254, and all carry:
 - that text;
 - the name, top-level file names, dependency names and language extensions
   of the folder the command runs in: the session's folder for the hook, the
@@ -269,11 +270,11 @@ The first (wide) request adds the names and descriptions of up to 200 candidates
 (by default), drawn from skills (hook), skills and library MCP servers
 (launcher, `loadout route`), or skills and gateway MCP servers (`find_tools`;
 skills only over HTTP), with descriptions cut at 300 characters. With
-`maxCandidates` above 200 the rest go in further requests at the same time, 200
-in each and at most 1,000 in all, with descriptions cut at 120 characters. For a
+`maxCandidates` above 254 (at most 800), more than 254 candidates go in several
+requests of 200 at the same time, with descriptions cut at 120 characters after the first. For a
 gateway server that `server_tools` has listed before, the request also carries
 the remembered tool names and descriptions ([search](mcp.md)), cut to the same
-length. The second (close) request sends up to 8 shortlisted candidates (by
+length. The last (close) request sends up to 8 shortlisted candidates (by
 default) with descriptions cut at 700 characters, and is the only one that adds
 the opening of their `SKILL.md`.
 
@@ -315,7 +316,7 @@ macOS (each write restores that), and never uploaded. A record holds:
 
 - **a decision:** time, mode, host, the host's session and prompt ids (Codex: the turn's), the
   outcome, whether the running server answered, the time (that server's own, or the age of the process),
-  the need score, the three best skill keys with their fit, the keys it offered, injected and pointed to, whether you named a skill, Jev's model and
+  whether Jev left part of the library unanswered, the need score, the three best skill keys with their fit, the keys it offered, injected and pointed to, whether you named a skill, Jev's model and
   cost;
 - **an opened skill** (Claude Code, with the hook that `loadout trial hook` prints):
   time, mode, host, ids, the skill's name, whether it came from the library or the

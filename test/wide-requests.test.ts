@@ -1,8 +1,13 @@
 /** More candidates than one Jev Choice takes: they go in several wide requests, and the answers are merged. */
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG, validateConfig } from '../src/config.js';
+import { JEV_PARTIAL_NOTE, promptContext } from '../src/hook.js';
 import type { Question, SystemOneClient } from '../src/jev.js';
 import { mergePicks, NONE, route } from '../src/route.js';
+import { readJournal, recordDecision } from '../src/trial.js';
 import type { Capability } from '../src/types.js';
 
 const cap = (name: string, extra: Partial<Capability> = {}): Capability =>
@@ -10,6 +15,9 @@ const cap = (name: string, extra: Partial<Capability> = {}): Capability =>
 /** All match the task equally well, so the local search leaves them in this order. */
 const library = Array.from({ length: 450 }, (_, i) => cap(`skill-${i}`));
 
+/** Fails the request that offers `skill`. */
+const without = (skill: string, { client, options }: ReturnType<typeof jev>): SystemOneClient =>
+  ({ ask: async (state, questions, signal) => { if (skill in options(questions)) throw new Error('down'); return client.ask(state, questions, signal); } });
 /** Jev prefers `best` wherever it is an option, and otherwise "no skill needed". */
 function jev(best: string) {
   const asked: Record<string, Question>[] = [];
@@ -34,7 +42,7 @@ const ask = (client: SystemOneClient, maxCandidates: number, skills = library) =
 describe('several wide requests', () => {
   it('ask about every skill once, and about the request itself only in the first', async () => {
     const { client, wide, options } = jev('skill-449');
-    const decision = await ask(client, 1000);
+    const decision = await ask(client, 800);
     expect(wide().map((q) => Object.keys(q))).toEqual([['pick', 'model_tier', 'need_procedure', 'general_enough'], ['pick'], ['pick']]);
     const names = wide().map((q) => Object.keys(options(q)).filter((k) => k !== NONE));
     expect(names.map((n) => n.length)).toEqual([200, 200, 50]);
@@ -45,35 +53,44 @@ describe('several wide requests', () => {
   });
 
   it('load a skill that only a later request offers', async () => {
-    const one = await ask(jev('skill-449').client, 200), all = await ask(jev('skill-449').client, 1000);
+    const one = await ask(jev('skill-449').client, 200), all = await ask(jev('skill-449').client, 800);
     expect(one.selected.map((s) => s.capability.name)).not.toContain('skill-449');
     expect(all.selected.map((s) => s.capability.name)).toContain('skill-449');
     expect(all.raw!.shortlist[0]).toBe('skill-449');
   });
 
-  it('stop at maxCandidates, and stay one request by default', async () => {
-    const some = jev(NONE), today = jev(NONE);
-    await ask(some.client, 250);
-    await ask(today.client, DEFAULT_CONFIG.maxCandidates);
-    expect(some.wide().map((q) => Object.keys(some.options(q)).length - 1)).toEqual([200, 50]);
-    expect(today.wide().map((q) => Object.keys(today.options(q)).length - 1)).toEqual([200]);
+  it('stop at maxCandidates, and stay one request up to what a Choice takes', async () => {
+    for (const [max, sizes] of [[DEFAULT_CONFIG.maxCandidates, [200]], [254, [254]], [255, [200, 55]]] as const) {
+      const { client, wide, options } = jev(NONE);
+      await ask(client, max);
+      expect(wide().map((q) => Object.keys(options(q)).length - 1)).toEqual(sizes);
+    }
   });
 
   it('tell same-named skills apart across requests', async () => {
     const copies = [cap('twin', { id: 'skill:twin--one', source: 'twin--one' }), ...library, cap('twin', { id: 'skill:twin--two', source: 'twin--two', origin: 'github.com/a/b' })];
     const { client, wide, options } = jev('twin (a/b)');
-    const decision = await ask(client, 1000, copies);
+    const decision = await ask(client, 800, copies);
     expect(wide().flatMap((q) => Object.keys(options(q))).filter((k) => k.startsWith('twin')).sort()).toEqual(['twin', 'twin (a/b)']);
     expect(decision.selected[0]!.capability.id).toBe('skill:twin--two');
   });
 
   it('leave out a further one that fails, and say so', async () => {
-    const { client, options } = jev('skill-3'), one = await ask(jev('skill-3').client, 200);
-    const flaky: SystemOneClient = { ask: async (state, questions, signal) => { if ('skill-449' in options(questions)) throw new Error('down'); return client.ask(state, questions, signal); } };
-    const decision = await ask(flaky, 1000);
+    const one = await ask(jev('skill-3').client, 200), decision = await ask(without('skill-449', jev('skill-3')), 800);
     expect(decision).toMatchObject({ router: 'jev', warning: 'Jev did not answer about 50 of 450 candidates (down)', stats: { inputTokens: 3000 } });
     expect(decision.selected.map((s) => s.capability.name)).toEqual(one.selected.map((s) => s.capability.name));
     expect(one).not.toHaveProperty('warning');
+  });
+
+  it('tell a hook user in fixed words, and the trial journal, when one of them failed', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'loadout-partial-')), said = vi.spyOn(console, 'error').mockImplementation(() => {}), input = { session_id: 's', prompt: 'Arrange my bookshelf' };
+    vi.stubEnv('LOADOUT_HOME', home);
+    try {
+      for (const client of [without('skill-449', jev('skill-3')), jev('skill-3').client])
+        await promptContext(input, { host: 'codex', library, client, stateDir: join(home, 'state'), config: { ...DEFAULT_CONFIG, embeddings: false, maxCandidates: 800 }, onRouted: (routed) => recordDecision(input, 'codex', 'live', routed, 1, false) });
+      expect(said.mock.calls).toEqual([[JEV_PARTIAL_NOTE]]);
+      expect(readJournal().decisions.map((d) => d.partial)).toEqual([true, undefined]);
+    } finally { said.mockRestore(); vi.unstubAllEnvs(); rmSync(home, { recursive: true, force: true }); }
   });
 
   it('fall back to keywords when the first one fails, and stop the others', async () => {
@@ -82,19 +99,27 @@ describe('several wide requests', () => {
       if (questions.model_tier) reject(new Error('down'));
       else signal!.addEventListener('abort', () => { stopped.push(true); reject(new Error('stopped')); });
     }) };
-    expect(await ask(down, 1000)).toMatchObject({ router: 'lexical', warning: expect.stringContaining('Jev unavailable') });
+    expect(await ask(down, 800)).toMatchObject({ router: 'lexical', warning: expect.stringContaining('Jev unavailable') });
     expect(stopped).toEqual([true, true]);
   });
 
-  it('end with the caller, who gets no decision', async () => {
-    const caller = new AbortController(), { client } = jev('skill-3');
-    const slow: SystemOneClient = { ask: async (...args) => { const answer = await client.ask(...args); caller.abort(); return answer; } };
-    await expect(route({ task: 'Arrange my bookshelf', repo: { name: 'home', files: [], dependencies: [], languages: {} }, library, config: { ...DEFAULT_CONFIG, embeddings: false, maxCandidates: 1000 }, client: slow, signal: caller.signal })).rejects.toThrow();
+  it('end with the caller, who gets no decision, whichever answer comes last', async () => {
+    for (const step of ['pick', 'fit_0']) {
+      const caller = new AbortController(), { client } = jev('skill-3'), signals: AbortSignal[] = [];
+      const slow: SystemOneClient = { ask: async (state, questions, signal) => { signals.push(signal!); const answer = await client.ask(state, questions); if (step in questions) caller.abort(); return answer; } };
+      await expect(route({ task: 'Arrange my bookshelf', repo: { name: 'home', files: [], dependencies: [], languages: {} }, library, config: { ...DEFAULT_CONFIG, embeddings: false, maxCandidates: 800 }, client: slow, signal: caller.signal })).rejects.toThrow();
+      expect(signals.map((s) => s.aborted)).toEqual(step === 'pick' ? [true, true, true] : [true, true, true, true]);
+    }
+  });
+
+  it('leave no rejection unhandled when a client throws before it returns a promise', async () => {
+    const broken: SystemOneClient = { ask: (_state, questions) => { if (questions.model_tier) return Promise.reject(new Error('down')); throw new Error('broken'); } };
+    expect(await ask(broken, 800)).toMatchObject({ router: 'lexical', warning: expect.stringContaining('Jev unavailable (down)') });
   });
 
   it('send a library that fits whole, also when no word matches and there are no embeddings', async () => {
     const { client, wide, options } = jev(NONE), strangers = library.map((c) => ({ ...c, description: 'unrelated' }));
-    await ask(client, 1000, strangers);
+    await ask(client, 800, strangers);
     expect(wide().map((q) => Object.keys(options(q)).length - 1)).toEqual([200, 200, 50]);
   });
 });
@@ -117,7 +142,7 @@ describe('mergePicks()', () => {
   });
 });
 
-it('accepts up to 1,000 candidates', () => {
-  expect(validateConfig({ ...DEFAULT_CONFIG, maxCandidates: 1000 }).maxCandidates).toBe(1000);
-  expect(() => validateConfig({ ...DEFAULT_CONFIG, maxCandidates: 1001 })).toThrow(/maxCandidates/);
+it('accepts up to 800 candidates, four requests', () => {
+  expect(validateConfig({ ...DEFAULT_CONFIG, maxCandidates: 800 }).maxCandidates).toBe(800);
+  expect(() => validateConfig({ ...DEFAULT_CONFIG, maxCandidates: 801 })).toThrow(/maxCandidates/);
 });

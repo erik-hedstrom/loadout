@@ -1,7 +1,9 @@
 # C5: other local searches (2026-12-28)
 
-What [reach.ts](reach.ts) counts, at no cost: on how many requests a skill that the judge called useful is within the first so many of the local search. "Opening" is the beginning of a skill's instructions, added to its description.
-The first script used to count this was tidied afterwards; the tables are from that first run.
+What [reach.ts](reach.ts) counts, at no cost: on how many requests **at least one** skill that the judge called useful is within the first so many of the local search. It says nothing about the other useful ones. "Opening" is the beginning of a skill's instructions, added to its description.
+The sets are C1's two splits and both forms of C23's requests, which hold dev and test requests together.
+
+**To be replaced:** the tables are from the first run of an earlier form of the script, which kept no counts per request. The script here has not run yet; it checks the library and stores them.
 
 656 skills. Requests with a useful skill within the first 100 / 200 / 254 / 400 / 508.
 
@@ -53,4 +55,4 @@ C23 full: 30 of 30 that need a skill
 | both + opening | 23 | 25 | 27 | 29 | 30 |
 | all four | 23 | 26 | 26 | 29 | 30 |
 
-At 200, today's search is at most 2 requests behind the best other one on each set, and no other is ahead on all four. Within 508 of the 656 nearly every useful skill is there, except with keywords alone.
+At 200, today's search is at most 2 requests behind the best other one on each set, and no other is ahead on all four. Within 508 of the 656, nearly every request has one, except with keywords alone.

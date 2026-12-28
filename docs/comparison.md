@@ -99,7 +99,7 @@ Third-party benchmark results have not been reproduced.
 ## What loadout sends to TypeSafe
 
 With Jev routing on and a key set, each routed decision makes two Jev
-requests (`src/route.ts`). Both carry:
+requests (`src/route.ts`), or up to five with `maxCandidates` above 254. All carry:
 
 - the task: the user's prompt (prompt hook; the launcher and `loadout route`,
   first prompt only), or the agent's goal and keywords (`find_tools`, over

@@ -5,7 +5,7 @@
 ### Added
 
 - An opt-in [trial journal](docs/hook.md#trial-journal), off by default. `"trial": "shadow"` records what the hook would add and adds nothing; `"live"` records what it adds. `loadout trial` summarises it, and `loadout trial label` asks you to judge decisions drawn at random.
-- `maxCandidates` can go up to 1,000: Jev is then also asked about skills that the local search ranks below the first 200, in further requests sent at the same time. The default stays 200.
+- `maxCandidates` can go up to 800 instead of 254. Above 254 Jev is asked in several requests of 200 skills, sent at the same time, with shorter descriptions after the first. The default stays 200.
 
 ### Changed
 

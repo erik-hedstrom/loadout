@@ -7,9 +7,9 @@ import { CATEGORIES, THEMES } from '../2026-12-26-c23-confirm/plan.js';
 export const NEEDED = 180, NONE = 250, NONE_EVERYDAY = 60;
 /** Fewer than this many that need a skill after the last round, and the study stops. */
 export const LEAST = 140;
-/** The new search shows nothing when Jev thinks it likelier than not that no skill is needed. */
+/** The new search shows nothing when the merged "no skill needed" is above this. */
 export const NONE_LIMIT = 0.5;
-export const CANDIDATES = { today: 200, whole: 1000 };
+export const CANDIDATES = { today: 200, whole: 800 };
 type Pair = ReturnType<typeof pair>;
 export const passes = {
   // The interval is an approximation, and a weak one when few requests differ: 5 gained and none lost would pass it.
@@ -39,10 +39,11 @@ export function jobs(round: number): Job[] {
 }
 
 export const isEveryday = (id: string): boolean => id.startsWith('c5-e-');
-/** From the labelled requests, in the order they are taken in. */
+/** From the labelled requests, in the order they are taken in. Other requests stand in for everyday ones that are short, never the other way round. */
 export function sample<T extends { id: string }>(needed: T[], none: T[], lastRound: boolean): T[] | 'another round' | 'stop' {
-  if (needed.length < NEEDED && !lastRound) return 'another round';
-  if (needed.length < LEAST) return 'stop';
   const everyday = none.filter((r) => isEveryday(r.id)).slice(0, NONE_EVERYDAY), other = none.filter((r) => !isEveryday(r.id)).slice(0, NONE - everyday.length);
+  const short = everyday.length + other.length < NONE;
+  if (!lastRound && (short || needed.length < NEEDED)) return 'another round';
+  if (short || needed.length < LEAST) return 'stop';
   return [...needed.slice(0, NEEDED), ...other, ...everyday];
 }

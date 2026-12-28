@@ -23,7 +23,7 @@ Time of the wide step, median: 396 ms for the first request, 397 ms until the la
 Whole library with the limit of 0.5, against today: both / only the new one / only today's / neither. Useful: 36 / 6 / 0 / 21. Needless: 17 / 4 / 5 / 34.
 The same by the split of AGENTS.md, useful and needless: dev 13 / 0 / 0 / 11 and 5 / 2 / 3 / 12, test 23 / 6 / 0 / 10 and 12 / 2 / 2 / 22.
 
-Jev rounds to two decimals. At worst, the merged "no skill needed" was really above 0.5 on 3 of the 123 requests where it reads below, and the other way round on 2.
+Jev rounds to two decimals. With every "no skill needed" half a step higher and every skill half a step lower, the merged one crosses 0.5 upwards on 3 of the 123 requests; the other way round, downwards on 2. A check of sensitivity, not a bound.
 
 | Chance to pass, 20,000 simulated studies | At these rates | If less good |
 |---|---|---|
