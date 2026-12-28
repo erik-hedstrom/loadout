@@ -120,10 +120,10 @@ export interface RouteDecision {
   selected: ScoredCapability[];
   /** Also relevant but not loaded: shown to the user and offered to the agent as optional. */
   suggested: ScoredCapability[];
-  /** Everything the router scored, for explanation and debugging. Empty when Jev's first answer ended the routing. */
+  /** Everything the router scored, for explanation and debugging. */
   scored: ScoredCapability[];
   router: 'jev' | 'lexical' | 'none';
-  /** 0..1: how strongly the request calls for a specialised skill at all. Absent when Jev's first answer ended the routing. */
+  /** 0..1: how strongly the request calls for a specialised skill at all. */
   need?: number;
   /** The router judged that the request needs no skill. */
   quiet?: boolean;

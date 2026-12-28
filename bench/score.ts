@@ -21,7 +21,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { capabilityKey } from '../src/library.js';
-import { decide, noneShare, type Policy } from '../src/route.js';
+import { decide, NONE, type Policy } from '../src/route.js';
 import { isEntry, pairedInterval, readJsonl, splitOf, wilson } from './lib.js';
 import { candidate, storedPolicy } from './need-audit.js';
 import { benchmarkFailure } from './redact.js';
@@ -29,6 +29,14 @@ import type { SweepRow } from './sweep.js';
 
 type Raw = NonNullable<SweepRow['raw']>;
 export type Rating = 'helpful' | 'neutral' | 'misleading';
+/**
+ * With `promptRule`, a policy scores C26's rule for prompts. It was a setting of loadout until C27 showed that it loses useful skills (RESULTS), and
+ * lives on here so that both can be recomputed: nothing when the first answer gives "no skill needed" more than `none`, else one list of at most
+ * maxSkills in close order, each with an expected fit of at least `fit` and a larger share than "no skill needed".
+ */
+export type Scored = Policy & { promptRule?: { none: number; fit: number } };
+/** The part of a choice that went to "no skill needed". */
+export const noneShare = (pick: Record<string, number>): number => pick[NONE] ?? 0;
 interface Blind { id: string; need: 'none' | 'helpful' | 'essential'; useful: string[] }
 interface Labels { blind: Map<string, Blind>; ratings: Map<string, Rating>; requests: Map<string, string>; /** With ratedOnly: how often a request's ratings were asked for. */ asked?: Map<string, number> }
 
@@ -51,7 +59,7 @@ export function readLabels(dirs: string[], ratedOnly = false): Labels {
 }
 
 /** What loadout ships, with the named values changed, inside `inject` and `winner` too. A misspelled one would silently score another policy. */
-export function policyOf(json = '{}'): Policy {
+export function policyOf(json = '{}'): Scored {
   const policy: Record<string, unknown> = { ...storedPolicy }, unknown: string[] = [];
   for (const [name, value] of Object.entries<object>(JSON.parse(json))) {
     const now = name === 'promptRule' ? { none: undefined, fit: undefined } : policy[name];
@@ -65,19 +73,23 @@ export function policyOf(json = '{}'): Policy {
   const { promptRule: rule } = policy as { promptRule?: { none?: number; fit?: number } };
   if (rule && (rule.none === undefined || rule.fit === undefined)) unknown.push('promptRule without both none and fit');
   if (unknown.length) throw new Error(`no such policy value: ${unknown.join(', ')}`);
-  return policy as unknown as Policy;
+  return policy as unknown as Scored;
 }
 
 /** The skills a policy puts in front of the agent, loaded or offered, and the one it injects. */
-export function shown(raw: Raw, policy: Policy): { keys: string[]; injected?: string } {
+export function shown(raw: Raw, policy: Scored): { keys: string[]; injected?: string } {
   const d = decide(raw, new Map(raw.shortlist.map((k) => [k, candidate(raw.sources?.[k])])), policy);
-  const injected = d.selected.find((s) => s.inject);
-  return { keys: [...d.selected, ...d.suggested].map((s) => capabilityKey(s.capability)), ...(injected ? { injected: capabilityKey(injected.capability) } : {}) };
+  const rule = policy.promptRule, ends = d.quiet || (rule !== undefined && noneShare(raw.wide.pick) > rule.none);
+  const listed = !rule ? [...d.selected, ...d.suggested]
+    : ends ? [] : d.scored.filter((s) => s.p >= rule.fit && s.share! >= policy.minShare && s.share! > noneShare(raw.close.pick)).slice(0, policy.maxSkills);
+  // A clear winner has most of the close share and an exact fit, so the rule lists it too unless it ends the prompt.
+  const injected = ends ? undefined : d.selected.find((s) => s.inject);
+  return { keys: listed.map((s) => capabilityKey(s.capability)), ...(injected ? { injected: capabilityKey(injected.capability) } : {}) };
 }
 
 export interface Outcome { need: Blind['need']; ratings: (Rating | undefined)[]; injected?: Rating | 'unrated'; tokens: number; stopped: number }
 /** By request id. A request that Jev did not answer, or that has no label, is left out. `missing` stands in for a rating nobody gave. */
-export function score(rows: SweepRow[], { blind, ratings, requests, asked }: Labels, policy: Policy, missing?: Rating): Map<string, Outcome> {
+export function score(rows: SweepRow[], { blind, ratings, requests, asked }: Labels, policy: Scored, missing?: Rating): Map<string, Outcome> {
   const out = new Map<string, Outcome>();
   for (const { id, request, raw } of rows) {
     const label = blind.get(id);

@@ -226,15 +226,6 @@ When TypeSafe rejects the version, the hook says so once per session and
 host sends no session id, or when the file that marks the session as told
 cannot be written under `~/.loadout/sessions/hook/`.
 
-`promptRule` is off unless you set it, and changes the prompt hook alone: fewer skills that do not help, in one
-short list. The value measured is `"promptRule": { "none": 0.2, "fit": 0.6 }`. A prompt then gets nothing when Jev's
-first answer gives "no skill needed" more than `none`, and loadout skips the second request, unless the prompt names a
-skill. Otherwise it gets at most `maxSkills` skills, each with a fit of at least `fit` and a larger share than "no
-skill needed", and no "also relevant" list. `needThreshold` and `minShare` still apply. On
-600 new requests it showed something on 41 instead of 98 of the 340 that need no skill, but a useful skill on only 120
-instead of 132 of the 260 that need one, so it is not the default ([C27](../bench/RESULTS.md#c27-2026-12-28-the-stricter-prompt-rule-loses-useful-skills-on-600-new-requests-so-it-stays-off)).
-`loadout route`, the launcher and `find_tools` ignore it, so `loadout route` does not show what the hook would add.
-
 `skillFolders` defaults to `true`: `load_skill`, a skill the hook injects and, on
 Codex, the hook's list show skill folders for direct access, including binary
 assets. In Claude Code the list gives the `load_skill` call instead: Claude Code

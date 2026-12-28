@@ -102,11 +102,9 @@ export interface Policy {
   show: number;
   /** ...up to this many. */
   maxShown: number;
-  /** Replaces the fit rules, the winner and the shown list (see Config.promptRule). */
-  promptRule?: Config['promptRule'];
 }
 
-export const policyFrom = (c: Config, surface?: RouteInput['surface']): Policy => ({
+export const policyFrom = (c: Config): Policy => ({
   fitBy: c.fitBy,
   fit: c.threshold,
   minShare: c.minShare,
@@ -117,7 +115,6 @@ export const policyFrom = (c: Config, surface?: RouteInput['surface']): Policy =
   inject: c.inject,
   show: c.showThreshold,
   maxShown: c.maxShown,
-  ...(surface === 'hook' && c.promptRule ? { promptRule: c.promptRule } : {}),
 });
 
 export interface RouteInput {
@@ -274,9 +271,6 @@ export interface Decision {
   quiet: boolean;
 }
 
-/** The part of a choice that went to "no skill needed". */
-export const noneShare = (pick: Record<string, number>): number => num(pick[NONE]) ?? 0;
-
 /** Turn raw answers into a selection. Pure, so policies can be tuned on stored answers. */
 export function decide(raw: Pick<RawRouting, 'wide' | 'shortlist' | 'close'>, keys: Map<string, Capability>, policy: Policy): Decision {
   const need = needScore(raw);
@@ -289,13 +283,11 @@ export function decide(raw: Pick<RawRouting, 'wide' | 'shortlist' | 'close'>, ke
 
   // No exact-fit override: in a large library some skill always looks like an exact
   // fit for everyday requests, and the benchmark showed overrides bring back needless loads.
-  const w = policy.winner, rule = policy.promptRule;
-  const quiet = need < policy.need || (rule !== undefined && noneShare(raw.wide.pick) > rule.none);
-  const fits = (s: (typeof scored)[number]) =>
-    rule
-      ? s.p >= rule.fit && s.share >= policy.minShare && s.share > noneShare(raw.close.pick)
-      : (fitOf(s.dist, policy.fitBy) >= policy.fit && s.share >= policy.minShare) || (w && s.share >= w.share && s.p >= w.fit);
-  const passing = quiet ? [] : scored.filter(fits);
+  const quiet = need < policy.need;
+  const w = policy.winner;
+  const passing = quiet
+    ? []
+    : scored.filter((s) => (fitOf(s.dist, policy.fitBy) >= policy.fit && s.share >= policy.minShare) || (w && s.share >= w.share && s.p >= w.fit));
   const skills = passing.filter((s) => s.capability.kind === 'skill').slice(0, policy.maxSkills);
   const mcp = passing.filter((s) => s.capability.kind === 'mcp').slice(0, policy.maxMcp);
   const keep = new Set([...skills, ...mcp]);
@@ -309,15 +301,11 @@ export function decide(raw: Pick<RawRouting, 'wide' | 'shortlist' | 'close'>, ke
     const key = [...keys].find(([, c]) => c === top.capability)?.[0];
     if (key !== undefined && (num(raw.wide.pick[key]) ?? 0) >= t.wide) top.inject = 'clear';
   }
-  const suggested = quiet || rule ? [] : scored.filter((s) => !keep.has(s) && s.p >= policy.show).slice(0, policy.maxShown);
+  const suggested = quiet ? [] : scored.filter((s) => !keep.has(s) && s.p >= policy.show).slice(0, policy.maxShown);
   return { selected, suggested: suggested.map(strip), scored: scored.map(strip), need, quiet };
 }
 
-/**
- * Ask both Jev requests, or only the first if it leaves no skill to reread or puts "no skill needed" above `stopAbove`.
- * `stopped` marks the second case, where nothing was compared and no fit, share or need score is a measurement.
- * Returns raw answers only; `decide` interprets them.
- */
+/** Ask both Jev requests, or only the first if it leaves no skill to reread. Returns raw answers only; `decide` interprets them. */
 export async function askJev(
   client: SystemOneClient,
   state: unknown,
@@ -325,8 +313,7 @@ export async function askJev(
   shortlistSize: number,
   excerpt?: RouteInput['excerpt'],
   signal?: AbortSignal,
-  stopAbove = 1,
-): Promise<{ raw: RawRouting; keys: Map<string, Capability>; redactions: number; stopped: boolean }> {
+): Promise<{ raw: RawRouting; keys: Map<string, Capability>; redactions: number }> {
   const keys = optionKeys(candidates.slice(0, CHOICE_LIMIT - 1));
   // Redaction changes data, but option keys are identities. Reserve original keys
   // before allocating aliases so a real skill named redacted-option-1 cannot collide.
@@ -366,10 +353,9 @@ export async function askJev(
     .map((s) => s.key)
     .filter((key) => canAutoInvoke(keys.get(key)!));
 
-  const stopped = noneShare(pick) > stopAbove;
   started = Date.now();
   // With nothing to compare, the wide answer already holds all that is used: the tier.
-  const close: SystemOneResponse = shortlist.length && !stopped
+  const close: SystemOneResponse = shortlist.length
     ? await client.ask(state, closeQuestions(shortlist.map((k) => [aliases.get(k) ?? k, keys.get(k)!]), excerpt), signal)
     : { model: wide.model, answers: {}, usage: { input_tokens: 0, output_tokens: 0 } };
   const closeMs = Date.now() - started;
@@ -390,7 +376,6 @@ export async function askJev(
 
   return {
     keys,
-    stopped,
     redactions: (wide.redactions ?? 0) + (close.redactions ?? 0),
     raw: {
       model: wide.model,
@@ -555,16 +540,13 @@ function withMentions(decision: RouteDecision, task: string, library: Capability
 export async function route(input: RouteInput): Promise<RouteDecision> {
   // Mentions are resolved locally. Keep the opt-out ahead of both rankings and the small-library fill.
   const library = input.library.filter(c => !c.disableModelInvocation);
-  const rule = policyFrom(input.config, input.surface).promptRule;
-  // withMentions() picks among copies of a named skill by the close answers, so a prompt that names one gets both requests.
-  const stopAbove = rule && !mentionedSkills(input.task, input.library).length ? rule.none : undefined;
-  const decision = await rank({ ...input, library }, stopAbove);
+  const decision = await rank({ ...input, library });
   // findTools() looks for names itself, in the goal and keywords rather than in the task made from them.
   if (input.surface === 'search') return decision;
   return withMentions(decision, input.task, input.library, input.config.maxSkills);
 }
 
-async function rank(input: RouteInput, stopAbove?: number): Promise<RouteDecision> {
+async function rank(input: RouteInput): Promise<RouteDecision> {
   const started = Date.now();
   const { task, repo, config } = input;
   const query = retrievalQuery(input.words ?? task, repo);
@@ -598,7 +580,7 @@ async function rank(input: RouteInput, stopAbove?: number): Promise<RouteDecisio
   };
   let asked: Awaited<ReturnType<typeof askJev>>;
   try {
-    asked = await askJev(input.client, state, candidates, config.shortlist, input.excerpt, input.signal, stopAbove);
+    asked = await askJev(input.client, state, candidates, config.shortlist, input.excerpt, input.signal);
   } catch (err) {
     // A cancelled request has nobody waiting for a fallback.
     if (input.signal?.aborted) throw err;
@@ -606,9 +588,9 @@ async function rank(input: RouteInput, stopAbove?: number): Promise<RouteDecisio
     const why = err instanceof Error ? err.message : String(err);
     return lexicalDecision(query, input, started, `Jev unavailable (${why}); used keyword ranking`);
   }
-  const { raw, keys, stopped } = asked;
+  const { raw, keys } = asked;
   for (const key of raw.shortlist) if (!canAutoInvoke(keys.get(key)!)) keys.delete(key);
-  const { selected, suggested, scored, need, quiet } = decide(raw, keys, policyFrom(config, input.surface));
+  const { selected, suggested, scored, need, quiet } = decide(raw, keys, policyFrom(config));
 
   let tier = config.defaultTier;
   const tierP = raw.wide.tier;
@@ -621,9 +603,9 @@ async function rank(input: RouteInput, stopAbove?: number): Promise<RouteDecisio
     tierProbabilities: tierP as RouteDecision['tierProbabilities'],
     selected,
     suggested,
-    scored: stopped ? [] : scored,
+    scored,
     router: 'jev',
-    ...(stopped ? {} : { need }),
+    need,
     quiet,
     raw,
     stats: {
