@@ -1168,6 +1168,13 @@ describe('route', () => {
     expect(validateResponse(choice({ x: 0.7, y: 0.3 }), c).answers.c).toBeDefined();
   });
 
+  it.each([['beta', 'beta--one'], ['beta (two)', 'beta--two']])('injects the copy of a named skill that Jev rates best: %s', async (best, key) => {
+    const copy = (id: string, origin?: string): Capability => ({ id: `skill:${id}`, kind: 'skill', name: 'beta', description: 'Playwright login tests', source: id, ...(origin ? { origin } : {}) });
+    const { client } = fakeClient({ [best]: 0.9 });
+    const { selected } = await route({ task: '/beta Write a Playwright login test', repo: REPO, library: [copy('beta--one'), copy('beta--two', 'two')], config: { ...DEFAULT_CONFIG, embeddings: false }, client });
+    expect(selected.map((s) => [s.capability.id, s.inject])).toEqual([[`skill:${key}`, 'mentioned']]);
+  });
+
   it('caps skills and MCP servers separately', async () => {
     const { client } = fakeClient({ 'webapp-testing': 0.99, 'gh-actions-debug': 0.97, pdf: 0.95, postgres: 0.9 });
     const decision = await route({ task: TASK, repo: REPO, library, config: { ...config, maxSkills: 1, maxMcp: 1 }, client });

@@ -15,7 +15,8 @@
  *
  * Sweeps of skills only: a row with an MCP server is refused. Not covered:
  * skills that a request names itself, which the hook adds whatever the router
- * says. It never stops early for them, so the saved tokens are an upper bound.
+ * says. Under C26's rule it never stopped early for them, so the saved tokens are an
+ * upper bound.
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';

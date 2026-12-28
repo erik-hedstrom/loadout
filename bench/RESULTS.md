@@ -115,9 +115,9 @@ skill Jev is certain "helps with part of what this request asks" has a fit of 0.
   the ones the rule injects itself; one more was injected on C23 short because its request names the skill.
 - **Large libraries:** on the synthetic test split (two runs, 1,000 to 20,000 skills) the rule shows something on 1 of
   20 tasks that need nothing, and the right skill on 99 to 104 of about 110.
-- **Tokens:** when the first answer ends it, the hook skips the second request. That would have saved 22.0% of the Jev
+- **Tokens:** when the first answer ended it, the hook skipped the second request. That would have saved 22.0% of the Jev
   tokens on C23 short, 21.0% on full length, 14.2% on C1 test and 13.1% on C1 dev. A prompt that names a skill
-  still gets both requests, because the second picks among copies of a skill.
+  still got both requests, because the second picks among copies of a skill.
 - **`jev-1.16.0`, same rule and need gate:** a smaller effect. C23 short: useful 37 → 39 of 63, needless 67 → 39 of 297.
   Full length: useful 18 → 20 of 30, needless 17 → 15 of 110.
 
