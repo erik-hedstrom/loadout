@@ -31,7 +31,7 @@ gets the same fields as arguments of its `route_prompt` tool, and both use `answ
 follow-ups identified by `isFollowUp`. `route` sends that text, repository directory name,
 top-level file names, dependency names and language extensions to TypeSafe,
 alongside candidate skill names/descriptions and shortlisted instruction
-excerpts. `askJev` makes two requests through `jevClient` to
+excerpts. `askJev` makes up to two requests through `jevClient` to
 `TYPESAFE_BASE_URL` if set, otherwise `https://api.typesafe.ai`, plus
 `/v1/systemone`; a different `jev.baseUrl` in `config.json` is refused
 (`jevBaseUrl`), so a config file alone cannot redirect the key

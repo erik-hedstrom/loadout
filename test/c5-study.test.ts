@@ -85,10 +85,10 @@ it('gives the figures of RESULTS from the stored answers', () => {
 describe('stored answers', () => {
   const items = ['a', 'b', 'c'].map((id) => ({ id, category: 'web', request: `Request ${id}` }));
   const label = (ids: string[], need = 'helpful') => put('labels/judge-blind.jsonl', ids.map((id) => ({ id, need, useful: ['s254'], judge: { catalog: 'library' } })));
-  const answer = (item: typeof items[0], key?: string) => ({ ...item, ...(key ? { raw: raw(key) } : { warning: 'Jev unavailable (down); used keyword ranking' }), calls: { tokens: key ? 20_000 : 0, unknown: key ? 0 : 1 } });
+  const answer = (item: typeof items[0], key?: string) => ({ ...item, ...(key ? { raw: raw(key) } : { warning: 'Jev unavailable (down); used keyword ranking' }), calls: { tokens: key ? 20_000 : 10_000, unknown: key ? 0 : 1 } });
   /** The sample and its labels, as they were when the first request was paid for. */
   const begin = () => put('setup.json', [Object.fromEntries(['routed.jsonl', 'labels/judge-blind.jsonl', 'labels/decisions.jsonl'].map((file) => [file, createHash('sha256').update(readFileSync(join(dir, file))).digest('hex')]))]);
-  /** Only the whole library offers s254. Jev did not answer `b`. */
+  /** Only the whole library offers s254. For `b`, Jev answered the first call and not the second, so the first one's cost is known. */
   const rows = items.map((item) => ({ id: item.id, today: answer(item, item.id === 'b' ? undefined : 's0'), whole: answer(item, item.id === 'b' ? undefined : 's254') }));
   beforeEach(() => { put('routed.jsonl', items); put('labels/decisions.jsonl', items); label(['a', 'b', 'c']); begin(); put('answers.jsonl', rows); });
 
@@ -140,7 +140,7 @@ describe('stored answers', () => {
     put('labels/judge-verdicts.jsonl', [{ id: 'a', loaded: [{ key: 's0', rating: 'misleading' }], judge: { catalog: 'another' } }]);
     expect(() => outcomesOf(dir)).toThrow('the folder of the labels holds ratings');
     put('labels/judge-verdicts.jsonl', []);
-    expect([ARMS[0], ARMS[1]].map((arm) => totals(outcomesOf(dir)(arm)))).toMatchObject([{ needed: 3, useful: 2, tokens: 40_000 }, { needed: 3, useful: 2, tokens: 40_000 }]);
+    expect([ARMS[0], ARMS[1]].map((arm) => totals(outcomesOf(dir)(arm)))).toMatchObject([{ needed: 3, useful: 2, tokens: 50_000 }, { needed: 3, useful: 2, tokens: 50_000 }]);
   });
 
   it('keep the lists that were rated', () => {

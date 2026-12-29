@@ -25,7 +25,7 @@ import { addSkills, parseGitHub, parseSkill as parseSkillDir, scanLibrary, skill
 import { isPlainFolder, writeCacheFile } from '../src/safefs.js';
 import { EMBED_MODEL, EmbeddingStore } from '../src/embed.js';
 import { bm25 } from '../src/prefilter.js';
-import { mentionedSkills, NONE, optionKeys, route } from '../src/route.js';
+import { askJev, mentionedSkills, NONE, optionKeys, route } from '../src/route.js';
 import { reportJson, type Capability, type RepoSignals } from '../src/types.js';
 import { relay } from '../src/relay.js';
 
@@ -313,12 +313,18 @@ describe('routing without candidates', () => {
   });
 });
 
-it('asks Jev about 254 skills at most, which with "no skill needed" is what one Choice takes', async () => {
+it('asks Jev about 200 skills by default and 254 at most, which with "no skill needed" is what one Choice takes', async () => {
   const library = Array.from({ length: 300 }, (_, i): Capability => ({ id: `skill:s${i}`, kind: 'skill', name: `s${i}`, source: '', description: 'Bookshelf' }));
-  const most = { ...DEFAULT_CONFIG, embeddings: false, maxCandidates: 254 }, { client, calls } = fakeClient({ s0: 0.9 });
-  await route({ task: 'Arrange my bookshelf', repo: REPO, library, config: validateConfig(most), client });
-  expect(calls.map((q) => Object.keys((q.pick as { criteria: object }).criteria).length)).toEqual([255, most.shortlist + 1]);
-  expect(() => validateConfig({ ...most, maxCandidates: 255 })).toThrow('maxCandidates must be an integer in 0..254');
+  const config = (maxCandidates = DEFAULT_CONFIG.maxCandidates) => validateConfig({ ...DEFAULT_CONFIG, embeddings: false, maxCandidates });
+  const offered = async (ask: (client: SystemOneClient) => Promise<unknown>) => {
+    const { client, calls } = fakeClient({ s0: 0.9 });
+    await ask(client);
+    return Object.keys((calls[0]!.pick as { criteria: object }).criteria).filter((k) => k !== NONE).length;
+  };
+  const routed = (c: Config) => offered((client) => route({ task: 'Arrange my bookshelf', repo: REPO, library, config: c, client }));
+  // askJev() has the limit too, for a caller whose settings were not validated.
+  expect([await routed(config()), await routed(config(254)), await offered((client) => askJev(client, {}, library, 8))]).toEqual([200, 254, 254]);
+  expect(() => config(255)).toThrow('maxCandidates must be an integer in 0..254');
 });
 
 describe('E9 security', () => {

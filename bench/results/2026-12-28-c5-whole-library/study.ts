@@ -16,7 +16,7 @@ import { DATA, exactSignTest, isEntry, pool, readJsonl, RESULTS } from '../../li
 import { benchmarkFailure, heldSecrets, persistJson, redact } from '../../redact.js';
 import { pair, policyOf, readLabels, score, shown, totals, type Outcome } from '../../score.js';
 import type { SweepRequest, SweepRow } from '../../sweep.js';
-import { CANDIDATES, jobs, LEAST, NEEDED, NONE, NONE_LIMIT, passes, ROUNDS, sample } from './plan.js';
+import { jobs, LEAST, NEEDED, NONE, NONE_LIMIT, passes, ROUNDS, sample } from './plan.js';
 
 const HERE = import.meta.dirname, C23 = join(RESULTS, '2026-12-26-c23-confirm'), C27 = join(RESULTS, '2026-12-27-c27-confirm');
 /** What is compared: the stored answers of one run under one policy. The first two decide. */
@@ -110,8 +110,8 @@ function draw() {
   else write('routed.jsonl', byHash(chosen).map(({ id, category, request }) => ({ id, category, request })));
 }
 
-type Run = keyof typeof CANDIDATES;
-const RUNS = Object.keys(CANDIDATES) as Run[];
+const RUNS = ['today', 'whole'] as const;
+type Run = (typeof RUNS)[number];
 /** One line per request, so that a run that is stopped never leaves one arm's answer without the other's. */
 type Answers = { id: string } & Record<Run, Answer>;
 /** `calls`: the tokens of all calls the arm needs, also of those before one that failed, and how many never said what they cost. */
