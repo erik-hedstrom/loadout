@@ -102,7 +102,7 @@ export async function answerPrompt(input: HookInput, run: HookRun, { host, by, l
     };
   }
   const apiKey = config.router === 'jev' ? resolveApiKey(config) : undefined;
-  // No retries and a short timeout: Jev's two steps must fit well inside the deadline.
+  // No retries and a short timeout: two Jev requests must fit well inside the deadline.
   const jev = apiKey ? jevClient({ apiKey, baseUrl: jevBaseUrl(config), model: config.jev.model, timeoutMs: 8_000, retries: 0, onUsage: jevUsageJournal(config.jev.inputPricePerMTok, 'hook') }) : undefined;
   // route() turns every Jev failure into a keyword fallback; this one lasts until the user acts, so it is noted here.
   let modelRejected = false;

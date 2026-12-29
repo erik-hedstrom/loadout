@@ -3,31 +3,22 @@
  *   generate <round> [--lanes 2]   Codex writes the requests, shown nothing of the library -> raw/*.json. Uses its quota
  *   select                         raw/*.json and C27's labelled requests that were never routed -> labels/; near-duplicates to removed.jsonl
  *   sample                         the labels -> routed.jsonl, or says that another round is needed, or that the study stops
- *   route                          paid (Jev): each request once, with today's 200 candidates and with the whole library -> answers.jsonl. Again if it was stopped
+ *   route                          paid (Jev), each request once per arm -> answers.jsonl. Done, and taken out with the code it measured: see METHOD.md
  *   union                          what any arm shows, one list per request -> ratings/decisions.jsonl
  *   score                          the marks, and what METHOD.md calls "for information"
  */
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEFAULT_CONFIG, jevBaseUrl, loadConfig, paths, resolveApiKey, type Config } from '../../../src/config.js';
-import { libraryEmbeddings, type EmbeddingStore } from '../../../src/embed.js';
-import { jevClient, type SystemOneClient, type SystemOneResponse } from '../../../src/jev.js';
-import { scanLibrary, skillExcerpt } from '../../../src/library.js';
+import { DEFAULT_CONFIG, loadConfig, resolveApiKey } from '../../../src/config.js';
 import { redactText } from '../../../src/redact.js';
-import { route } from '../../../src/route.js';
-import type { Capability } from '../../../src/types.js';
-import { catalogHash, DATA, exactSignTest, isEntry, pool, readJsonl, RESULTS } from '../../lib.js';
-import { assertNoSecrets, benchmarkFailure, heldSecrets, persistJson, redact } from '../../redact.js';
+import { DATA, exactSignTest, isEntry, pool, readJsonl, RESULTS } from '../../lib.js';
+import { benchmarkFailure, heldSecrets, persistJson, redact } from '../../redact.js';
 import { pair, policyOf, readLabels, score, shown, totals, type Outcome } from '../../score.js';
-import { jevUsage, spending } from '../../spend.js';
-import { sweepRow, type SweepRequest, type SweepRow } from '../../sweep.js';
-import { CANDIDATES, jobs, LEAST, NEEDED, NONE, NONE_LIMIT, passes, ROUNDS, sample } from './plan.js';
+import type { SweepRequest, SweepRow } from '../../sweep.js';
+import { jobs, LEAST, NEEDED, NONE, NONE_LIMIT, passes, ROUNDS, sample } from './plan.js';
 
-const HERE = import.meta.dirname, C23 = join(RESULTS, '2026-12-26-c23-confirm'), C27 = join(RESULTS, '2026-12-27-c27-confirm'), CAP_USD = 1.3;
-/** Then Jev is down, and going on would only use up requests. */
-const FAILURES_IN_A_ROW = 5;
+const HERE = import.meta.dirname, C23 = join(RESULTS, '2026-12-26-c23-confirm'), C27 = join(RESULTS, '2026-12-27-c27-confirm');
 /** What is compared: the stored answers of one run under one policy. The first two decide. */
 export const ARMS = [
   { name: 'today', run: 'today', policy: '{}' },
@@ -119,8 +110,8 @@ function draw() {
   else write('routed.jsonl', byHash(chosen).map(({ id, category, request }) => ({ id, category, request })));
 }
 
-type Run = keyof typeof CANDIDATES;
-const RUNS = Object.keys(CANDIDATES) as Run[];
+const RUNS = ['today', 'whole'] as const;
+type Run = (typeof RUNS)[number];
 /** One line per request, so that a run that is stopped never leaves one arm's answer without the other's. */
 type Answers = { id: string } & Record<Run, Answer>;
 /** `calls`: the tokens of all calls the arm needs, also of those before one that failed, and how many never said what they cost. */
@@ -129,15 +120,15 @@ const stored = <T>(file: string) => (existsSync(file) ? readJsonl<T>(file) : [])
 const unique = (rows: { id: string }[], what: string) => { if (new Set(rows.map((r) => r.id)).size !== rows.length) throw new Error(`${what}: a request is there twice`); };
 
 /** The requests drawn, their labels and the texts that were labelled: refused unless they fit together, and unless they are what the first paid request saw. */
-function inputs(dir: string, begun = true): { routed: SweepRequest[]; catalogs: string[]; hashes: Record<string, string> } {
+function inputs(dir: string): { routed: SweepRequest[]; catalogs: string[] } {
   const files = ['routed.jsonl', 'labels/judge-blind.jsonl', 'labels/decisions.jsonl'], hashes = Object.fromEntries(files.map((file) => [file, createHash('sha256').update(readFileSync(join(dir, file))).digest('hex')]));
-  const setup = join(dir, 'setup.json');
-  if (begun || existsSync(setup)) for (const [file, hash] of Object.entries(hashes)) if ((JSON.parse(readFileSync(setup, 'utf8')) as Record<string, unknown>)[file] !== hash) throw new Error(`${file} changed since the routing began`);
+  const setup = JSON.parse(readFileSync(join(dir, 'setup.json'), 'utf8')) as Record<string, unknown>;
+  for (const [file, hash] of Object.entries(hashes)) if (setup[file] !== hash) throw new Error(`${file} changed since the routing began`);
   const routed = readJsonl<SweepRequest>(join(dir, files[0]!)), labels = readJsonl<{ id: string; judge: { catalog: string } }>(join(dir, files[1]!)), texts = readJsonl<SweepRequest>(join(dir, files[2]!));
   unique(routed, files[0]!); unique(labels, files[1]!); unique(texts, files[2]!);
   const labelled = new Set(labels.map((l) => l.id)), text = new Map(texts.map((t) => [t.id, t.request])), bad = routed.filter((r) => !labelled.has(r.id) || text.get(r.id) !== r.request);
   if (!routed.length || bad.length) throw new Error(`without a label for this text: ${bad.map((r) => r.id).join(', ') || 'no requests at all'}`);
-  return { routed, catalogs: [...new Set(labels.map((l) => l.judge.catalog))], hashes };
+  return { routed, catalogs: [...new Set(labels.map((l) => l.judge.catalog))] };
 }
 
 /** The answers of both arms, refused unless they are those of the whole sample. */
@@ -149,105 +140,6 @@ export function answers(dir: string): Record<Run, Answer[]> {
   const whole = (r: Answer | undefined, id: string) => r?.id === id && r.request === texts.get(id) && Number.isInteger(r.calls?.tokens) && (r.raw ? r.raw.model === DEFAULT_CONFIG.jev.model && Boolean(r.raw.wide && r.raw.close) : /^Jev unavailable/.test(r.warning ?? ''));
   if (rows.length !== texts.size || rows.some((r) => RUNS.some((run) => !whole(r[run], r.id)))) throw new Error('answers.jsonl does not hold both answers to each request that was drawn');
   return { today: rows.map((r) => r.today), whole: rows.map((r) => r.whole) };
-}
-
-interface Routing { dir: string; library: Capability[]; config: Config; apiKey: string; embeddings?: EmbeddingStore; /** The version of loadout's own code. */ code: string; capUsd: number }
-/**
- * Every request gets one try, with the prompt hook's own limits, and what comes of it is what the scores use: a user gets no second try either.
- * Fails while a request is left, so that no later step starts on an unfinished run.
- */
-export async function routeAll(r: Routing): Promise<{ usd: number }> {
-  // Before anything is read: two runs at once would each go by their own list of what is done and what it cost.
-  const lock = join(r.dir, 'routing.lock');
-  try { writeFileSync(lock, '', { flag: 'wx' }); } catch { throw new Error('routing.lock is there: another run is going, or one was killed. Then delete it'); }
-  try { return await routeLocked(r); } finally { rmSync(lock); }
-}
-
-async function routeLocked({ dir, library, config, apiKey, embeddings, code, capUsd }: Routing): Promise<{ usd: number }> {
-  for (const key of ['router', 'maxCandidates', 'shortlist', 'embeddings'] as const) if (config[key] !== DEFAULT_CONFIG[key]) throw new Error(`config.json changes ${key}; the study is about the default`);
-  const { routed, catalogs, hashes } = inputs(dir, false), catalog = catalogHash(library), secrets = heldSecrets(apiKey), { model } = DEFAULT_CONFIG.jev;
-  if (catalogs.length !== 1 || catalogs[0] !== catalog) throw new Error('the labels were made with another library');
-  const setup = JSON.stringify({ catalog, skills: library.length, code, ...hashes }) + '\n', file = (name: string) => join(dir, name);
-  const begun = existsSync(file('setup.json'));
-  if (begun && readFileSync(file('setup.json'), 'utf8') !== setup) throw new Error('the library or the code of loadout changed since the first start (setup.json)');
-  // A new one would freeze whatever the sample and the labels are now, around the answers of the old ones.
-  if (!begun && ['started.jsonl', 'answers.jsonl', 'jev-calls.jsonl'].some((name) => existsSync(file(name)))) throw new Error('setup.json is gone, and the routing has begun: STOP and tell Erik');
-  if (existsSync(file('other-model.json'))) throw new Error('another Jev version answered (other-model.json): STOP and tell Erik');
-  const marked = routed.filter((r) => keyLike(r.request, secrets));
-  if (marked.length) throw new Error(`key-like strings in ${marked.map((r) => r.id).join(', ')}`);
-
-  const done = new Set(stored<Answers>(file('answers.jsonl')).map((r) => r.id)), todo = routed.filter((r) => !done.has(r.id)), starts = stored<{ id: string }>(file('started.jsonl')).map((r) => r.id);
-  const go = (item: SweepRequest, run: Run, client: SystemOneClient) => route({
-    task: item.request.trim(), repo: { name: 'project', files: [], dependencies: [], languages: {} }, library, config: { ...DEFAULT_CONFIG, maxCandidates: CANDIDATES[run] }, client, excerpt: skillExcerpt, embeddings,
-  });
-  // Free, and for all requests before the first is paid for: the arms may differ only in what is asked after the first request.
-  for (const item of todo) {
-    // route() would go on with keywords alone when this fails. The store keeps the vector, so it is not computed twice.
-    await embeddings?.query(item.request.trim());
-    const first = await Promise.all(RUNS.map(async (run) => { let asked = ''; await go(item, run, { ask: async (...question) => { asked ||= JSON.stringify(question.slice(0, 2)); throw new Error('not sent'); } }); return asked; }));
-    if (!first[0] || first[0] !== first[1]) throw new Error(`${item.id}: the arms do not begin with the same request to Jev`);
-  }
-  if (!begun) writeFileSync(file('setup.json'), setup);
-
-  const spent = spending(file('jev-calls.jsonl'), 'jev'), ledger = jevUsage(spent);
-  let other: string | undefined, inARow = 0, left = todo.length, why = '';
-  /** `tokens`: what Jev said the call cost, whether or not its answer could be used. */
-  interface Call { answer: Promise<SystemOneResponse>; tokens: number | null }
-  const send = (...args: Parameters<SystemOneClient['ask']>): Call => {
-    const ask = async () => {
-      // Refused here, so that nothing more is sent after an answer by another version.
-      if (other !== undefined) throw new Error('another Jev version answered');
-      const jev = jevClient({ apiKey, baseUrl: jevBaseUrl(config), model, timeoutMs: 8_000, retries: 0, onUsage: (e) => { ledger(e); if (e.type === 'finish') call.tokens = e.inputTokens; } });
-      const answer = await jev.ask(...args);
-      if (answer.model !== model) { other = answer.model; writeFileSync(file('other-model.json'), persistJson({ asked: model, answered: other }, secrets) + '\n'); throw new Error('another Jev version answered'); }
-      return answer;
-    };
-    const call = { tokens: null } as Call;
-    call.answer = ask();
-    return call;
-  };
-  for (const item of todo) {
-    if (spent.usd() >= capUsd) { why = 'stopped at the cap'; break; }
-    if (inARow === FAILURES_IN_A_ROW) { why = `Jev answered none of the last ${inARow}`; break; }
-    if (starts.filter((id) => id === item.id).length === 2) throw new Error(`${item.id} was interrupted twice (started.jsonl): STOP and tell Erik`);
-    appendFileSync(file('started.jsonl'), JSON.stringify({ id: item.id }) + '\n');
-    // Both arms put the same first question, and often the same close one. Asked once, they are compared on the same answer.
-    const asked = new Map<string, Call>(), rows: Partial<Record<Run, Answer>> = {};
-    for (const run of RUNS) {
-      const [first] = asked.values();
-      // The shared first request failed, so this arm would end the same way. Nothing more is asked.
-      if (first && await first.answer.then(() => false, () => true)) { rows[run] = rows.today; continue; }
-      const mine: Call[] = [];
-      const d = await go(item, run, { ask: (state, questions, signal) => {
-        const key = JSON.stringify([state, questions]), call = asked.get(key) ?? send(state, questions, signal);
-        asked.set(key, call);
-        mine.push(call);
-        return call.answer;
-      } });
-      // Also waits for calls the router no longer needs, so that none is under way when the run ends.
-      await Promise.allSettled(mine.map((c) => c.answer));
-      if (other !== undefined) throw new Error(`asked for ${model}, answered by ${other}: STOP and tell Erik`);
-      rows[run] = { ...sweepRow(item, d), calls: { tokens: mine.reduce((n, c) => n + (c.tokens ?? 0), 0), unknown: mine.filter((c) => c.tokens === null).length } };
-    }
-    appendFileSync(file('answers.jsonl'), persistJson({ id: item.id, ...rows }, secrets) + '\n');
-    inARow = RUNS.some((run) => rows[run]!.raw) ? 0 : inARow + 1;
-    left--;
-  }
-  assertNoSecrets(dir, secrets);
-  if (left) throw new Error(`not finished, ${why}: ${left} of ${routed.length} requests left, about $${spent.usd().toFixed(4)} spent`);
-  return { usd: spent.usd() };
-}
-
-async function paid() {
-  const config = loadConfig(), apiKey = resolveApiKey(config);
-  if (!apiKey) throw new Error('needs a TypeSafe key');
-  const git = (...args: string[]) => execFileSync('git', ['-C', join(HERE, '..', '..', '..'), ...args], { encoding: 'utf8' }).trim();
-  if (git('status', '--porcelain', '--', 'src')) throw new Error('src/ has changes that are not committed');
-  // Skills alone, as in the prompt hook.
-  const library = scanLibrary(paths.library()).filter((c) => c.kind === 'skill'), embeddings = await libraryEmbeddings(library, paths.embeddings());
-  if (!embeddings) throw new Error('the embedding model did not load, so the router would get other candidates');
-  const { usd } = await routeAll({ dir: HERE, library, config, apiKey, embeddings, code: git('rev-parse', 'HEAD:src'), capUsd: CAP_USD });
-  console.log(`${library.length} skills: every request was put to both arms, about $${usd.toFixed(4)} spent`);
 }
 
 /** What any arm shows, one list per request, for the judge to rate. */
@@ -304,9 +196,8 @@ if (isEntry(import.meta.url)) {
     if (command === 'generate') await generate(HERE, Number(round), Number(process.argv[process.argv.indexOf('--lanes') + 1]) || 2);
     else if (command === 'select') await select();
     else if (command === 'sample') draw();
-    else if (command === 'route') await paid();
     else if (command === 'union') toRate(HERE);
     else if (command === 'score') report();
-    else throw new Error('usage: study.ts generate|select|sample|route|union|score');
+    else throw new Error('usage: study.ts generate|select|sample|union|score');
   } catch (error) { benchmarkFailure(error); }
 }

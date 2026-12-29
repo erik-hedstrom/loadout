@@ -89,7 +89,8 @@ Raw timings: `rows.json` (Windows), `rows-wsl.json` and `tools.json` with its sc
 ## C5 (2026-12-28): asked about the whole library, Jev shows a useful skill more often, but also more needless and misleading ones, so the default stays
 
 Jev was asked about all 656 automatic skills instead of the 200 that the local search picks, on 430 new requests. The useful skills it was missing are there: a useful one is shown on 65% of the requests that need one instead of 49%. But
-the [method](results/2026-12-28-c5-whole-library/METHOD.md#marks) allowed no clear rise in needless lists or in misleading skills, and both rose. So `maxCandidates` stays 200.
+the [method](results/2026-12-28-c5-whole-library/METHOD.md#marks) allowed no clear rise in needless lists or in misleading skills, and both rose. So `maxCandidates` stays 200. On 2026-12-29
+Erik had the code for more than 254 candidates taken out again; it is in [#130](https://github.com/erik-hedstrom/loadout/pull/130).
 
 | `jev-1.13.0` | Today, 200 candidates | Whole library, limit 0.5 | Gained / lost | Difference in points (95%) | |
 |---|---|---|---|---|---|
@@ -139,7 +140,7 @@ splits and both forms of C23's requests, dev and test together.
 - **This is a reason to test it, not a result.** The settings were chosen on these requests. 77 of the 123 are in the test split, which should not have been used for that, and all six gains are among those 77: the 24
   of the dev split that need a skill show no change. Nobody rated the newly shown skills, so the useful counts are lower bounds and misleading ones are not counted.
 - **Price:** about twice the Jev tokens, $0.0022 instead of $0.0011 per prompt, and more skills for the agent to read. The three further requests took no extra time at the median (397 ms instead of 396 ms).
-- **What is in the code:** `maxCandidates` may go up to 800, four requests, instead of 254. The default stays 200, and nothing changes up to 254.
+- **What was built:** `maxCandidates` could go up to 800, four requests, instead of 254, with 200 still the default. It was taken out on 2026-12-29, after the test failed.
 
 The test on new requests is [above](#c5-2026-12-28-asked-about-the-whole-library-jev-shows-a-useful-skill-more-often-but-also-more-needless-and-misleading-ones-so-the-default-stays).
 All limits and both description lengths: [dev.md](results/2026-12-28-c5-whole-library/dev.md). Cost: $0.56 of Jev.

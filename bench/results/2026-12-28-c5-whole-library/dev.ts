@@ -14,7 +14,7 @@ import { libraryEmbeddings } from '../../../src/embed.js';
 import { jevClient, type Question } from '../../../src/jev.js';
 import { canAutoInvoke, capabilityKey, scanLibrary, skillExcerpt } from '../../../src/library.js';
 import { hybridRank } from '../../../src/retrieve.js';
-import { closeQuestions, decide, mergePicks, NONE, optionKeys, policyFrom, retrievalQuery, wideQuestions } from '../../../src/route.js';
+import { closeQuestions, decide, NONE, optionKeys, policyFrom, retrievalQuery, wideQuestions } from '../../../src/route.js';
 import type { Capability } from '../../../src/types.js';
 import { hashSeed, pairedInterval, readJsonl, rng, splitOf } from '../../lib.js';
 import { assertNoSecrets, benchmarkFailure, heldSecrets, persistJson } from '../../redact.js';
@@ -27,6 +27,16 @@ type Pick = Record<string, number>;
 interface Close { shortlist: string[]; pick: Pick; fit: Record<string, Record<string, number>>; specific: Record<string, number>; tokens: number }
 interface Row { id: string; first: Pick; need: Record<string, number>; firstTokens: number; rest: Record<'long' | 'short', { picks: Pick[]; tokens: number; ms: number }>; firstMs: number; keys: Record<string, string>; close: Record<'today' | 'long' | 'short', Close> }
 
+/**
+ * One distribution from the Choices of several wide requests. "No skill needed" is the one option they share, so a skill
+ * counts by how many times likelier it was than that. Jev rounds to two decimals: half a step stands in for a zero.
+ * This was in src/route.ts for the study, up to bee6682.
+ */
+function mergePicks(picks: Pick[]): Pick {
+  const odds = picks.flatMap((pick) => Object.entries(pick).filter(([key]) => key !== NONE).map(([key, p]) => [key, p / Math.max(pick[NONE] ?? 0, 0.005)] as const));
+  const total = 1 + odds.reduce((sum, [, o]) => sum + o, 0);
+  return Object.fromEntries([...odds.map(([key, o]) => [key, o / total] as const), [NONE, 1 / total]]);
+}
 const best = (order: string[], pick: Pick) => order.map((key, i) => ({ key, p: pick[key] ?? 0, i })).sort((a, b) => b.p - a.p || a.i - b.i).slice(0, SHORTLIST).map(({ key }) => key);
 const nonzero = (pick: Pick) => Object.fromEntries(Object.entries(pick).filter(([k, p]) => p > 0 || k === NONE));
 

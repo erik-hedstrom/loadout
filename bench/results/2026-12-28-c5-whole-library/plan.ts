@@ -9,7 +9,6 @@ export const NEEDED = 180, NONE = 250, NONE_EVERYDAY = 60;
 export const LEAST = 140;
 /** The new search shows nothing when the merged "no skill needed" is above this. */
 export const NONE_LIMIT = 0.5;
-export const CANDIDATES = { today: 200, whole: 800 };
 type Pair = ReturnType<typeof pair>;
 export const passes = {
   // The interval is an approximation, and a weak one when few requests differ: 5 gained and none lost would pass it.
