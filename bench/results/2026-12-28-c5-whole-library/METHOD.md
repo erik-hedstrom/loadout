@@ -101,6 +101,9 @@ At a cap the work stops and Erik is told. Every call is written down as it start
 
 ## Commands
 
+`study.ts route`, the paid step, is no longer there. It ran at [`c08977b`](https://github.com/erik-hedstrom/loadout/tree/c08977b) (`setup.json` holds the hash of its `src/`) and needs that code: since 2026-12-29 `maxCandidates`
+stops at 254 again. `union` and `score` work on the stored answers as before.
+
 `generate` runs on Windows, where Codex is signed in; the rest in a clone inside WSL, where the library is.
 
 ```bash
@@ -109,7 +112,7 @@ npx tsx $D/study.ts generate 1                                                  
 npx tsx $D/study.ts select
 npx tsx bench/judge.ts $D/labels --pass blind --model claude-opus-5-6 --max-usd 3     # Claude quota
 npx tsx $D/study.ts sample                                                            # or: generate 2, select, judge, sample
-npx tsx $D/study.ts route                                                             # paid; again if it was stopped
+npx tsx $D/study.ts route                                                             # paid; only at c08977b
 npx tsx $D/study.ts union
 npx tsx bench/judge.ts $D/ratings --blind-from $D/labels --pass rate --model claude-opus-5-6 --max-usd 5   # Claude quota
 npx tsx $D/study.ts score

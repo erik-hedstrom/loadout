@@ -35,8 +35,6 @@ export interface Decision extends HostIds {
   ms: number;
   /** The plugin's running server answered, not a hook process. */
   server?: true;
-  /** Jev did not answer about part of the library (only with `maxCandidates` above 254). */
-  partial?: true;
   need?: number;
   /** Jev's best candidates, surfaced or not. */
   top?: { skill: string; fit: number }[];
@@ -122,7 +120,6 @@ export function recordDecision(input: HookInput, host: Agent, trial: Mode, resul
     if (d.router === 'lexical') record.outcome = 'keyword';
     else if (offered.length || injected.length) record.outcome = 'surfaced';
     if (d.router === 'jev') {
-      record.partial = d.partial;
       record.need = d.need;
       // A keyword score is relative to the best match, so it is no fit.
       record.top = d.scored.slice(0, TOP).map((s) => ({ skill: capabilityKey(s.capability), fit: Number(s.p.toFixed(3)) }));

@@ -172,7 +172,6 @@ function removeOld(dir: string, names: RegExp, ttlMs: number): void {
 }
 
 export const JEV_FALLBACK_NOTE = 'loadout: Jev unavailable; fell back to keyword ranking (`loadout route "<prompt>"` shows why)';
-export const JEV_PARTIAL_NOTE = 'loadout: Jev did not answer about part of the library; the skills come from the rest';
 /** Fixed text: parse errors quote their input, which can be the prompt or a config file's credentials. */
 export const HOOK_FAILURE_NOTE = 'loadout: hook failed; added nothing (`loadout route "<prompt>"` runs the same steps and shows the error)';
 export const HOOK_DEADLINE_NOTE = 'loadout: hook: deadline reached; added nothing';
@@ -278,9 +277,8 @@ export async function promptContext(input: HookInput, deps: HookDeps): Promise<s
     embeddings: deps.embeddings,
     signal: deps.signal,
   });
-  // Only warn on actual fallback, or when a part of the answer is missing. d.warning can carry names from the prompt.
+  // Only warn on actual fallback. d.warning can carry names from the prompt.
   if (deps.client && d.router === 'lexical') console.error(JEV_FALLBACK_NOTE);
-  else if (d.partial) console.error(JEV_PARTIAL_NOTE);
   // Keyword-only routing (no key, Jev down) is too noisy to push into every prompt.
   const nothing = () => deps.onRouted?.({ decision: d, offered: [], injected: [], pointed: [] });
   if (d.router !== 'jev' && !d.selected.some((s) => s.inject === 'mentioned')) return void nothing();

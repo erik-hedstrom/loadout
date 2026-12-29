@@ -7,7 +7,7 @@ import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parse as parseToml } from 'smol-toml';
-import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, type Config } from '../src/config.js';
+import { DEFAULT_CONFIG, jevBaseUrl, loadoutHome, validateConfig, type Config } from '../src/config.js';
 import { jevClient, JevError, validateResponse, type Question, type SystemOneClient } from '../src/jev.js';
 import { claudeArgs, claudeHookSettings, codexArgs, escapeSkillTags, hookCommand, hostSetup, injectionBlock, isolateConflict, launch, loaderArgs, materialize, searchServer, toToml, type Agent } from '../src/launch.js';
 import { hookOutput, isFollowUp, HOOK_FAILURE_NOTE, JEV_FALLBACK_NOTE, noKeyWarning, NO_KEY_WARNING, promptContext as contextFor, resetSession, UNKNOWN_MODEL_WARNING, type HookDeps, type HookInput } from '../src/hook.js';
@@ -311,6 +311,14 @@ describe('routing without candidates', () => {
       errors.mockRestore();
     }
   });
+});
+
+it('asks Jev about 254 skills at most, which with "no skill needed" is what one Choice takes', async () => {
+  const library = Array.from({ length: 300 }, (_, i): Capability => ({ id: `skill:s${i}`, kind: 'skill', name: `s${i}`, source: '', description: 'Bookshelf' }));
+  const most = { ...DEFAULT_CONFIG, embeddings: false, maxCandidates: 254 }, { client, calls } = fakeClient({ s0: 0.9 });
+  await route({ task: 'Arrange my bookshelf', repo: REPO, library, config: validateConfig(most), client });
+  expect(calls.map((q) => Object.keys((q.pick as { criteria: object }).criteria).length)).toEqual([255, most.shortlist + 1]);
+  expect(() => validateConfig({ ...most, maxCandidates: 255 })).toThrow('maxCandidates must be an integer in 0..254');
 });
 
 describe('E9 security', () => {

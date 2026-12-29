@@ -6,7 +6,6 @@
 
 - An opt-in [trial journal](docs/hook.md#trial-journal), off by default. `"trial": "shadow"` records what the hook would add and adds nothing; `"live"` records what it adds. `loadout trial` summarises it, and `loadout trial label` asks you to judge decisions drawn at random.
 - `loadout audit --usage` counts which MCP servers Claude Code connected and called, from its local transcripts of the current project (`--all`: of every project), and says how to turn the unused ones off ([what it reads and prints](docs/library.md#servers-you-never-call)). It only reads.
-- `maxCandidates` can go up to 800 instead of 254. Above 254 Jev is asked in several requests of 200 skills, sent at the same time, with shorter descriptions after the first. The default stays 200.
 
 ### Changed
 

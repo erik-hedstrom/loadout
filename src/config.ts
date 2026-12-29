@@ -19,7 +19,7 @@ export interface Config {
     /** USD per million input tokens; output is free. */
     inputPricePerMTok: number;
   };
-  /** Skills and servers Jev is asked about, best of the local search first: in one wide request up to 254, above that in several of 200, sent at once. */
+  /** Candidates the wide Jev choice ranks (at most 254: one option is "no skill needed"). */
   maxCandidates: number;
   /** Top wide picks reread in detail by the second Jev request. */
   shortlist: number;
@@ -137,7 +137,7 @@ export function validateConfig(c: Config): Config {
   if (typeof c.search !== 'boolean') problems.push('search must be true or false');
   if (typeof c.skillFolders !== 'boolean') problems.push('skillFolders must be true or false');
   if (typeof c.embeddings !== 'boolean') problems.push('embeddings must be true or false');
-  count('maxCandidates', c.maxCandidates, 800);
+  count('maxCandidates', c.maxCandidates, 254);
   count('shortlist', c.shortlist, 64);
   count('maxSkills', c.maxSkills, 50);
   count('maxMcp', c.maxMcp, 20);
